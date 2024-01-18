@@ -5,51 +5,49 @@ import com.zb.kl.kldtcommons.types.OriginType;
 import lombok.Data;
 
 /**
- *
- *
  * @author demo2
  * @since 2019-09-10
  */
 @Data
 public abstract class BaseDocument implements Cloneable {
 
-  protected String id;
+    protected String id;
 
-  protected String code;
+    protected String code;
 
-  protected String name;
+    protected String name;
 
-  protected String description;
+    protected String description;
 
-  protected String skeleton;
+    protected String skeleton;
 
-  protected ModelType type = getType();
+    protected ModelType modelType = getModelType();
 
-  protected OriginType origin = getOrigin();
+    protected OriginType originType = getOriginType();
 
-  private long lastModifiedTimestamp;
+    private long lastModifiedTimestamp;
 
-  private ClassLoader classLoader;
+    private ClassLoader classLoader;
 
-  public abstract ModelType getType();
+    public abstract ModelType getModelType();
 
-  private String version;
+    private String version;
 
-  private String iconUrl;
+    private String iconUrl;
 
-  @Override
-  public Object clone() throws CloneNotSupportedException {
-    return super.clone();
-  }
+    @Override
+    public Object clone() throws CloneNotSupportedException {
+        return super.clone();
+    }
 
-  protected void buildBase(final BaseDocument model) {
-    model.setId(id);
-    model.setCode(code);
-    model.setName(name);
-    model.setDescription(description);
-    model.setLastModifiedTimestamp(lastModifiedTimestamp);
-    model.setClassLoader(classLoader);
-    model.setVersion(version);
-    model.setIconUrl(iconUrl);
-  }
+    protected void buildBase(final BaseDocument model) {
+        model.setId(id);
+        model.setCode(code);
+        model.setName(name);
+        model.setDescription(description);
+        model.setLastModifiedTimestamp(lastModifiedTimestamp);
+        model.setClassLoader(classLoader);
+        model.setVersion(version);
+        model.setIconUrl(iconUrl);
+    }
 }

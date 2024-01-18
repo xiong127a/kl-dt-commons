@@ -32,7 +32,7 @@ public class ServiceDocument extends BaseDocument {
     private Map<String, Object> extraInfo;
 
     @Override
-    public ModelType getType() {
+    public ModelType getModelType() {
         return ModelType.Unknown;
     }
 

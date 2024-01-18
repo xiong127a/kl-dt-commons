@@ -25,16 +25,14 @@ public class AspectDocument extends BaseModelDocument {
 
     private String category;
 
-    private String skeleton;
-
-    private List<PropertyDocument> properties = new ArrayList<>();
-
-    private List<ServiceDocument> serviceDocuments = new ArrayList<>();
-
-    private List<ServiceImplementationDocument> serviceImplementationDocuments = new ArrayList<>();
+//    private List<PropertyDocument> properties = new ArrayList<>();
+//
+//    private List<ServiceDocument> serviceDocuments = new ArrayList<>();
+//
+//    private List<ServiceImplementationDocument> serviceImplementationDocuments = new ArrayList<>();
 
     @Override
-    public ModelType getType() {
+    public ModelType getModelType() {
         return ModelType.AspectModel;
     }
 
@@ -59,32 +57,32 @@ public class AspectDocument extends BaseModelDocument {
         if (null != properties && !properties.isEmpty()) {
             properties.parallelStream().forEachOrdered(prop -> {
                 prop.setSourceName(name);
-                prop.setSourceType(getType().name());
+                prop.setSourceType(getModelType().name());
                 model.getProperties().add(prop);
             });
         }
         //merge the ServiceDocument
-        List<ServiceDocument> baseServiceDocuments = base.getServiceDocuments();
+        List<ServiceDocument> baseServiceDocuments = base.getServices();
         if (null != baseServiceDocuments && !baseServiceDocuments.isEmpty()) {
             baseServiceDocuments.parallelStream().forEachOrdered(prop -> {
-                model.getServiceDocuments().add(prop);
+                model.getServices().add(prop);
             });
         }
-        if (null != serviceDocuments && !serviceDocuments.isEmpty()) {
-            serviceDocuments.parallelStream().forEachOrdered(prop -> {
-                model.getServiceDocuments().add(prop);
+        if (null != services && !services.isEmpty()) {
+            services.parallelStream().forEachOrdered(prop -> {
+                model.getServices().add(prop);
             });
         }
         // merge the ServiceImplementationDocument
-        List<ServiceImplementationDocument> baseServiceImplementationDocuments = base.getServiceImplementationDocuments();
+        List<ServiceImplementationDocument> baseServiceImplementationDocuments = base.getServiceImplementations();
         if (null != baseServiceImplementationDocuments && !baseServiceImplementationDocuments.isEmpty()) {
             baseServiceImplementationDocuments.parallelStream().forEachOrdered(prop -> {
-                model.getServiceImplementationDocuments().add(prop);
+                model.getServiceImplementations().add(prop);
             });
         }
-        if (null != serviceImplementationDocuments && !serviceImplementationDocuments.isEmpty()) {
-            serviceImplementationDocuments.parallelStream().forEachOrdered(prop -> {
-                model.getServiceImplementationDocuments().add(prop);
+        if (null != serviceImplementations && !serviceImplementations.isEmpty()) {
+            serviceImplementations.parallelStream().forEachOrdered(prop -> {
+                model.getServiceImplementations().add(prop);
             });
         }
         return model;

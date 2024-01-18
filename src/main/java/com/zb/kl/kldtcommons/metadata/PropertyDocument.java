@@ -7,14 +7,14 @@ import lombok.EqualsAndHashCode;
 @Data
 public class PropertyDocument extends FieldDocument {
 
-  private Boolean isLocalOnly = false;
-  private Boolean isPrivate = false;
-  private Boolean isReadOnly = false;
-  private Boolean isPersistent = false;
-  private Boolean isLogged = false;
+    private Boolean isLocalOnly = false;
+    private Boolean isPrivate = false;
+    private Boolean isReadOnly = false;
+    private Boolean isPersistent = false;
+    private Boolean isLogged = false;
 
-  private String sourceName;
-  private String sourceType;
+    private String sourceName;
+    private String sourceType;
 
 }
 
