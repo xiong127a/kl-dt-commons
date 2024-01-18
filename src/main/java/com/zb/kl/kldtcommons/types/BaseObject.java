@@ -16,6 +16,10 @@ public abstract class BaseObject implements IBaseObject, Serializable {
     this.description = "";
   }
 
+  public BaseObject(String name) {
+    this.name = name;
+  }
+
   public BaseObject(String name, String description) {
     this.name = name;
     this.description = description;

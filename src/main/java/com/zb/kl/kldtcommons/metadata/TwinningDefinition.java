@@ -49,10 +49,10 @@ public class TwinningDefinition extends BaseModelDefinition {
         TwinningDefinition model = new TwinningDefinition();
         buildBase(model);
 
-        if (StringUtils.isBlank(skeleton)) {
+        if (StringUtils.isBlank(this.getSkeleton())) {
             model.setSkeleton(base.getSkeleton());
         } else {
-            model.setSkeleton(skeleton);
+            model.setSkeleton(this.getSkeleton());
         }
         // merge the PropertyDocument
         List<PropertyDefinition> baseProps = base.getProperties();
@@ -61,10 +61,10 @@ public class TwinningDefinition extends BaseModelDefinition {
                 model.getProperties().add(prop);
             });
         }
-        List<PropertyDefinition> properties = getProperties();
+        List<PropertyDefinition> properties = this.getProperties();
         if (null != properties && !properties.isEmpty()) {
             properties.parallelStream().forEachOrdered(prop -> {
-                prop.setSourceName(name);
+                prop.setSourceName(this.getName());
                 prop.setSourceType(getModelType().name());
                 model.getProperties().add(prop);
             });
@@ -76,7 +76,7 @@ public class TwinningDefinition extends BaseModelDefinition {
                 model.getServices().add(prop);
             });
         }
-        List<ServiceDefinition> serviceDefinitions = getServices();
+        List<ServiceDefinition> serviceDefinitions = this.getServices();
         if (null != serviceDefinitions && !serviceDefinitions.isEmpty()) {
             serviceDefinitions.parallelStream().forEachOrdered(prop -> {
                 model.getServices().add(prop);
@@ -89,7 +89,7 @@ public class TwinningDefinition extends BaseModelDefinition {
                 model.getServiceImplementations().add(prop);
             });
         }
-        List<ServiceImplementationDefinition> serviceImplementationDefinitions = getServiceImplementations();
+        List<ServiceImplementationDefinition> serviceImplementationDefinitions = this.getServiceImplementations();
         if (null != serviceImplementationDefinitions && !serviceImplementationDefinitions.isEmpty()) {
             serviceImplementationDefinitions.parallelStream().forEachOrdered(prop -> {
                 model.getServiceImplementations().add(prop);
@@ -102,7 +102,7 @@ public class TwinningDefinition extends BaseModelDefinition {
                 model.getPropertyBindings().add(prop);
             });
         }
-        List<PropertyBindingDefinition> propertyBindingDefinitions = getPropertyBindings();
+        List<PropertyBindingDefinition> propertyBindingDefinitions = this.getPropertyBindings();
         if (null != propertyBindingDefinitions && !propertyBindingDefinitions.isEmpty()) {
             propertyBindingDefinitions.parallelStream().forEachOrdered(prop -> {
                 model.getPropertyBindings().add(prop);

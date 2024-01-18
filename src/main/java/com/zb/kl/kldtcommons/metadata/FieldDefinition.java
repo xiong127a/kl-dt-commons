@@ -1,5 +1,6 @@
 package com.zb.kl.kldtcommons.metadata;
 
+import com.zb.kl.kldtcommons.types.BaseObject;
 import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
 import com.zb.kl.kldtcommons.types.collections.ExtraInfoCollection;
@@ -14,16 +15,12 @@ import java.util.TreeMap;
  * @since 2019-10-23
  */
 @Data
-public class FieldDefinition implements Cloneable {
-
-    private String name;
-
-    private String description;
+public class FieldDefinition extends BaseObject implements Cloneable {
 
     private String dataType;
 
     //private FieldExtraInfo extraInfo;
-    private Map<String, Object> extraInfo = new TreeMap<>();
+    private Map<String, Object> extraInfos = new TreeMap<>();
 
     private int order;
 
@@ -33,13 +30,12 @@ public class FieldDefinition implements Cloneable {
     }
 
     public FieldDefinition(String name, String dataType) {
-        this.name = name;
+        super(name);
         this.dataType = dataType;
     }
 
     public FieldDefinition(String name, String description, String dataType) {
-        this.name = name;
-        this.description = description;
+        super(name, description);
         this.dataType = dataType;
     }
 
@@ -54,7 +50,7 @@ public class FieldDefinition implements Cloneable {
         synchronized (this) {
             if (null == extraInfoCollection) {
                 try {
-                    extraInfoCollection = convertExtraInfoCollection(DataType.valueOf(dataType), extraInfo);
+                    extraInfoCollection = convertExtraInfoCollection(DataType.valueOf(dataType), extraInfos);
                 } catch (Exception e) {
                     throw new RuntimeException("Parser extra info failed.", e);
                 }
@@ -63,20 +59,20 @@ public class FieldDefinition implements Cloneable {
         return extraInfoCollection;
     }
 
-    private ExtraInfoCollection convertExtraInfoCollection(DataType dataType, Map<String, Object> extraInfo) throws Exception {
-        ExtraInfoCollection extraInfos = new ExtraInfoCollection();
+    private ExtraInfoCollection convertExtraInfoCollection(DataType dataType, Map<String, Object> extraInfos) throws Exception {
+        ExtraInfoCollection extraInfoColl = new ExtraInfoCollection();
 
-        if (null != extraInfo && !extraInfo.isEmpty()) {
-            for (Map.Entry<String, Object> kv : extraInfo.entrySet()) {
+        if (null != extraInfos && !extraInfos.isEmpty()) {
+            for (Map.Entry<String, Object> kv : extraInfos.entrySet()) {
                 String extraInfoName = kv.getKey();
                 if (ExtraInfos.isTypeSpecific(extraInfoName)) {
-                    extraInfos.put(extraInfoName, DataType.convertToPrimitive(kv.getValue(), dataType));
+                    extraInfoColl.put(extraInfoName, DataType.convertToPrimitive(kv.getValue(), dataType));
                     continue;
                 }
-                extraInfos.put(extraInfoName, DataType.convertToPrimitive(kv.getValue(), ExtraInfos.getExtraInfoType(extraInfoName)));
+                extraInfoColl.put(extraInfoName, DataType.convertToPrimitive(kv.getValue(), ExtraInfos.getExtraInfoType(extraInfoName)));
             }
         }
-        return extraInfos;
+        return extraInfoColl;
     }
 
     public FieldDefinition clone() {

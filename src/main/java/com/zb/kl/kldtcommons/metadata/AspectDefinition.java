@@ -41,10 +41,10 @@ public class AspectDefinition extends BaseModelDefinition {
         buildBase(model);
 
         model.setCategory(category);
-        if (StringUtils.isBlank(skeleton)) {
+        if (StringUtils.isBlank(this.getSkeleton())) {
             model.setSkeleton(base.getSkeleton());
         } else {
-            model.setSkeleton(skeleton);
+            model.setSkeleton(this.getSkeleton());
         }
         // merge the PropertyDocument
         List<PropertyDefinition> baseProps = base.getProperties();
@@ -53,9 +53,9 @@ public class AspectDefinition extends BaseModelDefinition {
                 model.getProperties().add(prop);
             });
         }
-        if (null != properties && !properties.isEmpty()) {
-            properties.parallelStream().forEachOrdered(prop -> {
-                prop.setSourceName(name);
+        if (null != this.getProperties() && !this.getProperties().isEmpty()) {
+            this.getProperties().parallelStream().forEachOrdered(prop -> {
+                prop.setSourceName(this.getName());
                 prop.setSourceType(getModelType().name());
                 model.getProperties().add(prop);
             });
@@ -67,8 +67,8 @@ public class AspectDefinition extends BaseModelDefinition {
                 model.getServices().add(prop);
             });
         }
-        if (null != services && !services.isEmpty()) {
-            services.parallelStream().forEachOrdered(prop -> {
+        if (null != this.getServices() && !this.getServices().isEmpty()) {
+            this.getServices().parallelStream().forEachOrdered(prop -> {
                 model.getServices().add(prop);
             });
         }
@@ -79,8 +79,8 @@ public class AspectDefinition extends BaseModelDefinition {
                 model.getServiceImplementations().add(prop);
             });
         }
-        if (null != serviceImplementations && !serviceImplementations.isEmpty()) {
-            serviceImplementations.parallelStream().forEachOrdered(prop -> {
+        if (null != this.getServiceImplementations() && !this.getServiceImplementations().isEmpty()) {
+            this.getServiceImplementations().parallelStream().forEachOrdered(prop -> {
                 model.getServiceImplementations().add(prop);
             });
         }

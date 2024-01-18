@@ -28,11 +28,11 @@ public class BaseModelDefinition extends BaseDefinition {
 //  private Boolean isSystem;
 
 
-    protected List<PropertyDefinition> properties = new ArrayList<>();
+    private List<PropertyDefinition> properties = new ArrayList<>();
 
-    protected List<ServiceDefinition> services = new ArrayList<>();
+    private List<ServiceDefinition> services = new ArrayList<>();
 
-    protected List<ServiceImplementationDefinition> serviceImplementations = new ArrayList<>();
+    private List<ServiceImplementationDefinition> serviceImplementations = new ArrayList<>();
 
 
     @Override

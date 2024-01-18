@@ -29,7 +29,7 @@ public class ServiceDefinition extends BaseDefinition {
     private FieldDefinition results = new FieldDefinition("result", "result", DataType.NOTHING.name());
     private String resultSchema;
     private List<FieldDefinition> parameters = new ArrayList<>();
-    private Map<String, Object> extraInfo;
+    private Map<String, Object> extraInfos;
 
     @Override
     public ModelType getModelType() {

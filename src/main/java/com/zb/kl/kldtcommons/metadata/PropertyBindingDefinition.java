@@ -1,5 +1,6 @@
 package com.zb.kl.kldtcommons.metadata;
 
+import com.zb.kl.kldtcommons.types.BaseObject;
 import lombok.Data;
 
 import java.util.Map;
@@ -11,10 +12,8 @@ import java.util.Map;
  * @since 2024-01-09
  */
 @Data
-public class PropertyBindingDefinition {
+public class PropertyBindingDefinition extends BaseObject {
 
-    private String name;
-    private String description;
     private String aspectId;
     private Map<String, Object> extraInfos;
 }

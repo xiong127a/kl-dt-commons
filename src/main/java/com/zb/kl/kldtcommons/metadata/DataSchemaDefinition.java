@@ -99,12 +99,12 @@ public class DataSchemaDefinition extends BaseDefinition implements Cloneable {
             return false;
         }
         DataSchemaDefinition that = (DataSchemaDefinition) o;
-        return name.equals(that.name);
+        return this.getName().equals(that.getName());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(name);
+        return Objects.hash(this.getName());
     }
 }
 

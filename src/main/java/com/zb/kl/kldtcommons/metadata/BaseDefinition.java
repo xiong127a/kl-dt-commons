@@ -1,5 +1,6 @@
 package com.zb.kl.kldtcommons.metadata;
 
+import com.zb.kl.kldtcommons.types.BaseObject;
 import com.zb.kl.kldtcommons.types.ModelType;
 import com.zb.kl.kldtcommons.types.OriginType;
 import lombok.Data;
@@ -9,21 +10,17 @@ import lombok.Data;
  * @since 2019-09-10
  */
 @Data
-public abstract class BaseDefinition implements Cloneable {
+public abstract class BaseDefinition extends BaseObject implements Cloneable {
 
-    protected String id;
+    private String id;
 
-    protected String code;
+    private String code;
 
-    protected String name;
+    private String skeleton;
 
-    protected String description;
+    private ModelType modelType = getModelType();
 
-    protected String skeleton;
-
-    protected ModelType modelType = getModelType();
-
-    protected OriginType originType = getOriginType();
+    private OriginType originType = getOriginType();
 
     private long lastModifiedTimestamp;
 
@@ -43,8 +40,8 @@ public abstract class BaseDefinition implements Cloneable {
     protected void buildBase(final BaseDefinition model) {
         model.setId(id);
         model.setCode(code);
-        model.setName(name);
-        model.setDescription(description);
+        model.setName(this.getName());
+        model.setDescription(this.getDescription());
         model.setLastModifiedTimestamp(lastModifiedTimestamp);
         model.setClassLoader(classLoader);
         model.setVersion(version);
