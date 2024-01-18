@@ -1,0 +1,55 @@
+package com.zb.kl.kldtcommons.metadata;
+
+import com.zb.kl.kldtcommons.types.ModelType;
+import com.zb.kl.kldtcommons.types.OriginType;
+import lombok.Data;
+
+/**
+ *
+ *
+ * @author demo2
+ * @since 2019-09-10
+ */
+@Data
+public abstract class BaseDocument implements Cloneable {
+
+  protected String id;
+
+  protected String code;
+
+  protected String name;
+
+  protected String description;
+
+  protected String skeleton;
+
+  protected ModelType type = getType();
+
+  protected OriginType origin = getOrigin();
+
+  private long lastModifiedTimestamp;
+
+  private ClassLoader classLoader;
+
+  public abstract ModelType getType();
+
+  private String version;
+
+  private String iconUrl;
+
+  @Override
+  public Object clone() throws CloneNotSupportedException {
+    return super.clone();
+  }
+
+  protected void buildBase(final BaseDocument model) {
+    model.setId(id);
+    model.setCode(code);
+    model.setName(name);
+    model.setDescription(description);
+    model.setLastModifiedTimestamp(lastModifiedTimestamp);
+    model.setClassLoader(classLoader);
+    model.setVersion(version);
+    model.setIconUrl(iconUrl);
+  }
+}

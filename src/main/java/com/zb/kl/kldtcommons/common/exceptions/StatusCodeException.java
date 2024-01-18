@@ -1,0 +1,19 @@
+package com.zb.kl.kldtcommons.common.exceptions;
+
+public class StatusCodeException extends Exception {
+  private StatusCode statusCode;
+
+  public StatusCodeException(StatusCode statusCode, String message) {
+    super(message);
+    this.statusCode = statusCode;
+  }
+
+  public StatusCodeException(StatusCode statusCode, String message, Exception e) {
+    super(message, e);
+    this.statusCode = statusCode;
+  }
+
+  public StatusCode getStatusCode() {
+    return statusCode;
+  }
+}

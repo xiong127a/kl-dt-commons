@@ -1,0 +1,11 @@
+package com.zb.kl.kldtcommons.types;
+
+/**
+ * .
+ *
+ * @author qianyue
+ * @since 2024-01-05
+ */
+public enum ModelType {
+    Unknown, AspectModel,DigitalTwin,DigitalEntity,DigitalSystem, DataSchema;
+}
