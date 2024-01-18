@@ -3,7 +3,7 @@ package com.zb.kl.kldtcommons.types.basictypes;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.common.utils.JSONUtilities;
-import com.zb.kl.kldtcommons.metadata.FieldDocument;
+import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
@@ -80,7 +80,7 @@ public final class BasicJSON implements IBasicType<BasicJSON, JSONObject>, Clone
       if (it.getRowCount() > 0) {
         KVCollection values = it.getRow(0);
 
-        for (FieldDocument field : it.getDataSchema().getFields()) {
+        for (FieldDefinition field : it.getDataSchema().getFields()) {
 
           String fieldName = field.getName();
           Object value = values.getValue(fieldName);

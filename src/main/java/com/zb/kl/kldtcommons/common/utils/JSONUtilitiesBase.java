@@ -6,8 +6,8 @@ import com.fasterxml.jackson.core.util.DefaultPrettyPrinter;
 import com.fasterxml.jackson.databind.*;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.zb.kl.kldtcommons.metadata.DataSchemaDocument;
-import com.zb.kl.kldtcommons.metadata.FieldDocument;
+import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
+import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
@@ -285,9 +285,9 @@ public final class JSONUtilitiesBase {
     return this.readKVCollectionFromParser(parser, dataSchema);
   }*/
 
-  protected KVCollection readCompressedKVCollectionFromParser(JsonParser parser, DataSchemaDocument dataSchema) throws Exception {
-    FieldDocument field;
-    FieldDocument[] fields = dataSchema.getFields().toArray(new FieldDocument[0]);
+  protected KVCollection readCompressedKVCollectionFromParser(JsonParser parser, DataSchemaDefinition dataSchema) throws Exception {
+    FieldDefinition field;
+    FieldDefinition[] fields = dataSchema.getFields().toArray(new FieldDefinition[0]);
     KVCollection rawValues = new KVCollection();
     JsonToken t = parser.nextToken();
     if (t == JsonToken.START_OBJECT) {

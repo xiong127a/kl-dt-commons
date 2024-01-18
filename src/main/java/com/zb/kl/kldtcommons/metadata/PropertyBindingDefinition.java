@@ -11,7 +11,7 @@ import java.util.Map;
  * @since 2024-01-09
  */
 @Data
-public class PropertyBindingDocument {
+public class PropertyBindingDefinition {
 
     private String name;
     private String description;

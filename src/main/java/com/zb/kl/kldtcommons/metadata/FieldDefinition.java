@@ -10,11 +10,11 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * @author demo2
+ * @author qianyue
  * @since 2019-10-23
  */
 @Data
-public class FieldDocument implements Cloneable {
+public class FieldDefinition implements Cloneable {
 
     private String name;
 
@@ -29,15 +29,15 @@ public class FieldDocument implements Cloneable {
 
     private ExtraInfoCollection extraInfoCollection;
 
-    public FieldDocument() {
+    public FieldDefinition() {
     }
 
-    public FieldDocument(String name, String dataType) {
+    public FieldDefinition(String name, String dataType) {
         this.name = name;
         this.dataType = dataType;
     }
 
-    public FieldDocument(String name, String description, String dataType) {
+    public FieldDefinition(String name, String description, String dataType) {
         this.name = name;
         this.description = description;
         this.dataType = dataType;
@@ -79,8 +79,8 @@ public class FieldDocument implements Cloneable {
         return extraInfos;
     }
 
-    public FieldDocument clone() {
-        FieldDocument fd = new FieldDocument(this.getName(), this.getDescription());
+    public FieldDefinition clone() {
+        FieldDefinition fd = new FieldDefinition(this.getName(), this.getDescription());
         fd.setDataType(this.getDataType());
         fd.setOrder(this.getOrder());
         return fd;

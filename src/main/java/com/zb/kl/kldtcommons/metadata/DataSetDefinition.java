@@ -7,9 +7,9 @@ import java.util.List;
 import java.util.Map;
 
 @Data
-public class DataSetDocument {
+public class DataSetDefinition {
 
-    private List<FieldDocument> schema = new ArrayList<>();
+    private List<FieldDefinition> schema = new ArrayList<>();
 
     private List<Map<String, Object>> data = new ArrayList<>();
 

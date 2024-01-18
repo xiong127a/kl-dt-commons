@@ -18,7 +18,7 @@ import java.util.Map;
 @Data
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = true)
-public class ServiceDocument extends BaseDocument {
+public class ServiceDefinition extends BaseDefinition {
 
     private String category;
     private Boolean isAllowOverride;
@@ -26,9 +26,9 @@ public class ServiceDocument extends BaseDocument {
     private Boolean isLocalOnly;
     private Boolean isAsyncExec;
     private Boolean isPrivately;
-    private FieldDocument results = new FieldDocument("result", "result", DataType.NOTHING.name());
+    private FieldDefinition results = new FieldDefinition("result", "result", DataType.NOTHING.name());
     private String resultSchema;
-    private List<FieldDocument> parameters = new ArrayList<>();
+    private List<FieldDefinition> parameters = new ArrayList<>();
     private Map<String, Object> extraInfo;
 
     @Override
@@ -36,11 +36,11 @@ public class ServiceDocument extends BaseDocument {
         return ModelType.Unknown;
     }
 
-    public FieldDocument getParamDocument(String paramName) {
+    public FieldDefinition getParamDefinition(String paramName) {
         if (null == parameters || parameters.isEmpty() || StringUtils.isBlank(paramName)) {
             return null;
         }
-        for (FieldDocument param : parameters) {
+        for (FieldDefinition param : parameters) {
             if (StringUtils.equals(param.getName(), paramName)) {
                 return param;
             }

@@ -1,7 +1,7 @@
 package com.zb.kl.kldtcommons.types;
 
-import com.zb.kl.kldtcommons.metadata.DataSchemaDocument;
-import com.zb.kl.kldtcommons.metadata.FieldDocument;
+import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
+import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
 import com.zb.kl.kldtcommons.types.collections.KVCollectionList;
 import org.slf4j.Logger;
@@ -17,22 +17,22 @@ public class DataSet implements Cloneable {
   public static final String ROWS_ELEMENT_NAME = "rows";
 
   private KVCollectionList rows = new KVCollectionList();
-  private DataSchemaDocument dataSchema = new DataSchemaDocument();
+  private DataSchemaDefinition dataSchema = new DataSchemaDefinition();
 
   public DataSet() {
   }
 
-  public DataSet(DataSchemaDocument fields) {
+  public DataSet(DataSchemaDefinition fields) {
 
     dataSchema = fields;
   }
 
-  public DataSchemaDocument getDataSchema() {
+  public DataSchemaDefinition getDataSchema() {
 
     return dataSchema;
   }
 
-  public void setDataSchema(DataSchemaDocument fields) {
+  public void setDataSchema(DataSchemaDefinition fields) {
 
     this.dataSchema = fields;
   }
@@ -66,7 +66,7 @@ public class DataSet implements Cloneable {
     return dataSchema.getFields().size() == 0;
   }
 
-  public int addField(FieldDocument field) {
+  public int addField(FieldDefinition field) {
 
     dataSchema.addFieldDefinition(field);
 
@@ -143,7 +143,7 @@ public class DataSet implements Cloneable {
     return dataSchema.hasField(name);
   }
 
-  public FieldDocument getField(String name) {
+  public FieldDefinition getField(String name) {
 
     return dataSchema.getFieldDefinition(name);
   }

@@ -3,7 +3,7 @@ package com.zb.kl.kldtcommons.metadata;
 import lombok.Data;
 
 @Data
-public class ConfigurationTableDocument extends DataSetDocument {
+public class ConfigurationTableDefinition extends DataSetDefinition {
 
     private String name = "";
 

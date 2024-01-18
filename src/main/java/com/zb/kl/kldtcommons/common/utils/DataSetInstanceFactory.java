@@ -1,7 +1,7 @@
 package com.zb.kl.kldtcommons.common.utils;
 
-import com.zb.kl.kldtcommons.metadata.DataSchemaDocument;
-import com.zb.kl.kldtcommons.metadata.FieldDocument;
+import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
+import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
@@ -12,7 +12,7 @@ public final class DataSetInstanceFactory {
   private DataSetInstanceFactory() {
   }
 
-  public static DataSet createDataSetFromDataSchema(final DataSchemaDocument t) throws Exception {
+  public static DataSet createDataSetFromDataSchema(final DataSchemaDefinition t) throws Exception {
     DataSet dt;
     if (t == null) {
       throw new Exception("No Data Schema Provided");
@@ -22,7 +22,7 @@ public final class DataSetInstanceFactory {
     return dt;
   }
 
-  public static DataSet convertDataSetUsingDataSchema(final DataSet t, final DataSchemaDocument ds) throws Exception {
+  public static DataSet convertDataSetUsingDataSchema(final DataSet t, final DataSchemaDefinition ds) throws Exception {
     if (ds == null) {
       return t;
     }
@@ -36,8 +36,8 @@ public final class DataSetInstanceFactory {
       throw new Exception("Data Schema Does Not Match - Number of Fields Are Different");
     }
     boolean dataTypesMatch = true;
-    for (final FieldDocument f1 : t.getDataSchema().getFields()) {
-      final FieldDocument f2 = ds.getFieldDefinition(f1.getName());
+    for (final FieldDefinition f1 : t.getDataSchema().getFields()) {
+      final FieldDefinition f2 = ds.getFieldDefinition(f1.getName());
       if (f2 == null) {
         throw new Exception("Field names do not match : Field [" + f1.getName() + "] Not Found in Data Schema");
       }
@@ -54,7 +54,7 @@ public final class DataSetInstanceFactory {
     }
     for (final KVCollection row : t.getRows()) {
       final KVCollection newRow = new KVCollection();
-      for (final FieldDocument fieldDefinition : ds.getFields()) {
+      for (final FieldDefinition fieldDefinition : ds.getFields()) {
         try {
           newRow.put(fieldDefinition.getName(), DataType.convertToPrimitive(row.getPrimitive(fieldDefinition.getName()), fieldDefinition.getDataType()));
         } catch (Exception ex) { }
@@ -65,7 +65,7 @@ public final class DataSetInstanceFactory {
     return convertedTable;
   }
 
-  public static DataSet createDataSetFromFieldDocument(final FieldDocument field) throws Exception {
+  public static DataSet createDataSetFromFieldDefinition(final FieldDefinition field) throws Exception {
     DataSet dt = null;
     if (field == null) {
       throw new Exception("No Field Provided");
@@ -76,8 +76,8 @@ public final class DataSetInstanceFactory {
   }
 
   public static DataSet createDataSetFromValue(final IBasicType value) throws Exception {
-    final DataSchemaDocument t = new DataSchemaDocument();
-    t.addFieldDefinition(new FieldDocument("value", value.getDataType().name()));
+    final DataSchemaDefinition t = new DataSchemaDefinition();
+    t.addFieldDefinition(new FieldDefinition("value", value.getDataType().name()));
     final DataSet table = new DataSet();
     table.setDataSchema(t);
     final KVCollection values = new KVCollection();

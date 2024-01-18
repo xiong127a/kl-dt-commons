@@ -19,7 +19,7 @@ import java.util.List;
 @Data
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = true)
-public class TwinningDocument extends BaseModelDocument {
+public class TwinningDefinition extends BaseModelDefinition {
 
 //  private Long entity_id;
 //
@@ -37,16 +37,16 @@ public class TwinningDocument extends BaseModelDocument {
 
     private String parentId;
 
-    private List<PropertyBindingDocument> propertyBindings = new ArrayList<>();
+    private List<PropertyBindingDefinition> propertyBindings = new ArrayList<>();
 
     @Override
     public ModelType getModelType() {
         return ModelType.DigitalTwin;
     }
 
-    public TwinningDocument build(TwinningDocument base) {
+    public TwinningDefinition build(TwinningDefinition base) {
 
-        TwinningDocument model = new TwinningDocument();
+        TwinningDefinition model = new TwinningDefinition();
         buildBase(model);
 
         if (StringUtils.isBlank(skeleton)) {
@@ -55,13 +55,13 @@ public class TwinningDocument extends BaseModelDocument {
             model.setSkeleton(skeleton);
         }
         // merge the PropertyDocument
-        List<PropertyDocument> baseProps = base.getProperties();
+        List<PropertyDefinition> baseProps = base.getProperties();
         if (null != baseProps && !baseProps.isEmpty()) {
             baseProps.parallelStream().forEachOrdered(prop -> {
                 model.getProperties().add(prop);
             });
         }
-        List<PropertyDocument> properties = getProperties();
+        List<PropertyDefinition> properties = getProperties();
         if (null != properties && !properties.isEmpty()) {
             properties.parallelStream().forEachOrdered(prop -> {
                 prop.setSourceName(name);
@@ -70,54 +70,54 @@ public class TwinningDocument extends BaseModelDocument {
             });
         }
         //merge the ServiceDocument
-        List<ServiceDocument> baseServiceDocuments = base.getServices();
-        if (null != baseServiceDocuments && !baseServiceDocuments.isEmpty()) {
-            baseServiceDocuments.parallelStream().forEachOrdered(prop -> {
+        List<ServiceDefinition> baseServiceDefinitions = base.getServices();
+        if (null != baseServiceDefinitions && !baseServiceDefinitions.isEmpty()) {
+            baseServiceDefinitions.parallelStream().forEachOrdered(prop -> {
                 model.getServices().add(prop);
             });
         }
-        List<ServiceDocument> serviceDocuments = getServices();
-        if (null != serviceDocuments && !serviceDocuments.isEmpty()) {
-            serviceDocuments.parallelStream().forEachOrdered(prop -> {
+        List<ServiceDefinition> serviceDefinitions = getServices();
+        if (null != serviceDefinitions && !serviceDefinitions.isEmpty()) {
+            serviceDefinitions.parallelStream().forEachOrdered(prop -> {
                 model.getServices().add(prop);
             });
         }
         // merge the ServiceImplementationDocument
-        List<ServiceImplementationDocument> baseServiceImplementationDocuments = base.getServiceImplementations();
-        if (null != baseServiceImplementationDocuments && !baseServiceImplementationDocuments.isEmpty()) {
-            baseServiceImplementationDocuments.parallelStream().forEachOrdered(prop -> {
+        List<ServiceImplementationDefinition> baseServiceImplementationDefinitions = base.getServiceImplementations();
+        if (null != baseServiceImplementationDefinitions && !baseServiceImplementationDefinitions.isEmpty()) {
+            baseServiceImplementationDefinitions.parallelStream().forEachOrdered(prop -> {
                 model.getServiceImplementations().add(prop);
             });
         }
-        List<ServiceImplementationDocument> serviceImplementationDocuments = getServiceImplementations();
-        if (null != serviceImplementationDocuments && !serviceImplementationDocuments.isEmpty()) {
-            serviceImplementationDocuments.parallelStream().forEachOrdered(prop -> {
+        List<ServiceImplementationDefinition> serviceImplementationDefinitions = getServiceImplementations();
+        if (null != serviceImplementationDefinitions && !serviceImplementationDefinitions.isEmpty()) {
+            serviceImplementationDefinitions.parallelStream().forEachOrdered(prop -> {
                 model.getServiceImplementations().add(prop);
             });
         }
         // merge the PropertyBindingDocument
-        List<PropertyBindingDocument> basePropertyBindingDocuments = base.getPropertyBindings();
-        if (null != basePropertyBindingDocuments && !basePropertyBindingDocuments.isEmpty()) {
-            basePropertyBindingDocuments.parallelStream().forEachOrdered(prop -> {
+        List<PropertyBindingDefinition> basePropertyBindingDefinitions = base.getPropertyBindings();
+        if (null != basePropertyBindingDefinitions && !basePropertyBindingDefinitions.isEmpty()) {
+            basePropertyBindingDefinitions.parallelStream().forEachOrdered(prop -> {
                 model.getPropertyBindings().add(prop);
             });
         }
-        List<PropertyBindingDocument> propertyBindingDocuments = getPropertyBindings();
-        if (null != propertyBindingDocuments && !propertyBindingDocuments.isEmpty()) {
-            propertyBindingDocuments.parallelStream().forEachOrdered(prop -> {
+        List<PropertyBindingDefinition> propertyBindingDefinitions = getPropertyBindings();
+        if (null != propertyBindingDefinitions && !propertyBindingDefinitions.isEmpty()) {
+            propertyBindingDefinitions.parallelStream().forEachOrdered(prop -> {
                 model.getPropertyBindings().add(prop);
             });
         }
         return model;
     }
 
-    public static TwinningDocument from(String text) {
-        return JSON.parseObject(text, TwinningDocument.class);
+    public static TwinningDefinition from(String text) {
+        return JSON.parseObject(text, TwinningDefinition.class);
     }
 
     public static void main(String[] args) {
         System.out.println(text);
-        TwinningDocument document = TwinningDocument.from(text);
+        TwinningDefinition document = TwinningDefinition.from(text);
         System.out.println(JSON.toJSONString(document));
     }
 

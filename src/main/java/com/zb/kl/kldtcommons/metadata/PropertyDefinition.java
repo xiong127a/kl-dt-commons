@@ -5,7 +5,7 @@ import lombok.EqualsAndHashCode;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class PropertyDocument extends FieldDocument {
+public class PropertyDefinition extends FieldDefinition {
 
     private Boolean isLocalOnly = false;
     private Boolean isPrivate = false;

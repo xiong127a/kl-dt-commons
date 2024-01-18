@@ -1,6 +1,6 @@
 package com.zb.kl.kldtcommons.types.collections;
 
-import com.zb.kl.kldtcommons.metadata.FieldDocument;
+import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
@@ -32,8 +32,8 @@ public class KVCollection extends HashMap<String, IBasicType> implements Cloneab
     this.put(name, value);
   }
 
-  public void setValue(FieldDocument fieldDocument, Object value) throws Exception {
-    this.put(fieldDocument.getName(), DataType.convertToPrimitive(value, fieldDocument.getDataType()));
+  public void setValue(FieldDefinition field, Object value) throws Exception {
+    this.put(field.getName(), DataType.convertToPrimitive(value, field.getDataType()));
   }
 
   public void setValue(String name, Object value, DataType dataType) throws Exception {
@@ -145,7 +145,7 @@ public class KVCollection extends HashMap<String, IBasicType> implements Cloneab
       if (value == null) {
         continue;
       }
-      dt.addField(new FieldDocument(column, value.getDataType().name()));
+      dt.addField(new FieldDefinition(column, value.getDataType().name()));
     }
 
     dt.addRow(this);

@@ -11,7 +11,7 @@ import java.util.Map;
  */
 @Data
 @ToString(callSuper = true)
-public class ServiceImplementationDocument {
+public class ServiceImplementationDefinition {
 
     private String name;
 

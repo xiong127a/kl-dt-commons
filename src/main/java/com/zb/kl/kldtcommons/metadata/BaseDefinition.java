@@ -9,7 +9,7 @@ import lombok.Data;
  * @since 2019-09-10
  */
 @Data
-public abstract class BaseDocument implements Cloneable {
+public abstract class BaseDefinition implements Cloneable {
 
     protected String id;
 
@@ -40,7 +40,7 @@ public abstract class BaseDocument implements Cloneable {
         return super.clone();
     }
 
-    protected void buildBase(final BaseDocument model) {
+    protected void buildBase(final BaseDefinition model) {
         model.setId(id);
         model.setCode(code);
         model.setName(name);

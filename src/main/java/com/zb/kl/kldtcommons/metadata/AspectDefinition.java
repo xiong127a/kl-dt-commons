@@ -8,7 +8,6 @@ import lombok.EqualsAndHashCode;
 import lombok.ToString;
 import org.apache.commons.lang3.StringUtils;
 
-import java.util.ArrayList;
 import java.util.List;
 
 
@@ -21,7 +20,7 @@ import java.util.List;
 @Data
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = true)
-public class AspectDocument extends BaseModelDocument {
+public class AspectDefinition extends BaseModelDefinition {
 
     private String category;
 
@@ -36,9 +35,9 @@ public class AspectDocument extends BaseModelDocument {
         return ModelType.AspectModel;
     }
 
-    public AspectDocument build(AspectDocument base) {
+    public AspectDefinition build(AspectDefinition base) {
 
-        AspectDocument model = new AspectDocument();
+        AspectDefinition model = new AspectDefinition();
         buildBase(model);
 
         model.setCategory(category);
@@ -48,7 +47,7 @@ public class AspectDocument extends BaseModelDocument {
             model.setSkeleton(skeleton);
         }
         // merge the PropertyDocument
-        List<PropertyDocument> baseProps = base.getProperties();
+        List<PropertyDefinition> baseProps = base.getProperties();
         if (null != baseProps && !baseProps.isEmpty()) {
             baseProps.parallelStream().forEachOrdered(prop -> {
                 model.getProperties().add(prop);
@@ -62,7 +61,7 @@ public class AspectDocument extends BaseModelDocument {
             });
         }
         //merge the ServiceDocument
-        List<ServiceDocument> baseServiceDocuments = base.getServices();
+        List<ServiceDefinition> baseServiceDocuments = base.getServices();
         if (null != baseServiceDocuments && !baseServiceDocuments.isEmpty()) {
             baseServiceDocuments.parallelStream().forEachOrdered(prop -> {
                 model.getServices().add(prop);
@@ -74,9 +73,9 @@ public class AspectDocument extends BaseModelDocument {
             });
         }
         // merge the ServiceImplementationDocument
-        List<ServiceImplementationDocument> baseServiceImplementationDocuments = base.getServiceImplementations();
-        if (null != baseServiceImplementationDocuments && !baseServiceImplementationDocuments.isEmpty()) {
-            baseServiceImplementationDocuments.parallelStream().forEachOrdered(prop -> {
+        List<ServiceImplementationDefinition> baseServiceImplementationDefinitions = base.getServiceImplementations();
+        if (null != baseServiceImplementationDefinitions && !baseServiceImplementationDefinitions.isEmpty()) {
+            baseServiceImplementationDefinitions.parallelStream().forEachOrdered(prop -> {
                 model.getServiceImplementations().add(prop);
             });
         }
@@ -88,14 +87,14 @@ public class AspectDocument extends BaseModelDocument {
         return model;
     }
 
-    public static AspectDocument from(String text) {
-        return JSON.parseObject(text, AspectDocument.class);
+    public static AspectDefinition from(String text) {
+        return JSON.parseObject(text, AspectDefinition.class);
     }
 
     public static void main(String[] args) {
         System.out.println(aspectModel2);
-        AspectDocument document = AspectDocument.from(aspectModel2);
-        System.out.println(JSONObject.toJSONString(document));
+        AspectDefinition definition = AspectDefinition.from(aspectModel2);
+        System.out.println(JSONObject.toJSONString(definition));
     }
 
     public static String aspectModel2 = "{\"id\":\"Aspect-2\",\"name\":\"Aspect-2\",\"description\":\"数字模型2\",\"category\":\"几何模型\",\"type\":\"AspectModel\",\"originType\":\"Builtin\",\"parentId\":\"BaseAspect\",\"iconUrl\":\"iconUrl\",\"version\":\"V1\",\"lastModifiedTimestamp\":123456789,\"entityReferences\":{\"lineage\":[],\"reference\":[]},\"configurationTables\":{},\"properties\":[{\"name\":\"doubleProp\",\"description\":\"参数2\",\"dataType\":\"DOUBLE\",\"ordinal\":0,\"dataSchema\":\"\",\"isLocalOnly\":true,\"isPrivate\":true,\"isReadOnly\":true,\"isPersistent\":true,\"isLogged\":true,\"extraInfo\":{}}],\"propertyBinding\":[],\"alertDefinitions\":[],\"serviceDocuments\":[],\"serviceImplementationDocuments\":[],\"eventDefinitions\":[],\"subscriptionDefinitions\":[],\"resources\":{}}";

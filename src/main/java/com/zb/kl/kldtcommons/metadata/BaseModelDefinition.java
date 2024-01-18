@@ -13,7 +13,7 @@ import java.util.List;
  * @since 2024-01-09
  */
 @Data
-public class BaseModelDocument extends BaseDocument {
+public class BaseModelDefinition extends BaseDefinition {
 
 //  private Long entity_id;
 //
@@ -28,11 +28,11 @@ public class BaseModelDocument extends BaseDocument {
 //  private Boolean isSystem;
 
 
-    protected List<PropertyDocument> properties = new ArrayList<>();
+    protected List<PropertyDefinition> properties = new ArrayList<>();
 
-    protected List<ServiceDocument> services = new ArrayList<>();
+    protected List<ServiceDefinition> services = new ArrayList<>();
 
-    protected List<ServiceImplementationDocument> serviceImplementations = new ArrayList<>();
+    protected List<ServiceImplementationDefinition> serviceImplementations = new ArrayList<>();
 
 
     @Override

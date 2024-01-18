@@ -18,12 +18,12 @@ import java.util.Objects;
 @NoArgsConstructor
 @AllArgsConstructor
 @Data
-public class DataSchemaDocument extends BaseDocument implements Cloneable {
+public class DataSchemaDefinition extends BaseDefinition implements Cloneable {
     //private String name;
 
-    private List<FieldDocument> fields = new ArrayList<>();
+    private List<FieldDefinition> fields = new ArrayList<>();
 
-    public List<FieldDocument> getFields() {
+    public List<FieldDefinition> getFields() {
         return fields;
     }
 
@@ -36,40 +36,40 @@ public class DataSchemaDocument extends BaseDocument implements Cloneable {
         if (null == fields || fields.isEmpty()) {
             return false;
         }
-        for (FieldDocument doc : fields) {
-            if (name.equals(doc.getName())) {
+        for (FieldDefinition def : fields) {
+            if (name.equals(def.getName())) {
                 return true;
             }
         }
         return false;
     }
 
-    public void addFieldDefinition(FieldDocument field) {
+    public void addFieldDefinition(FieldDefinition field) {
         fields.add(field);
     }
 
-    public FieldDocument getFieldDefinition(String name) {
+    public FieldDefinition getFieldDefinition(String name) {
         if (null == fields || fields.isEmpty()) {
             return null;
         }
-        for (FieldDocument doc : fields) {
-            if (name.equals(doc.getName())) {
-                return doc;
+        for (FieldDefinition def : fields) {
+            if (name.equals(def.getName())) {
+                return def;
             }
         }
         return null;
     }
 
-    public boolean matches(DataSchemaDocument ds1) {
+    public boolean matches(DataSchemaDefinition ds1) {
         return compare(ds1, this);
     }
 
-    private static boolean compare(DataSchemaDocument ds1, DataSchemaDocument ds2) {
+    private static boolean compare(DataSchemaDefinition ds1, DataSchemaDefinition ds2) {
         if (ds1.getFields().size() != ds2.getFields().size()) {
             return false;
         }
-        for (FieldDocument field : ds1.getFields()) {
-            FieldDocument field2 = ds2.getFieldDefinition(field.getName());
+        for (FieldDefinition field : ds1.getFields()) {
+            FieldDefinition field2 = ds2.getFieldDefinition(field.getName());
             if (field2 == null) {
                 return false;
             }
@@ -82,9 +82,9 @@ public class DataSchemaDocument extends BaseDocument implements Cloneable {
     }
 
     @Override
-    public DataSchemaDocument clone() {
-        DataSchemaDocument td = new DataSchemaDocument();
-        for (FieldDocument field : fields) {
+    public DataSchemaDefinition clone() {
+        DataSchemaDefinition td = new DataSchemaDefinition();
+        for (FieldDefinition field : fields) {
             td.addFieldDefinition(field.clone());
         }
         return td;
@@ -98,7 +98,7 @@ public class DataSchemaDocument extends BaseDocument implements Cloneable {
         if (o == null || getClass() != o.getClass()) {
             return false;
         }
-        DataSchemaDocument that = (DataSchemaDocument) o;
+        DataSchemaDefinition that = (DataSchemaDefinition) o;
         return name.equals(that.name);
     }
 
