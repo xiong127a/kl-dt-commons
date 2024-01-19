@@ -1,0 +1,29 @@
+package com.zb.kl.kldtcommons.metadata.annotations;
+
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
+
+@Target(ElementType.METHOD)
+@Retention(RetentionPolicy.RUNTIME)
+public @interface KLServiceDefinition {
+  String name();
+
+  String description() default "";
+
+  //String category() default "";
+
+  //boolean isPrivate() default false;
+
+  boolean isLocalOnly() default false;
+
+  //boolean isDefinitionOnly() default false;
+
+  //boolean isAllowOverride() default false;
+
+  //boolean isOpen() default false;
+
+  String[] extraInfos() default {};
+}
+
