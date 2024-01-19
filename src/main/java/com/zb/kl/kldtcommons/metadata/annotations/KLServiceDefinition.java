@@ -8,22 +8,22 @@ import java.lang.annotation.Target;
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
 public @interface KLServiceDefinition {
-  String name();
+    String name();
 
-  String description() default "";
+    String description() default "";
 
-  //String category() default "";
+    //String category() default "";
 
-  //boolean isPrivate() default false;
+    //boolean isPrivate() default false;
 
-  boolean isLocalOnly() default false;
+    boolean isLocalOnly() default false;
 
-  //boolean isDefinitionOnly() default false;
+    //boolean isDefinitionOnly() default false;
 
-  //boolean isAllowOverride() default false;
+    //boolean isAllowOverride() default false;
 
-  //boolean isOpen() default false;
+    //boolean isOpen() default false;
 
-  String[] extraInfos() default {};
+    String[] extraInfos() default {};
 }
 

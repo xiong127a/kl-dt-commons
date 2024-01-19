@@ -9,10 +9,14 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface KLPropertyBinding {
 
-  String name();
-  String aspectID();
-  String description() default "";
-  String digitalSystemID() default "";
-  String[] extraInfos() default {};
+    String name();
+
+    String aspectID();
+
+    String description() default "";
+
+    String digitalSystemID() default "";
+
+    String[] extraInfos() default {};
 }
 

@@ -9,18 +9,18 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface KLPropertyDefinition {
 
-  String name();
+    String name();
 
-  String description() default "";
+    String description() default "";
 
-  //String category() default "";
+    //String category() default "";
 
-  String dataType();
+    String dataType();
 
-  String[] extraInfos() default {};
+    String[] extraInfos() default {};
 
 //  boolean isLocal() default false;
 
-  //DtDataSchemaDefinition localDataSchema() default @DtDataSchemaDefinition;
+    //DtDataSchemaDefinition localDataSchema() default @DtDataSchemaDefinition;
 }
 
