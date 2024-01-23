@@ -24,6 +24,8 @@ public class AspectDefinition extends BaseModelDefinition {
 
     private String category;
 
+    private String showName;
+
 //    private List<PropertyDocument> properties = new ArrayList<>();
 //
 //    private List<ServiceDocument> serviceDocuments = new ArrayList<>();
