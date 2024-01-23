@@ -1,31 +1,7 @@
 package com.zb.kl.kldtcommons.skeleton;
 
-import cn.hutool.core.bean.BeanUtil;
-import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
-import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
-import com.zb.kl.kldtcommons.common.utils.EntityUtilities;
-import com.zb.kl.kldtcommons.entities.interfaces.IPropertyProvider;
-import com.zb.kl.kldtcommons.entities.interfaces.IServiceProvider;
-import com.zb.kl.kldtcommons.handlers.IServiceHandler;
-import com.zb.kl.kldtcommons.handlers.JavaScriptServiceHandler;
-import com.zb.kl.kldtcommons.handlers.JavaServiceHandler;
-import com.zb.kl.kldtcommons.manager.AspectModelManager;
-import com.zb.kl.kldtcommons.metadata.*;
 import com.zb.kl.kldtcommons.metadata.annotations.*;
-import com.zb.kl.kldtcommons.types.DataSet;
-import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.ModelType;
-import com.zb.kl.kldtcommons.types.basictypes.BasicDouble;
-import com.zb.kl.kldtcommons.types.basictypes.BasicFloat;
-import com.zb.kl.kldtcommons.types.basictypes.BasicInteger;
-import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
-import com.zb.kl.kldtcommons.types.collections.KVCollection;
-import org.apache.commons.lang3.StringUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.util.*;
-import java.util.stream.Collectors;
 
 @KLPropertyDefinitions(properties = {
         @KLPropertyDefinition(name = "name", description = "DigitalTwin name", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
@@ -34,19 +10,19 @@ import java.util.stream.Collectors;
         @KLPropertyDefinition(name = "parentName", description = "Parent name of the DigitalTwin", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"})
 })
 @KLDigitalTwin(name = "DigitalTwin")
-public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IPropertyProvider {
+public class DigitalTwin extends BaseSkeleton  {
 
-    private static final Logger LOG = LoggerFactory.getLogger(DigitalTwin.class);
+  /*  private static final Logger LOG = LoggerFactory.getLogger(DigitalTwin.class);
     private static final Set<String> INNER_PROPERTIES;
 
     private String parentName;
 
     private TwinningDefinition twinningDocument;
 
-    /*DigitalTwin properties*/
+    *//*DigitalTwin properties*//*
     private LinkedHashMap<String, DigitalTwinProperty> propertyCollection;
 
-    /*Handler collection*/
+    *//*Handler collection*//*
     private Map<String, IServiceHandler> serviceHandlerCollection;
 
     private Map<String, PropertyDefinition> propertyDocumentMap;
@@ -68,11 +44,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public DigitalTwin() {
     }
 
-    @Override
-    public final ModelType getModelType() {
-        return ModelType.DigitalTwin;
-    }
-
     // API for lifecycle
     @Override
     public final void initialize() {
@@ -88,7 +59,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             Class<? extends DigitalTwin> clazz = getSkeletonClass(twinningDocument);
 
-            /* 1.initialize service handler*/
+            *//* 1.initialize service handler*//*
             if (null != serviceHandlerCollection) {
 
                 LOG.warn("DigitalTwin [{}] [{}] service handler already initialized.", getName(), serviceHandlerCollection.size());
@@ -119,12 +90,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         thingInitialize();
     }
 
-    /*public final void activate() {
+    *//*public final void activate() {
         LOG.info("activate DigitalTwin {}", getName());
 
         thingInitialize();
 
-    }*/
+    }*//*
 
     private static DigitalTwin createDigitalTwinInstance(TwinningDefinition document) throws Exception {
 
@@ -149,25 +120,26 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         return Class.forName(document.getSkeleton(), true, classLoader).asSubclass(DigitalTwin.class);
-    }
+    }*/
 
     /**
      * Get the template name of the thing
      *
      * @return template name
      */
-    public String getTemplateName() {
+   /* public String getTemplateName() {
         return this.parentName;
     }
 
     private void setTemplateName(String value) {
         this.parentName = value;
-    }
+    }*/
 
     @KLServiceDefinition(name = "GetTemplate", description = "Get template name of the thing")
     @KLServiceResult(name = "result", description = "template", dataType = "STRING")
     public String getTemplate() {
-        return this.parentName;
+        return null;
+//        return this.parentName;
     }
 
 
@@ -178,10 +150,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      * @return The value of the property
      * @throws Exception when the given propertyName is not exists
      */
-    public IBasicType getPropertyValue(String propertyName, String aspectPropName) throws Exception {
+    /*public IBasicType getPropertyValue(String propertyName, String aspectPropName) throws Exception {
 
         return getProperty(propertyName).getTimeValue(aspectPropName).getValue();
-    }
+    }*/
 
     /**
      * Set the property value to a property
@@ -192,9 +164,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      * @throws Exception when the give propertyName is not exists or propertyValue is invalid
      *                   or it is  a readonly property.
      */
-    public void setPropertyValue(String propertyName, String aspectPropName, IBasicType propertyValue) throws Exception {
+   /* public void setPropertyValue(String propertyName, String aspectPropName, IBasicType propertyValue) throws Exception {
         setPropertyValue(propertyName, aspectPropName, propertyValue, System.currentTimeMillis());
-    }
+    }*/
 
     /**
      * Set the property value to a property
@@ -206,7 +178,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      * @throws Exception when the give propertyName is not exists or propertyValue is invalid
      *                   or it is  a readonly property.
      */
-    public void setPropertyValue(String propertyName, String aspectPropName, IBasicType propertyValue, long utcMillis) throws Exception {
+    /*public void setPropertyValue(String propertyName, String aspectPropName, IBasicType propertyValue, long utcMillis) throws Exception {
 
         DigitalTwinProperty property = getProperties().get(propertyName);
         if (property == null) {
@@ -253,16 +225,16 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             throw new StatusCodeException(StatusCode.E_DATA_CONVERT, StatusCode.E_DATA_CONVERT.getMessage()
                     + ": Get property [" + getName() + "#" + propName + "#" + aspectPropName + "] error.", ex);
         }
-    }
+    }*/
 
     /**
      * Get the property definition list, include those defined in parent template.
      *
      * @return The collection of the property definitions
      */
-    public Map<String, PropertyDefinition> getPropertyDefinitions() {
+    /*public Map<String, PropertyDefinition> getPropertyDefinitions() {
         return propertyDocumentMap; //new LinkedHashMap<>(runtimeModel.getImpl().getProperties());
-    }
+    }*/
 
     /**
      * Get the property's definition by property name, include the one defined in parent template.
@@ -271,7 +243,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      * @return Definition of the property
      */
 
-    public PropertyDefinition getPropertyDefinition(String propertyName) {
+    /*public PropertyDefinition getPropertyDefinition(String propertyName) {
         DigitalTwinProperty digitalTwinProperty = propertyCollection.get(propertyName);
 
         if (null == digitalTwinProperty) {
@@ -281,7 +253,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         return digitalTwinProperty.getPropertyDocument();
-    }
+    }*/
 
     /**
      * Whether the property name is exists, include the existence in parent template.
@@ -289,14 +261,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      * @param propertyName The property name
      * @return true: exists; false: not exists
      */
-    @Override
+    /*@Override
     public boolean hasProperty(String propertyName) {
         if (null == propertyCollection) {
             return false;
         }
 
         return propertyCollection.containsKey(propertyName);
-    }
+    }*/
 
     /**
      * Get the property type of a property, and include the one in parent template.
@@ -304,7 +276,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      * @param propertyName The property name
      * @return The type of the property.
      */
-    @Override
+   /* @Override
     public DataType getPropertyType(String propertyName) {
         if (null == propertyCollection) {
             return DataType.NOTHING;
@@ -316,7 +288,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         return DataType.NOTHING;
-    }
+    }*/
 
     /**
      * Set value and timestamp for a property. The value of any data type can be set through string value.
@@ -332,7 +304,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(name = "value", description = "Property value", dataType = "STRING", extraInfos = {"isRequired:true"}) String value
     ) throws Exception {
 
-        if (StringUtils.isBlank(propertyName)) {
+        /*if (StringUtils.isBlank(propertyName)) {
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Parameter \"propertyName\" + must be set.");
         }
 
@@ -354,7 +326,17 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             defValue = DataType.convertToPrimitive(value, DataType.valueOf(definition.getDataType()));
         }
 
-        setPropertyValue(propertyName, aspectPropName, defValue, currentTime);
+        setPropertyValue(propertyName, aspectPropName, defValue, currentTime);*/
+    }
+
+    @Override
+    public void active() {
+
+    }
+
+    @Override
+    public final ModelType getModelType() {
+        return ModelType.DigitalTwin;
     }
 
     /**
@@ -392,7 +374,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     return it;
   }*/
-    protected void internalSetProperty(DigitalTwinProperty property, String aspectPropName, IBasicType value,
+  /*  protected void internalSetProperty(DigitalTwinProperty property, String aspectPropName, IBasicType value,
                                        long utcMillis) throws Exception {
         PropertyDefinition definition = property.getPropertyDocument();
         String propertyName = definition.getName();
@@ -405,7 +387,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         property.setTimeValue(aspectPropName, value, utcMillis);
 
-    }
+    }*/
 
     /**
      * Execute service by name and parameters.
@@ -415,7 +397,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      * @return The service result in <code>DataSet</code>
      * @throws Exception the given service name not exist or thing is not in start status.
      */
-    @Override
+   /* @Override
     public DataSet executeService(String serviceName, KVCollection params) throws Exception {
 
         ServiceDefinition serviceDefinition = getServiceDefinition(serviceName);
@@ -461,21 +443,21 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED, "No service handler defined for service "
                 + serviceName + "] on thing [" + getName() + "]");
-    }
+    }*/
 
     /**
      * Get the service definition list, include those defined in parent template.
      *
      * @return The service definition list
      */
-    public Map<String, ServiceDefinition> getServiceDefinitions() {
+    /*public Map<String, ServiceDefinition> getServiceDefinitions() {
         Map<String, ServiceDefinition> services = new LinkedHashMap<>();
 
         //TODO:
         //services.putAll(runtimeModel.getImpl().getServiceDocuments());
 
         return services;
-    }
+    }*/
 
     /**
      * Get the service definition by service name, include the one defined in parent template.
@@ -483,7 +465,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      * @param serviceName The service name
      * @return Definition of the service
      */
-    @Override
+    /*@Override
     public ServiceDefinition getServiceDefinition(String serviceName) {
         return serviceDocumentMap.get(serviceName);
     }
@@ -500,13 +482,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         return serviceHandlerCollection.get(serviceName);
-    }
+    }*/
 
   /*private void setRuntimeModel(DigitalTwinModelInstance runtimeModel) {
     this.runtimeModel = runtimeModel;
   }*/
 
-    public static DigitalTwin fromDocument(final TwinningDefinition document) throws Exception {
+    /*public static DigitalTwin fromDocument(final TwinningDefinition document) throws Exception {
 
         if (null == document) {
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Cannot create DigitalTwin due to Document is NULL");
@@ -515,10 +497,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         EntityUtilities.validateEntityName(document.getName());
 
         String templateName = document.getParentId();
-        /*if (StringUtils.isBlank(templateName)) {
+        *//*if (StringUtils.isBlank(templateName)) {
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "DigitalTwin's template is empty. DigitalTwin "
                     + "name: " + document.getName());
-        }*/
+        }*//*
 
         //TODO:
         DigitalTwin entity = createDigitalTwinInstance(document);
@@ -543,7 +525,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         // fixme: the document's memory can not free. Is it ok?
 
         return entity;
-    }
+    }*/
 
   /*private static DigitalTwin createDigitalTwinInstance(DigitalTwinModelInstance document) throws Exception {
 
@@ -572,7 +554,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     return Class.forName(document.getImpl().getReflectionClass(), true, classLoader).asSubclass(DigitalTwin.class);
   }*/
 
-    public static boolean isInnerProperty(String name) {
+    /*public static boolean isInnerProperty(String name) {
         return INNER_PROPERTIES.contains(name);
     }
 
@@ -702,7 +684,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             DigitalTwinProperty prop = new DigitalTwinProperty(getName(), propertyDefinitions.get(propertyName), bindingDocument, targetAspectModel);
 
             propertyCollection.put(propertyName, prop);
-        });
+        });*/
 
 
        /* for (PropertyDocument propertyDefinition : propertyDefinitions.values()) {
@@ -753,9 +735,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             propertyCollection.put(propertyDefinition.getName(), prop);
         }*/
-    }
+//    }
 
-    public TwinningDefinition getTwinningDocument() {
+    /*public TwinningDefinition getTwinningDocument() {
         return twinningDocument;
     }
 
@@ -788,5 +770,5 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public Float getFloPropertyValue(@KLServiceParameter(name = "aspect", description = "属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String aspect,
                                      @KLServiceParameter(name = "prop", description = "Property name", dataType = "STRING", extraInfos = {"isRequired:true"}) String prop) throws Exception {
         return ((BasicFloat) getPropertyValue(aspect, prop)).getValue();
-    }
+    }*/
 }

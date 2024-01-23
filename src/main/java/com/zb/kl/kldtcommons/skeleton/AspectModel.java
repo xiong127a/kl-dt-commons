@@ -1,26 +1,8 @@
 package com.zb.kl.kldtcommons.skeleton;
 
-import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
-import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
-import com.zb.kl.kldtcommons.common.utils.EntityUtilities;
-import com.zb.kl.kldtcommons.entities.interfaces.IPropertyProvider;
-import com.zb.kl.kldtcommons.entities.interfaces.IServiceProvider;
-import com.zb.kl.kldtcommons.handlers.IServiceHandler;
-import com.zb.kl.kldtcommons.metadata.*;
 import com.zb.kl.kldtcommons.metadata.annotations.*;
 import com.zb.kl.kldtcommons.types.DataSet;
-import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.ModelType;
-import com.zb.kl.kldtcommons.types.TimeValue;
-import com.zb.kl.kldtcommons.types.basictypes.BasicString;
-import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
-import com.zb.kl.kldtcommons.types.collections.KVCollection;
-import org.apache.commons.lang3.StringUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.util.*;
-import java.util.stream.Collectors;
 
 
 @KLPropertyDefinitions(properties = {
@@ -29,43 +11,48 @@ import java.util.stream.Collectors;
         @KLPropertyDefinition(name = "description", description = "AspectModel description", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"})
 })
 @KLAspectModel(name = "AspectModel")
-public class AspectModel extends BaseSkeleton implements IServiceProvider, IPropertyProvider {
+public class AspectModel extends BaseSkeleton  {
 
-    private static final Logger LOG = LoggerFactory.getLogger(AspectModel.class);
-    private static final Set<String> INNER_PROPERTIES;
+//    private static final Logger LOG = LoggerFactory.getLogger(AspectModel.class);
+//    private static final Set<String> INNER_PROPERTIES;
 
     //TODO:
     //private AspectModelModelInstance runtimeModel;
 
-    private AspectDefinition aspectDocument;
+//    private AspectDefinition aspectDocument;
 
-    private Map<String, PropertyDefinition> propertyDocumentMap;
+//    private Map<String, PropertyDefinition> propertyDocumentMap;
 
-    private Map<String, ServiceDefinition> serviceDocumentsMap;
+//    private Map<String, ServiceDefinition> serviceDocumentsMap;
 
-    private Map<String, ServiceImplementationDefinition> serviceImplementationDocumentMap;
+//    private Map<String, ServiceImplementationDefinition> serviceImplementationDocumentMap;
 
     /*AspectModel properties*/
-    private LinkedHashMap<String, AspectProperty> propertyCollection;
+//    private LinkedHashMap<String, AspectProperty> propertyCollection;
 
     /*Handler collection*/
-    private Map<String, IServiceHandler> serviceHandlerCollection;
+//    private Map<String, IServiceHandler> serviceHandlerCollection;
 
-    static {
+/*    static {
         INNER_PROPERTIES = new HashSet<>(3);
         INNER_PROPERTIES.add("name");
         INNER_PROPERTIES.add("displayName");
         INNER_PROPERTIES.add("description");
-    }
+    }*/
 
     public AspectModel() {
+    }
+
+    @Override
+    public void active() {
+
     }
 
     @Override
     public final ModelType getModelType() {
         return ModelType.AspectModel;
     }
-
+    /*
     // API for lifecycle
     @Override
     public final void initialize() {
@@ -87,7 +74,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             //TODO:
             Class<? extends AspectModel> clazz = getSkeletonClass(aspectDocument);
 
-            /* 1.initialize service handler*/
+            *//* 1.initialize service handler*//*
             if (null != serviceHandlerCollection) {
 
                 LOG.warn("AspectModel [{}] [{}] service handler already initialized.", getName(), serviceHandlerCollection.size());
@@ -143,7 +130,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             propertyCollection.put(propertyDefinition.getName(), prop);
         }
 
-    }
+    }*/
 
     /**
      * Get the property value by property name.
@@ -152,7 +139,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      * @return The value of the property
      * @throws Exception when the given propertyName is not exists
      */
-    @Override
+    /*@Override
     public IBasicType getPropertyValue(String propertyName) throws Exception {
         return getPropertyTimeValue(propertyName).getValue();
     }
@@ -166,7 +153,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         return prop.getTimeValue();
-    }
+    }*/
 
     /**
      * Set the property value to a property
@@ -177,10 +164,10 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      * @throws Exception when the give propertyName is not exists or propertyValue is invalid
      *                   or it is  a readonly property.
      */
-    @Override
+   /* @Override
     public void setPropertyValue(String propertyName, IBasicType propertyValue) throws Exception {
         setPropertyValue(propertyName, propertyValue, System.currentTimeMillis());
-    }
+    }*/
 
     /**
      * Set the property value to a property
@@ -192,7 +179,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      * @throws Exception when the give propertyName is not exists or propertyValue is invalid
      *                   or it is  a readonly property.
      */
-    public void setPropertyValue(String propertyName, IBasicType propertyValue, long utcMillis) throws Exception {
+   /* public void setPropertyValue(String propertyName, IBasicType propertyValue, long utcMillis) throws Exception {
 
         AspectProperty property = getProperties().get(propertyName);
         if (property == null) {
@@ -241,13 +228,13 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                     + ": Get property [" + getName() + "#" + propertyName + "] error.", ex);
         }
     }
-
+*/
     /**
      * Get the property definition list, include those defined in parent template.
      *
      * @return The collection of the property definitions
      */
-    public Map<String, PropertyDefinition> getPropertyDefinitions() {
+   /* public Map<String, PropertyDefinition> getPropertyDefinitions() {
 
 
         //TODO:
@@ -266,7 +253,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         list.add(map2);
 
 
-    }
+    }*/
 
     /**
      * Get the property's definition by property name, include the one defined in parent template.
@@ -275,10 +262,10 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      * @return Definition of the property
      */
 
-    public PropertyDefinition getPropertyDefinition(String propertyName) {
+   /* public PropertyDefinition getPropertyDefinition(String propertyName) {
 
         return propertyDocumentMap.get(propertyName); //runtimeModel.getImpl().getProperties().get(propertyName);
-    }
+    }*/
 
     /**
      * Whether the property name is exists, include the existence in parent template.
@@ -286,14 +273,14 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      * @param propertyName The property name
      * @return true: exists; false: not exists
      */
-    @Override
+  /*  @Override
     public boolean hasProperty(String propertyName) {
         if (null == propertyCollection) {
             return false;
         }
 
         return propertyCollection.containsKey(propertyName);
-    }
+    }*/
 
     /**
      * Get the property type of a property, and include the one in parent template.
@@ -301,7 +288,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      * @param propertyName The property name
      * @return The type of the property.
      */
-    @Override
+  /*  @Override
     public DataType getPropertyType(String propertyName) {
         if (null == propertyCollection) {
             return DataType.NOTHING;
@@ -313,7 +300,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         return DataType.NOTHING;
-    }
+    }*/
 
     /**
      * Get STRING value for the specified property
@@ -325,7 +312,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceDefinition(name = "GetStringPropertyValue", description = "Get STRING value for the specified property")
     @KLServiceResult(name = "result", description = "Property value", dataType = "STRING")
     public String GetStringPropertyValue(@KLServiceParameter(name = "propertyName", description = "Property name", dataType = "STRING", extraInfos = {"isRequired:true"}) String propertyName) throws Exception {
-        return (String) getPropertyValue(propertyName, DataType.STRING);
+        return null;
+//        return (String) getPropertyValue(propertyName, DataType.STRING);
     }
 
     /**
@@ -341,7 +329,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(name = "value", description = "Property value", dataType = "STRING", extraInfos = {"isRequired:true"}) String value
     ) throws Exception {
 
-        if (StringUtils.isBlank(propertyName)) {
+        /*if (StringUtils.isBlank(propertyName)) {
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Parameter \"propertyName\" + must be set.");
         }
 
@@ -363,7 +351,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             defValue = DataType.convertToPrimitive(value, DataType.valueOf(definition.getDataType()));
         }
 
-        setPropertyValue(propertyName, defValue, currentTime);
+        setPropertyValue(propertyName, defValue, currentTime);*/
     }
 
     /**
@@ -381,7 +369,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         return null;
     }
 
-    private DataSet getPropertyValues(Set<String> propertyNames) throws Exception {
+    /*private DataSet getPropertyValues(Set<String> propertyNames) throws Exception {
         DataSet it = new DataSet();
 
         KVCollection values = new KVCollection();
@@ -439,7 +427,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                     oldTimestamp, oldStrValue, utcMillis, newStrValue);
         }
 
-    }
+    }*/
 
     /**
      * Execute service by name and parameters.
@@ -449,7 +437,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      * @return The service result in <code>DataSet</code>
      * @throws Exception the given service name not exist or thing is not in start status.
      */
-    @Override
+   /* @Override
     public DataSet executeService(String serviceName, KVCollection params) throws Exception {
 
         ServiceDefinition serviceDefinition = getServiceDefinition(serviceName);
@@ -495,21 +483,21 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
         throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED, "No service handler defined for service "
                 + serviceName + "] on thing [" + getName() + "]");
-    }
+    }*/
 
     /**
      * Get the service definition list, include those defined in parent template.
      *
      * @return The service definition list
      */
-    public Map<String, ServiceDefinition> getServiceDefinitions() {
+    /*public Map<String, ServiceDefinition> getServiceDefinitions() {
         Map<String, ServiceDefinition> services = new LinkedHashMap<>();
 
         //TODO:
         //services.putAll(runtimeModel.getImpl().getServiceDocuments());
 
         return services;
-    }
+    }*/
 
     /**
      * Get the service definition by service name, include the one defined in parent template.
@@ -517,7 +505,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      * @param serviceName The service name
      * @return Definition of the service
      */
-    @Override
+    /*@Override
     public ServiceDefinition getServiceDefinition(String serviceName) {
 
         return serviceDocumentsMap.get(serviceName);
@@ -536,13 +524,13 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         return serviceHandlerCollection.get(serviceName);
-    }
+    }*/
 
   /*private void setRuntimeModel(AspectModelModelInstance runtimeModel) {
     this.runtimeModel = runtimeModel;
   }*/
 
-    public static AspectModel fromDocument(final AspectDefinition document) throws Exception {
+    /*public static AspectModel fromDocument(final AspectDefinition document) throws Exception {
 
         if (null == document) {
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Cannot create AspectModel due to Document is NULL");
@@ -661,5 +649,5 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
     public void setAspectDocument(AspectDefinition aspectDocument) {
         this.aspectDocument = aspectDocument;
-    }
+    }*/
 }

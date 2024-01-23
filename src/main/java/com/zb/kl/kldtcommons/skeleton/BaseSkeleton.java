@@ -1,17 +1,8 @@
 package com.zb.kl.kldtcommons.skeleton;
 
-import com.zb.kl.kldtcommons.entities.interfaces.IServiceProvider;
-import com.zb.kl.kldtcommons.handlers.IServiceHandler;
-import com.zb.kl.kldtcommons.handlers.JavaScriptServiceHandler;
-import com.zb.kl.kldtcommons.handlers.JavaServiceHandler;
-import com.zb.kl.kldtcommons.metadata.ServiceDefinition;
-import com.zb.kl.kldtcommons.metadata.ServiceImplementationDefinition;
 import com.zb.kl.kldtcommons.types.ModelType;
 import com.zb.kl.kldtcommons.types.OriginType;
 import com.zb.kl.kldtcommons.types.collections.ExtraInfoCollection;
-
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * @author wangxy
@@ -88,7 +79,7 @@ public abstract class BaseSkeleton {
     }
 
     public abstract void active();
-
+//
     public abstract ModelType getModelType();
 
     public void setExtraInfos(ExtraInfoCollection value) {
@@ -104,7 +95,7 @@ public abstract class BaseSkeleton {
         return "Id." + getID() + ":ModelType." + getModelType() + ":Name." + getName();
     }
 
-    public Map<String, IServiceHandler> initializeHandlers(IServiceProvider serviceProvider, Class reflectionClass, Map<String, ServiceImplementationDefinition> services) {
+    /*public Map<String, IServiceHandler> initializeHandlers(IServiceProvider serviceProvider, Class reflectionClass, Map<String, ServiceImplementationDefinition> services) {
 
         Map<String, IServiceHandler> handlers = new HashMap<>();
         if (null == services || services.isEmpty()) {
@@ -153,6 +144,6 @@ public abstract class BaseSkeleton {
 
         return handler;
     }
-
+*/
 
 }
