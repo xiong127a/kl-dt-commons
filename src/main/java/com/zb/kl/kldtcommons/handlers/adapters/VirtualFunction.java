@@ -20,129 +20,129 @@ import java.util.List;
 
 public final class VirtualFunction implements Function {
 
-  private static Logger LOG = LoggerFactory.getLogger(VirtualFunction.class);
+    private static Logger LOG = LoggerFactory.getLogger(VirtualFunction.class);
 
-  private String name;
-  private IServiceProvider target;
+    private String name;
+    private IServiceProvider target;
 
-  VirtualFunction(IServiceProvider target, String name) {
-    this.target = target;
-    this.name = name;
-  }
-
-  @Override
-  public Object call(Context cx, Scriptable scope, Scriptable thisObj, Object[] args) {
-
-    if (LOG.isDebugEnabled()) {
-
-      LOG.debug("Calling service[{}] on [{}].", name, target.getName());
+    VirtualFunction(IServiceProvider target, String name) {
+        this.target = target;
+        this.name = name;
     }
 
-    try {
+    @Override
+    public Object call(Context cx, Scriptable scope, Scriptable thisObj, Object[] args) {
 
-      ServiceDefinition serviceDefinition = target.getServiceDefinition(name);
-      if (null == serviceDefinition) {
+        if (LOG.isDebugEnabled()) {
 
-        throw new Exception("Service : [" + name + "] not found on " + target.getName());
-      }
-
-      /*0. transit tracking information */
-      KVCollection values = new KVCollection();
-      
-      /*1. parser the arguments*/
-      List<FieldDefinition> parameters = serviceDefinition.getParameters();
-      if (parameters.size() > 0 && args.length > 0) {
-
-        if (args.length != 1) {
-
-          throw new Exception("Too many parameters for service [" + name + "] on [" + target.getName() + "].");
+            LOG.debug("Calling service[{}] on [{}].", name, target.getName());
         }
 
-        Object paramValue = Context.jsToJava(args[0], ScriptRuntime.ObjectClass);
-        if (null != paramValue) {
+        try {
 
-          if (paramValue instanceof NativeObject) {
+            ServiceDefinition serviceDefinition = target.getServiceDefinition(name);
+            if (null == serviceDefinition) {
 
-            JSONObject jsonObject = ValueConverter.nativeObjectToJSON((NativeObject) paramValue, scope);
-            if (LOG.isDebugEnabled()) {
-
-              LOG.debug("Calling service [{}] on [{}]  with data [{}].",
-                  name, target.getName(), JSONUtilities.writeJSON(jsonObject));
+                throw new Exception("Service : [" + name + "] not found on " + target.getName());
             }
 
-            for (FieldDefinition parameter : parameters) {
+            /*0. transit tracking information */
+            KVCollection values = new KVCollection();
 
-              String paramName = parameter.getName();
-              Object oValue = jsonObject.opt(paramName);
-              if (null == oValue || oValue == JSONObject.NULL) {
+            /*1. parser the arguments*/
+            List<FieldDefinition> parameters = serviceDefinition.getParameters();
+            if (parameters.size() > 0 && args.length > 0) {
 
-                if (LOG.isDebugEnabled()) {
+                if (args.length != 1) {
 
-                  LOG.debug("When calling service [{}] on [{}] parameter [{}] had no value assigned.",
-                      name, target.getName(), paramName);
+                    throw new Exception("Too many parameters for service [" + name + "] on [" + target.getName() + "].");
                 }
 
-                continue;
-              }
+                Object paramValue = Context.jsToJava(args[0], ScriptRuntime.ObjectClass);
+                if (null != paramValue) {
 
-              oValue = DSLConverter.convert(oValue, scope);
-              IBasicType convertedValue = DataType.convertToPrimitive(oValue, DataType.fromFriendlyName(parameter.getDataType()));
+                    if (paramValue instanceof NativeObject) {
 
-              if (LOG.isDebugEnabled()) {
+                        JSONObject jsonObject = ValueConverter.nativeObjectToJSON((NativeObject) paramValue, scope);
+                        if (LOG.isDebugEnabled()) {
 
-                LOG.debug("When calling service [{}] on [{}] parameter [{}] had a value of [{}]", 
-                    name, target.getName(), paramName, convertedValue.getStringValue());
-              }
+                            LOG.debug("Calling service [{}] on [{}]  with data [{}].",
+                                    name, target.getName(), JSONUtilities.writeJSON(jsonObject));
+                        }
 
-              values.put(paramName, convertedValue);
-            }
+                        for (FieldDefinition parameter : parameters) {
 
-          } else {
+                            String paramName = parameter.getName();
+                            Object oValue = jsonObject.opt(paramName);
+                            if (null == oValue || oValue == JSONObject.NULL) {
 
-            if (!(paramValue instanceof NativeArray)) {
+                                if (LOG.isDebugEnabled()) {
 
-              throw new Exception("Invalid parameter type for service : [" + name + "] on " + target.getName());
-            }
+                                    LOG.debug("When calling service [{}] on [{}] parameter [{}] had no value assigned.",
+                                            name, target.getName(), paramName);
+                                }
 
-            JSONObject jsonObject = JSONUtilities.wrapJSONArray(ValueConverter.nativeArrayToJSON((NativeArray) paramValue, scope));
+                                continue;
+                            }
 
-            if (LOG.isDebugEnabled()) {
+                            oValue = DSLConverter.convert(oValue, scope);
+                            IBasicType convertedValue = DataType.convertToPrimitive(oValue, DataType.fromFriendlyName(parameter.getDataType()));
 
-              LOG.debug("Calling service [{}] on [{}] with data [{}].", 
-                  name, target.getName(), JSONUtilities.writeJSON(jsonObject));
-            }
+                            if (LOG.isDebugEnabled()) {
 
-            for (FieldDefinition parameter : parameters) {
+                                LOG.debug("When calling service [{}] on [{}] parameter [{}] had a value of [{}]",
+                                        name, target.getName(), paramName, convertedValue.getStringValue());
+                            }
 
-              String paramName = parameter.getName();
-              Object oValue = jsonObject.opt(paramName);
-              if (null == oValue || oValue == JSONObject.NULL) {
+                            values.put(paramName, convertedValue);
+                        }
 
-                if (LOG.isDebugEnabled()) {
+                    } else {
 
-                  LOG.debug("When calling service [{}] on [{}] parameter [{}] had no value assigned.",
-                      name, target.getName(), paramName);
+                        if (!(paramValue instanceof NativeArray)) {
+
+                            throw new Exception("Invalid parameter type for service : [" + name + "] on " + target.getName());
+                        }
+
+                        JSONObject jsonObject = JSONUtilities.wrapJSONArray(ValueConverter.nativeArrayToJSON((NativeArray) paramValue, scope));
+
+                        if (LOG.isDebugEnabled()) {
+
+                            LOG.debug("Calling service [{}] on [{}] with data [{}].",
+                                    name, target.getName(), JSONUtilities.writeJSON(jsonObject));
+                        }
+
+                        for (FieldDefinition parameter : parameters) {
+
+                            String paramName = parameter.getName();
+                            Object oValue = jsonObject.opt(paramName);
+                            if (null == oValue || oValue == JSONObject.NULL) {
+
+                                if (LOG.isDebugEnabled()) {
+
+                                    LOG.debug("When calling service [{}] on [{}] parameter [{}] had no value assigned.",
+                                            name, target.getName(), paramName);
+                                }
+
+                                continue;
+                            }
+
+                            IBasicType convertedValue = DataType.convertToPrimitive(oValue, DataType.fromFriendlyName(parameter.getDataType()));
+
+                            if (LOG.isDebugEnabled()) {
+
+                                LOG.debug("When calling service [{}] on [{}] parameter [{}] had a value of [{}].",
+                                        name, target.getName(), paramName, convertedValue.getStringValue());
+                            }
+
+                            values.put(paramName, convertedValue);
+                        }
+                    }
                 }
-
-                continue;
-              }
-
-              IBasicType convertedValue = DataType.convertToPrimitive(oValue, DataType.fromFriendlyName(parameter.getDataType()));
-
-              if (LOG.isDebugEnabled()) {
-
-                LOG.debug("When calling service [{}] on [{}] parameter [{}] had a value of [{}].", 
-                    name, target.getName(), paramName, convertedValue.getStringValue());
-              }
-
-              values.put(paramName, convertedValue);
             }
-          }
-        }
-      }
 
-      /*2. execute service*/
-      DataSet serviceResult = target.executeService(name, values);
+            /*2. execute service*/
+            DataSet serviceResult = target.executeService(name, values);
 
       /*if (LOG.isDebugEnabled()) {
         if (null == serviceResult) {
@@ -156,155 +156,155 @@ public final class VirtualFunction implements Function {
         }
       }*/
 
-      /*3. process the result*/
-      FieldDefinition fd = serviceDefinition.getResults();
-      if (LOG.isDebugEnabled()) {
-        LOG.debug("Service [{}] on [{}] has a return type of [{}]", 
-            name, target.getName(), fd.getDataType());
-      }
+            /*3. process the result*/
+            FieldDefinition fd = serviceDefinition.getResults();
+            if (LOG.isDebugEnabled()) {
+                LOG.debug("Service [{}] on [{}] has a return type of [{}]",
+                        name, target.getName(), fd.getDataType());
+            }
 
-      if (DataType.fromFriendlyName(fd.getDataType()) == DataType.NOTHING) {
+            if (DataType.fromFriendlyName(fd.getDataType()) == DataType.NOTHING) {
 
-        if (LOG.isDebugEnabled()) {
+                if (LOG.isDebugEnabled()) {
 
-          LOG.debug("Service [{}] on [{}] had no return type (was NOTHING)", name, target.getName());
-        }
+                    LOG.debug("Service [{}] on [{}] had no return type (was NOTHING)", name, target.getName());
+                }
 
-        return null;
-      }
+                return null;
+            }
 
-      if (DataType.fromFriendlyName(fd.getDataType()) == DataType.DATASET) {
+            if (DataType.fromFriendlyName(fd.getDataType()) == DataType.DATASET) {
 
-        return cx.getWrapFactory().wrap(cx, scope, serviceResult, null);
-      }
+                return cx.getWrapFactory().wrap(cx, scope, serviceResult, null);
+            }
 
-      int rows = serviceResult.getRowCount();
-      if (rows <= 0) {
+            int rows = serviceResult.getRowCount();
+            if (rows <= 0) {
 
-        if (LOG.isDebugEnabled()) {
+                if (LOG.isDebugEnabled()) {
 
-          LOG.debug("Service [{}] on [{}] had no rows in the result dataset, so null is being returned.",
-              name, target.getName());
-        }
+                    LOG.debug("Service [{}] on [{}] had no rows in the result dataset, so null is being returned.",
+                            name, target.getName());
+                }
 
-        return null;
-      }
+                return null;
+            }
 
-      KVCollection returnValues = serviceResult.getRow(0);
-      IBasicType returnValuePrimitives = (IBasicType) returnValues.get(fd.getName());
-      if (null == returnValuePrimitives) {
+            KVCollection returnValues = serviceResult.getRow(0);
+            IBasicType returnValuePrimitives = (IBasicType) returnValues.get(fd.getName());
+            if (null == returnValuePrimitives) {
 
-        if (LOG.isDebugEnabled()) {
+                if (LOG.isDebugEnabled()) {
 
-          LOG.debug("Service [{}] on [{}] had a result value of null.", name, target.getName());
-        }
+                    LOG.debug("Service [{}] on [{}] had a result value of null.", name, target.getName());
+                }
 
-        return null;
-      }
+                return null;
+            }
 
-      if (LOG.isDebugEnabled()) {
-        LOG.debug("Service [{}] on [{}] had a result value of {}",
-            name, target.getName(), returnValuePrimitives.getStringValue());
-      }
+            if (LOG.isDebugEnabled()) {
+                LOG.debug("Service [{}] on [{}] had a result value of {}",
+                        name, target.getName(), returnValuePrimitives.getStringValue());
+            }
 
-      if (DataType.fromFriendlyName(fd.getDataType()) == DataType.JSON) {
+            if (DataType.fromFriendlyName(fd.getDataType()) == DataType.JSON) {
 
-        return new JsonParser(cx, scope).parseValue(returnValuePrimitives.getStringValue());
-      }
+                return new JsonParser(cx, scope).parseValue(returnValuePrimitives.getStringValue());
+            }
 
-      return cx.getWrapFactory().wrap(cx, scope, returnValuePrimitives.getValue(), null);
-    } catch (Exception e) {
+            return cx.getWrapFactory().wrap(cx, scope, returnValuePrimitives.getValue(), null);
+        } catch (Exception e) {
 
-      //TODO: when has exception, how can we do?
-      Context.throwAsScriptRuntimeEx(e);
-      return null;
+            //TODO: when has exception, how can we do?
+            Context.throwAsScriptRuntimeEx(e);
+            return null;
 
-      // change to service execution error exception
+            // change to service execution error exception
       /*if (e instanceof ServiceExecutionException) {
         throw (ServiceExecutionException) e;
       } else {
         throw new ServiceExecutionException(e);
       }*/
+        }
     }
-  }
 
-  @Override
-  public Scriptable construct(final Context cx, final Scriptable scope, final Object[] args) {
-    return null;
-  }
+    @Override
+    public Scriptable construct(final Context cx, final Scriptable scope, final Object[] args) {
+        return null;
+    }
 
-  @Override
-  public void delete(final String name) {
-  }
+    @Override
+    public void delete(final String name) {
+    }
 
-  @Override
-  public void delete(final int index) {
-  }
+    @Override
+    public void delete(final int index) {
+    }
 
-  @Override
-  public Object get(final String name, final Scriptable start) {
-    return null;
-  }
+    @Override
+    public Object get(final String name, final Scriptable start) {
+        return null;
+    }
 
-  @Override
-  public Object get(final int index, final Scriptable start) {
-    return null;
-  }
+    @Override
+    public Object get(final int index, final Scriptable start) {
+        return null;
+    }
 
-  @Override
-  public String getClassName() {
-    return null;
-  }
+    @Override
+    public String getClassName() {
+        return null;
+    }
 
-  @Override
-  public Object getDefaultValue(final Class<?> hint) {
-    return null;
-  }
+    @Override
+    public Object getDefaultValue(final Class<?> hint) {
+        return null;
+    }
 
-  @Override
-  public Object[] getIds() {
-    return null;
-  }
+    @Override
+    public Object[] getIds() {
+        return null;
+    }
 
-  @Override
-  public Scriptable getParentScope() {
-    return null;
-  }
+    @Override
+    public Scriptable getParentScope() {
+        return null;
+    }
 
-  @Override
-  public Scriptable getPrototype() {
-    return null;
-  }
+    @Override
+    public Scriptable getPrototype() {
+        return null;
+    }
 
-  @Override
-  public boolean has(final String name, final Scriptable start) {
-    return false;
-  }
+    @Override
+    public boolean has(final String name, final Scriptable start) {
+        return false;
+    }
 
-  @Override
-  public boolean has(final int index, final Scriptable start) {
-    return false;
-  }
+    @Override
+    public boolean has(final int index, final Scriptable start) {
+        return false;
+    }
 
-  @Override
-  public boolean hasInstance(final Scriptable instance) {
-    return false;
-  }
+    @Override
+    public boolean hasInstance(final Scriptable instance) {
+        return false;
+    }
 
-  @Override
-  public void put(final String name, final Scriptable start, final Object value) {
-  }
+    @Override
+    public void put(final String name, final Scriptable start, final Object value) {
+    }
 
-  @Override
-  public void put(final int index, final Scriptable start, final Object value) {
-  }
+    @Override
+    public void put(final int index, final Scriptable start, final Object value) {
+    }
 
-  @Override
-  public void setParentScope(final Scriptable parent) {
-  }
+    @Override
+    public void setParentScope(final Scriptable parent) {
+    }
 
-  @Override
-  public void setPrototype(final Scriptable prototype) {
-  }
+    @Override
+    public void setPrototype(final Scriptable prototype) {
+    }
 
 }

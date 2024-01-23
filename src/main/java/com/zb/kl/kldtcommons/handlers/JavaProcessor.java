@@ -21,306 +21,305 @@ import java.util.concurrent.ConcurrentHashMap;
 
 final class JavaProcessor {
 
-  private static final Logger LOG = LoggerFactory.getLogger(JavaProcessor.class);
+    private static final Logger LOG = LoggerFactory.getLogger(JavaProcessor.class);
 
-  private static Map<Class<?>, Method[]> methodsMap;
-  private static Map<Class<?>, Map<String, JavaProcessor>> reflectionProcessorMap;
+    private static Map<Class<?>, Method[]> methodsMap;
+    private static Map<Class<?>, Map<String, JavaProcessor>> reflectionProcessorMap;
 
-  private Class<?> clazz;
-  private Class<?>[] parameterTypes;
-  private String[] parameterNames;
-  private DataType[] dataTypes;
-  private Object[] defaultValues;
-  private DataType resultType;
-  private String resultName;
-  private Method method;
+    private Class<?> clazz;
+    private Class<?>[] parameterTypes;
+    private String[] parameterNames;
+    private DataType[] dataTypes;
+    private Object[] defaultValues;
+    private DataType resultType;
+    private String resultName;
+    private Method method;
 
-  static {
+    static {
 
-    methodsMap = new HashMap<Class<?>, Method[]>();
-    reflectionProcessorMap = new ConcurrentHashMap<Class<?>, Map<String, JavaProcessor>>();
-  }
+        methodsMap = new HashMap<Class<?>, Method[]>();
+        reflectionProcessorMap = new ConcurrentHashMap<Class<?>, Map<String, JavaProcessor>>();
+    }
 
-  private JavaProcessor(Class<?> clazz, ServiceDefinition serviceDefinition) throws Exception {
+    private JavaProcessor(Class<?> clazz, ServiceDefinition serviceDefinition) throws Exception {
 
-    parameterTypes = null;
-    parameterNames = new String[0];
-    dataTypes = new DataType[0];
-    defaultValues = new Object[0];
-    resultType = DataType.NOTHING;
-    resultName = "?????";
-    method = null;
+        parameterTypes = null;
+        parameterNames = new String[0];
+        dataTypes = new DataType[0];
+        defaultValues = new Object[0];
+        resultType = DataType.NOTHING;
+        resultName = "?????";
+        method = null;
 
-    this.clazz = clazz;
+        this.clazz = clazz;
 
-    init(clazz, serviceDefinition);
-  }
+        init(clazz, serviceDefinition);
+    }
 
-  public static JavaProcessor getInstance(Class<?> clazz,
-    ServiceDefinition serviceDefinition) throws Exception {
+    public static JavaProcessor getInstance(Class<?> clazz,
+                                            ServiceDefinition serviceDefinition) throws Exception {
 
-    initAndCache(clazz, serviceDefinition, null);
+        initAndCache(clazz, serviceDefinition, null);
 
-    return reflectionProcessorMap.get(clazz).get(serviceDefinition.getName());
-  }
+        return reflectionProcessorMap.get(clazz).get(serviceDefinition.getName());
+    }
 
-  private static void initAndCache(Class<?> clazz, ServiceDefinition serviceDefinition,
-                                   JavaProcessor processor) throws Exception {
+    private static void initAndCache(Class<?> clazz, ServiceDefinition serviceDefinition,
+                                     JavaProcessor processor) throws Exception {
 
-    String serviceName = serviceDefinition.getName();
-    if (!reflectionProcessorMap.containsKey(clazz) || !reflectionProcessorMap.get(clazz).containsKey(serviceName)) {
+        String serviceName = serviceDefinition.getName();
+        if (!reflectionProcessorMap.containsKey(clazz) || !reflectionProcessorMap.get(clazz).containsKey(serviceName)) {
 
-      Map<String, JavaProcessor> classMap = reflectionProcessorMap.get(clazz);
-      if (classMap == null) {
+            Map<String, JavaProcessor> classMap = reflectionProcessorMap.get(clazz);
+            if (classMap == null) {
 
-        classMap = new HashMap<String, JavaProcessor>();
-        reflectionProcessorMap.put(clazz, classMap);
-      }
+                classMap = new HashMap<String, JavaProcessor>();
+                reflectionProcessorMap.put(clazz, classMap);
+            }
 
-      if (!classMap.containsKey(serviceName)) {
+            if (!classMap.containsKey(serviceName)) {
 
-        synchronized (classMap) {
+                synchronized (classMap) {
 
-          if (classMap.containsKey(serviceName)) {
+                    if (classMap.containsKey(serviceName)) {
 
-            return;  
-          }
+                        return;
+                    }
 
-          if (processor == null) {
+                    if (processor == null) {
 
-            processor = new JavaProcessor(clazz, serviceDefinition);
-          }
+                        processor = new JavaProcessor(clazz, serviceDefinition);
+                    }
 
-          classMap.put(serviceName, processor);
+                    classMap.put(serviceName, processor);
+                }
+            }
         }
-      }
     }
-  }
 
-  private void init(Class<?> clazz, ServiceDefinition serviceDefinition) throws Exception {
+    private void init(Class<?> clazz, ServiceDefinition serviceDefinition) throws Exception {
 
-    String serviceName = serviceDefinition.getName();
-    boolean isFinded = false;
-    for (Method m : getMethods(clazz)) {
+        String serviceName = serviceDefinition.getName();
+        boolean isFinded = false;
+        for (Method m : getMethods(clazz)) {
 
-      KLServiceDefinition serviceDefAnnt = m.getAnnotation(KLServiceDefinition.class);
-      if (null == serviceDefAnnt) {
+            KLServiceDefinition serviceDefAnnt = m.getAnnotation(KLServiceDefinition.class);
+            if (null == serviceDefAnnt) {
 
-        continue;
-      }
-      
-      if (m.getName().equalsIgnoreCase(serviceName)) {
-        isFinded = compareJavaMethodToServiceDocument(serviceDefinition, m);
-        if (isFinded) {
-          break;
-        } else {
-          continue;
+                continue;
+            }
+
+            if (m.getName().equalsIgnoreCase(serviceName)) {
+                isFinded = compareJavaMethodToServiceDocument(serviceDefinition, m);
+                if (isFinded) {
+                    break;
+                } else {
+                    continue;
+                }
+            }
         }
-      }
-    }
-    if (null == method || !isFinded) {
+        if (null == method || !isFinded) {
 
-      throw new Exception("Unable to bind service [" + serviceName + "] to method on class [" + clazz.getName() + "]");
-    }
-  }
-
-  private boolean compareJavaMethodToServiceDocument(ServiceDefinition serviceDefinition, Method method) {
-
-    this.method = method;
-
-    method.setAccessible(true);
-
-    FieldDefinition result = serviceDefinition.getResults();
-    if (null != result) {
-
-      resultType = DataType.fromFriendlyName(result.getDataType());
-      resultName = result.getName();
+            throw new Exception("Unable to bind service [" + serviceName + "] to method on class [" + clazz.getName() + "]");
+        }
     }
 
-    parameterTypes = method.getParameterTypes();
-    int methodParamLen = parameterTypes.length;
-    int serviceParametersCount = serviceDefinition.getParameters().size();
-    if (methodParamLen <= 0) {
+    private boolean compareJavaMethodToServiceDocument(ServiceDefinition serviceDefinition, Method method) {
 
-      return 0 == serviceParametersCount;
-    }
+        this.method = method;
 
-    parameterNames = new String[methodParamLen];
-    dataTypes = new DataType[methodParamLen];
-    defaultValues = new Object[methodParamLen];
+        method.setAccessible(true);
 
-    Annotation[][] parameterAnnotations = method.getParameterAnnotations();
-    int argIndex = 0;
-    for (Annotation[] annotations : parameterAnnotations) {
+        FieldDefinition result = serviceDefinition.getResults();
+        if (null != result) {
 
-      for (Annotation annotation : annotations) {
-
-        if (!(annotation instanceof KLServiceParameter)) {
-          
-          continue;
+            resultType = DataType.fromFriendlyName(result.getDataType());
+            resultName = result.getName();
         }
 
-        KLServiceParameter paramAnnotation = (KLServiceParameter) annotation;
-        String paramName = paramAnnotation.name();
-        parameterNames[argIndex] = paramName;
-        dataTypes[argIndex] = DataType.valueOf(paramAnnotation.dataType());
+        parameterTypes = method.getParameterTypes();
+        int methodParamLen = parameterTypes.length;
+        int serviceParametersCount = serviceDefinition.getParameters().size();
+        if (methodParamLen <= 0) {
 
-        FieldDefinition fd = serviceDefinition.getParamDefinition(paramName);
-        if (fd == null) {
-
-          break;
+            return 0 == serviceParametersCount;
         }
 
-        if (fd.getDefaultValue() != null) {
+        parameterNames = new String[methodParamLen];
+        dataTypes = new DataType[methodParamLen];
+        defaultValues = new Object[methodParamLen];
 
-          defaultValues[argIndex] = fd.getDefaultValue().clone();
-        } 
+        Annotation[][] parameterAnnotations = method.getParameterAnnotations();
+        int argIndex = 0;
+        for (Annotation[] annotations : parameterAnnotations) {
 
-        break;
-      }
+            for (Annotation annotation : annotations) {
 
-      argIndex++;
+                if (!(annotation instanceof KLServiceParameter)) {
+
+                    continue;
+                }
+
+                KLServiceParameter paramAnnotation = (KLServiceParameter) annotation;
+                String paramName = paramAnnotation.name();
+                parameterNames[argIndex] = paramName;
+                dataTypes[argIndex] = DataType.valueOf(paramAnnotation.dataType());
+
+                FieldDefinition fd = serviceDefinition.getParamDefinition(paramName);
+                if (fd == null) {
+
+                    break;
+                }
+
+                if (fd.getDefaultValue() != null) {
+
+                    defaultValues[argIndex] = fd.getDefaultValue().clone();
+                }
+
+                break;
+            }
+
+            argIndex++;
+        }
+
+        return argIndex == serviceParametersCount;
     }
 
-    return argIndex == serviceParametersCount;
-  }
-
-  private Method[] getMethods(Class<?> clazz) {
-
-    if (!methodsMap.containsKey(clazz)) {
-
-      synchronized (methodsMap) {
+    private Method[] getMethods(Class<?> clazz) {
 
         if (!methodsMap.containsKey(clazz)) {
 
-          methodsMap.put(clazz, clazz.getMethods());
+            synchronized (methodsMap) {
+
+                if (!methodsMap.containsKey(clazz)) {
+
+                    methodsMap.put(clazz, clazz.getMethods());
+                }
+            }
         }
-      }
-    }
-    return methodsMap.get(clazz);
-  }
-
-  public DataSet processService(Object serviceProvider, KVCollection params) throws Exception {
-
-    if (LOG.isDebugEnabled()) {
-
-      LOG.debug("Execute method[{}] on Object[{}]--is instanceof [{}].", method, serviceProvider, clazz);
-      //LOG.debug("[{}]-- [{}].", serviceProvider.getClass(),  serviceProvider.getClass().getClassLoader());
-      //LOG.debug("[{}]-- [{}].", clazz,  clazz.getClassLoader());
+        return methodsMap.get(clazz);
     }
 
-    /*praper the arguments*/
-    Object[] arglist = new Object[parameterTypes.length];
-    if (null != params) {
+    public DataSet processService(Object serviceProvider, KVCollection params) throws Exception {
 
-      int idx = 0;
-      for (String param : parameterNames) {
+        if (LOG.isDebugEnabled()) {
 
-        Object oValue = params.getValue(param);
-        if (oValue != null) {
-
-          arglist[idx] = parameterTypes[idx].cast(DataType.convertToPrimitive(oValue, dataTypes[idx]).getValue());
-
-          idx++;
-          continue;
+            LOG.debug("Execute method[{}] on Object[{}]--is instanceof [{}].", method, serviceProvider, clazz);
+            //LOG.debug("[{}]-- [{}].", serviceProvider.getClass(),  serviceProvider.getClass().getClassLoader());
+            //LOG.debug("[{}]-- [{}].", clazz,  clazz.getClassLoader());
         }
 
-        oValue = defaultValues[idx];
-        if (null == oValue) {
+        /*praper the arguments*/
+        Object[] arglist = new Object[parameterTypes.length];
+        if (null != params) {
 
-          idx++;
-          continue;
+            int idx = 0;
+            for (String param : parameterNames) {
+
+                Object oValue = params.getValue(param);
+                if (oValue != null) {
+
+                    arglist[idx] = parameterTypes[idx].cast(DataType.convertToPrimitive(oValue, dataTypes[idx]).getValue());
+
+                    idx++;
+                    continue;
+                }
+
+                oValue = defaultValues[idx];
+                if (null == oValue) {
+
+                    idx++;
+                    continue;
+                }
+
+                try {
+
+                    arglist[idx] = parameterTypes[idx].cast(oValue);
+
+                    idx++;
+                    continue;
+                } catch (ClassCastException exp) {
+
+                    if (LOG.isDebugEnabled()) {
+
+                        LOG.debug("WARNING: Got casting exception from [{}] to [{}] - [{}]. Making another attempt...",
+                                oValue, parameterTypes[idx], exp.getMessage());
+                    }
+
+                    if (oValue instanceof IBasicType) {
+
+                        arglist[idx] = parameterTypes[idx].cast(((IBasicType) oValue).getValue());
+
+                        idx++;
+                        continue;
+                    }
+
+                    throw exp;
+                }
+            }
+
         }
 
+        Object retobj = null;
         try {
 
-          arglist[idx] = parameterTypes[idx].cast(oValue);
+            LOG.info("ServiceProvider:[{}], methodName:[{}],parameterNames:[{}], params[{}], arglist:[{}]", serviceProvider, method.getName(), parameterNames, params, arglist);
+            retobj = method.invoke(serviceProvider, arglist);
+        } catch (InvocationTargetException eInvoke) {
 
-          idx++;
-          continue;
-        } catch (ClassCastException exp) {
+            LOG.error("java service handler execution failed.", eInvoke);
 
-          if (LOG.isDebugEnabled()) {
+            Throwable cause = eInvoke.getCause();
+            if (cause instanceof NoClassDefFoundError || cause instanceof IllegalAccessError
+                    || cause instanceof VerifyError || cause instanceof NoSuchMethodError
+                    || cause instanceof NullPointerException) {
+                LOG.error("java service handler execution failed.", eInvoke);
+            }
 
-            LOG.debug("WARNING: Got casting exception from [{}] to [{}] - [{}]. Making another attempt...", 
-                oValue, parameterTypes[idx], exp.getMessage());
-          }
+            if (cause instanceof Exception) {
 
-          if (oValue instanceof IBasicType) {
+                throw (Exception) cause;
+            }
 
-            arglist[idx] = parameterTypes[idx].cast(((IBasicType) oValue).getValue());
-
-            idx++;
-            continue;
-          }
-
-          throw exp;
+            throw new Exception(cause.getMessage());
         }
-      }
 
+        if (retobj == null) {
+
+            return new DataSet();
+        }
+
+        if (retobj instanceof DataSet) {
+
+            return (DataSet) retobj;
+        }
+
+        if (resultType != DataType.NOTHING) {
+
+            IBasicType returnObject = DataType.convertToPrimitive(retobj, resultType);
+
+            return createDataSetFromPrimitive(resultName, returnObject);
+        }
+
+        return new DataSet();
     }
 
-    Object retobj = null;
-    try {
+    private static DataSet createDataSetFromPrimitive(String fieldName, IBasicType value) throws Exception {
 
-      LOG.info("ServiceProvider:[{}], methodName:[{}],parameterNames:[{}], params[{}], arglist:[{}]", serviceProvider, method.getName(), parameterNames, params, arglist);
-      retobj = method.invoke(serviceProvider, arglist);
-    } catch (InvocationTargetException eInvoke) {
+        if (value.getDataType() == DataType.DATASET) {
 
-      LOG.error("java service handler execution failed.", eInvoke);
+            return (DataSet) value.getValue();
+        }
 
-      Throwable cause = eInvoke.getCause();
-      if (cause instanceof NoClassDefFoundError || cause instanceof IllegalAccessError 
-          || cause instanceof VerifyError || cause instanceof NoSuchMethodError 
-          || cause instanceof NullPointerException)
-      {
-        LOG.error("java service handler execution failed.", eInvoke);
-      }
-
-      if (cause instanceof Exception) {
-
-        throw (Exception) cause;
-      }
-
-      throw new Exception(cause.getMessage());
+        DataSchemaDefinition t = new DataSchemaDefinition();
+        t.addFieldDefinition(new FieldDefinition(fieldName, value.getDataType().name()));
+        DataSet table = new DataSet();
+        table.setDataSchema(t);
+        KVCollection values = new KVCollection();
+        values.put(fieldName, value);
+        table.addRow(values);
+        return table;
     }
 
-    if (retobj == null) {
 
-      return new DataSet();
-    }
-
-    if (retobj instanceof DataSet) {
-
-      return (DataSet) retobj;
-    }
-
-    if (resultType != DataType.NOTHING) {
-
-      IBasicType returnObject = DataType.convertToPrimitive(retobj, resultType);
-
-      return createDataSetFromPrimitive(resultName, returnObject);
-    }
-
-    return new DataSet();
-  }
-
-  private static DataSet createDataSetFromPrimitive(String fieldName, IBasicType value) throws Exception {
-
-    if (value.getDataType() == DataType.DATASET) {
-
-      return (DataSet) value.getValue();
-    }   
-
-    DataSchemaDefinition t = new DataSchemaDefinition();
-    t.addFieldDefinition(new FieldDefinition(fieldName, value.getDataType().name()));
-    DataSet table = new DataSet();
-    table.setDataSchema(t);
-    KVCollection values = new KVCollection();
-    values.put(fieldName, value);
-    table.addRow(values);
-    return table;
-  }
-
-  
 }

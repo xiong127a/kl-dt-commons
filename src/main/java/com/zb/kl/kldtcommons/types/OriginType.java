@@ -7,5 +7,5 @@ package com.zb.kl.kldtcommons.types;
  * @since 2024-01-05
  */
 public enum OriginType {
-    Unknown,Builtin,UserDef,Extension;
+    Unknown, Builtin, UserDef, Extension;
 }

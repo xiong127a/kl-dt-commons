@@ -202,7 +202,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      *
      * @param propertyName  property name to be set
      * @param propertyValue property value to be set
-     * @param utcMillis timestamp of property value
+     * @param utcMillis     timestamp of property value
      * @throws Exception when the give propertyName is not exists or propertyValue is invalid
      *                   or it is  a readonly property.
      */
@@ -320,6 +320,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     /**
      * Set value and timestamp for a property. The value of any data type can be set through string value.
+     *
      * @param value property value's in <code>DataSet</code> format
      * @throws Exception the give property is not exist or internal error
      */
@@ -358,6 +359,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     /**
      * Get the value of multiple specified properties
+     *
      * @param Comma-separated property names, and blank for all properties. For example : prop1,prop2
      * @return the value
      * @throws Exception the give property is not exist or internal error

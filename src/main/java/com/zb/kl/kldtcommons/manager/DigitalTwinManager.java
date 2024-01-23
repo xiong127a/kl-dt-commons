@@ -5,44 +5,43 @@ import com.zb.kl.kldtcommons.skeleton.DigitalTwin;
 import com.zb.kl.kldtcommons.types.ModelType;
 
 /**
- *
  * @author wangxy
  * @since 2024-01-09
  */
 public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningDefinition> {
 
-  private static DigitalTwinManager singleton;
+    private static DigitalTwinManager singleton;
 
-  private DigitalTwinManager() {
+    private DigitalTwinManager() {
 
-    entityType = ModelType.DigitalTwin;
-  }
+        entityType = ModelType.DigitalTwin;
+    }
 
-  public static DigitalTwinManager getInstance() {
-
-    if (singleton == null) {
-
-      synchronized (DigitalTwinManager.class) {
+    public static DigitalTwinManager getInstance() {
 
         if (singleton == null) {
 
-          singleton = new DigitalTwinManager();
+            synchronized (DigitalTwinManager.class) {
+
+                if (singleton == null) {
+
+                    singleton = new DigitalTwinManager();
+                }
+            }
         }
-      }
+
+        return singleton;
     }
 
-    return singleton;
-  }
+    @Override
+    public DigitalTwin fromDocument(TwinningDefinition document) throws Exception {
 
-  @Override
-  public DigitalTwin fromDocument(TwinningDefinition document) throws Exception {
+        if (null == document) {
 
-    if (null == document) {
+            throw new Exception("Invalid document for create DigitalTwin. document can't be null.");
+        }
 
-      throw new Exception("Invalid document for create DigitalTwin. document can't be null.");
+        return DigitalTwin.fromDocument(document);
     }
-
-    return DigitalTwin.fromDocument(document);
-  }
 
 }

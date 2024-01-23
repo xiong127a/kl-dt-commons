@@ -11,99 +11,100 @@ import java.lang.reflect.Method;
 
 public final class BaseFunction implements Function {
 
-  private static Logger LOG = LoggerFactory.getLogger(BaseFunction.class);
+    private static Logger LOG = LoggerFactory.getLogger(BaseFunction.class);
 
-  private Object target;
-  private String method;
-
-
-  BaseFunction(Object target, String method) {
-
-    this.target = target;
-    this.method = method;
-  }
-
-  @Override
-  public Object call(Context cx, Scriptable scope, Scriptable thisObj, Object[] args) {
-
-    try {
-
-      Class thingClass = target.getClass();
-      String clazzName = thingClass.getCanonicalName();
-      int argsLen = args.length;
-
-      if (LOG.isDebugEnabled()) {
-
-        LOG.debug("Calling BaseFunction [{}] with [{}] parameters on [{}]", method, argsLen, clazzName);
-      }
-
-      /*lookup and execute no arguments method*/
-      if (argsLen <= 0) {
-
-        Method m = thingClass.getMethod(method, (Class[]) new Class[0]);
-        if (null == m) {
-
-          throw new Exception("Cannot find no arguments BaseFunction [" + method + "] on [" + clazzName + "].");
-        }
-
-        if (LOG.isDebugEnabled()) {
-
-          LOG.debug("Calling BaseFunction [{}] with no arguments on [{}].", method, clazzName);
-        }
-
-        return m.invoke(target, null);
-      }
+    private Object target;
+    private String method;
 
 
-      /*check the arguments must be only one*/
-      if (argsLen != 1) {
+    BaseFunction(Object target, String method) {
 
-        throw new Exception("Too many parameters for BaseFunction [" + method + "] on [" + clazzName + "].");
-      }
+        this.target = target;
+        this.method = method;
+    }
 
-      /*lookup and execute have arguments method*/
-      Object paramValue = Context.jsToJava(args[0], ScriptRuntime.ObjectClass);
-      if (null == paramValue) {
-        return null;
-      }
+    @Override
+    public Object call(Context cx, Scriptable scope, Scriptable thisObj, Object[] args) {
 
-      Method m = null;
-      try {
+        try {
 
-        m = thingClass.getMethod(method, JSONObject.class);
-      } catch (Exception ex) { }
+            Class thingClass = target.getClass();
+            String clazzName = thingClass.getCanonicalName();
+            int argsLen = args.length;
 
-      if (m != null) {
-        
-        JSONObject jsonObject = null;
-        if (paramValue instanceof JSONObject) {
+            if (LOG.isDebugEnabled()) {
 
-          jsonObject = (JSONObject) paramValue;
+                LOG.debug("Calling BaseFunction [{}] with [{}] parameters on [{}]", method, argsLen, clazzName);
+            }
 
-          if (LOG.isDebugEnabled()) {
+            /*lookup and execute no arguments method*/
+            if (argsLen <= 0) {
 
-            LOG.debug("Calling BaseFunction [{}] on [{}] argument was a JSONObject [{}] ",
-                method, clazzName, JSONUtilities.writeJSON(jsonObject));
-          }
-        } else if (paramValue instanceof NativeObject) {
+                Method m = thingClass.getMethod(method, (Class[]) new Class[0]);
+                if (null == m) {
 
-          jsonObject = ValueConverter.nativeObjectToJSON((NativeObject) paramValue, scope);
+                    throw new Exception("Cannot find no arguments BaseFunction [" + method + "] on [" + clazzName + "].");
+                }
 
-          if (LOG.isDebugEnabled()) {
+                if (LOG.isDebugEnabled()) {
 
-            LOG.debug("Calling BaseFunction [{}] on [{}] argument was a Native Object [{}] ",
-                method, clazzName, JSONUtilities.writeJSON(jsonObject));
-          }
-        } else if (paramValue instanceof NativeArray) {
+                    LOG.debug("Calling BaseFunction [{}] with no arguments on [{}].", method, clazzName);
+                }
 
-          jsonObject = JSONUtilities.wrapJSONArray(ValueConverter.nativeArrayToJSON((NativeArray) paramValue, scope));
+                return m.invoke(target, null);
+            }
 
-          if (LOG.isDebugEnabled()) {
 
-            LOG.debug("Calling BaseFunction [{}] on [{}] argument was a Native Array [{}] ",
-                method, clazzName, JSONUtilities.writeJSON(jsonObject));
-          }
-        } /*else if (paramValue instanceof KVCollection) {
+            /*check the arguments must be only one*/
+            if (argsLen != 1) {
+
+                throw new Exception("Too many parameters for BaseFunction [" + method + "] on [" + clazzName + "].");
+            }
+
+            /*lookup and execute have arguments method*/
+            Object paramValue = Context.jsToJava(args[0], ScriptRuntime.ObjectClass);
+            if (null == paramValue) {
+                return null;
+            }
+
+            Method m = null;
+            try {
+
+                m = thingClass.getMethod(method, JSONObject.class);
+            } catch (Exception ex) {
+            }
+
+            if (m != null) {
+
+                JSONObject jsonObject = null;
+                if (paramValue instanceof JSONObject) {
+
+                    jsonObject = (JSONObject) paramValue;
+
+                    if (LOG.isDebugEnabled()) {
+
+                        LOG.debug("Calling BaseFunction [{}] on [{}] argument was a JSONObject [{}] ",
+                                method, clazzName, JSONUtilities.writeJSON(jsonObject));
+                    }
+                } else if (paramValue instanceof NativeObject) {
+
+                    jsonObject = ValueConverter.nativeObjectToJSON((NativeObject) paramValue, scope);
+
+                    if (LOG.isDebugEnabled()) {
+
+                        LOG.debug("Calling BaseFunction [{}] on [{}] argument was a Native Object [{}] ",
+                                method, clazzName, JSONUtilities.writeJSON(jsonObject));
+                    }
+                } else if (paramValue instanceof NativeArray) {
+
+                    jsonObject = JSONUtilities.wrapJSONArray(ValueConverter.nativeArrayToJSON((NativeArray) paramValue, scope));
+
+                    if (LOG.isDebugEnabled()) {
+
+                        LOG.debug("Calling BaseFunction [{}] on [{}] argument was a Native Array [{}] ",
+                                method, clazzName, JSONUtilities.writeJSON(jsonObject));
+                    }
+                } /*else if (paramValue instanceof KVCollection) {
 
           jsonObject = ((KVCollection) paramValue).toJSON();
 
@@ -123,149 +124,152 @@ public final class BaseFunction implements Function {
           }
         }*/
 
-        if (jsonObject != null) {
+                if (jsonObject != null) {
 
-          return m.invoke(target, jsonObject);
+                    return m.invoke(target, jsonObject);
+                }
+
+                return null;
+            }
+
+            try {
+
+                m = thingClass.getMethod(method, Double.class);
+            } catch (Exception ex2) {
+            }
+
+            if (m != null) {
+
+                if (LOG.isDebugEnabled()) {
+
+                    LOG.debug("Calling BaseFunction [{}] on [{}] with Double [{}] ",
+                            method, clazzName, (Double) paramValue);
+                }
+
+                return m.invoke(target, (Double) paramValue);
+            }
+
+            try {
+
+                m = thingClass.getMethod(method, Integer.class);
+            } catch (Exception ex3) {
+            }
+
+            if (m != null) {
+
+                if (LOG.isDebugEnabled()) {
+
+                    LOG.debug("Calling BaseFunction [{}] on [{}] with Integer [{}] ",
+                            method, clazzName, ((Double) paramValue).intValue());
+                }
+
+                return m.invoke(target, ((Double) paramValue).intValue());
+            }
+
+            try {
+
+                m = thingClass.getMethod(method, String.class);
+            } catch (Exception ex4) {
+            }
+
+            if (m != null) {
+
+                if (LOG.isDebugEnabled()) {
+
+                    LOG.debug("Calling BaseFunction [{}] on [{}] with String [{}] ",
+                            method, clazzName, (String) paramValue);
+                }
+
+                return m.invoke(target, (String) paramValue);
+            }
+
+            throw new Exception("Cannot find match function [" + method + "] on [" + clazzName + "] with param[" + paramValue.toString() + "].");
+
+        } catch (Exception e) {
+
+            Context.throwAsScriptRuntimeEx(e);
+
+            return null;
         }
-
-        return null;
-      }
-
-      try {
-
-        m = thingClass.getMethod(method, Double.class);
-      } catch (Exception ex2) { }
-
-      if (m != null) {
-
-        if (LOG.isDebugEnabled()) {
-
-          LOG.debug("Calling BaseFunction [{}] on [{}] with Double [{}] ",
-              method, clazzName, (Double) paramValue);
-        }
-
-        return m.invoke(target, (Double) paramValue);
-      }
-
-      try {
-
-        m = thingClass.getMethod(method, Integer.class);
-      } catch (Exception ex3) { }
-
-      if (m != null) {
-
-        if (LOG.isDebugEnabled()) {
-
-          LOG.debug("Calling BaseFunction [{}] on [{}] with Integer [{}] ",
-              method, clazzName, ((Double) paramValue).intValue());
-        }
-
-        return m.invoke(target, ((Double) paramValue).intValue());
-      }
-
-      try {
-
-        m = thingClass.getMethod(method, String.class);
-      } catch (Exception ex4) { }
-
-      if (m != null) {
-
-        if (LOG.isDebugEnabled()) {
-
-          LOG.debug("Calling BaseFunction [{}] on [{}] with String [{}] ",
-              method, clazzName, (String) paramValue);
-        }
-
-        return m.invoke(target, (String) paramValue);
-      }
-
-      throw new Exception("Cannot find match function [" + method + "] on [" + clazzName + "] with param[" +  paramValue.toString() + "].");
-
-    } catch (Exception e) {
-
-      Context.throwAsScriptRuntimeEx(e);
-
-      return null;
     }
-  }
 
-  @Override
-  public Scriptable construct(Context cx, Scriptable scope, Object[] args) {
-    return null;
-  }
+    @Override
+    public Scriptable construct(Context cx, Scriptable scope, Object[] args) {
+        return null;
+    }
 
-  @Override
-  public void delete(String name) {
-  }
+    @Override
+    public void delete(String name) {
+    }
 
-  @Override
-  public void delete(int index) {
-  }
+    @Override
+    public void delete(int index) {
+    }
 
-  @Override
-  public Object get(String name, Scriptable start) {
-    return null;
-  }
+    @Override
+    public Object get(String name, Scriptable start) {
+        return null;
+    }
 
-  @Override
-  public Object get(int index, Scriptable start) {
-    return null;
-  }
+    @Override
+    public Object get(int index, Scriptable start) {
+        return null;
+    }
 
-  @Override
-  public String getClassName() {
-    return null;
-  }
+    @Override
+    public String getClassName() {
+        return null;
+    }
 
-  @Override
-  public Object getDefaultValue(Class<?> hint) {
-    return null;
-  }
+    @Override
+    public Object getDefaultValue(Class<?> hint) {
+        return null;
+    }
 
-  @Override
-  public Object[] getIds() {
-    return null;
-  }
+    @Override
+    public Object[] getIds() {
+        return null;
+    }
 
-  @Override
-  public Scriptable getParentScope() {
-    return null;
-  }
+    @Override
+    public Scriptable getParentScope() {
+        return null;
+    }
 
-  @Override
-  public Scriptable getPrototype() {
-    return null;
-  }
+    @Override
+    public Scriptable getPrototype() {
+        return null;
+    }
 
-  @Override
-  public boolean has(String name, Scriptable start) {
-    return false;
-  }
+    @Override
+    public boolean has(String name, Scriptable start) {
+        return false;
+    }
 
-  @Override
-  public boolean has(int index, Scriptable start) {
-    return false;
-  }
+    @Override
+    public boolean has(int index, Scriptable start) {
+        return false;
+    }
 
-  @Override
-  public boolean hasInstance(Scriptable instance) {
-    return false;
-  }
+    @Override
+    public boolean hasInstance(Scriptable instance) {
+        return false;
+    }
 
-  @Override
-  public void put(String name, Scriptable start, Object value) {
-  }
+    @Override
+    public void put(String name, Scriptable start, Object value) {
+    }
 
-  @Override
-  public void put(int index, Scriptable start, Object value) {
-  }
+    @Override
+    public void put(int index, Scriptable start, Object value) {
+    }
 
-  @Override
-  public void setParentScope(Scriptable parent) {
-  }
+    @Override
+    public void setParentScope(Scriptable parent) {
+    }
 
-  @Override
-  public void setPrototype(Scriptable prototype) {
-  }
+    @Override
+    public void setPrototype(Scriptable prototype) {
+    }
 
 }

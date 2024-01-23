@@ -21,261 +21,261 @@ import java.util.HashSet;
 
 public final class DtDataSetAdapter extends NativeJavaObject {
 
-  private static final HashSet<String> BUILTIN_FUNCTIONS;
-  private static Logger LOG = LoggerFactory.getLogger(DtDataSetAdapter.class);
+    private static final HashSet<String> BUILTIN_FUNCTIONS;
+    private static Logger LOG = LoggerFactory.getLogger(DtDataSetAdapter.class);
 
-  static {
+    static {
 
-    BUILTIN_FUNCTIONS = new HashSet<String>(Arrays.asList("addField", "addRow", "removeField", "removeRow", "removeAllRows", "rowCount", "sort", "filter", "find", "delete", "reverse", "toJSON"));
-  }
-
-  DtDataSetAdapter(Scriptable scope, Object javaObject, Class staticType) {
-
-    super(scope, javaObject, staticType);
-  }
-
-  public DataSet getDataSet() {
-
-    return (DataSet) javaObject;
-  }
-
-  @Override
-  public boolean has(int index, Scriptable start) {
-
-    return index >= 0 && index < getDataSet().getRows().size();
-  }
-
-  @Override
-  public boolean has(String name, Scriptable start) {
-
-    return super.has(name, start) || null != getDataSet().getField(name);
-  }
-
-  @Override
-  public void delete(int index) {
-
-    try {
-
-      getDataSet().getRows().remove(index);
-    } catch (RuntimeException e) {
-
-      throw Context.throwAsScriptRuntimeEx(e);
-    }
-  }
-
-  @Override
-  public Object get(int index, Scriptable start) {
-
-    Context cx = Context.getCurrentContext();
-
-    try {
-
-      return cx.getWrapFactory().wrap(cx, (Scriptable) this, getDataSet().getRows().get(index), null);
-    } catch (RuntimeException e) {
-
-      throw Context.throwAsScriptRuntimeEx(e);
-    }
-  }
-
-  @Override
-  public Object get(String name, Scriptable start) {
-
-    if (DtDataSetAdapter.BUILTIN_FUNCTIONS.contains(name)) {
-
-      return new BaseFunction(getDataSet(), name);
+        BUILTIN_FUNCTIONS = new HashSet<String>(Arrays.asList("addField", "addRow", "removeField", "removeRow", "removeAllRows", "rowCount", "sort", "filter", "find", "delete", "reverse", "toJSON"));
     }
 
-    if (LOG.isDebugEnabled()) {
+    DtDataSetAdapter(Scriptable scope, Object javaObject, Class staticType) {
 
-      LOG.debug("Getting field [{}] from dataset.", name);
+        super(scope, javaObject, staticType);
     }
 
-    if (null == getDataSet().getField(name)) {
+    public DataSet getDataSet() {
 
-      if (LOG.isDebugEnabled()) {
-
-        LOG.debug("Field [{}] was not found in dataset schema, will found in dataset owner.", name);
-      }
-
-      return super.get(name, start);
+        return (DataSet) javaObject;
     }
 
-    if (getDataSet().getRowCount() <= 0) {
+    @Override
+    public boolean has(int index, Scriptable start) {
 
-      if (LOG.isDebugEnabled()) {
-
-        LOG.debug("In get, field [{}] was found, but the DataSet had no rows.", name);
-      }
-
-      return null;
+        return index >= 0 && index < getDataSet().getRows().size();
     }
 
-    try {
+    @Override
+    public boolean has(String name, Scriptable start) {
 
-      if (LOG.isDebugEnabled()) {
-        LOG.debug("In get, field [{}] was found with a value of [{}].", name,
-            ((KVCollection) getDataSet().getRows().get(0)).getStringValue(name));
-      }
-
-      Context cx = Context.getCurrentContext();
-
-      return cx.getWrapFactory().wrap(cx, (Scriptable) this, ((KVCollection) getDataSet().getRows().get(0)).getValue(name), null);
-    } catch (RuntimeException e) {
-
-      throw Context.throwAsScriptRuntimeEx((Throwable) e);
-    }
-  }
-
-  @Override
-  public void put(String name, Scriptable start, Object value) {
-
-    if (LOG.isDebugEnabled()) {
-
-      DtDataSetAdapter.LOG.debug("Putting field [{}] with a value of [{}].", name, value.toString());
+        return super.has(name, start) || null != getDataSet().getField(name);
     }
 
-    FieldDefinition fieldDefinition = getDataSet().getField(name);
-    if (null == fieldDefinition) {
+    @Override
+    public void delete(int index) {
 
-      throw Context.throwAsScriptRuntimeEx(new Exception("Invalid Field Name: " + name));
+        try {
+
+            getDataSet().getRows().remove(index);
+        } catch (RuntimeException e) {
+
+            throw Context.throwAsScriptRuntimeEx(e);
+        }
     }
 
+    @Override
+    public Object get(int index, Scriptable start) {
 
-    DataType dataType = DataType.fromFriendlyName(fieldDefinition.getDataType());
-    if (LOG.isDebugEnabled()) {
-      LOG.debug("In put, field [{}] was of type [{}].", name, dataType.name());
+        Context cx = Context.getCurrentContext();
+
+        try {
+
+            return cx.getWrapFactory().wrap(cx, (Scriptable) this, getDataSet().getRows().get(index), null);
+        } catch (RuntimeException e) {
+
+            throw Context.throwAsScriptRuntimeEx(e);
+        }
     }
 
-    if (getDataSet().getRowCount() <= 0) {
+    @Override
+    public Object get(String name, Scriptable start) {
 
-      if (LOG.isDebugEnabled()) {
-        LOG.debug("In put of [{}], the table had no rows, so a row is being added.", name);
-      }
+        if (DtDataSetAdapter.BUILTIN_FUNCTIONS.contains(name)) {
 
-      KVCollection values = new KVCollection();
-      getDataSet().addRow(values);
-    }
-
-    try {
-
-      if (value instanceof DataSet) {
+            return new BaseFunction(getDataSet(), name);
+        }
 
         if (LOG.isDebugEnabled()) {
-          LOG.debug("In put of [{}], the value being assigned was an DataSet", name);
+
+            LOG.debug("Getting field [{}] from dataset.", name);
         }
 
-        if (DataType.DATASET != dataType) {
-          throw new Exception("Unable To Assign DataSet To Field " + name);
+        if (null == getDataSet().getField(name)) {
+
+            if (LOG.isDebugEnabled()) {
+
+                LOG.debug("Field [{}] was not found in dataset schema, will found in dataset owner.", name);
+            }
+
+            return super.get(name, start);
         }
 
-        DataSet table = (DataSet) value;
-        getDataSet().getRow(0).put(fieldDefinition.getName(), new BasicDataSet(table));
+        if (getDataSet().getRowCount() <= 0) {
 
-        return;
-      }
+            if (LOG.isDebugEnabled()) {
 
-      if (DataType.JSON == dataType) {
+                LOG.debug("In get, field [{}] was found, but the DataSet had no rows.", name);
+            }
 
-        if (value instanceof NativeObject) {
-
-          if (LOG.isDebugEnabled()) {
-            LOG.debug("In put of [{}], the value being assigned was a NativeObject", name);
-          }
-
-          JSONObject jsonObject = ValueConverter.nativeObjectToJSON((NativeObject) value, start);
-          if (LOG.isDebugEnabled()) {
-            LOG.debug("In put of [{}], the value being assigned was converted to [{}]",
-                name, JSONUtilities.writeJSON(jsonObject));
-          }
-
-          getDataSet().getRow(0).put(fieldDefinition.getName(), new BasicJSON(jsonObject));
-
-          return;
-        }
-        
-        if (value instanceof NativeArray) {
-
-          if (LOG.isDebugEnabled()) {
-            LOG.debug("In put of [{}], the value being assigned was a NativeArray.", name);
-          }
-
-          JSONArray jsonArray = ValueConverter.nativeArrayToJSON((NativeArray) value, start);
-          if (LOG.isDebugEnabled()) {
-            DtDataSetAdapter.LOG.debug("In put of [{}], the value being assigned was converted to [{}]",
-                name, jsonArray.toString(4));
-          }
-
-          getDataSet().getRow(0).put(fieldDefinition.getName(), new BasicJSON(JSONUtilities.wrapJSONArray(jsonArray)));
-
-          return;
+            return null;
         }
 
-        Object rawValue = Context.jsToJava(value, ScriptRuntime.ObjectClass);
+        try {
+
+            if (LOG.isDebugEnabled()) {
+                LOG.debug("In get, field [{}] was found with a value of [{}].", name,
+                        ((KVCollection) getDataSet().getRows().get(0)).getStringValue(name));
+            }
+
+            Context cx = Context.getCurrentContext();
+
+            return cx.getWrapFactory().wrap(cx, (Scriptable) this, ((KVCollection) getDataSet().getRows().get(0)).getValue(name), null);
+        } catch (RuntimeException e) {
+
+            throw Context.throwAsScriptRuntimeEx((Throwable) e);
+        }
+    }
+
+    @Override
+    public void put(String name, Scriptable start, Object value) {
+
         if (LOG.isDebugEnabled()) {
-          LOG.debug("In put of [{}], the value being assigned was a generic Object.", name);
+
+            DtDataSetAdapter.LOG.debug("Putting field [{}] with a value of [{}].", name, value.toString());
         }
 
-        rawValue = DSLConverter.convert(rawValue, start);
-        BasicJSON convertedValue = (BasicJSON) DataType.convertToPrimitive(rawValue, dataType);
+        FieldDefinition fieldDefinition = getDataSet().getField(name);
+        if (null == fieldDefinition) {
+
+            throw Context.throwAsScriptRuntimeEx(new Exception("Invalid Field Name: " + name));
+        }
+
+
+        DataType dataType = DataType.fromFriendlyName(fieldDefinition.getDataType());
         if (LOG.isDebugEnabled()) {
-          LOG.debug("In put of [{}], the value being assigned was converted to [{}].",
-              name, JSONUtilities.writeJSON(convertedValue.getValue()));
+            LOG.debug("In put, field [{}] was of type [{}].", name, dataType.name());
         }
-        getDataSet().getRow(0).put(fieldDefinition.getName(), convertedValue);
 
-        return;
-      }
+        if (getDataSet().getRowCount() <= 0) {
 
-      if (LOG.isDebugEnabled()) {
-        LOG.debug("In put, trying to fromRelationshipTypes the value of [{}].", name);
-      }
+            if (LOG.isDebugEnabled()) {
+                LOG.debug("In put of [{}], the table had no rows, so a row is being added.", name);
+            }
 
-      Object rawValue = Context.jsToJava(value, ScriptRuntime.ObjectClass);
-      rawValue = DSLConverter.convert(rawValue, start);
-      IBasicType convertedValue2 = DataType.convertToPrimitive(rawValue, dataType);
+            KVCollection values = new KVCollection();
+            getDataSet().addRow(values);
+        }
 
-      if (LOG.isDebugEnabled()) {
-        LOG.debug("In put, the value is being assigned from an DataSet to an DataSet");
-      }
+        try {
 
-      getDataSet().getRow(0).put(fieldDefinition.getName(), convertedValue2);
+            if (value instanceof DataSet) {
 
-    } catch (Exception e) {
+                if (LOG.isDebugEnabled()) {
+                    LOG.debug("In put of [{}], the value being assigned was an DataSet", name);
+                }
 
-      throw Context.throwAsScriptRuntimeEx((Throwable) e);
+                if (DataType.DATASET != dataType) {
+                    throw new Exception("Unable To Assign DataSet To Field " + name);
+                }
+
+                DataSet table = (DataSet) value;
+                getDataSet().getRow(0).put(fieldDefinition.getName(), new BasicDataSet(table));
+
+                return;
+            }
+
+            if (DataType.JSON == dataType) {
+
+                if (value instanceof NativeObject) {
+
+                    if (LOG.isDebugEnabled()) {
+                        LOG.debug("In put of [{}], the value being assigned was a NativeObject", name);
+                    }
+
+                    JSONObject jsonObject = ValueConverter.nativeObjectToJSON((NativeObject) value, start);
+                    if (LOG.isDebugEnabled()) {
+                        LOG.debug("In put of [{}], the value being assigned was converted to [{}]",
+                                name, JSONUtilities.writeJSON(jsonObject));
+                    }
+
+                    getDataSet().getRow(0).put(fieldDefinition.getName(), new BasicJSON(jsonObject));
+
+                    return;
+                }
+
+                if (value instanceof NativeArray) {
+
+                    if (LOG.isDebugEnabled()) {
+                        LOG.debug("In put of [{}], the value being assigned was a NativeArray.", name);
+                    }
+
+                    JSONArray jsonArray = ValueConverter.nativeArrayToJSON((NativeArray) value, start);
+                    if (LOG.isDebugEnabled()) {
+                        DtDataSetAdapter.LOG.debug("In put of [{}], the value being assigned was converted to [{}]",
+                                name, jsonArray.toString(4));
+                    }
+
+                    getDataSet().getRow(0).put(fieldDefinition.getName(), new BasicJSON(JSONUtilities.wrapJSONArray(jsonArray)));
+
+                    return;
+                }
+
+                Object rawValue = Context.jsToJava(value, ScriptRuntime.ObjectClass);
+                if (LOG.isDebugEnabled()) {
+                    LOG.debug("In put of [{}], the value being assigned was a generic Object.", name);
+                }
+
+                rawValue = DSLConverter.convert(rawValue, start);
+                BasicJSON convertedValue = (BasicJSON) DataType.convertToPrimitive(rawValue, dataType);
+                if (LOG.isDebugEnabled()) {
+                    LOG.debug("In put of [{}], the value being assigned was converted to [{}].",
+                            name, JSONUtilities.writeJSON(convertedValue.getValue()));
+                }
+                getDataSet().getRow(0).put(fieldDefinition.getName(), convertedValue);
+
+                return;
+            }
+
+            if (LOG.isDebugEnabled()) {
+                LOG.debug("In put, trying to fromRelationshipTypes the value of [{}].", name);
+            }
+
+            Object rawValue = Context.jsToJava(value, ScriptRuntime.ObjectClass);
+            rawValue = DSLConverter.convert(rawValue, start);
+            IBasicType convertedValue2 = DataType.convertToPrimitive(rawValue, dataType);
+
+            if (LOG.isDebugEnabled()) {
+                LOG.debug("In put, the value is being assigned from an DataSet to an DataSet");
+            }
+
+            getDataSet().getRow(0).put(fieldDefinition.getName(), convertedValue2);
+
+        } catch (Exception e) {
+
+            throw Context.throwAsScriptRuntimeEx((Throwable) e);
+        }
     }
-  }
 
-  @Override
-  public void put(int index, Scriptable start, Object value) {
+    @Override
+    public void put(int index, Scriptable start, Object value) {
 
-    if (LOG.isDebugEnabled()) {
+        if (LOG.isDebugEnabled()) {
 
-      LOG.debug("Putting row [{}] to table with a value of [{}]", index, value.toString());
+            LOG.debug("Putting row [{}] to table with a value of [{}]", index, value.toString());
+        }
+
+        try {
+
+            getDataSet().getRows().set(index, (KVCollection) Context.jsToJava(value, ScriptRuntime.ObjectClass));
+        } catch (RuntimeException e) {
+
+            Context.throwAsScriptRuntimeEx(e);
+        }
     }
 
-    try {
+    public String getClassName() {
 
-      getDataSet().getRows().set(index, (KVCollection) Context.jsToJava(value, ScriptRuntime.ObjectClass));
-    } catch (RuntimeException e) {
-
-      Context.throwAsScriptRuntimeEx(e);
+        return "DataSet";
     }
-  }
 
-  public String getClassName() {
+    public Object[] getIds() {
 
-    return "DataSet";
-  }
+        return new Object[0];
+    }
 
-  public Object[] getIds() {
+    public String toString() {
 
-    return new Object[0];
-  }
-
-  public String toString() {
-
-    return javaObject.toString();
-  }
+        return javaObject.toString();
+    }
 
 }

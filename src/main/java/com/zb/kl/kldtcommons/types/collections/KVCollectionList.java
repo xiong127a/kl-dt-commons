@@ -6,119 +6,119 @@ import java.util.ArrayList;
 
 public final class KVCollectionList extends ArrayList<KVCollection> {
 
-  private int _currentRow = -1;
+    private int _currentRow = -1;
 
-  public int getLength() {
-    return this.size();
-  }
-
-  public int getRowCount() {
-    return this.size();
-  }
-
-  public KVCollection currentRow() {
-    if (this._currentRow >= 0 && this._currentRow < this.size()) {
-      return this.get(this._currentRow);
+    public int getLength() {
+        return this.size();
     }
-    return null;
-  }
 
-  public KVCollection nextRow() {
-    if (this._currentRow >= 0 && this._currentRow < this.size()) {
-      if (this._currentRow + 1 < this.size()) {
-        ++this._currentRow;
-        return this.get(this._currentRow);
-      }
-      return null;
+    public int getRowCount() {
+        return this.size();
     }
-    return null;
-  }
 
-  public KVCollection getRow(int index) {
-    if (index < this.size()) {
-      return this.get(index);
-    }
-    return null;
-  }
-
-  public KVCollection getLastRow() {
-    if (this.size() > 0) {
-      return this.get(this.size() - 1);
-    }
-    return null;
-  }
-
-  public IBasicType getRowValue(String name) {
-    KVCollection values = this.getFirstRow();
-    if (values != null) {
-      return values.get(name);
-    }
-    return null;
-  }
-
-  public KVCollection getFirstRow() {
-    if (this.size() > 0) {
-      return this.get(0);
-    }
-    return null;
-  }
-
-  public void moveToFirst() {
-    this._currentRow = this.size() > 0 ? 0 : -1;
-  }
-
-  public KVCollection find(KVCollection values) {
-    for (KVCollection row : this) {
-      if (!values.matches(row)) {
-        continue;
-      }
-      return row;
-    }
-    return null;
-  }
-
-  public KVCollection find(KVCollection values, String[] columns) {
-    for (KVCollection row : this) {
-      boolean bMatched = true;
-      for (String key : columns) {
-        IBasicType myValue = row.getPrimitive(key);
-        IBasicType otherValue = values.getPrimitive(key);
-        if (myValue == null) {
-          if (otherValue == null) {
-            continue;
-          }
-          bMatched = false;
-          break;
+    public KVCollection currentRow() {
+        if (this._currentRow >= 0 && this._currentRow < this.size()) {
+            return this.get(this._currentRow);
         }
-        if (otherValue == null) {
-          bMatched = false;
-          break;
-        }
-        if (myValue.compare(myValue, otherValue) == 0) {
-          continue;
-        }
-        bMatched = false;
-        break;
-      }
-      if (!bMatched) {
-        continue;
-      }
-      return row;
+        return null;
     }
-    return null;
-  }
 
-  public int findIndex(KVCollection values) {
-    int nRows = this.size();
-    for (int nRow = 0; nRow < nRows; ++nRow) {
-      KVCollection row = this.get(nRow);
-      if (!values.matches(row)) {
-        continue;
-      }
-      return nRow;
+    public KVCollection nextRow() {
+        if (this._currentRow >= 0 && this._currentRow < this.size()) {
+            if (this._currentRow + 1 < this.size()) {
+                ++this._currentRow;
+                return this.get(this._currentRow);
+            }
+            return null;
+        }
+        return null;
     }
-    return -1;
-  }
+
+    public KVCollection getRow(int index) {
+        if (index < this.size()) {
+            return this.get(index);
+        }
+        return null;
+    }
+
+    public KVCollection getLastRow() {
+        if (this.size() > 0) {
+            return this.get(this.size() - 1);
+        }
+        return null;
+    }
+
+    public IBasicType getRowValue(String name) {
+        KVCollection values = this.getFirstRow();
+        if (values != null) {
+            return values.get(name);
+        }
+        return null;
+    }
+
+    public KVCollection getFirstRow() {
+        if (this.size() > 0) {
+            return this.get(0);
+        }
+        return null;
+    }
+
+    public void moveToFirst() {
+        this._currentRow = this.size() > 0 ? 0 : -1;
+    }
+
+    public KVCollection find(KVCollection values) {
+        for (KVCollection row : this) {
+            if (!values.matches(row)) {
+                continue;
+            }
+            return row;
+        }
+        return null;
+    }
+
+    public KVCollection find(KVCollection values, String[] columns) {
+        for (KVCollection row : this) {
+            boolean bMatched = true;
+            for (String key : columns) {
+                IBasicType myValue = row.getPrimitive(key);
+                IBasicType otherValue = values.getPrimitive(key);
+                if (myValue == null) {
+                    if (otherValue == null) {
+                        continue;
+                    }
+                    bMatched = false;
+                    break;
+                }
+                if (otherValue == null) {
+                    bMatched = false;
+                    break;
+                }
+                if (myValue.compare(myValue, otherValue) == 0) {
+                    continue;
+                }
+                bMatched = false;
+                break;
+            }
+            if (!bMatched) {
+                continue;
+            }
+            return row;
+        }
+        return null;
+    }
+
+    public int findIndex(KVCollection values) {
+        int nRows = this.size();
+        for (int nRow = 0; nRow < nRows; ++nRow) {
+            KVCollection row = this.get(nRow);
+            if (!values.matches(row)) {
+                continue;
+            }
+            return nRow;
+        }
+        return -1;
+    }
 
 
 }

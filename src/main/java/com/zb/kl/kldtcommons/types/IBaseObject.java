@@ -2,12 +2,12 @@ package com.zb.kl.kldtcommons.types;
 
 public interface IBaseObject {
 
-  String getName();
+    String getName();
 
-  void setName(String var1);
+    void setName(String var1);
 
-  String getDescription();
+    String getDescription();
 
-  void setDescription(String var1);
+    void setDescription(String var1);
 }
 

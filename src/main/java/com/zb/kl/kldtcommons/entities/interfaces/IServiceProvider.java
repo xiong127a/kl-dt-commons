@@ -6,9 +6,9 @@ import com.zb.kl.kldtcommons.types.IBaseObject;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
 
 public interface IServiceProvider extends IBaseObject {
-  DataSet executeService(String serviceName, KVCollection params) throws Exception;
+    DataSet executeService(String serviceName, KVCollection params) throws Exception;
 
-  ServiceDefinition getServiceDefinition(String name);
+    ServiceDefinition getServiceDefinition(String name);
 //  ServiceDefinition getFamilyServiceDefinition(String serviceName);
 //  ServiceDefinitionCollection getFamilyServiceDefinitions();
 }

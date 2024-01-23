@@ -5,8 +5,8 @@ import com.zb.kl.kldtcommons.types.collections.ExtraInfoCollection;
 
 public interface IExtraInfos {
 
-  ExtraInfoCollection getExtraInfos();
+    ExtraInfoCollection getExtraInfos();
 
-  void setExtraInfos(ExtraInfoCollection var1);
+    void setExtraInfos(ExtraInfoCollection var1);
 }
 

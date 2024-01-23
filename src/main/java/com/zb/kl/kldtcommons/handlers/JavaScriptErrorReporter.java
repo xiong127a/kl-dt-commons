@@ -7,39 +7,39 @@ import org.slf4j.LoggerFactory;
 
 class JavaScriptErrorReporter implements ErrorReporter {
 
-  private static Logger LOG = LoggerFactory.getLogger(JavaScriptErrorReporter.class);
-  private static final JavaScriptErrorReporter INSTANCE;
+    private static Logger LOG = LoggerFactory.getLogger(JavaScriptErrorReporter.class);
+    private static final JavaScriptErrorReporter INSTANCE;
 
-  public static JavaScriptErrorReporter getInstance() {
-    return JavaScriptErrorReporter.INSTANCE;
-  }
-
-  protected String getMessage(final String message, final String sourceName, final int line, final int lineOffset) {
-    String formattedMessage = message;
-    if (line > 0) {
-      if (sourceName != null) {
-        formattedMessage = String.format("Execution error in service script [%s] :: %s (%s#%s#%s)", sourceName, message, sourceName, line, lineOffset);
-      } else {
-        formattedMessage = String.format("%s (Line#%s)", message, line);
-      }
+    public static JavaScriptErrorReporter getInstance() {
+        return JavaScriptErrorReporter.INSTANCE;
     }
-    return formattedMessage;
-  }
 
-  public void warning(final String message, final String sourceName, final int line, final String lineSource, final int lineOffset) {
-    LOG.warn(this.getMessage(message, sourceName, line, lineOffset));
-  }
+    protected String getMessage(final String message, final String sourceName, final int line, final int lineOffset) {
+        String formattedMessage = message;
+        if (line > 0) {
+            if (sourceName != null) {
+                formattedMessage = String.format("Execution error in service script [%s] :: %s (%s#%s#%s)", sourceName, message, sourceName, line, lineOffset);
+            } else {
+                formattedMessage = String.format("%s (Line#%s)", message, line);
+            }
+        }
+        return formattedMessage;
+    }
 
-  public void error(final String message, final String sourceName, final int line, final String lineSource, final int lineOffset) {
-    LOG.error(this.getMessage(message, sourceName, line, lineOffset));
-  }
+    public void warning(final String message, final String sourceName, final int line, final String lineSource, final int lineOffset) {
+        LOG.warn(this.getMessage(message, sourceName, line, lineOffset));
+    }
 
-  public EvaluatorException runtimeError(final String message, final String sourceName, final int line, final String lineSource, final int lineOffset) {
-    LOG.error(this.getMessage(message, sourceName, line, lineOffset));
-    return new EvaluatorException(message, sourceName, line, lineSource, lineOffset);
-  }
+    public void error(final String message, final String sourceName, final int line, final String lineSource, final int lineOffset) {
+        LOG.error(this.getMessage(message, sourceName, line, lineOffset));
+    }
 
-  static {
-    INSTANCE = new JavaScriptErrorReporter();
-  }
+    public EvaluatorException runtimeError(final String message, final String sourceName, final int line, final String lineSource, final int lineOffset) {
+        LOG.error(this.getMessage(message, sourceName, line, lineOffset));
+        return new EvaluatorException(message, sourceName, line, lineSource, lineOffset);
+    }
+
+    static {
+        INSTANCE = new JavaScriptErrorReporter();
+    }
 }

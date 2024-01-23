@@ -7,82 +7,82 @@ import org.mozilla.javascript.Scriptable;
 
 public final class DtJSONArrayAdapter extends NativeJavaObject {
 
-  DtJSONArrayAdapter(Scriptable scope, Object javaObject, Class staticType) {
+    DtJSONArrayAdapter(Scriptable scope, Object javaObject, Class staticType) {
 
-    super(scope, javaObject, staticType);
-  }
-
-  public JSONArray getJSONArray() {
-
-    return (JSONArray) javaObject;
-  }
-
-  @Override
-  public boolean has(int index, Scriptable start) {
-
-    return index >= 0 && index < getJSONArray().length();
-  }
-
-  @Override
-  public void delete(int index) {
-
-    try {
-
-      getJSONArray().remove(index);
-    } catch (RuntimeException e) {
-
-      throw Context.throwAsScriptRuntimeEx(e);
+        super(scope, javaObject, staticType);
     }
-  }
 
-  @Override
-  public Object get(String name, Scriptable start) {
+    public JSONArray getJSONArray() {
 
-    try {
+        return (JSONArray) javaObject;
+    }
 
-      if (name.equals("length")) {
+    @Override
+    public boolean has(int index, Scriptable start) {
+
+        return index >= 0 && index < getJSONArray().length();
+    }
+
+    @Override
+    public void delete(int index) {
+
+        try {
+
+            getJSONArray().remove(index);
+        } catch (RuntimeException e) {
+
+            throw Context.throwAsScriptRuntimeEx(e);
+        }
+    }
+
+    @Override
+    public Object get(String name, Scriptable start) {
+
+        try {
+
+            if (name.equals("length")) {
+
+                Context cx = Context.getCurrentContext();
+                return cx.getWrapFactory().wrap(cx, this, getJSONArray().length(), null);
+            }
+
+            return super.get(name, start);
+        } catch (Exception e) {
+
+            Context.throwAsScriptRuntimeEx(e);
+            return Scriptable.NOT_FOUND;
+        }
+    }
+
+    @Override
+    public Object get(int index, Scriptable start) {
 
         Context cx = Context.getCurrentContext();
-        return cx.getWrapFactory().wrap(cx, this, getJSONArray().length(), null);
-      }
+        try {
 
-      return super.get(name, start);
-    } catch (Exception e) {
+            return cx.getWrapFactory().wrap(cx, this, this.getJSONArray().get(index), null);
+        } catch (Exception e) {
 
-      Context.throwAsScriptRuntimeEx(e);
-      return Scriptable.NOT_FOUND;
+            throw Context.throwAsScriptRuntimeEx((Throwable) e);
+        }
     }
-  }
 
-  @Override
-  public Object get(int index, Scriptable start) {
+    @Override
+    public String getClassName() {
 
-    Context cx = Context.getCurrentContext();
-    try {
-
-      return cx.getWrapFactory().wrap(cx, this, this.getJSONArray().get(index), null);
-    } catch (Exception e) {
-
-      throw Context.throwAsScriptRuntimeEx((Throwable) e);
+        return "DtJSONArray";
     }
-  }
 
-  @Override
-  public String getClassName() {
+    @Override
+    public Object[] getIds() {
 
-    return "DtJSONArray";
-  }
+        return new Object[0];
+    }
 
-  @Override
-  public Object[] getIds() {
+    @Override
+    public String toString() {
 
-    return new Object[0];
-  }
-
-  @Override
-  public String toString() {
-
-    return javaObject.toString();
-  }
+        return javaObject.toString();
+    }
 
 } 

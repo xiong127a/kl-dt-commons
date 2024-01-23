@@ -14,126 +14,125 @@ import org.mozilla.javascript.*;
 
 public final class ValueConverter {
 
-  private ValueConverter() {
-  }
+    private ValueConverter() {
+    }
 
-  /**
-   * convert js object to JSON
-   *
-   */
-  public static JSONObject nativeObjectToJSON(NativeObject nativeObject, 
-      Scriptable scope) throws Exception {
+    /**
+     * convert js object to JSON
+     */
+    public static JSONObject nativeObjectToJSON(NativeObject nativeObject,
+                                                Scriptable scope) throws Exception {
 
-    JSONObject json = JSONUtilities.createJSON();
+        JSONObject json = JSONUtilities.createJSON();
 
-    Object[] propertyID = nativeObject.getIds();
-    for (Object property : propertyID) {
+        Object[] propertyID = nativeObject.getIds();
+        for (Object property : propertyID) {
 
-      if (property instanceof String) {
-        
-        Object oRawValue = nativeObject.get((String) property, (Scriptable) null);
-        if (!(oRawValue instanceof Undefined)) {
+            if (property instanceof String) {
 
-          Object oPropertyValue = null;
-          if (oRawValue instanceof Integer) {
+                Object oRawValue = nativeObject.get((String) property, (Scriptable) null);
+                if (!(oRawValue instanceof Undefined)) {
 
-            oPropertyValue = Context.jsToJava(oRawValue, ScriptRuntime.IntegerClass);
-          } else {
+                    Object oPropertyValue = null;
+                    if (oRawValue instanceof Integer) {
 
-            oPropertyValue = Context.jsToJava(oRawValue, ScriptRuntime.ObjectClass);
-          }
+                        oPropertyValue = Context.jsToJava(oRawValue, ScriptRuntime.IntegerClass);
+                    } else {
 
-          if (oPropertyValue != null) {
+                        oPropertyValue = Context.jsToJava(oRawValue, ScriptRuntime.ObjectClass);
+                    }
 
-            json.put((String) property, valueToJSONObject(oPropertyValue, scope));
-          }
+                    if (oPropertyValue != null) {
+
+                        json.put((String) property, valueToJSONObject(oPropertyValue, scope));
+                    }
+                }
+            } else if (property instanceof Integer) {
+
+                Object oRawValue = nativeObject.get((int) property, (Scriptable) null);
+                if (!(oRawValue instanceof Undefined)) {
+
+                    Object oPropertyValue = Context.jsToJava(oRawValue, ScriptRuntime.ObjectClass);
+                    if (oPropertyValue != null) {
+
+                        json.put(Integer.toString((int) property), valueToJSONObject(oPropertyValue, scope));
+                    }
+                }
+            }
         }
-      } else if (property instanceof Integer) {
-        
-        Object oRawValue = nativeObject.get((int) property, (Scriptable) null);
-        if (!(oRawValue instanceof Undefined)) {
+        return json;
+    }
 
-          Object oPropertyValue = Context.jsToJava(oRawValue, ScriptRuntime.ObjectClass);
-          if (oPropertyValue != null) {
+    public static Object valueToJSONObject(Object oPropertyValue, Scriptable scope) throws Exception {
 
-            json.put(Integer.toString((int) property), valueToJSONObject(oPropertyValue, scope));
-          }
+        if (oPropertyValue instanceof NativeObject) {
+
+            return nativeObjectToJSON((NativeObject) oPropertyValue, scope);
         }
-      }
-    }
-    return json;
-  }
 
-  public static Object valueToJSONObject(Object oPropertyValue, Scriptable scope) throws Exception {
+        if (oPropertyValue instanceof NativeArray) {
 
-    if (oPropertyValue instanceof NativeObject) {
+            return nativeArrayToJSON((NativeArray) oPropertyValue, scope);
+        }
 
-      return nativeObjectToJSON((NativeObject) oPropertyValue, scope);
-    }
+        if (oPropertyValue instanceof DtJSONObjectAdapter) {
 
-    if (oPropertyValue instanceof NativeArray) {
+            return ((DtJSONObjectAdapter) oPropertyValue).getJSONObject();
+        }
 
-      return nativeArrayToJSON((NativeArray) oPropertyValue, scope);
-    }
+        if (oPropertyValue instanceof DtJSONArrayAdapter) {
 
-    if (oPropertyValue instanceof DtJSONObjectAdapter) {
+            return ((DtJSONArrayAdapter) oPropertyValue).getJSONArray();
+        }
 
-      return ((DtJSONObjectAdapter) oPropertyValue).getJSONObject();
-    }
+        if (oPropertyValue.getClass().getName().endsWith("NativeDate")) {
 
-    if (oPropertyValue instanceof DtJSONArrayAdapter) {
+            return new Long(new Double(ScriptRuntime.toNumber(oPropertyValue)).longValue());
+        }
 
-      return ((DtJSONArrayAdapter) oPropertyValue).getJSONArray();
-    }
+        if (oPropertyValue instanceof DateTime) {
 
-    if (oPropertyValue.getClass().getName().endsWith("NativeDate")) {
-
-      return new Long(new Double(ScriptRuntime.toNumber(oPropertyValue)).longValue());
-    }
-
-    if (oPropertyValue instanceof DateTime) {
-
-      return new Long(((DateTime) oPropertyValue).getMillis());
-    }
+            return new Long(((DateTime) oPropertyValue).getMillis());
+        }
 
     /*if (oPropertyValue instanceof DataSet) {
 
       return ((DataSet) oPropertyValue).toJSON();
     }*/
 
-    if (oPropertyValue instanceof INotScriptFriendly) {
-      throw new InvalidRequestException("Invalid Reference to Object In Script", RESTAPIConstants.StatusCode.STATUS_FORBIDDEN);
+        if (oPropertyValue instanceof INotScriptFriendly) {
+            throw new InvalidRequestException("Invalid Reference to Object In Script", RESTAPIConstants.StatusCode.STATUS_FORBIDDEN);
+        }
+
+        if (oPropertyValue.getClass().getName().startsWith("org.mozilla.javascript.gen")) {
+
+            throw new InvalidRequestException("Invalid Reference to Function", RESTAPIConstants.StatusCode.STATUS_FORBIDDEN);
+        }
+
+        if (oPropertyValue instanceof BaseFunction) {
+
+            throw new InvalidRequestException("Invalid Reference to Function", RESTAPIConstants.StatusCode.STATUS_FORBIDDEN);
+        }
+
+        if (oPropertyValue instanceof VirtualFunction) {
+
+            throw new InvalidRequestException("Invalid Reference to Function", RESTAPIConstants.StatusCode.STATUS_FORBIDDEN);
+        }
+
+        return oPropertyValue;
     }
 
-    if (oPropertyValue.getClass().getName().startsWith("org.mozilla.javascript.gen")) {
+    public static JSONArray nativeArrayToJSON(NativeArray array, Scriptable scope) throws Exception {
 
-      throw new InvalidRequestException("Invalid Reference to Function", RESTAPIConstants.StatusCode.STATUS_FORBIDDEN);
+        JSONArray jsonArray = new JSONArray();
+        int nItems = (int) array.getLength();
+        for (int i = 0; i < nItems; ++i) {
+
+            Object item = array.get(i, scope);
+            jsonArray.put(valueToJSONObject(item, scope));
+        }
+
+        return jsonArray;
     }
-
-    if (oPropertyValue instanceof BaseFunction) {
-
-      throw new InvalidRequestException("Invalid Reference to Function", RESTAPIConstants.StatusCode.STATUS_FORBIDDEN);
-    }
-
-    if (oPropertyValue instanceof VirtualFunction) {
-
-      throw new InvalidRequestException("Invalid Reference to Function", RESTAPIConstants.StatusCode.STATUS_FORBIDDEN);
-    }
-
-    return oPropertyValue;
-  }
-
-  public static JSONArray nativeArrayToJSON(NativeArray array, Scriptable scope) throws Exception {
-
-    JSONArray jsonArray = new JSONArray();
-    int nItems = (int) array.getLength();
-    for (int i = 0; i < nItems; ++i) {
-
-      Object item = array.get(i, scope);
-      jsonArray.put(valueToJSONObject(item, scope));
-    }
-
-    return jsonArray;
-  }
 
 }

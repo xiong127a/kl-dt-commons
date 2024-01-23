@@ -76,54 +76,54 @@ public enum DataType {
         return null;
     }
 
-  public static IBasicType convertToPrimitive(Object data, String coreTypeID) throws Exception {
+    public static IBasicType convertToPrimitive(Object data, String coreTypeID) throws Exception {
 
-    return DataType.convertToPrimitive(data, DataType.fromFriendlyName(coreTypeID));
-  }
-
-  public static IBasicType convertToPrimitive(Object data, DataType coreTypeID) throws Exception {
-    if (data == null) {
-      return null;
+        return DataType.convertToPrimitive(data, DataType.fromFriendlyName(coreTypeID));
     }
-    if (data instanceof IBasicType) {
-      if (((IBasicType) data).getDataType() == coreTypeID) {
-        return (IBasicType) data;
-      }
-      if ((data = ((IBasicType) data).getValue()) instanceof IBasicType) {
-        if (((IBasicType) data).getDataType() == coreTypeID) {
-          return (IBasicType) data;
+
+    public static IBasicType convertToPrimitive(Object data, DataType coreTypeID) throws Exception {
+        if (data == null) {
+            return null;
         }
-        data = ((IBasicType) data).getValue();
-      }
-    }
-    try {
-      switch (coreTypeID) {
-        case BOOLEAN :
-          return BasicBoolean.convertFromObject(data);
-        case BYTE:
-          return BasicByte.convertFromObject(data);
-        case SHORT:
-          return BasicShort.convertFromObject(data);
-        case INT:
-          return BasicInteger.convertFromObject(data);
-        case LONG :
-          return BasicLong.convertFromObject(data);
-        case FLOAT:
-          return BasicFloat.convertFromObject(data);
-        case DOUBLE:
-          return BasicDouble.convertFromObject(data);
+        if (data instanceof IBasicType) {
+            if (((IBasicType) data).getDataType() == coreTypeID) {
+                return (IBasicType) data;
+            }
+            if ((data = ((IBasicType) data).getValue()) instanceof IBasicType) {
+                if (((IBasicType) data).getDataType() == coreTypeID) {
+                    return (IBasicType) data;
+                }
+                data = ((IBasicType) data).getValue();
+            }
+        }
+        try {
+            switch (coreTypeID) {
+                case BOOLEAN:
+                    return BasicBoolean.convertFromObject(data);
+                case BYTE:
+                    return BasicByte.convertFromObject(data);
+                case SHORT:
+                    return BasicShort.convertFromObject(data);
+                case INT:
+                    return BasicInteger.convertFromObject(data);
+                case LONG:
+                    return BasicLong.convertFromObject(data);
+                case FLOAT:
+                    return BasicFloat.convertFromObject(data);
+                case DOUBLE:
+                    return BasicDouble.convertFromObject(data);
         /*case BIGINTEGER:
           return BasicBiginteger.convertFromObject(data);*/
-        case TIMESTAMP:
-          return BasicTimestamp.convertFromObject(data);
+                case TIMESTAMP:
+                    return BasicTimestamp.convertFromObject(data);
        /* case DATETIME :
           return BasicDatetime.convertFromObject(data);*/
-        case DATASET:
-          return BasicDataSet.convertFromObject(data);
+                case DATASET:
+                    return BasicDataSet.convertFromObject(data);
         /*case VARIANT :
           return BasicVariant.convertFromObject(data);*/
-        case JSON :
-          return BasicJSON.convertFromObject(data);
+                case JSON:
+                    return BasicJSON.convertFromObject(data);
         /*case THINGNAME_ARRAY:
         case STRING_ARRAY:
           return BasicStringArray.convertFromObject(data);
@@ -149,101 +149,102 @@ public enum DataType {
           return BasicTimestampArray.convertFromObject(data);
         case JSON_ARRAY:
           return BasicJsonArray.convertFromObject(data);*/
-        default:
-          return BasicString.convertFromObject(data);
-      }
-    } catch (Exception eParse) {
-      DataType.generateConversionException(data, coreTypeID, eParse);
-      return null;
+                default:
+                    return BasicString.convertFromObject(data);
+            }
+        } catch (Exception eParse) {
+            DataType.generateConversionException(data, coreTypeID, eParse);
+            return null;
+        }
     }
-  }
-  public static boolean isStringDataType(DataType dataType) {
-    switch (dataType) {
-      case BOOLEAN:
-      case CHAR:
-      case BYTE:
-      case SHORT:
-      case INT:
-      case LONG:
-      case FLOAT:
-      case DOUBLE:
-      case BIGINTEGER:
-      case TIMESTAMP:
-      case DATETIME:
-      case DATASET:
-      case VARIANT:
-      case JSON:
-      case STRING_ARRAY:
-      case BOOLEAN_ARRAY:
-      case CHAR_ARRAY:
-      case BYTE_ARRAY:
-      case SHORT_ARRAY:
-      case INT_ARRAY:
-      case LONG_ARRAY:
-      case FLOAT_ARRAY:
-      case DOUBLE_ARRAY:
-      case BIGINTEGER_ARRAY:
-      case TIMESTAMP_ARRAY:
-      case JSON_ARRAY:
-      case THINGNAME_ARRAY:
-        return false;
-      default:
-        return true;
+
+    public static boolean isStringDataType(DataType dataType) {
+        switch (dataType) {
+            case BOOLEAN:
+            case CHAR:
+            case BYTE:
+            case SHORT:
+            case INT:
+            case LONG:
+            case FLOAT:
+            case DOUBLE:
+            case BIGINTEGER:
+            case TIMESTAMP:
+            case DATETIME:
+            case DATASET:
+            case VARIANT:
+            case JSON:
+            case STRING_ARRAY:
+            case BOOLEAN_ARRAY:
+            case CHAR_ARRAY:
+            case BYTE_ARRAY:
+            case SHORT_ARRAY:
+            case INT_ARRAY:
+            case LONG_ARRAY:
+            case FLOAT_ARRAY:
+            case DOUBLE_ARRAY:
+            case BIGINTEGER_ARRAY:
+            case TIMESTAMP_ARRAY:
+            case JSON_ARRAY:
+            case THINGNAME_ARRAY:
+                return false;
+            default:
+                return true;
+        }
     }
-  }
 
-  public static IBasicType getDefault(DataType coreTypeID) {
-    switch (coreTypeID) {
-      case BOOLEAN :
-        return new BasicBoolean(false);
-      case CHAR:
-        return new BasicChar("");
-      case BYTE:
-        return new BasicByte((short) 0);
-      case SHORT:
-        return new BasicShort(0);
-      case INT:
-        return new BasicInteger(0);
-      case LONG :
-        return new BasicLong(0L);
-      case DOUBLE:
-        return new BasicDouble(0.0);
-      case JSON :
-        return new BasicJSON();
-      case DATASET:
-        return new BasicDataSet();
-      default:
-        return new BasicString();
+    public static IBasicType getDefault(DataType coreTypeID) {
+        switch (coreTypeID) {
+            case BOOLEAN:
+                return new BasicBoolean(false);
+            case CHAR:
+                return new BasicChar("");
+            case BYTE:
+                return new BasicByte((short) 0);
+            case SHORT:
+                return new BasicShort(0);
+            case INT:
+                return new BasicInteger(0);
+            case LONG:
+                return new BasicLong(0L);
+            case DOUBLE:
+                return new BasicDouble(0.0);
+            case JSON:
+                return new BasicJSON();
+            case DATASET:
+                return new BasicDataSet();
+            default:
+                return new BasicString();
+        }
     }
-  }
 
-  public static boolean areCompatible(String t1, String t2) {
+    public static boolean areCompatible(String t1, String t2) {
 
-    return DataType.areCompatible(DataType.fromFriendlyName(t1), DataType.fromFriendlyName(t2));
-  }
-    
-  public static boolean areCompatible(DataType t1, DataType t2) {
-    if (t1 == t2) {
-      return true;
+        return DataType.areCompatible(DataType.fromFriendlyName(t1), DataType.fromFriendlyName(t2));
     }
-    return DataType.isStringDataType(t1) && DataType.isStringDataType(t2);
-  }
 
-  public static void generateConversionException(Object data, DataType dataType) throws Exception {
-    StringBuilder sbMessage = new StringBuilder(CONVERSION_EXCEPTION);
-    sbMessage.append(data.getClass().getName());
-    sbMessage.append(" to ");
-    sbMessage.append(dataType.name());
-    throw new Exception(sbMessage.toString());
-  }
+    public static boolean areCompatible(DataType t1, DataType t2) {
+        if (t1 == t2) {
+            return true;
+        }
+        return DataType.isStringDataType(t1) && DataType.isStringDataType(t2);
+    }
 
-  public static void generateConversionException(Object data, DataType dataType, Exception ex) throws Exception {
-    StringBuilder sbMessage = new StringBuilder(CONVERSION_EXCEPTION);
-    sbMessage.append(data.getClass().getName());
-    sbMessage.append(" to ");
-    sbMessage.append(dataType.name());
-    throw new StatusCodeException(StatusCode.E_DATA_CONVERT, sbMessage.toString(), ex);
-  }
+    public static void generateConversionException(Object data, DataType dataType) throws Exception {
+        StringBuilder sbMessage = new StringBuilder(CONVERSION_EXCEPTION);
+        sbMessage.append(data.getClass().getName());
+        sbMessage.append(" to ");
+        sbMessage.append(dataType.name());
+        throw new Exception(sbMessage.toString());
+    }
+
+    public static void generateConversionException(Object data, DataType dataType, Exception ex) throws Exception {
+        StringBuilder sbMessage = new StringBuilder(CONVERSION_EXCEPTION);
+        sbMessage.append(data.getClass().getName());
+        sbMessage.append(" to ");
+        sbMessage.append(dataType.name());
+        throw new StatusCodeException(StatusCode.E_DATA_CONVERT, sbMessage.toString(), ex);
+    }
 
 }
 

@@ -7,16 +7,16 @@ import java.util.Comparator;
 
 public interface IBasicType<T, JT> extends Comparable, Comparator<T>, Serializable {
 
-  IBasicType<T, JT> clone();
+    IBasicType<T, JT> clone();
 
-  Object getSerializedValue() throws Exception;
+    Object getSerializedValue() throws Exception;
 
-  String getStringValue();
+    String getStringValue();
 
-  JT getValue();
+    JT getValue();
 
-  void setValue(JT var1);
+    void setValue(JT var1);
 
-  DataType getDataType();
+    DataType getDataType();
 }
 
