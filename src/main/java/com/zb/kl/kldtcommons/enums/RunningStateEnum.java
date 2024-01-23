@@ -12,8 +12,7 @@ public enum RunningStateEnum {
     OFFLINE(0, "下线"),
     RUNNING(1, "运行中"),
     SUCCESS(2, "成功"),
-    FAILURE(3, "失败")
-    ;
+    FAILURE(3, "失败");
 
     @EnumValue
     private final Integer code;

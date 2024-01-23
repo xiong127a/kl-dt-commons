@@ -22,8 +22,7 @@ public enum RunningTypeEnum {
     RECOVER_WAITING_THREAD(10, "恢复等待中的线程"),
     RECOVER_SERIAL_WAIT(11, "恢复串行等待"),
     EXECUTE_TASK(12, "启动实例中的一个任务节点"),
-    DYNAMIC_GENERATION(13, "动态生成")
-    ;
+    DYNAMIC_GENERATION(13, "动态生成");
 
     @EnumValue
     private final Integer code;

@@ -36,7 +36,8 @@ public class DigitalSystemResolver implements Resolver {
      */
     private static final String RESOURCE_SUFFIX = "/**/*.class";
 
-    private DigitalSystemResolver() {}
+    private DigitalSystemResolver() {
+    }
 
     private static final class InstanceHolder {
 

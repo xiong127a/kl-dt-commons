@@ -21,8 +21,7 @@ public enum ExecutionStateEnum {
     SERIAL_WAIT(14, "串行等待"),
     READY_BLOCK(15, "准备锁定"),
     BLOCK(16, "锁定"),
-    WAIT_TO_RUN(17, "等待运行")
-    ;
+    WAIT_TO_RUN(17, "等待运行");
 
     @EnumValue
     private final Integer code;

@@ -12,8 +12,7 @@ public enum ExecutionTypeEnum {
     PARALLEL(0, "并行"),
     SERIAL_WAIT(1, "串行等待"),
     SERIAL_DISCARD(2, "串行抛弃"),
-    SERIAL_PRIORITY(3, "串行优先")
-    ;
+    SERIAL_PRIORITY(3, "串行优先");
 
     @EnumValue
     private final Integer code;

@@ -13,8 +13,7 @@ public enum NoticeStrategyEnum {
     SUCCESS(1, "成功发"),
     FAILURE(2, "失败发"),
     ALL(3, "成功或失败都发"),
-    GLOBAL(4, "发送全局事件")
-    ;
+    GLOBAL(4, "发送全局事件");
 
     @EnumValue
     private final Integer code;

@@ -10,8 +10,7 @@ import com.baomidou.mybatisplus.annotation.EnumValue;
 public enum FlagEnum {
 
     NO(0, "No"),
-    YES(1, "Yes")
-    ;
+    YES(1, "Yes");
 
     @EnumValue
     private final Integer code;

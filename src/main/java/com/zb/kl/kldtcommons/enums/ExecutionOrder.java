@@ -15,7 +15,6 @@ public enum ExecutionOrder {
      */
     DESC_ORDER(0, "降序"),
     ASC_ORDER(1, "升序");
-    ;
 
     @EnumValue
     private final Integer code;

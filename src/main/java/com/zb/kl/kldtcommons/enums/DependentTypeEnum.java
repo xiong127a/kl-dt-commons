@@ -11,8 +11,7 @@ public enum DependentTypeEnum {
 
     TASK_ONLY(0, "只运行当前任务"),
     TASK_PRE(1, "运行当前任务及其前驱任务"),
-    TASK_POST(2, "运行前后所有任务及依赖任务")
-    ;
+    TASK_POST(2, "运行前后所有任务及依赖任务");
 
     @EnumValue
     private final Integer code;

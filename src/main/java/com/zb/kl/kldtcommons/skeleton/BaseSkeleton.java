@@ -1,50 +1,58 @@
 package com.zb.kl.kldtcommons.skeleton;
 
+import com.zb.kl.kldtcommons.entity.interfaces.IServiceProvider;
+import com.zb.kl.kldtcommons.handlers.IServiceHandler;
+import com.zb.kl.kldtcommons.handlers.JavaScriptServiceHandler;
+import com.zb.kl.kldtcommons.handlers.JavaServiceHandler;
+import com.zb.kl.kldtcommons.metadata.ServiceDefinition;
+import com.zb.kl.kldtcommons.metadata.ServiceImplementationDefinition;
 import com.zb.kl.kldtcommons.types.ModelType;
 import com.zb.kl.kldtcommons.types.OriginType;
 import com.zb.kl.kldtcommons.types.collections.ExtraInfoCollection;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
+ *  基础骨架
+ *
  * @author wangxy
  * @since 2024-01-09
  */
 public abstract class BaseSkeleton {
+    private static final String JAVA_TYPE = "java";
 
+    private static final String JS_TYPE = "js";
     private String id;
     private String name;
     private String displayName;
     private String description;
 
-    private OriginType originType = OriginType.Unknown;
+    private OriginType origin = OriginType.Unknown;
 
     private ExtraInfoCollection extraInfos = new ExtraInfoCollection();
 
-
-    public String getID() {
+    public String getId() {
         return this.id;
     }
 
-    public void setID(String value) {
+    public void setId(String value) {
         this.id = value;
     }
 
     public void setName(String name) {
-
         this.name = name;
     }
 
     public String getName() {
-
         return name;
     }
 
     public void setDescription(String description) {
-
         this.description = description;
     }
 
     public String getDescription() {
-
         return description;
     }
 
@@ -57,29 +65,46 @@ public abstract class BaseSkeleton {
     }
 
     public boolean isBuildIn() {
-        return getOriginType() == OriginType.Builtin;
+        return getOrigin() == OriginType.Builtin;
     }
 
     public boolean isExtension() {
-        return getOriginType() == OriginType.Extension;
+        return getOrigin() == OriginType.Extension;
     }
 
-    public OriginType getOriginType() {
-        return this.originType;
+    public OriginType getOrigin() {
+        return this.origin;
     }
 
-    public void setOriginType(OriginType originType) {
-        this.originType = originType;
+    public void setOrigin(OriginType origin) {
+        this.origin = origin;
     }
 
-    public void initialize() {
-    }
+    /**
+     * todo 初始化对象，目前是设置对象的属性值
+     */
+    public abstract void initializeEntity();
 
-    public void entityCleanup() {
-    }
+    /**
+     * todo 初始化对象，目前是设置服务处理器集合
+     */
+    public abstract void initializeDigitalTwin();
 
-    public abstract void active();
-//
+    /**
+     * 停止孪生体对象服务,所有进程终结
+     */
+    public abstract void stopDigitalTwin();
+
+    /**
+     * 清理孪生体对象服务,依赖所有资源都置为null,等待垃圾回收器回收
+     */
+    public abstract void cleanupDigitalTwin();
+
+    /**
+     * 获取模型类型
+     *
+     * @return
+     */
     public abstract ModelType getModelType();
 
     public void setExtraInfos(ExtraInfoCollection value) {
@@ -92,14 +117,14 @@ public abstract class BaseSkeleton {
 
     @Override
     public String toString() {
-        return "Id." + getID() + ":ModelType." + getModelType() + ":Name." + getName();
+        return "Id." + getId() + ":ModelType." + getModelType() + ":Name." + getName();
     }
 
-    /*public Map<String, IServiceHandler> initializeHandlers(IServiceProvider serviceProvider, Class reflectionClass, Map<String, ServiceImplementationDefinition> services) {
 
-        Map<String, IServiceHandler> handlers = new HashMap<>();
+    public Map<String, IServiceHandler> initializeHandlers(IServiceProvider serviceProvider, Class reflectionClass, Map<String, ServiceImplementationDefinition> services) {
+        Map<String, IServiceHandler> handlers = new HashMap<>(16);
+
         if (null == services || services.isEmpty()) {
-
             return handlers;
         }
 
@@ -108,6 +133,7 @@ public abstract class BaseSkeleton {
 
             // We should ignore subscription's implementations
             ServiceDefinition def = serviceProvider.getServiceDefinition(serviceName);
+
             if (def == null) {
                 return;
             }
@@ -126,24 +152,24 @@ public abstract class BaseSkeleton {
         return handlers;
     }
 
-
     private IServiceHandler createServiceHandler(IServiceProvider serviceProvider, ServiceImplementationDefinition serviceImplementation, Class reflectionClass) throws Exception {
         IServiceHandler handler = null;
 
-        if (serviceImplementation.getProcessType().equals("java")) {
+        if (JAVA_TYPE.equals(serviceImplementation.getProcessType())) {
             handler = new JavaServiceHandler(reflectionClass);
-        } else if (serviceImplementation.getProcessType().equals("js")) {
+        } else if (JS_TYPE.equals(serviceImplementation.getProcessType())) {
             handler = JavaScriptServiceHandler.class.newInstance();
         }
 
         if (handler != null) {
             handler.setServiceImplementation(serviceImplementation);
             handler.setServiceDefinition(serviceProvider.getServiceDefinition(serviceImplementation.getName()));
+
             handler.initialize();
         }
 
         return handler;
     }
-*/
+
 
 }
