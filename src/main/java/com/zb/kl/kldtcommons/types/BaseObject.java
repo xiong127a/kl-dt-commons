@@ -9,6 +9,7 @@ import java.io.Serializable;
 public abstract class BaseObject implements IBaseObject, Serializable {
 
     private String name;
+    private String showName;
     private String description;
 
     public BaseObject() {
@@ -53,6 +54,14 @@ public abstract class BaseObject implements IBaseObject, Serializable {
     @Override
     public void setDescription(String value) {
         this.description = value;
+    }
+
+    public String getShowName() {
+        return showName;
+    }
+
+    public void setShowName(String showName) {
+        this.showName = showName;
     }
 
     public KVCollection toKVCollection() {

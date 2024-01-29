@@ -32,6 +32,9 @@ public abstract class BaseDefinition extends BaseObject implements Cloneable {
 
     private String iconUrl;
 
+    // 能力中心
+    private String centre;
+
     @Override
     public Object clone() throws CloneNotSupportedException {
         return super.clone();
