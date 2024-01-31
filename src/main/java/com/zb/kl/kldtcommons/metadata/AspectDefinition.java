@@ -6,6 +6,7 @@ import com.zb.kl.kldtcommons.types.ModelType;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.List;
@@ -17,6 +18,7 @@ import java.util.List;
  * @author qianyue
  * @since 2024-01-09
  */
+@Slf4j
 @Data
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = true)
@@ -36,6 +38,11 @@ public class AspectDefinition extends BaseModelDefinition {
     }
 
     public AspectDefinition build(AspectDefinition base) {
+
+        if (base == null) {
+            log.warn("The build parameter cannot be null");
+            return this;
+        }
 
         AspectDefinition model = new AspectDefinition();
         buildBase(model);

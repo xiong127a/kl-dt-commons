@@ -5,6 +5,7 @@ import com.zb.kl.kldtcommons.types.ModelType;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
@@ -16,6 +17,7 @@ import java.util.List;
  * @author qianyue
  * @since 2024-01-09
  */
+@Slf4j
 @Data
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = true)
@@ -45,6 +47,11 @@ public class TwinningDefinition extends BaseModelDefinition {
     }
 
     public TwinningDefinition build(TwinningDefinition base) {
+
+        if (base == null) {
+            log.warn("The build parameter cannot be null");
+            return this;
+        }
 
         TwinningDefinition model = new TwinningDefinition();
         buildBase(model);

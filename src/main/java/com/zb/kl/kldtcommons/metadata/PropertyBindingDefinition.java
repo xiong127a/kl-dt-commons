@@ -15,5 +15,6 @@ import java.util.Map;
 public class PropertyBindingDefinition extends BaseObject {
 
     private String aspectId;
+    private String digitalSystemID;
     private Map<String, Object> extraInfos;
 }
