@@ -41,7 +41,7 @@ public class AspectDefinition extends BaseModelDefinition {
 
         if (base == null) {
             log.warn("The build parameter cannot be null");
-            return this;
+            return null;
         }
 
         AspectDefinition model = new AspectDefinition();
