@@ -31,6 +31,7 @@ public enum DbType {
     VERTICA(21, "vertica"),
     HANA(22, "hana"),
     DORIS(23, "doris"),
+    NOAH(24, "noah")
 
     ;
 

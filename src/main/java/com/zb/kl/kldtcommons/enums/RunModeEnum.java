@@ -14,7 +14,7 @@ public enum RunModeEnum {
      * 1 parallel run
      * */
     RUN_MODE_SERIAL(0, "串行运行"),
-    RUN_MODE_PARALLEL(1, "并行运行");;
+    RUN_MODE_PARALLEL(1, "并行运行");
 
     @EnumValue
     private final Integer code;
