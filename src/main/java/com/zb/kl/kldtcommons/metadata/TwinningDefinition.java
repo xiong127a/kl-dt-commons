@@ -50,7 +50,7 @@ public class TwinningDefinition extends BaseModelDefinition {
 
         if (base == null) {
             log.warn("The build parameter cannot be null");
-            return this;
+            return null;
         }
 
         TwinningDefinition model = new TwinningDefinition();
