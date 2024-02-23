@@ -1,5 +1,7 @@
 package com.zb.kl.kldtcommons.enums;
 
+import com.baomidou.mybatisplus.annotation.EnumValue;
+
 /**
  * @author: guo hao
  * @date: 2024/1/31 17:19
@@ -35,6 +37,7 @@ public enum DbType {
 
     ;
 
+    @EnumValue
     private final Integer code;
 
     private final String name;
