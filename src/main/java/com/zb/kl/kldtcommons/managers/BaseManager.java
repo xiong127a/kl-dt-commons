@@ -90,7 +90,7 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
      * @param entity
      * @throws Exception
      */
-    public abstract void createEntityReally(T entity) throws Exception;
+    protected abstract void createEntityReally(T entity) throws Exception;
 
     /**
      * 创建对象交给管理器管理
@@ -98,7 +98,7 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
      * @param baseSkeleton
      * @return
      */
-    public abstract T getEntityReally(T baseSkeleton);
+    protected abstract T getEntityReally(T baseSkeleton);
 
     /**
      * 删除对象
@@ -106,7 +106,7 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
      * @param baseSkeleton
      * @return
      */
-    public abstract void deleteEntityReally(T baseSkeleton);
+    protected abstract void deleteEntityReally(T baseSkeleton);
 
     /**
      * 更新对象
@@ -114,7 +114,7 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
      * @param baseSkeleton
      * @return
      */
-    public abstract void updateEntityReally(T baseSkeleton);
+    protected abstract void updateEntityReally(T baseSkeleton);
 
     /**
      * 是否有该对象
@@ -122,7 +122,7 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
      * @param baseSkeleton
      * @return
      */
-    public abstract boolean hasEntityReally(T baseSkeleton);
+    protected abstract boolean hasEntityReally(T baseSkeleton);
 
     public ModelType getModelType() {
         return this.entityType;

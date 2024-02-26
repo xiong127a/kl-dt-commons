@@ -3,6 +3,8 @@ package com.zb.kl.kldtcommons.skeleton;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.common.utils.EntityUtilities;
+import com.zb.kl.kldtcommons.digital_system.DigitalSystem;
+import com.zb.kl.kldtcommons.digital_system.DigitalSystemConnParam;
 import com.zb.kl.kldtcommons.entity.interfaces.IPropertyProvider;
 import com.zb.kl.kldtcommons.entity.interfaces.IServiceProvider;
 import com.zb.kl.kldtcommons.handlers.IServiceHandler;
@@ -47,6 +49,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
     /*Handler collection*/
     private Map<String, IServiceHandler> serviceHandlerCollection;
+
+    private DigitalSystem<DigitalSystemConnParam> digitalSystem;
 
     static {
         INNER_PROPERTIES = new HashSet<>(3);
@@ -585,6 +589,14 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         serviceDefinitionsMap = serviceDefinitions.stream().collect(Collectors.toMap(ServiceDefinition::getName, p -> p));
+    }
+
+    public DigitalSystem<DigitalSystemConnParam> getDigitalSystem() {
+        return digitalSystem;
+    }
+
+    public void setDigitalSystem(DigitalSystem<DigitalSystemConnParam> digitalSystem) {
+        this.digitalSystem = digitalSystem;
     }
 
     public Map<String, ServiceImplementationDefinition> getServiceImplementationDefinitionMap() {

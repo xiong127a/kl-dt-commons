@@ -1,13 +1,22 @@
 package com.zb.kl.kldtcommons.digital_system;
 
+import cn.hutool.core.util.StrUtil;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.enums.DbType;
+import com.zb.kl.kldtcommons.metadata.DigitalSystemDefinition;
+import com.zb.kl.kldtcommons.skeleton.BaseSkeleton;
+import com.zb.kl.kldtcommons.types.ModelType;
+import com.zb.kl.kldtcommons.types.OriginType;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author: guo hao
  * @date: 2024/1/31 17:34
  * @description: digital system
  */
-public abstract class DigitalSystem<T extends DigitalSystemConnParam> {
+
+@Slf4j
+public abstract class DigitalSystem<T extends DigitalSystemConnParam>  extends BaseSkeleton {
 
     /**
      * 连接参数
@@ -30,6 +39,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> {
      * 获取数字系统名称
      * @return
      */
+    @Override
     public String getName() {
         return this.connParam.getName();
     }
@@ -48,6 +58,71 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> {
 
     public void setConnParam(T connParam) {
         this.connParam = connParam;
+    }
+
+    @Override
+    public OriginType getOrigin() {
+        return OriginType.Extension;
+    }
+
+    @Override
+    public void initializeEntity() {
+
+    }
+
+    @Override
+    public void initializeDigitalTwin() {
+
+    }
+
+    @Override
+    public void stopDigitalTwin() {
+
+    }
+
+    @Override
+    public void cleanupDigitalTwin() {
+
+    }
+
+    @Override
+    public ModelType getModelType() {
+        return ModelType.DigitalSystem;
+    }
+
+    public static DigitalSystem<DigitalSystemConnParam> fromDocument(DigitalSystemDefinition definition) {
+        DigitalSystemData digitalSystemData = definition.getDigitalSystemData();
+        String digitalSystemConnectionPath = digitalSystemData.getDigitalSystemConnectionPath();
+        String digitalSystemPath = digitalSystemData.getDigitalSystemPath();
+
+        if (StrUtil.isBlank(digitalSystemConnectionPath) || StrUtil.isBlank(digitalSystemPath)){
+            log.error("digitalSystem class or connection class not be blank !");
+
+            return null;
+        }
+
+        try {
+            ObjectMapper objectMapper = new ObjectMapper();
+
+            Class<? extends DigitalSystemConnParam> connectionClazz = Class.forName(digitalSystemConnectionPath).asSubclass(DigitalSystemConnParam.class);
+            DigitalSystemConnParam digitalSystemConnection = objectMapper.convertValue(definition.getDigitalSystemConnParam(), connectionClazz);
+
+            Class<? extends DigitalSystem> digitalSystemClazz = Class.forName(digitalSystemPath).asSubclass(DigitalSystem.class);
+            DigitalSystem digitalSystem = digitalSystemClazz.newInstance();
+
+            digitalSystem.setConnParam(digitalSystemConnection);
+            digitalSystem.init(digitalSystemConnection);
+
+            return digitalSystem;
+        } catch (ClassNotFoundException e) {
+            log.error("Class forName error !", e);
+
+            return null;
+        } catch (InstantiationException | IllegalAccessException e) {
+            log.error("Class new instance error !", e);
+
+            return null;
+        }
     }
 
 }
