@@ -1,8 +1,8 @@
 package com.zb.kl.kldtcommons.managers;
 
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
-import com.zb.kl.kldtcommons.digital_system.DigitalSystem;
-import com.zb.kl.kldtcommons.digital_system.DigitalSystemConnParam;
+import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
+import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemConnParam;
 import com.zb.kl.kldtcommons.metadata.DigitalSystemDefinition;
 import lombok.extern.slf4j.Slf4j;
 

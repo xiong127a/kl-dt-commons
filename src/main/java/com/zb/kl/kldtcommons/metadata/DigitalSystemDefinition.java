@@ -1,6 +1,6 @@
 package com.zb.kl.kldtcommons.metadata;
 
-import com.zb.kl.kldtcommons.digital_system.DigitalSystemData;
+import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemData;
 import com.zb.kl.kldtcommons.types.ModelType;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
