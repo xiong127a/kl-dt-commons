@@ -1,6 +1,6 @@
-package com.zb.kl.kldtcommons.digital_system.demo.digital_system;
+package com.zb.kl.kldtcommons.digital_system.instance.test;
 
-import com.zb.kl.kldtcommons.digital_system.DigitalSystemConnParam;
+import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemConnParam;
 import com.zb.kl.kldtcommons.digital_system.annocation.DigitalSystem;
 
 /**

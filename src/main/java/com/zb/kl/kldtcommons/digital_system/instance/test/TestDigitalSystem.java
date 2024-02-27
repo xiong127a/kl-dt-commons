@@ -1,9 +1,8 @@
-package com.zb.kl.kldtcommons.digital_system.demo.digital_system;
+package com.zb.kl.kldtcommons.digital_system.instance.test;
 
-import com.zb.kl.kldtcommons.digital_system.AbstractDigitalSystemAdapterProvider;
-import com.zb.kl.kldtcommons.digital_system.DigitalSystemAdapter;
+import com.zb.kl.kldtcommons.digital_system.definition.AbstractDigitalSystemAdapterProvider;
+import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapter;
 import com.zb.kl.kldtcommons.digital_system.annocation.DigitalSystem;
-import com.zb.kl.kldtcommons.digital_system.demo.digital_model.TestDigitalSystemAdapter;
 
 /**
  * @author: guo hao
@@ -36,6 +35,6 @@ public class TestDigitalSystem extends AbstractDigitalSystemAdapterProvider<Test
 
     @Override
     public DigitalSystemAdapter getAdapterInstance(Class<? extends DigitalSystemAdapter> adapterClazz) {
-        return new TestDigitalSystemAdapterImpl();
+        return new TestDigitalSystemAdapterImpl(this.getConnParam());
     }
 }

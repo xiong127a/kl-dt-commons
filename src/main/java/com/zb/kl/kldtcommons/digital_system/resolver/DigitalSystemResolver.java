@@ -1,7 +1,7 @@
 package com.zb.kl.kldtcommons.digital_system.resolver;
 
 import cn.hutool.core.util.ObjectUtil;
-import com.zb.kl.kldtcommons.digital_system.DigitalSystemData;
+import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemData;
 import com.zb.kl.kldtcommons.digital_system.annocation.DigitalSystem;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;

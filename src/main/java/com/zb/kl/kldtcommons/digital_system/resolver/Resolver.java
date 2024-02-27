@@ -1,6 +1,6 @@
 package com.zb.kl.kldtcommons.digital_system.resolver;
 
-import com.zb.kl.kldtcommons.digital_system.DigitalSystemData;
+import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemData;
 
 import java.util.Map;
 

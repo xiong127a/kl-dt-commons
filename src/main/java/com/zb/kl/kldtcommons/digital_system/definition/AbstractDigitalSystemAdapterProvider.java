@@ -1,4 +1,4 @@
-package com.zb.kl.kldtcommons.digital_system;
+package com.zb.kl.kldtcommons.digital_system.definition;
 
 import java.util.ArrayList;
 import java.util.List;

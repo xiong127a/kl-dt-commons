@@ -17,7 +17,7 @@ public enum DigitalSystemType {
      */
     DATA_SOURCE(0, "datasource"),
     DATA_SERVICE(1, "data service"),
-    DATA_SHARE(2, "data share")
+    DATA_SHARE(2, "data share"),
 
     ;
 
