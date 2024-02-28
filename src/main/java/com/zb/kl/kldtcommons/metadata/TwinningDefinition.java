@@ -10,6 +10,8 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 孪生体
@@ -63,12 +65,8 @@ public class TwinningDefinition extends BaseModelDefinition {
         }
         // merge the PropertyDocument
         List<PropertyDefinition> baseProps = base.getProperties();
-        if (null != baseProps && !baseProps.isEmpty()) {
-            baseProps.parallelStream().forEachOrdered(prop -> {
-                model.getProperties().add(prop);
-            });
-        }
         List<PropertyDefinition> properties = this.getProperties();
+        Set<String> collect = this.getProperties().stream().map(PropertyDefinition::getName).collect(Collectors.toSet());
         if (null != properties && !properties.isEmpty()) {
             properties.parallelStream().forEachOrdered(prop -> {
                 prop.setSourceName(this.getName());
@@ -76,43 +74,58 @@ public class TwinningDefinition extends BaseModelDefinition {
                 model.getProperties().add(prop);
             });
         }
-        //merge the ServiceDocument
-        List<ServiceDefinition> baseServiceDefinitions = base.getServices();
-        if (null != baseServiceDefinitions && !baseServiceDefinitions.isEmpty()) {
-            baseServiceDefinitions.parallelStream().forEachOrdered(prop -> {
-                model.getServices().add(prop);
+        if (null != baseProps && !baseProps.isEmpty()) {
+            baseProps.parallelStream().forEachOrdered(prop -> {
+                if (!collect.contains(prop.getName())) {
+                    model.getProperties().add(prop);
+                }
             });
         }
+        //merge the ServiceDocument
+        Set<String> serviceCollect = this.getServices().stream().map(ServiceDefinition::getName).collect(Collectors.toSet());
         List<ServiceDefinition> serviceDefinitions = this.getServices();
         if (null != serviceDefinitions && !serviceDefinitions.isEmpty()) {
             serviceDefinitions.parallelStream().forEachOrdered(prop -> {
                 model.getServices().add(prop);
             });
         }
-        // merge the ServiceImplementationDocument
-        List<ServiceImplementationDefinition> baseServiceImplementationDefinitions = base.getServiceImplementations();
-        if (null != baseServiceImplementationDefinitions && !baseServiceImplementationDefinitions.isEmpty()) {
-            baseServiceImplementationDefinitions.parallelStream().forEachOrdered(prop -> {
-                model.getServiceImplementations().add(prop);
+        List<ServiceDefinition> baseServiceDefinitions = base.getServices();
+        if (null != baseServiceDefinitions && !baseServiceDefinitions.isEmpty()) {
+            baseServiceDefinitions.parallelStream().forEachOrdered(prop -> {
+                if (!serviceCollect.contains(prop.getName())) {
+                    model.getServices().add(prop);
+                }
             });
         }
+        // merge the ServiceImplementationDocument
+        Set<String> serviceImplCollect = this.getServiceImplementations().stream().map(ServiceImplementationDefinition::getName).collect(Collectors.toSet());
         List<ServiceImplementationDefinition> serviceImplementationDefinitions = this.getServiceImplementations();
         if (null != serviceImplementationDefinitions && !serviceImplementationDefinitions.isEmpty()) {
             serviceImplementationDefinitions.parallelStream().forEachOrdered(prop -> {
                 model.getServiceImplementations().add(prop);
             });
         }
-        // merge the PropertyBindingDocument
-        List<PropertyBindingDefinition> basePropertyBindingDefinitions = base.getPropertyBindings();
-        if (null != basePropertyBindingDefinitions && !basePropertyBindingDefinitions.isEmpty()) {
-            basePropertyBindingDefinitions.parallelStream().forEachOrdered(prop -> {
-                model.getPropertyBindings().add(prop);
+        List<ServiceImplementationDefinition> baseServiceImplementationDefinitions = base.getServiceImplementations();
+        if (null != baseServiceImplementationDefinitions && !baseServiceImplementationDefinitions.isEmpty()) {
+            baseServiceImplementationDefinitions.parallelStream().forEachOrdered(prop -> {
+                if (!serviceImplCollect.contains(prop.getName()))
+                model.getServiceImplementations().add(prop);
             });
         }
+        // merge the PropertyBindingDocument
+        Set<String> bindingCollect = this.getPropertyBindings().stream().map(PropertyBindingDefinition::getName).collect(Collectors.toSet());
         List<PropertyBindingDefinition> propertyBindingDefinitions = this.getPropertyBindings();
         if (null != propertyBindingDefinitions && !propertyBindingDefinitions.isEmpty()) {
             propertyBindingDefinitions.parallelStream().forEachOrdered(prop -> {
                 model.getPropertyBindings().add(prop);
+            });
+        }
+        List<PropertyBindingDefinition> basePropertyBindingDefinitions = base.getPropertyBindings();
+        if (null != basePropertyBindingDefinitions && !basePropertyBindingDefinitions.isEmpty()) {
+            basePropertyBindingDefinitions.parallelStream().forEachOrdered(prop -> {
+                if (!bindingCollect.contains(prop.getName())) {
+                    model.getPropertyBindings().add(prop);
+                }
             });
         }
         return model;

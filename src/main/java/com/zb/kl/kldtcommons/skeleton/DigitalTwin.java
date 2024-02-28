@@ -161,8 +161,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         this.parentName = value;
     }
 
-    @KLServiceDefinition(name = "GetTemplate", description = "Get template name of the thing")
-    @KLServiceResult(name = "result", description = "template", dataType = "STRING")
+//    @KLServiceDefinition(name = "GetTemplate", description = "Get template name of the thing")
+//    @KLServiceResult(name = "result", description = "template", dataType = "STRING")
     public String getTemplate() {
         return this.parentName;
     }

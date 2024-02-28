@@ -10,6 +10,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 
 /**
@@ -54,12 +56,7 @@ public class AspectDefinition extends BaseModelDefinition {
             model.setSkeleton(this.getSkeleton());
         }
         // merge the PropertyDocument
-        List<PropertyDefinition> baseProps = base.getProperties();
-        if (null != baseProps && !baseProps.isEmpty()) {
-            baseProps.parallelStream().forEachOrdered(prop -> {
-                model.getProperties().add(prop);
-            });
-        }
+        Set<String> collect = this.getProperties().stream().map(PropertyDefinition::getName).collect(Collectors.toSet());
         if (null != this.getProperties() && !this.getProperties().isEmpty()) {
             this.getProperties().parallelStream().forEachOrdered(prop -> {
                 prop.setSourceName(this.getName());
@@ -67,28 +64,42 @@ public class AspectDefinition extends BaseModelDefinition {
                 model.getProperties().add(prop);
             });
         }
-        //merge the ServiceDocument
-        List<ServiceDefinition> baseServiceDocuments = base.getServices();
-        if (null != baseServiceDocuments && !baseServiceDocuments.isEmpty()) {
-            baseServiceDocuments.parallelStream().forEachOrdered(prop -> {
-                model.getServices().add(prop);
+        List<PropertyDefinition> baseProps = base.getProperties();
+        if (null != baseProps && !baseProps.isEmpty()) {
+            baseProps.parallelStream().forEachOrdered(prop -> {
+                if (!collect.contains(prop.getName())) {
+                    model.getProperties().add(prop);
+                }
             });
         }
+        //merge the ServiceDocument
+        Set<String> collect2 = this.getServices().stream().map(ServiceDefinition::getName).collect(Collectors.toSet());
         if (null != this.getServices() && !this.getServices().isEmpty()) {
             this.getServices().parallelStream().forEachOrdered(prop -> {
                 model.getServices().add(prop);
             });
         }
-        // merge the ServiceImplementationDocument
-        List<ServiceImplementationDefinition> baseServiceImplementationDefinitions = base.getServiceImplementations();
-        if (null != baseServiceImplementationDefinitions && !baseServiceImplementationDefinitions.isEmpty()) {
-            baseServiceImplementationDefinitions.parallelStream().forEachOrdered(prop -> {
-                model.getServiceImplementations().add(prop);
+        List<ServiceDefinition> baseServiceDocuments = base.getServices();
+        if (null != baseServiceDocuments && !baseServiceDocuments.isEmpty()) {
+            baseServiceDocuments.parallelStream().forEachOrdered(prop -> {
+                if (!collect2.contains(prop.getName())) {
+                    model.getServices().add(prop);
+                }
             });
         }
+        // merge the ServiceImplementationDocument
+        Set<String> collect3 = this.getServiceImplementations().stream().map(ServiceImplementationDefinition::getName).collect(Collectors.toSet());
         if (null != this.getServiceImplementations() && !this.getServiceImplementations().isEmpty()) {
             this.getServiceImplementations().parallelStream().forEachOrdered(prop -> {
                 model.getServiceImplementations().add(prop);
+            });
+        }
+        List<ServiceImplementationDefinition> baseServiceImplementationDefinitions = base.getServiceImplementations();
+        if (null != baseServiceImplementationDefinitions && !baseServiceImplementationDefinitions.isEmpty()) {
+            baseServiceImplementationDefinitions.parallelStream().forEachOrdered(prop -> {
+                if (!collect3.contains(prop.getName())) {
+                    model.getServiceImplementations().add(prop);
+                }
             });
         }
         return model;
