@@ -17,6 +17,12 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public abstract class DigitalSystem<T extends DigitalSystemConnParam>  extends BaseSkeleton {
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+
+    /**
+     * 数字系统 code
+     */
+    private String digitalSystemCode;
 
     /**
      * 连接参数
@@ -85,6 +91,14 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam>  extends B
 
     }
 
+    public String getDigitalSystemCode() {
+        return digitalSystemCode;
+    }
+
+    public void setDigitalSystemCode(String digitalSystemCode) {
+        this.digitalSystemCode = digitalSystemCode;
+    }
+
     @Override
     public ModelType getModelType() {
         return ModelType.DigitalSystem;
@@ -102,16 +116,15 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam>  extends B
         }
 
         try {
-            ObjectMapper objectMapper = new ObjectMapper();
-
             Class<? extends DigitalSystemConnParam> connectionClazz = Class.forName(digitalSystemConnectionPath).asSubclass(DigitalSystemConnParam.class);
-            DigitalSystemConnParam digitalSystemConnection = objectMapper.convertValue(definition.getDigitalSystemConnParam(), connectionClazz);
+            DigitalSystemConnParam digitalSystemConnection = OBJECT_MAPPER.convertValue(definition.getDigitalSystemConnParam(), connectionClazz);
 
             Class<? extends DigitalSystem> digitalSystemClazz = Class.forName(digitalSystemPath).asSubclass(DigitalSystem.class);
             DigitalSystem digitalSystem = digitalSystemClazz.newInstance();
 
             digitalSystem.setConnParam(digitalSystemConnection);
             digitalSystem.init(digitalSystemConnection);
+            digitalSystem.setDigitalSystemCode(digitalSystemData.getDigitalSystemCode());
 
             return digitalSystem;
         } catch (ClassNotFoundException e) {
