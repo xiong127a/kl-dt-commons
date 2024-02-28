@@ -47,6 +47,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     private String parentName;
 
+    /**
+     * 是否对外提供服务
+     */
+    private boolean outsideService = false;
+
     private TwinningDefinition twinningDefinition;
 
     private Map<String, PropertyDefinition> propertyDefinitionMap;
@@ -591,6 +596,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             propertyCollection.put(propertyName, prop);
         });
+    }
+
+    public boolean isOutsideService() {
+        return outsideService;
+    }
+
+    public void setOutsideService(boolean outsideService) {
+        this.outsideService = outsideService;
     }
 
     public TwinningDefinition getTwinningDefinition() {

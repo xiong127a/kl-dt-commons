@@ -1,0 +1,51 @@
+package com.zb.kl.kldtcommons.digital_system.instance.noah;
+
+import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapter;
+import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapterRequester;
+import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.FlightPlanAdapter;
+import com.zb.kl.kldtcommons.skeleton.AspectModel;
+
+import java.util.Map;
+
+/**
+ * @author: guo hao
+ * @date: 2024/2/1 9:56
+ * @description: noah aspect model
+ */
+public class NoahAspectModel extends AspectModel implements DigitalSystemAdapterRequester {
+
+    private NoahDigitalSystem provider;
+
+    private FlightPlanAdapter adapter;
+
+    public void setProvider(NoahDigitalSystem provider) {
+        this.provider = provider;
+    }
+
+    @Override
+    public Class<? extends DigitalSystemAdapter> getNeedAdapterClazz() {
+        return FlightPlanAdapter.class;
+    }
+
+    /**
+     * 可执行对象服务内容
+     * @param param
+     */
+    public Object test(Map<String, Object> param) {
+
+        Class<? extends DigitalSystemAdapter> clazz = this.getNeedAdapterClazz();
+
+        if (!this.provider.isSupportAdapter(clazz)) {
+            return null;
+        }
+
+        if (!this.provider.checkConnected()) {
+            return null;
+        }
+
+        this.adapter = ((FlightPlanAdapter) this.provider.getAdapterInstance(clazz));
+
+        return this.adapter.listFlightPlanPage(param);
+    }
+
+}

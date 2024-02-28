@@ -1,37 +1,38 @@
-package com.zb.kl.kldtcommons.digital_system.demo.digital_model;
+package com.zb.kl.kldtcommons.digital_system.instance.test;
 
-import com.zb.kl.kldtcommons.digital_system.DigitalSystemAdapter;
-import com.zb.kl.kldtcommons.digital_system.DigitalSystemAdapterRequester;
-import com.zb.kl.kldtcommons.digital_system.demo.digital_system.TestDigitalSystem;
+import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapter;
+import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapterRequester;
+import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.FlightPlanAdapter;
+import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystem;
 import com.zb.kl.kldtcommons.skeleton.AspectModel;
 
-import java.util.HashMap;
+import java.util.Map;
 
 /**
  * @author: guo hao
- * @date: 2024/2/1 9:56
+ * @date: 2024/2/27 11:27
  * @description: test aspect model
  */
 public class TestAspectModel extends AspectModel implements DigitalSystemAdapterRequester {
 
-    private TestDigitalSystem provider;
+    private NoahDigitalSystem provider;
 
     private TestDigitalSystemAdapter adapter;
 
-    public void setProvider(TestDigitalSystem provider) {
+    public void setProvider(NoahDigitalSystem provider) {
         this.provider = provider;
     }
 
     @Override
     public Class<? extends DigitalSystemAdapter> getNeedAdapterClazz() {
-        return TestDigitalSystemAdapter.class;
+        return FlightPlanAdapter.class;
     }
 
     /**
      * 可执行对象服务内容
      * @param param
      */
-    public Object test(Object param) {
+    public Object test(Map<String, Object> param) {
 
         Class<? extends DigitalSystemAdapter> clazz = this.getNeedAdapterClazz();
 

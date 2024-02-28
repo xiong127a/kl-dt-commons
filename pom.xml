@@ -98,6 +98,12 @@
             <version>5.3.29</version>
         </dependency>
 
+        <dependency>
+            <groupId>org.apache.tomcat.embed</groupId>
+            <artifactId>tomcat-embed-core</artifactId>
+            <version>9.0.78</version>
+        </dependency>
+
     </dependencies>
 
     <distributionManagement>

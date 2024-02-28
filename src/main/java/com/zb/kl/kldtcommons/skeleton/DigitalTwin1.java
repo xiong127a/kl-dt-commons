@@ -32,6 +32,9 @@ public class DigitalTwin1 extends DigitalTwin {
     @KLServiceDefinition(name = "sumAspectProp", description = "求和")
     @KLServiceResult(name = "result", description = "template", dataType = "DOUBLE")
     public Double sumAspectProp() throws Exception {
+//        IBasicType doubleProp = getPropertyValue("aspect2", "doubleProp");
+//        return  ((BasicDouble) doubleProp).getValue();
+
         IBasicType intProp = getPropertyValue("aspect1", "intProp");
         IBasicType doubleProp = getPropertyValue("aspect2", "doubleProp");
         return ((BasicInteger) intProp).getValue() + ((BasicDouble) doubleProp).getValue();

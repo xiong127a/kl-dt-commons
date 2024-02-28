@@ -1,6 +1,4 @@
-package com.zb.kl.kldtcommons.digital_system.demo.digital_system;
-
-import com.zb.kl.kldtcommons.digital_system.demo.digital_model.TestDigitalSystemAdapter;
+package com.zb.kl.kldtcommons.digital_system.instance.test;
 
 /**
  * @author: guo hao
@@ -8,6 +6,12 @@ import com.zb.kl.kldtcommons.digital_system.demo.digital_model.TestDigitalSystem
  * @description:
  */
 public class TestDigitalSystemAdapterImpl implements TestDigitalSystemAdapter {
+
+    private TestDigitalSystemConnParam connParam;
+
+    public TestDigitalSystemAdapterImpl(TestDigitalSystemConnParam connParam) {
+        this.connParam = connParam;
+    }
 
     @Override
     public String getAspectModelName() {

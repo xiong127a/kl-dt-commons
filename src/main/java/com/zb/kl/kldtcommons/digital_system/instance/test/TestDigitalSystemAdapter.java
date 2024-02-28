@@ -1,8 +1,6 @@
-package com.zb.kl.kldtcommons.digital_system.demo.digital_model;
+package com.zb.kl.kldtcommons.digital_system.instance.test;
 
-import com.zb.kl.kldtcommons.digital_system.DigitalSystemAdapter;
-
-import java.util.Map;
+import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapter;
 
 /**
  * @author: guo hao

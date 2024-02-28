@@ -1,8 +1,8 @@
 package com.zb.kl.kldtcommons.managers;
 
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
-import com.zb.kl.kldtcommons.digital_system.DigitalSystem;
-import com.zb.kl.kldtcommons.digital_system.DigitalSystemConnParam;
+import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
+import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemConnParam;
 import com.zb.kl.kldtcommons.metadata.DigitalSystemDefinition;
 import lombok.extern.slf4j.Slf4j;
 
@@ -18,7 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
 public class DigitalSystemManager extends BaseManager<DigitalSystem, DigitalSystemDefinition> {
-    private final Map<Class, DigitalSystem<DigitalSystemConnParam>> entityCollections = new ConcurrentHashMap<>();
+    private final Map<String, DigitalSystem<DigitalSystemConnParam>> entityCollections = new ConcurrentHashMap<>();
 
     private static final class DigitalSystemManagerHolder {
         static final DigitalSystemManager DIGITAL_SYSTEM_MANAGER = new DigitalSystemManager();
@@ -35,12 +35,12 @@ public class DigitalSystemManager extends BaseManager<DigitalSystem, DigitalSyst
 
     @Override
     protected void createEntityReally(DigitalSystem digitalSystem) {
-        entityCollections.put(digitalSystem.getClass(), digitalSystem);
+        entityCollections.put(digitalSystem.getDigitalSystemCode(), digitalSystem);
     }
 
     @Override
     protected DigitalSystem getEntityReally(DigitalSystem digitalSystem) {
-        return entityCollections.get(digitalSystem.getClass());
+        return entityCollections.get(digitalSystem.getDigitalSystemCode());
     }
 
     @Override
@@ -53,7 +53,7 @@ public class DigitalSystemManager extends BaseManager<DigitalSystem, DigitalSyst
             return;
         }
 
-        entityCollections.remove(digitalSystem.getClass());
+        entityCollections.remove(digitalSystem.getDigitalSystemCode());
     }
 
     @Override
@@ -65,11 +65,11 @@ public class DigitalSystemManager extends BaseManager<DigitalSystem, DigitalSyst
     protected boolean hasEntityReally(DigitalSystem digitalSystem) {
         checkInputParam(digitalSystem);
 
-        return entityCollections.containsKey(digitalSystem.getClass());
+        return entityCollections.containsKey(digitalSystem.getDigitalSystemCode());
     }
 
     private void checkInputParam(DigitalSystem digitalSystem) {
-        if (digitalSystem.getClass() == null) {
+        if (digitalSystem.getDigitalSystemCode() == null) {
             log.error("digitalSystemCode not be blank !");
 
             throw CommonException.error("digitalSystemCode not be blank !");
