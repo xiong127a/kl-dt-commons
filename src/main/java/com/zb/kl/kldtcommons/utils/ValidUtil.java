@@ -31,10 +31,7 @@ public class ValidUtil {
      */
     public static R<Object> valid(Class<?> clazz, JSONObject dataObj, List<String> ignoreSet) {
         R<Object> resp = validKey(clazz, dataObj, ignoreSet);
-        if (!RC.SUCCESS.getCode().equals(resp.getCode())) {
-            return resp;
-        }
-        return validValue(dataObj);
+        return !RC.SUCCESS.getCode().equals(resp.getCode()) ? resp : validValue(dataObj);
     }
 
     /**
