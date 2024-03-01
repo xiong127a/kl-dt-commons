@@ -82,6 +82,16 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam>  extends B
     }
 
     @Override
+    public void startDigitalTwin() {
+
+    }
+
+    @Override
+    public void offLineDigitalTwin() {
+
+    }
+
+    @Override
     public void stopDigitalTwin() {
 
     }

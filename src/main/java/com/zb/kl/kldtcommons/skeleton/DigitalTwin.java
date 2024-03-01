@@ -6,6 +6,7 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.common.utils.EntityUtilities;
 import com.zb.kl.kldtcommons.entity.interfaces.IPropertyProvider;
 import com.zb.kl.kldtcommons.entity.interfaces.IServiceProvider;
+import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
 import com.zb.kl.kldtcommons.handlers.IServiceHandler;
 import com.zb.kl.kldtcommons.managers.AspectModelManager;
 import com.zb.kl.kldtcommons.metadata.*;
@@ -52,6 +53,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      */
     private boolean outsideService = false;
 
+    /**
+     * 孪生体状态:
+     *      1-active,可以对外提供服务
+     */
+    private Integer status;
+
     private TwinningDefinition twinningDefinition;
 
     private Map<String, PropertyDefinition> propertyDefinitionMap;
@@ -87,16 +94,30 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @Override
     public final void initializeEntity() {
         initializeProperties();
+
+        this.setStatus(DigitalTwinStatus.INITIALIZE_ENTITY.getCode());
     }
 
     @Override
     public void initializeDigitalTwin() {
         initializeHandlers();
+
+        this.setStatus(DigitalTwinStatus.INITIALIZE_DIGITAL.getCode());
+    }
+
+    @Override
+    public void startDigitalTwin() {
+        this.setStatus(DigitalTwinStatus.START.getCode());
+    }
+
+    @Override
+    public void offLineDigitalTwin() {
+        this.setStatus(DigitalTwinStatus.DISABLE.getCode());
     }
 
     @Override
     public void stopDigitalTwin() {
-
+        this.setStatus(DigitalTwinStatus.STOP.getCode());
     }
 
     @Override
@@ -166,7 +187,15 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         this.parentName = value;
     }
 
-//    @KLServiceDefinition(name = "GetTemplate", description = "Get template name of the thing")
+    public Integer getStatus() {
+        return status;
+    }
+
+    public void setStatus(Integer status) {
+        this.status = status;
+    }
+
+    //    @KLServiceDefinition(name = "GetTemplate", description = "Get template name of the thing")
 //    @KLServiceResult(name = "result", description = "template", dataType = "STRING")
     public String getTemplate() {
         return this.parentName;

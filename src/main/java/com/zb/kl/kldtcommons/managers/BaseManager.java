@@ -48,6 +48,32 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
     }
 
     /**
+     * todo 初始化孪生体，目前是激活孪生体状态
+     *
+     * @param entity
+     */
+    public void startDigitalTwin(T entity) {
+        try {
+            entity.startDigitalTwin();
+        } catch (Throwable e) {
+            LOGGER.error("Unable To Start Digital {} in {}", entity.getName(), getModelType().name(), e);
+        }
+    }
+
+    /**
+     * todo 下线孪生体，目前是将孪生体状态设置为off_line，不可对外提供服务
+     *
+     * @param entity
+     */
+    public void offLineDigitalTwin(T entity) {
+        try {
+            entity.offLineDigitalTwin();
+        } catch (Throwable e) {
+            LOGGER.error("Unable To offLineDigitalTwin Digital {} in {}", entity.getName(), getModelType().name(), e);
+        }
+    }
+
+    /**
      * todo 停止孪生体对象服务,所有进程终结,解决订阅关系,目前未实现
      *
      * @param entity

@@ -81,6 +81,16 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     @Override
+    public void startDigitalTwin() {
+
+    }
+
+    @Override
+    public void offLineDigitalTwin() {
+
+    }
+
+    @Override
     public void stopDigitalTwin() {
 
     }

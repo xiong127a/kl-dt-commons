@@ -91,6 +91,16 @@ public abstract class BaseSkeleton {
     public abstract void initializeDigitalTwin();
 
     /**
+     * todo 启动孪生体，将孪生体状态设置为active，可以被外部服务调用
+     */
+    public abstract void startDigitalTwin();
+
+    /**
+     * 下线孪生体，目前是将孪生体状态设置为off_line，不可对外提供服务
+     */
+    public abstract void offLineDigitalTwin();
+
+    /**
      * 停止孪生体对象服务,所有进程终结
      */
     public abstract void stopDigitalTwin();
@@ -170,6 +180,4 @@ public abstract class BaseSkeleton {
 
         return handler;
     }
-
-
 }
