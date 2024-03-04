@@ -3,6 +3,7 @@ package com.zb.kl.kldtcommons.ability_center;
 import lombok.Data;
 
 import java.io.Serializable;
+import java.util.List;
 
 
 @Data
@@ -22,5 +23,10 @@ public class AbilityCenterStatisticsRequestParam implements Serializable {
      * 孪生体对象id的集合，多个之间以逗号分隔
      */
     private String twinIds;
+
+    /**
+     * 编排的id的集合
+     */
+    private List<String> arrangeTwinIds;
 
 }
