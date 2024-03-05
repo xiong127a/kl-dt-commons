@@ -36,7 +36,7 @@ public class FlightPlanAdapterImpl extends NoahBaseService implements FlightPlan
 
         HttpClient httpclient = this.initHttpClient(connParam);
 
-        String url = connParam.getCustomParams().getAddress() + FLIGHT_PLAN_PAGE;
+        String url = connParam.getCustomParams().getUrl() + FLIGHT_PLAN_PAGE;
         return httpclient.postJSON(url, param);
     }
 }

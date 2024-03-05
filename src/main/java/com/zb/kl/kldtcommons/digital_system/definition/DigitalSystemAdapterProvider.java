@@ -1,6 +1,7 @@
 package com.zb.kl.kldtcommons.digital_system.definition;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author: guo hao
@@ -13,13 +14,14 @@ public interface DigitalSystemAdapterProvider {
      * 获取所有适配器类型
      * @return
      */
-    List<Class<? extends DigitalSystemAdapter>> listAllAdapter();
+    Map<Class<? extends DigitalSystemAdapter>, DigitalSystemAdapter> listAllAdapter();
 
     /**
      * 添加适配器类型
      * @param adapterClazz
+     * @param adapter
      */
-    void addAdapter(Class<? extends DigitalSystemAdapter> adapterClazz);
+    void addAdapter(Class<? extends DigitalSystemAdapter> adapterClazz, DigitalSystemAdapter adapter);
 
     /**
      * 判断是否支持指定适配器类型
@@ -32,7 +34,8 @@ public interface DigitalSystemAdapterProvider {
      * 获取指定适配器
      * @param adapterClazz
      * @return
+     * @throws Exception
      */
-    DigitalSystemAdapter getAdapterInstance(Class<? extends DigitalSystemAdapter> adapterClazz);
+    DigitalSystemAdapter getAdapterInstance(Class<? extends DigitalSystemAdapter> adapterClazz) throws Exception;
 
 }

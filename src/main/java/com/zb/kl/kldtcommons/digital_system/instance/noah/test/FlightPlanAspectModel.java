@@ -1,7 +1,8 @@
-package com.zb.kl.kldtcommons.digital_system.instance.noah;
+package com.zb.kl.kldtcommons.digital_system.instance.noah.test;
 
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapter;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapterRequester;
+import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystem;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.FlightPlanAdapter;
 import com.zb.kl.kldtcommons.skeleton.AspectModel;
 
@@ -12,7 +13,7 @@ import java.util.Map;
  * @date: 2024/2/1 9:56
  * @description: noah aspect model
  */
-public class NoahAspectModel extends AspectModel implements DigitalSystemAdapterRequester {
+public class FlightPlanAspectModel extends AspectModel implements DigitalSystemAdapterRequester {
 
     private NoahDigitalSystem provider;
 
@@ -32,20 +33,24 @@ public class NoahAspectModel extends AspectModel implements DigitalSystemAdapter
      * @param param
      */
     public Object test(Map<String, Object> param) {
+        try {
+            Class<? extends DigitalSystemAdapter> clazz = this.getNeedAdapterClazz();
 
-        Class<? extends DigitalSystemAdapter> clazz = this.getNeedAdapterClazz();
+            if (!this.provider.isSupportAdapter(clazz)) {
+                return null;
+            }
 
-        if (!this.provider.isSupportAdapter(clazz)) {
+            if (!this.provider.checkConnected()) {
+                return null;
+            }
+
+            this.adapter = ((FlightPlanAdapter) this.provider.getAdapterInstance(clazz));
+
+            return this.adapter.listFlightPlanPage(param);
+        } catch (Exception e) {
+            e.printStackTrace();
             return null;
         }
-
-        if (!this.provider.checkConnected()) {
-            return null;
-        }
-
-        this.adapter = ((FlightPlanAdapter) this.provider.getAdapterInstance(clazz));
-
-        return this.adapter.listFlightPlanPage(param);
     }
 
 }

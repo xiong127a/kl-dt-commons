@@ -14,9 +14,9 @@ import lombok.extern.slf4j.Slf4j;
  * @date: 2024/1/31 17:34
  * @description: digital system
  */
-
 @Slf4j
 public abstract class DigitalSystem<T extends DigitalSystemConnParam>  extends BaseSkeleton {
+
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     /**

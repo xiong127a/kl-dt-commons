@@ -20,8 +20,10 @@ public class NoahCustomParams implements Serializable {
 
     private static final long serialVersionUID = 5710713073503843505L;
 
-    private String address;
+    private String url;
 
     private String systemKey;
+
+    private String kafkaUrl;
 
 }
