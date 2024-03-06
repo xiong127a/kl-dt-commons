@@ -13,7 +13,7 @@ import java.util.Map;
  * @date: 2024/2/26 10:18
  * @description: flight plan adapter impl
  */
-public class FlightPlanAdapterImpl extends NoahBaseService implements FlightPlanAdapter {
+public class FlightPlanAdapterImpl extends BaseAdapter implements FlightPlanAdapter {
 
     private static final Log logger = LogFactory.getLog(FlightPlanAdapterImpl.class);
 
