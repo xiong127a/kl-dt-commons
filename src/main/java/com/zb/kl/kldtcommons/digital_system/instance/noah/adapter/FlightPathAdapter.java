@@ -14,9 +14,8 @@ public interface FlightPathAdapter extends DigitalSystemAdapter {
     /**
      * process flight path
      * @param mapping
-     * @param groupId
      */
-    void processFlightPath(Map<String, String> mapping, String groupId);
+    void processFlightPath(Map<String, String> mapping);
 
     /**
      * call back aspect model

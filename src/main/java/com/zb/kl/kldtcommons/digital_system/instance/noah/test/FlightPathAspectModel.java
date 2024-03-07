@@ -33,9 +33,8 @@ public class FlightPathAspectModel extends AspectModel implements DigitalSystemA
     /**
      * 可执行对象服务内容
      * @param mapping
-     * @param groupId
      */
-    public void test(Map<String, String> mapping, String groupId) {
+    public void test(Map<String, String> mapping) {
         try {
             Class<? extends DigitalSystemAdapter> clazz = this.getNeedAdapterClazz();
 
@@ -51,7 +50,7 @@ public class FlightPathAspectModel extends AspectModel implements DigitalSystemA
 
             this.adapter = ((FlightPathAdapter) this.provider.getAdapterInstance(clazz));
 
-            this.adapter.processFlightPath(mapping, groupId);
+            this.adapter.processFlightPath(mapping);
         } catch (Exception e) {
             e.printStackTrace();
         }

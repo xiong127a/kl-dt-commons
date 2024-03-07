@@ -45,7 +45,7 @@ public class Test {
         mapping.put("yyyu", "yyyu");
         mapping.put("you", "you");
         // 6、调用可执行对象
-        aspectModel.test(mapping, "test-group");
+        aspectModel.test(mapping);
     }
 
     public static void testServer() {

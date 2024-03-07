@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystemConnParam;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.FlightPathAdapter;
+import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
@@ -25,6 +26,8 @@ public class FlightPathAdapterImpl extends BaseAdapter implements FlightPathAdap
 
     private static final String FLIGHT_PATH_TOPIC = "test-momo";
 
+    private static final String FLIGHT_PATH_GROUP = "test-group";
+
     private final NoahDigitalSystemConnParam connParam;
 
     public FlightPathAdapterImpl(NoahDigitalSystemConnParam connParam) {
@@ -37,7 +40,7 @@ public class FlightPathAdapterImpl extends BaseAdapter implements FlightPathAdap
     }
 
     @Override
-    public void processFlightPath(Map<String, String> mapping, String groupId) {
+    public void processFlightPath(Map<String, String> mapping) {
         log.info("start consume flight-path-message");
 
         String kafkaUrl;
@@ -51,7 +54,7 @@ public class FlightPathAdapterImpl extends BaseAdapter implements FlightPathAdap
         ObjectMapper objectMapper = new ObjectMapper();
 
         try {
-            consumer = this.createConsumer(kafkaUrl, FLIGHT_PATH_TOPIC, groupId);
+            consumer = this.createConsumer(kafkaUrl, FLIGHT_PATH_TOPIC, FLIGHT_PATH_GROUP);
             ConsumerRecords<String, String> records;
 
             while (true) {
