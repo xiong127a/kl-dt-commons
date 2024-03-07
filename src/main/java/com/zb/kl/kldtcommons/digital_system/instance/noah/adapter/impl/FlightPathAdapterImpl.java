@@ -5,6 +5,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystemConnParam;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.FlightPathAdapter;
 import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
+import com.zb.kl.kldtcommons.metadata.FieldDefinition;
+import com.zb.kl.kldtcommons.types.DataSet;
+import com.zb.kl.kldtcommons.types.DataType;
+import com.zb.kl.kldtcommons.types.collections.KVCollection;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
@@ -30,6 +34,8 @@ public class FlightPathAdapterImpl extends BaseAdapter implements FlightPathAdap
 
     private final NoahDigitalSystemConnParam connParam;
 
+    private Map<FieldDefinition, String> mapping;
+
     public FlightPathAdapterImpl(NoahDigitalSystemConnParam connParam) {
         this.connParam = connParam;
     }
@@ -40,7 +46,7 @@ public class FlightPathAdapterImpl extends BaseAdapter implements FlightPathAdap
     }
 
     @Override
-    public void processFlightPath(Map<String, String> mapping) {
+    public void processFlightPath() {
         log.info("start consume flight-path-message");
 
         String kafkaUrl;
@@ -48,6 +54,8 @@ public class FlightPathAdapterImpl extends BaseAdapter implements FlightPathAdap
                 || !StringUtils.hasText(kafkaUrl = this.connParam.getCustomParams().getKafkaUrl())) {
             throw new RuntimeException("The kafka-server cannot be empty!");
         }
+
+        this.buildMapping();
 
         KafkaConsumer<String, String> consumer = null;
 
@@ -63,7 +71,7 @@ public class FlightPathAdapterImpl extends BaseAdapter implements FlightPathAdap
 
                     String message;
                     Map<String, Object> map;
-                    Map<String, Object> params = null;
+                    DataSet dataSet = null;
                     for (ConsumerRecord<String, String> record : records) {
                         if (!StringUtils.hasText(message = record.value())) {
                             continue;
@@ -74,14 +82,12 @@ public class FlightPathAdapterImpl extends BaseAdapter implements FlightPathAdap
                             continue;
                         }
 
-                        if (CollectionUtils.isEmpty(mapping)) {
-                            this.callBack(map);
-                            continue;
-                        }
+                        KVCollection kvCollection;
 
-                        String key, value;
-                        for (Map.Entry<String, String> entry : mapping.entrySet()) {
-                            if (!StringUtils.hasText(key = entry.getKey()) || !StringUtils.hasText(value = entry.getValue())) {
+                        FieldDefinition key;
+                        String value;
+                        for (Map.Entry<FieldDefinition, String> entry : mapping.entrySet()) {
+                            if (ObjectUtils.isEmpty(key = entry.getKey()) || !StringUtils.hasText(value = entry.getValue())) {
                                 continue;
                             }
 
@@ -89,14 +95,17 @@ public class FlightPathAdapterImpl extends BaseAdapter implements FlightPathAdap
                                 continue;
                             }
 
-                            if (CollectionUtils.isEmpty(params)) {
-                                params = new HashMap<>();
+                            if (ObjectUtils.isEmpty(dataSet)) {
+                                dataSet = new DataSet();
                             }
 
-                            params.put(key, map.get(value));
+                            kvCollection = new KVCollection();
+                            kvCollection.setValue(key.getName(), map.get(value), DataType.fromFriendlyName(key.getDataType()));
+
+                            dataSet.addRow(kvCollection);
                         }
 
-                        this.callBack(params);
+                        this.callback(dataSet);
                     }
 
                 } catch (Exception e) {
@@ -113,5 +122,24 @@ public class FlightPathAdapterImpl extends BaseAdapter implements FlightPathAdap
                 consumer.close();
             }
         }
+    }
+
+    /**
+     * build mapping relation
+     */
+    private void buildMapping() {
+        DataSchemaDefinition schemaDefinition;
+        List<FieldDefinition> fields;
+        if (ObjectUtils.isEmpty(schemaDefinition = this.getDataSchemaDefinition())
+                || CollectionUtils.isEmpty(fields = schemaDefinition.getFields())) {
+            throw new RuntimeException("The data schema definition cannot be empty!");
+        }
+
+        mapping = new HashMap<>();
+
+        mapping.put(fields.get(0), "flight_id");
+        mapping.put(fields.get(1), "longitude");
+        mapping.put(fields.get(2), "latitude");
+        mapping.put(fields.get(3), "high");
     }
 }

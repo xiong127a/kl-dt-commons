@@ -41,11 +41,8 @@ public class Test {
         // 5、为数字模型设置数字系统实例
         aspectModel.setProvider(digitalSystem);
 
-        Map<String, String> mapping = new HashMap<>();
-        mapping.put("yyyu", "yyyu");
-        mapping.put("you", "you");
         // 6、调用可执行对象
-        aspectModel.test(mapping);
+        aspectModel.test();
     }
 
     public static void testServer() {

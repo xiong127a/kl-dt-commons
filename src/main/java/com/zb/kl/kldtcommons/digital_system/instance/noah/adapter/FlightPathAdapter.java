@@ -1,8 +1,8 @@
 package com.zb.kl.kldtcommons.digital_system.instance.noah.adapter;
 
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapter;
-
-import java.util.Map;
+import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
+import com.zb.kl.kldtcommons.types.DataSet;
 
 /**
  * @author: guo hao
@@ -13,14 +13,21 @@ public interface FlightPathAdapter extends DigitalSystemAdapter {
 
     /**
      * process flight path
-     * @param mapping
      */
-    void processFlightPath(Map<String, String> mapping);
+    void processFlightPath();
 
     /**
      * call back aspect model
-     * @param map
+     * @param dataSet
      */
-    default void callBack(Map<String, Object> map) {}
+    default void callback(DataSet dataSet) {}
+
+    /**
+     * get data schema definition
+     * @return
+     */
+    default DataSchemaDefinition getDataSchemaDefinition() {
+        return null;
+    }
 
 }
