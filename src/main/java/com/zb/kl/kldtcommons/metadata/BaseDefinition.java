@@ -43,11 +43,14 @@ public abstract class BaseDefinition extends BaseObject implements Cloneable {
     protected void buildBase(final BaseDefinition model) {
         model.setId(id);
         model.setCode(code);
+        model.setOriginType(this.getOriginType());
         model.setName(this.getName());
         model.setDescription(this.getDescription());
+        model.setShowName(this.getShowName());
         model.setLastModifiedTimestamp(lastModifiedTimestamp);
         model.setClassLoader(classLoader);
         model.setVersion(version);
         model.setIconUrl(iconUrl);
+        model.setCentre(centre);
     }
 }

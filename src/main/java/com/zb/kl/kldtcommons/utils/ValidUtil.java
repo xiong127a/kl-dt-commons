@@ -6,6 +6,7 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.zb.kl.kldtcommons.metadata.TwinningDefinition;
 import com.zb.kl.kldtcommons.types.ModelType;
+import com.zb.kl.kldtcommons.types.OriginType;
 import com.zb.kl.kldtcommons.utils.response.R;
 import com.zb.kl.kldtcommons.utils.response.RC;
 
@@ -130,7 +131,7 @@ public class ValidUtil {
             // modelType必须为已知固定类型
             modelType = ModelType.valueOf(modelTypeStr);
         } catch (IllegalArgumentException e) {
-            return R.failure(RC.FAILED.getCode(), "模型类型[modelType]错误！");
+            return R.failure(RC.FAILED.getCode(), "模型类型[modelType]的值错误！");
         }
         if (ModelType.DigitalTwin == modelType) {
             // 若模型为孪生体模型，则parentId不能为空
@@ -143,6 +144,18 @@ public class ValidUtil {
             if (flag) {
                 return R.failure(RC.FAILED.getCode(), "模型属性[propertyBindings]内不能存在重复名字的元素！");
             }
+        }
+        // originType不能为空
+        String originTypeStr = dataObj.getString("originType");
+        if (StrUtil.isEmpty(originTypeStr)) {
+            return R.failure(RC.FAILED.getCode(), "来源类型[originType]不能为空！");
+        }
+        OriginType originType;
+        try {
+            // originType必须为已知固定类型
+            originType = OriginType.valueOf(originTypeStr);
+        } catch (IllegalArgumentException e) {
+            return R.failure(RC.FAILED.getCode(), "来源类型[originType]的值错误！");
         }
         // version不能为空
         String version = dataObj.getString("version");
@@ -174,6 +187,10 @@ public class ValidUtil {
             valueSet.add(obj.getString(key));
         }
         return dataArr.size() != valueSet.size();
+    }
+
+    private static boolean validNotNull(JSONArray dataArr, String key) {
+        return false;
     }
 
     public static void main(String[] args) {
