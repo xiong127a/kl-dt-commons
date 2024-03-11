@@ -2,6 +2,7 @@ package com.zb.kl.kldtcommons.types;
 
 import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
+import com.zb.kl.kldtcommons.resource.filters.IFilter;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
 import com.zb.kl.kldtcommons.types.collections.KVCollectionList;
 import org.slf4j.Logger;
@@ -244,6 +245,25 @@ public class DataSet implements Cloneable {
         }
         return hash;
     }
+
+    public DataSet filterRowsToNewTable(IFilter filters) {
+
+        DataSet table = cloneStructure();
+
+        filters.resolveFields(table.getDataSchema());
+        for (KVCollection row : rows) {
+
+            if (!filters.evaluateFilter(row)) {
+
+                continue;
+            }
+
+            table.addRow(row.clone());
+        }
+
+        return table;
+    }
+
 
 }
 

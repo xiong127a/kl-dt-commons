@@ -39,6 +39,15 @@ public class FieldDefinition extends BaseObject implements Cloneable {
         this.dataType = dataType;
     }
 
+    public FieldDefinition(String name, String description, DataType dataType) {
+        super(name, description);
+        this.setDataType(dataType.name());
+    }
+    public FieldDefinition(String name, DataType dataType) {
+        super(name, name);
+        this.setDataType(dataType.name());
+    }
+
     public IBasicType getDefaultValue() {
         return getExtraInfoCollection().get(ExtraInfos.EXTRA_INFO_DEFAULTVALUE);
     }

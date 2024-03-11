@@ -12,6 +12,13 @@ public final class DataSetInstanceFactory {
     private DataSetInstanceFactory() {
     }
 
+    public static DataSet createDataSetFromDataSchema(final String type) throws Exception {
+
+        DataSchemaDefinition dsd = DataSchemaDefinitionFactory.getBuildInDataSchema(type);
+
+        return createDataSetFromDataSchema(dsd);
+    }
+
     public static DataSet createDataSetFromDataSchema(final DataSchemaDefinition t) throws Exception {
         DataSet dt;
         if (t == null) {
