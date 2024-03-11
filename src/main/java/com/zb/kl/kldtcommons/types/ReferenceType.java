@@ -1,0 +1,34 @@
+package com.zb.kl.kldtcommons.types;
+
+/**
+ * 引用类型
+ * <p>
+ * 未知、继承、依赖、实现、关联
+ * </p>
+ *
+ *
+ * @author qianyue
+ * @since 2024-03-08
+ */
+public enum ReferenceType {
+    /**
+     * 未知
+     */
+    UNKNOWN,
+    /**
+     * 继承
+     */
+    EXTEND,
+    /**
+     * 依赖
+     */
+    DEPENDENCY,
+    /**
+     * 实现
+     */
+    REALIZATION,
+    /**
+     * 关联
+     */
+    ASSOCIATION
+}

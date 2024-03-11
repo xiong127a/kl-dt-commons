@@ -2,6 +2,7 @@ package com.zb.kl.kldtcommons.metadata;
 
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
+import com.zb.kl.kldtcommons.metadata.annotations.KLUnvalid;
 import com.zb.kl.kldtcommons.types.ModelType;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -128,7 +129,8 @@ public class AspectDefinition extends BaseModelDefinition {
         this.category = category;
     }
 
+    @KLUnvalid
     public static String aspectModel2 = "{\"id\":\"Aspect-2\",\"name\":\"Aspect-2\",\"description\":\"数字模型2\",\"category\":\"几何模型\",\"type\":\"AspectModel\",\"originType\":\"Builtin\",\"parentId\":\"BaseAspect\",\"iconUrl\":\"iconUrl\",\"version\":\"V1\",\"lastModifiedTimestamp\":123456789,\"entityReferences\":{\"lineage\":[],\"reference\":[]},\"configurationTables\":{},\"properties\":[{\"name\":\"doubleProp\",\"description\":\"参数2\",\"dataType\":\"DOUBLE\",\"ordinal\":0,\"dataSchema\":\"\",\"isLocalOnly\":true,\"isPrivate\":true,\"isReadOnly\":true,\"isPersistent\":true,\"isLogged\":true,\"extraInfo\":{}}],\"propertyBinding\":[],\"alertDefinitions\":[],\"serviceDocuments\":[],\"serviceImplementationDocuments\":[],\"eventDefinitions\":[],\"subscriptionDefinitions\":[],\"resources\":{}}";
-
+    @KLUnvalid
     public static String aspectModel3 = "{\"id\":\"Aspect-3\",\"name\":\"Aspect-3\",\"description\":\"数字模型3\",\"category\":\"几何模型\",\"modelType\":\"AspectModel\",\"originType\":\"Builtin\",\"parentId\":\"BaseAspect\",\"iconUrl\":\"iconUrl\",\"version\":\"V1\",\"lastModifiedTimestamp\":123456789,\"entityReferences\":{\"lineage\":[],\"reference\":[]},\"configurationTables\":{},\"properties\":[{\"name\":\"floatProp\",\"description\":\"参数3\",\"dataType\":\"FLOAT\",\"ordinal\":0,\"dataSchema\":\"\",\"isLocalOnly\":true,\"isPrivate\":true,\"isReadOnly\":true,\"isPersistent\":true,\"isLogged\":true,\"extraInfo\":{}}],\"propertyBinding\":[],\"alertDefinitions\":[],\"serviceDefinitions\":[],\"serviceImplementations\":[],\"eventDefinitions\":[],\"subscriptionDefinitions\":[],\"resources\":{}}";
 }

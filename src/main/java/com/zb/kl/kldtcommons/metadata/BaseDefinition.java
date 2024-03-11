@@ -1,5 +1,6 @@
 package com.zb.kl.kldtcommons.metadata;
 
+import com.zb.kl.kldtcommons.metadata.annotations.KLUnvalid;
 import com.zb.kl.kldtcommons.types.BaseObject;
 import com.zb.kl.kldtcommons.types.ModelType;
 import com.zb.kl.kldtcommons.types.OriginType;
@@ -16,6 +17,7 @@ public abstract class BaseDefinition extends BaseObject implements Cloneable {
 
     private String code;
 
+    @KLUnvalid
     private String skeleton;
 
     private ModelType modelType = getModelType();
