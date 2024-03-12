@@ -3,6 +3,7 @@ package com.zb.kl.kldtcommons.skeleton;
 
 import com.zb.kl.kldtcommons.metadata.PropertyBindingDefinition;
 import com.zb.kl.kldtcommons.metadata.PropertyDefinition;
+import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.TimeValue;
 import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
 import com.zb.kl.kldtcommons.utils.ThreadLocalUtil;
@@ -10,6 +11,8 @@ import com.zb.kl.kldtcommons.utils.ThreadLocalUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.util.Map;
 
 
 /**
@@ -28,7 +31,7 @@ public class DigitalTwinProperty {
 
     private AspectModel aspectModel;
 
-    private Map<String, TimeValue> innerPropVal;
+    //private Map<String, TimeValue> innerPropVal;
 
     private DataType dataType;
 
@@ -36,7 +39,7 @@ public class DigitalTwinProperty {
         this.entityName = entityName;
         this.definition = definition;
 
-        this.dataType = DataType.valueOf(defintion.getDataType());
+        this.dataType = DataType.valueOf(definition.getDataType());
         if (DataType.ASPECT == dataType) {
           this.bindingDocument = bindingDocument;
           this.aspectModel = aspectModel;

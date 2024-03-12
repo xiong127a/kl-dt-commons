@@ -17,7 +17,9 @@ import com.zb.kl.kldtcommons.entity.LocalStoreInfo;
 import com.zb.kl.kldtcommons.entity.interfaces.IPropertyProvider;
 import com.zb.kl.kldtcommons.entity.interfaces.IServiceProvider;
 import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
+import com.zb.kl.kldtcommons.handlers.DigitalTwinInitScriptHandler;
 import com.zb.kl.kldtcommons.handlers.IServiceHandler;
+import com.zb.kl.kldtcommons.handlers.JavaScriptServiceHandler;
 import com.zb.kl.kldtcommons.managers.AspectModelManager;
 import com.zb.kl.kldtcommons.metadata.*;
 import com.zb.kl.kldtcommons.metadata.annotations.*;
@@ -90,6 +92,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     /*Handler collection*/
     private Map<String, IServiceHandler> serviceHandlerCollection;
 
+    private static final DigitalTwinInitScriptHandler initScriptHandler = new DigitalTwinInitScriptHandler();
+
     static {
         INNER_PROPERTIES = new HashSet<>(4);
         INNER_PROPERTIES.add("name");
@@ -115,9 +119,16 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     @Override
     public void initializeDigitalTwin() {
-        initializeHandlers();
 
-        this.setStatus(DigitalTwinStatus.INITIALIZE_DIGITAL.getCode());
+
+            //TODO: need get the script code from digitail twin definition
+            initScriptHandler.initializeHandler("");
+
+            initializeHandlers();
+
+            this.setStatus(DigitalTwinStatus.INITIALIZE_DIGITAL.getCode());
+
+
     }
 
     @Override
@@ -704,6 +715,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     public void setPropertyValue(String propertyName, DataSet dataSet, Class<? extends AspectModel> aspectModelClazz) {
+        //todo  设置孪生体实体id
         //1.从dataset中获取孪生体实体id
         String entityId = dataSet.getEntityId();
 
@@ -744,6 +756,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         //7.判断当前孪生体实体是否已创建，如未创建执行孪生体的初始化脚本
         if (!digitalTwinEntity.isDigitalTwinEntity()) {
+
+
+           String entityID = initScriptHandler.generateDigitalEntityID(this);
+           if
             //todo 切换到实体,使用实体信息构建入参kvCollection对象执行
             KVCollection kvCollection = new KVCollection();
 
@@ -754,9 +770,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             kvCollection.putAll(new HashMap<>());
 
             try {
-                DataSet result = executeService("generateEntityId", kvCollection);
 
-                Boolean existEntityId = result.hasField("entityId");
 
                 if (existEntityId) {
                     String generaEntityId = result.getFirstRow().getStringValue("entityId");
@@ -769,41 +783,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 LOG.error("Execute generateEntityId error !", e);
             }
         }
-
-    }
-
-    public static void main(String[] args) {
-        DataSet dataSet = new DataSet();
-        KVCollection kvCollection = new KVCollection();
-        kvCollection.put("flightId", new BasicString("xxx"));
-        kvCollection.put("longitude", new BasicDouble(80));
-        kvCollection.put("latitude", new BasicDouble(30));
-        kvCollection.put("height", new BasicDouble(1200));
-        dataSet.addRow(kvCollection);
-
-        KVCollection kvCollection2 = new KVCollection();
-        kvCollection2.put("flightId", new BasicString("xxx1"));
-        kvCollection2.put("longitude", new BasicDouble(801));
-        kvCollection2.put("latitude", new BasicDouble(301));
-        kvCollection2.put("height", new BasicDouble(12001));
-        dataSet.addRow(kvCollection2);
-
-
-        List<AspectModel> pathAspectModels = new ArrayList<>();
-        for (KVCollection row : dataSet.getRows()) {
-            AspectModel pathAspectModel = new FlightPathAspectModel();
-
-            DataSchemaDefinition dataSchema = dataSet.getDataSchema();
-            List<FieldDefinition> fields = dataSchema.getFields();
-            for (FieldDefinition field : fields) {
-                String name = field.getName();
-
-
-            }
-
-
-        }
-
 
     }
 }
