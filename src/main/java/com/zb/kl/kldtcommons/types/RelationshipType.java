@@ -10,7 +10,7 @@ package com.zb.kl.kldtcommons.types;
  * @author qianyue
  * @since 2024-03-08
  */
-public enum ReferenceType {
+public enum RelationshipType {
     /**
      * 未知
      */

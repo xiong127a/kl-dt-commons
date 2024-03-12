@@ -186,6 +186,18 @@ public class ValidUtil {
         if (StrUtil.isEmpty(version)) {
             return R.failure(RC.FAILED.getCode(), "模型版本号[version]不能为空！");
         }
+        JSONArray serviceArr = dataObj.getJSONArray("services");
+        if (serviceArr == null) {
+            return R.failure(RC.FAILED.getCode(), "模型属性[services]不能是null！");
+        }
+        JSONArray serviceImplArr = dataObj.getJSONArray("serviceImplementations");
+        if (serviceImplArr == null) {
+            return R.failure(RC.FAILED.getCode(), "模型属性[serviceImplementations]不能是null！");
+        }
+        // services和serviceImplementations大小保持一致
+        if (serviceArr.size() != serviceImplArr.size()) {
+            return R.failure(RC.FAILED.getCode(), "模型属性[services、serviceImplementations]大小不一致！");
+        }
         // properties集合中各元素name不能重复
         boolean flag = validRepetitionValue(dataObj.getJSONArray("properties"), "name");
         if (flag) {
@@ -201,6 +213,7 @@ public class ValidUtil {
         if (flag) {
             return R.failure(RC.FAILED.getCode(), "模型属性[serviceImplementations]内不能存在重复名字的元素！");
         }
+
         return R.success();
     }
 
