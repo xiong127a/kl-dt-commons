@@ -34,6 +34,7 @@ public class BaseModelDefinition extends BaseDefinition {
 
     private List<ServiceImplementationDefinition> serviceImplementations = new ArrayList<>();
 
+    private EntityReferencesDefinition entityReferences;
 
     @Override
     public ModelType getModelType() {
