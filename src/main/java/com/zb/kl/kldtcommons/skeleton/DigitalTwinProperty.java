@@ -63,4 +63,11 @@ public class DigitalTwinProperty {
         aspectModel.setPropertyValue(aspectPropName, value, utcMillis);
     }
 
+    public AspectModel getAspectModel() {
+        return aspectModel;
+    }
+
+    public void setAspectModel(AspectModel aspectModel) {
+        this.aspectModel = aspectModel;
+    }
 }

@@ -1,9 +1,12 @@
 package com.zb.kl.kldtcommons.skeleton;
 
+import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.common.utils.EntityUtilities;
+import com.zb.kl.kldtcommons.digital_system.definition.AbstractDigitalSystemAdapterProvider;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
+import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapter;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemConnParam;
 import com.zb.kl.kldtcommons.entity.interfaces.IPropertyProvider;
 import com.zb.kl.kldtcommons.entity.interfaces.IServiceProvider;
@@ -17,11 +20,14 @@ import com.zb.kl.kldtcommons.types.TimeValue;
 import com.zb.kl.kldtcommons.types.basictypes.BasicString;
 import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
+import com.zb.kl.kldtcommons.utils.ThreadLocalUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 
@@ -45,12 +51,27 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     private Map<String, ServiceImplementationDefinition> serviceImplementationDefinitionMap;
 
     /*AspectModel properties*/
-    private LinkedHashMap<String, AspectProperty> propertyCollection;
+    //private LinkedHashMap<String, AspectProperty> propertyCollection;
+
+    /**
+     * Map<EntityId,Map<PropertyName,AspectModel>>
+     */
+    private static Map<String, LinkedHashMap<String, AspectProperty>> propertyCollection = new ConcurrentHashMap<>();
 
     /*Handler collection*/
     private Map<String, IServiceHandler> serviceHandlerCollection;
 
-    private DigitalSystem<DigitalSystemConnParam> digitalSystem;
+    protected AbstractDigitalSystemAdapterProvider provider;
+
+    /**
+     * 被哪个孪生体持有
+     */
+    private DigitalTwin digitalTwin;
+
+    /**
+     * 被孪生体绑定时，孪生体的属性名称
+     */
+    private String digitalTwinPropertyName;
 
     static {
         INNER_PROPERTIES = new HashSet<>(3);
@@ -101,7 +122,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         this.propertyDefinitionMap = null;
         this.serviceDefinitionsMap = null;
         this.serviceImplementationDefinitionMap = null;
-        this.propertyCollection = null;
+        propertyCollection.clear();
+        propertyCollection = null;
         this.serviceHandlerCollection = null;
     }
 
@@ -130,7 +152,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             return;
         }
 
-        propertyCollection = new LinkedHashMap<>(propertyDefinitions.size());
+        LinkedHashMap<String, AspectProperty> default_test_properties = new LinkedHashMap<>(propertyDefinitions.size());
 
         for (PropertyDefinition propertyDefinition : propertyDefinitions.values()) {
             String propName = propertyDefinition.getName();
@@ -157,7 +179,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                 prop.setTimeValue(tv);
             }
 
-            propertyCollection.put(propertyDefinition.getName(), prop);
+            default_test_properties.put(propertyDefinition.getName(), prop);
+            propertyCollection.put("default_test_properties", default_test_properties);
         }
     }
 
@@ -222,11 +245,16 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     public Map<String, AspectProperty> getProperties() {
-        if (null == propertyCollection) {
-            return null;
-        }
+        String entityId = ThreadLocalUtil.getEntityId();
+        /*LinkedHashMap<String, AspectProperty> map = propertyCollection.get(entityId);
 
-        return propertyCollection;
+        if (null == map){
+            LinkedHashMap<String, AspectProperty> linkedHashMap = new LinkedHashMap<>();
+
+            propertyCollection.put(entityId,linkedHashMap);
+        }*/
+
+        return propertyCollection.computeIfAbsent(entityId, s -> new LinkedHashMap<>());
     }
 
     public AspectProperty internalGetProperty(String propertyName) {
@@ -234,7 +262,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             return null;
         }
 
-        return propertyCollection.get(propertyName);
+        return getProperties().get(propertyName);
     }
 
     private AspectProperty getProperty(String propertyName) {
@@ -304,7 +332,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             return DataType.NOTHING;
         }
 
-        AspectProperty prop = propertyCollection.get(propertyName);
+        AspectProperty prop = getProperties().get(propertyName);
 
         if (null != prop) {
             return DataType.valueOf(prop.getPropertyDefinition().getDataType());
@@ -601,14 +629,6 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         serviceDefinitionsMap = serviceDefinitions.stream().collect(Collectors.toMap(ServiceDefinition::getName, p -> p));
     }
 
-    public DigitalSystem<DigitalSystemConnParam> getDigitalSystem() {
-        return digitalSystem;
-    }
-
-    public void setDigitalSystem(DigitalSystem<DigitalSystemConnParam> digitalSystem) {
-        this.digitalSystem = digitalSystem;
-    }
-
     public Map<String, ServiceImplementationDefinition> getServiceImplementationDefinitionMap() {
         return serviceImplementationDefinitionMap;
     }
@@ -620,14 +640,6 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         serviceImplementationDefinitionMap = serviceImplementationDefinitions.stream().collect(Collectors.toMap(ServiceImplementationDefinition::getName, p -> p));
-    }
-
-    public LinkedHashMap<String, AspectProperty> getPropertyCollection() {
-        return propertyCollection;
-    }
-
-    public void setPropertyCollection(LinkedHashMap<String, AspectProperty> propertyCollection) {
-        this.propertyCollection = propertyCollection;
     }
 
     public Map<String, IServiceHandler> getServiceHandlerCollection() {
@@ -656,5 +668,74 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
     public void setServiceImplementationDefinitionMap(Map<String, ServiceImplementationDefinition> serviceImplementationDefinitionMap) {
         this.serviceImplementationDefinitionMap = serviceImplementationDefinitionMap;
+    }
+
+    public AbstractDigitalSystemAdapterProvider getProvider() {
+        return provider;
+    }
+
+    public void setProvider(AbstractDigitalSystemAdapterProvider provider) {
+        this.provider = provider;
+    }
+
+    public DigitalTwin getDigitalTwin() {
+        return digitalTwin;
+    }
+
+    public void setDigitalTwin(DigitalTwin digitalTwin) {
+        this.digitalTwin = digitalTwin;
+    }
+
+    public void callBack(DataSet dataSet, Class<? extends AspectModel> aspectModelClazz) {
+        if (null != digitalTwin) {
+            digitalTwin.setPropertyValue(getDigitalTwinPropertyName(), dataSet, aspectModelClazz);
+        }
+    }
+
+    public String getDigitalTwinPropertyName() {
+        return digitalTwinPropertyName;
+    }
+
+    public void setDigitalTwinPropertyName(String digitalTwinPropertyName) {
+        this.digitalTwinPropertyName = digitalTwinPropertyName;
+    }
+
+    /**
+     * 使用dataSet构建aspectModel对象
+     *
+     * @param dataSet
+     */
+    public void setPropertyValue(DataSet dataSet) {
+        Integer rowCount;
+
+        try {
+            rowCount = dataSet.rowCount();
+        } catch (Exception e) {
+            LOG.error("Get dataSet rowCount error !", e);
+
+            throw CommonException.error("Get dataSet rowCount error !");
+        }
+
+        if (!rowCount.equals(1)) {
+            LOG.warn("Transfer rowCount must be 1 !");
+
+            return;
+        }
+
+        List<FieldDefinition> fields = dataSet.getDataSchema().getFields();
+        KVCollection firstRow = dataSet.getFirstRow();
+
+        for (FieldDefinition field : fields) {
+
+            if (!firstRow.containsKey(field.getName())) {
+                continue;
+            }
+
+            try {
+                setPropertyValue(field.getName(), firstRow.get(field.getName()));
+            } catch (Exception e) {
+                LOG.error("SetPropertyValue error !");
+            }
+        }
     }
 }

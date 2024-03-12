@@ -12,6 +12,7 @@ import java.util.Collections;
 
 
 public class DataSet implements Cloneable {
+    private String entityId;
 
     private static final Logger LOG = LoggerFactory.getLogger(DataSet.class);
 
@@ -36,6 +37,14 @@ public class DataSet implements Cloneable {
     public void setDataSchema(DataSchemaDefinition fields) {
 
         this.dataSchema = fields;
+    }
+
+    public String getEntityId() {
+        return entityId;
+    }
+
+    public void setEntityId(String entityId) {
+        this.entityId = entityId;
     }
 
     public int getFieldCount() {

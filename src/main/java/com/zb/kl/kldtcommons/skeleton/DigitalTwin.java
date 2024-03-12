@@ -1,9 +1,19 @@
 package com.zb.kl.kldtcommons.skeleton;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.convert.Convert;
+import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.common.utils.EntityUtilities;
+import com.zb.kl.kldtcommons.digital_system.instance.noah.test.FlightPathAspectModel;
+import com.zb.kl.kldtcommons.digital_system.instance.noah.test.FlightPlanAspectModel;
+import com.zb.kl.kldtcommons.entity.LocalStoreInfo;
 import com.zb.kl.kldtcommons.entity.interfaces.IPropertyProvider;
 import com.zb.kl.kldtcommons.entity.interfaces.IServiceProvider;
 import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
@@ -14,16 +24,16 @@ import com.zb.kl.kldtcommons.metadata.annotations.*;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.ModelType;
-import com.zb.kl.kldtcommons.types.basictypes.BasicDouble;
-import com.zb.kl.kldtcommons.types.basictypes.BasicFloat;
-import com.zb.kl.kldtcommons.types.basictypes.BasicInteger;
-import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
+import com.zb.kl.kldtcommons.types.basictypes.*;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
+import com.zb.kl.kldtcommons.utils.RedisUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.ReadWriteLock;
 import java.util.stream.Collectors;
 
 /**
@@ -40,6 +50,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     private static final Logger LOG = LoggerFactory.getLogger(DigitalTwin.class);
 
     private static final Set<String> INNER_PROPERTIES;
+
+    //todo 要不要声明为static类型
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    private static final String DIGITAL_TWIN_ENTITY_PREFIX = "DIGITALTWIN:ENTITY:";
 
     /**
      * 流程id
@@ -63,7 +78,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     private Map<String, PropertyDefinition> propertyDefinitionMap;
 
-    private Map<String, PropertyBindingDefinition> propertyBindingDefinitionMap;
+    protected Map<String, PropertyBindingDefinition> propertyBindingDefinitionMap;
 
     private Map<String, ServiceDefinition> serviceDefinitionMap;
 
@@ -192,6 +207,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     public void setStatus(Integer status) {
+        System.out.println("test ===== test");
+
         this.status = status;
     }
 
@@ -262,6 +279,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         if (null == propertyCollection) {
             return null;
         }
+
 
         return propertyCollection.get(propertyName);
     }
@@ -411,6 +429,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      */
     @Override
     public DataSet executeService(String serviceName, KVCollection params) throws Exception {
+        String entityId = params.getStringValue("entityId");
+
+        if (null == entityId) {
+            LOG.error("Lack entityId info !");
+
+            throw CommonException.error("Lack entityId info !");
+        }
+
         ServiceDefinition serviceDefinition = getServiceDefinition(serviceName);
 
         if (LOG.isDebugEnabled()) {
@@ -624,6 +650,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             DigitalTwinProperty prop = new DigitalTwinProperty(getName(), propertyDefinitions.get(propertyName), bindingDocument, targetAspectModel);
 
             propertyCollection.put(propertyName, prop);
+
+            targetAspectModel.setDigitalTwin(this);
+            targetAspectModel.setDigitalTwinPropertyName(propertyName);
         });
     }
 
@@ -668,5 +697,113 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public Float getFloPropertyValue(@KLServiceParameter(name = "aspect", description = "属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String aspect,
                                      @KLServiceParameter(name = "prop", description = "Property name", dataType = "STRING", extraInfos = {"isRequired:true"}) String prop) throws Exception {
         return ((BasicFloat) getPropertyValue(aspect, prop)).getValue();
+    }
+
+    public Map<String, DigitalTwinEntity> getDigitalTwinEntityMap() {
+        return digitalTwinEntityMap;
+    }
+
+    public void setPropertyValue(String propertyName, DataSet dataSet, Class<? extends AspectModel> aspectModelClazz) {
+        //1.从dataset中获取孪生体实体id
+        String entityId = dataSet.getEntityId();
+
+        //2.孪生体实体对象集合中根据实体ID获取实体对象，并且加入集合
+        DigitalTwinEntity digitalTwinEntity = digitalTwinEntityMap.get(entityId);
+        //3.如果不存在实体对象则创建
+        if (null == digitalTwinEntity) {
+            digitalTwinEntity = new DigitalTwinEntity();
+            digitalTwinEntityMap.put(entityId, digitalTwinEntity);
+        }
+
+        AspectModel aspect;
+        try {
+            //4.根据propertyName获取孪生体实体的数字模型对象
+            //5.如果不存在就创建数字模型对象
+            aspect = digitalTwinEntity.getAspectModel(propertyName, aspectModelClazz, dataSet);
+
+            aspect.setPropertyValue(dataSet);
+
+            digitalTwinEntity.setAspectModel(propertyName, aspect);
+
+            digitalTwinEntityMap.put(entityId, digitalTwinEntity);
+        } catch (InstantiationException | IllegalAccessException e) {
+            LOG.error("AspectModel class newInstance error !", e);
+
+            return;
+        }
+
+        try {
+            //6.更新数据流程（当前值--内存、共享缓存）
+            String propertyValue = objectMapper.writeValueAsString(aspect);
+
+            // 孪生体实体id,孪生体实体关联的属性值(数字模型序列化对象)
+            RedisUtil.addHashValue(DIGITAL_TWIN_ENTITY_PREFIX + entityId, propertyName, propertyValue);
+        } catch (JsonProcessingException e) {
+            LOG.error("AspectMode serialization error !", e);
+        }
+
+        //7.判断当前孪生体实体是否已创建，如未创建执行孪生体的初始化脚本
+        if (!digitalTwinEntity.isDigitalTwinEntity()) {
+            //todo 切换到实体,使用实体信息构建入参kvCollection对象执行
+            KVCollection kvCollection = new KVCollection();
+
+            Map<String, Object> aspectModelMap = objectMapper.convertValue(aspectModel, new TypeReference<Map<String, Object>>() {
+            });
+
+            //todo aspectModel 构建 Map<String, IBasicType>
+            kvCollection.putAll(new HashMap<>());
+
+            try {
+                DataSet result = executeService("generateEntityId", kvCollection);
+
+                Boolean existEntityId = result.hasField("entityId");
+
+                if (existEntityId) {
+                    String generaEntityId = result.getFirstRow().getStringValue("entityId");
+
+                    if (StrUtil.isNotBlank(generaEntityId)) {
+                        digitalTwinEntity.setDigitalTwinEntity(true);
+                    }
+                }
+            } catch (Exception e) {
+                LOG.error("Execute generateEntityId error !", e);
+            }
+        }
+
+    }
+
+    public static void main(String[] args) {
+        DataSet dataSet = new DataSet();
+        KVCollection kvCollection = new KVCollection();
+        kvCollection.put("flightId", new BasicString("xxx"));
+        kvCollection.put("longitude", new BasicDouble(80));
+        kvCollection.put("latitude", new BasicDouble(30));
+        kvCollection.put("height", new BasicDouble(1200));
+        dataSet.addRow(kvCollection);
+
+        KVCollection kvCollection2 = new KVCollection();
+        kvCollection2.put("flightId", new BasicString("xxx1"));
+        kvCollection2.put("longitude", new BasicDouble(801));
+        kvCollection2.put("latitude", new BasicDouble(301));
+        kvCollection2.put("height", new BasicDouble(12001));
+        dataSet.addRow(kvCollection2);
+
+
+        List<AspectModel> pathAspectModels = new ArrayList<>();
+        for (KVCollection row : dataSet.getRows()) {
+            AspectModel pathAspectModel = new FlightPathAspectModel();
+
+            DataSchemaDefinition dataSchema = dataSet.getDataSchema();
+            List<FieldDefinition> fields = dataSchema.getFields();
+            for (FieldDefinition field : fields) {
+                String name = field.getName();
+
+
+            }
+
+
+        }
+
+
     }
 }

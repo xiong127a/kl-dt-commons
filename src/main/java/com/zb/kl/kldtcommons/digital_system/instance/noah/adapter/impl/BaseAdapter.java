@@ -2,6 +2,7 @@ package com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.impl;
 
 import com.zb.kl.kldtcommons.common.utils.HttpClient;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystemConnParam;
+import com.zb.kl.kldtcommons.skeleton.AspectModel;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.common.serialization.StringDeserializer;
@@ -15,7 +16,6 @@ import java.util.*;
  * @description: noah base adapter
  */
 public class BaseAdapter {
-
     private static final String SYSTEM_KEY = "System-key";
 
     /**

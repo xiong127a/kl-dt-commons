@@ -42,7 +42,7 @@ public class Test {
         aspectModel.setProvider(digitalSystem);
 
         // 6、调用可执行对象
-        aspectModel.test();
+        aspectModel.init();
     }
 
     public static void testServer() {

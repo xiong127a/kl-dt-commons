@@ -1,33 +1,53 @@
 package com.zb.kl.kldtcommons.digital_system.instance.noah.adapter;
 
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapter;
+import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.impl.BaseAdapter;
 import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
+import com.zb.kl.kldtcommons.metadata.FieldDefinition;
+import com.zb.kl.kldtcommons.skeleton.AspectModel;
 import com.zb.kl.kldtcommons.types.DataSet;
+import com.zb.kl.kldtcommons.types.DataType;
 
 /**
  * @author: guo hao
  * @date: 2024/3/4 17:13
  * @description: flight path adapter
  */
-public interface FlightPathAdapter extends DigitalSystemAdapter {
+public abstract class FlightPathAdapter<T extends AspectModel> extends BaseAdapter implements DigitalSystemAdapter {
+    private static final DataSchemaDefinition DATA_SCHEMA_DEFINITION = new DataSchemaDefinition();
+
+    static {
+        DATA_SCHEMA_DEFINITION.addFieldDefinition(new FieldDefinition("flightId", DataType.STRING.name()));
+        DATA_SCHEMA_DEFINITION.addFieldDefinition(new FieldDefinition("latitude", DataType.DOUBLE.name()));
+        DATA_SCHEMA_DEFINITION.addFieldDefinition(new FieldDefinition("longitude", DataType.DOUBLE.name()));
+        DATA_SCHEMA_DEFINITION.addFieldDefinition(new FieldDefinition("height", DataType.DOUBLE.name()));
+    }
+
+    private T aspectModel;
+
+    public void setAspectModel(T aspectModel) {
+        this.aspectModel = aspectModel;
+    }
 
     /**
      * process flight path
      */
-    void processFlightPath();
+    public abstract void processFlightPath();
 
     /**
      * call back aspect model
      * @param dataSet
      */
-    default void callback(DataSet dataSet) {}
+    public void callback(DataSet dataSet) {
+        aspectModel.callBack(dataSet, aspectModel.getClass());
+    }
 
     /**
      * get data schema definition
      * @return
      */
-    default DataSchemaDefinition getDataSchemaDefinition() {
-        return null;
+    public DataSchemaDefinition getDataSchemaDefinition() {
+        return DATA_SCHEMA_DEFINITION;
     }
 
 }

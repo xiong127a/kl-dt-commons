@@ -4,11 +4,13 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystemConnParam;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.FlightPathAdapter;
+import com.zb.kl.kldtcommons.digital_system.instance.noah.test.FlightPathAspectModel;
 import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
+import com.zb.kl.kldtcommons.utils.ThreadPoolUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
@@ -19,6 +21,9 @@ import org.springframework.util.StringUtils;
 
 import java.time.Duration;
 import java.util.*;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 /**
  * @author: guo hao
@@ -26,11 +31,13 @@ import java.util.*;
  * @description: process flight path impl
  */
 @Slf4j
-public class FlightPathAdapterImpl extends BaseAdapter implements FlightPathAdapter {
+public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectModel> {
 
     private static final String FLIGHT_PATH_TOPIC = "test-momo";
 
     private static final String FLIGHT_PATH_GROUP = "test-group";
+
+    private final ThreadPoolExecutor threadPoolExecutor = new ThreadPoolExecutor(10,10,1000, TimeUnit.SECONDS,new ArrayBlockingQueue<>(10));
 
     private final NoahDigitalSystemConnParam connParam;
 
@@ -77,7 +84,8 @@ public class FlightPathAdapterImpl extends BaseAdapter implements FlightPathAdap
                             continue;
                         }
 
-                        map = objectMapper.readValue(message, new TypeReference<Map<String, Object>>() {});
+                        map = objectMapper.readValue(message, new TypeReference<Map<String, Object>>() {
+                        });
                         if (CollectionUtils.isEmpty(map)) {
                             continue;
                         }
