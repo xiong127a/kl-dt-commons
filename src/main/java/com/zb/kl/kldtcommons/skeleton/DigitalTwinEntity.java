@@ -23,6 +23,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Data
 @Slf4j
 public class DigitalTwinEntity {
+
     private static final Set<String> INNER_PROPERTIES;
 
     /**
@@ -44,38 +45,6 @@ public class DigitalTwinEntity {
     }
 
     public void setAspectModel(String propertyName,AspectModel aspectModel){
-
-
-//        DigitalTwinProperty prop = new DigitalTwinProperty(getName(), getPropertyDefinitions.get(propertyName), bindingDocument, targetAspectModel);
-    }
-
-/*
-
-    public Map<String, AspectModel> getPropertyCollection() {
-        return propertyCollection;
-    }
-
-    public void setPropertyValue(String propertyName, AspectModel aspectModel) {
-        propertyCollection.put(propertyName, aspectModel);
-    }
-
-    public AspectModel getPropertyValue(String propertyName) {
-        AspectModel aspectModel = propertyCollection.get(propertyName);
-        if (null == aspectModel) {
-
-            digitalTwinEntity
-        }
-        return aspectModel;
-    }
-
-    public boolean isDigitalTwinEntity() {
-        return isDigitalTwinEntity;
-    }
-
-    public void setDigitalTwinEntity(boolean digitalTwinEntity) {
-        isDigitalTwinEntity = digitalTwinEntity;
-    }
-*/
 
 
 }

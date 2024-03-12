@@ -95,7 +95,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         INNER_PROPERTIES.add("name");
         INNER_PROPERTIES.add("displayName");
         INNER_PROPERTIES.add("description");
-        INNER_PROPERTIES.add("baseTemplate");
+        INNER_PROPERTIES.add("parentName");
     }
 
     public DigitalTwin() {
