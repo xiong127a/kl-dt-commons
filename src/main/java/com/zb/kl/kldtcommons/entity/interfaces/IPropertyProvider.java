@@ -3,31 +3,84 @@ package com.zb.kl.kldtcommons.entity.interfaces;
 
 import com.zb.kl.kldtcommons.metadata.PropertyDefinition;
 import com.zb.kl.kldtcommons.types.DataType;
+import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
+import com.zb.kl.kldtcommons.skeleton.AspectModel;
 
 public interface IPropertyProvider {
 
-    default IBasicType getPropertyValue(String propertyName) throws Exception {
+  default IBasicType getPropertyValue(String propertyName) throws Exception {
 
-        throw new UnsupportedOperationException();
-    }
+    throw new UnsupportedOperationException();
+  }
 
-    default void setPropertyValue(String propertyName, IBasicType propertyValue) throws Exception {
+  default void setPropertyValue(String propertyName, IBasicType propertyValue) throws Exception {
 
-        throw new UnsupportedOperationException();
-    }
+    throw new UnsupportedOperationException();
+  }
 
-    default PropertyDefinition getFamilyPropertyDefinition(String propertyName) {
+  /**
+   * Get the property's definition by property name, include the one defined in parent template.
+   *
+   * @param propertyName The property name
+   * @return Definition of the property
+   */
+  default PropertyDefinition getFamilyPropertyDefinition(String propertyName) {
 
-        throw new UnsupportedOperationException();
-    }
+    throw new UnsupportedOperationException();
+  }
 
-    boolean hasProperty(String propertyName);
+  /**
+   * Whether the property name is exists, include the existence in parent.
+   *
+   * @param propertyName The property name
+   * @return true: exists; false: not exists
+   */
+  boolean hasProperty(String propertyName);
 
-    default DataType getPropertyType(String propertyName) {
+  /**
+   * Get the property type of a property, and include the one in parent.
+   *
+   * @param propertyName The property name
+   * @return The type of the property.
+   */
+  default DataType getPropertyType(String propertyName) {
 
-        throw new UnsupportedOperationException();
-    }
+    throw new UnsupportedOperationException();
+  }
 
-    String getName();
+  /**
+   *
+   *
+   * @param propertyName the digital twin propery name
+   * @return the aspect bind on this digital twin property
+   */
+  default AspectModel getAspect(String propertyName) throws Exception {
+
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   *
+   * @param propertyName the digital twin propery name
+   * @param data the value be set to aspect property
+   */
+  default void setAspectValue(String propertyName, DataSet data) throws Exception {
+
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   *
+   * @param propertyName the digital twin propery name. return all aspect
+   *                    values when propertyName is null.
+   * @param aspectPropNames the value be get from aspect properties
+   * @return the values get from aspect
+   */
+  default DataSet getAspectValue(String propertyName, String...aspectPropNames) throws  Exception {
+
+    throw new UnsupportedOperationException();
+  }
+
+  String getName();
 }

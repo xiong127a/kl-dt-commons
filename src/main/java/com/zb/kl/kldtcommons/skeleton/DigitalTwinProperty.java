@@ -1,10 +1,12 @@
 package com.zb.kl.kldtcommons.skeleton;
 
+import java.util.Map;
 
 import com.zb.kl.kldtcommons.metadata.PropertyBindingDefinition;
 import com.zb.kl.kldtcommons.metadata.PropertyDefinition;
 import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.TimeValue;
+import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
 import com.zb.kl.kldtcommons.utils.ThreadLocalUtil;
 
@@ -102,6 +104,11 @@ public class DigitalTwinProperty {
 
     public void setAspectModel(AspectModel aspectModel) {
         this.aspectModel = aspectModel;
+    }
+
+    public DataType getDataType() {
+
+      return dataType;
     }
 
     private boolean isAspect() {

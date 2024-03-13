@@ -46,5 +46,7 @@ public class DigitalTwinEntity {
 
     public void setAspectModel(String propertyName,AspectModel aspectModel){
 
+    }
+
 
 }

@@ -1,6 +1,8 @@
 package com.zb.kl.kldtcommons.handlers.adapters;
 
+import com.zb.kl.kldtcommons.skeleton.AspectModel;
 import com.zb.kl.kldtcommons.skeleton.BaseSkeleton;
+import com.zb.kl.kldtcommons.skeleton.DigitalTwin;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
 import org.joda.time.DateTime;
@@ -45,41 +47,46 @@ public final class JavaScriptWrapFactory extends WrapFactory {
             return new DtJSONArrayAdapter(scope, javaObject, staticType);
         }
 
+        if (javaObject instanceof DigitalTwin) {
+
+          return new DigitalTwinAdapter(scope, javaObject, staticType);
+        }
+
+        if (javaObject instanceof AspectModel) {
+
+          return new AspectModelAdapter(scope, javaObject, staticType);
+        }
+
         if (javaObject instanceof BaseSkeleton) {
 
-      /*if (((BaseEntity) javaObject).getID() != null) {
-        return (Scriptable) new DtEntityAdapter(scope, javaObject, staticType);
-      }
-      return (Scriptable) new NativeJavaObject(scope, javaObject, staticType);*/
-            return new DtEntityAdapter(scope, javaObject, staticType);
-        } else {
-
-            if (javaObject instanceof Map) {
-
-                return new MapAdapter(scope, javaObject, staticType);
-            }
-
-            if (javaObject instanceof List) {
-
-                return new ListAdapter(scope, javaObject, staticType);
-            }
-
-            if (javaObject instanceof Document) {
-
-                Object[] args = {(Document) javaObject};
-
-                return cx.newObject(scope, "XML", args);
-            }
-
-            if (javaObject instanceof DateTime) {
-
-                Object[] args = {new Long(((DateTime) javaObject).getMillis())};
-
-                return cx.newObject(scope, "Date", args);
-            }
-
-            return new NativeJavaObject(scope, javaObject, staticType);
+            return new BaseEntityAdapter(scope, javaObject, staticType);
         }
+
+        if (javaObject instanceof Map) {
+
+          return new MapAdapter(scope, javaObject, staticType);
+        }
+
+        if (javaObject instanceof List) {
+
+          return new ListAdapter(scope, javaObject, staticType);
+        }
+
+        if (javaObject instanceof Document) {
+
+          Object[] args = {(Document) javaObject};
+
+          return cx.newObject(scope, "XML", args);
+        }
+
+        if (javaObject instanceof DateTime) {
+
+          Object[] args = {new Long(((DateTime) javaObject).getMillis())};
+
+          return cx.newObject(scope, "Date", args);
+        }
+
+        return new NativeJavaObject(scope, javaObject, staticType);
     }
 
 }

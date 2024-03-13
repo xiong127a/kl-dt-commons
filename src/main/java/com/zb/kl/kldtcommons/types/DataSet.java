@@ -8,6 +8,8 @@ import com.zb.kl.kldtcommons.types.collections.KVCollectionList;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import org.json.JSONObject;
+
 import java.util.Collections;
 
 
@@ -273,6 +275,18 @@ public class DataSet implements Cloneable {
         return table;
     }
 
+    public static DataSet fromJSON(JSONObject jsonObj) throws Exception {
+
+
+      //TODO:
+      throw new UnsupportedOperationException();
+    }
+
+    public JSONObject toJSON() throws Exception {
+
+      //TODO:
+      throw new UnsupportedOperationException();
+    }
 
 }
 
