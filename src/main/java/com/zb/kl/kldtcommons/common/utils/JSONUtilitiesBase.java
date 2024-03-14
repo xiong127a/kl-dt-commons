@@ -273,18 +273,94 @@ public final class JSONUtilitiesBase {
         return this._factory.createParser(string);
     }
 
-  /*protected KVCollection readKVCollectionFromString(String jsonString, DataSchemaDocument dataSchema) throws Exception {
-    return this.readKVCollectionFromString(jsonString, dataSchema, null);
-  }
-
-  protected KVCollection readKVCollectionFromParser(JsonParser parser, DataSchemaDocument dataSchema) throws Exception {
-    return this.readKVCollectionFromParser(parser, dataSchema, null);
-  }
-
-  protected KVCollection readCompressedKVCollectionFromString(String jsonString, DataSchemaDocument dataSchema) throws Exception {
+  protected KVCollection readKVCollectionFromString(String jsonString, DataSchemaDefinition dataSchema) throws Exception {
     JsonParser parser = this._factory.createParser(jsonString);
     return this.readKVCollectionFromParser(parser, dataSchema);
-  }*/
+  }
+
+  protected KVCollection readKVCollectionFromParser(JsonParser parser, DataSchemaDefinition dataSchema) throws Exception {
+
+    KVCollection rawValues = new KVCollection();
+    JsonToken t = parser.nextToken();
+    if (t == JsonToken.START_OBJECT) {
+      t = parser.nextToken();
+    }
+    while (t == JsonToken.FIELD_NAME) {
+      String fieldName = parser.getCurrentName();
+      FieldDefinition fieldDefinition = dataSchema.getFieldDefinition(fieldName);
+      Object rawValue = null;
+      t = parser.nextToken();
+      try {
+        switch (t) {
+          case START_OBJECT :
+            rawValue = parser.readValueAs(JSONObject.class);
+            break;
+          case START_ARRAY :
+            rawValue = parser.readValueAs(JSONArray.class);
+            break;
+          case VALUE_STRING :
+            rawValue = parser.getText();
+            break;
+          case VALUE_TRUE :
+            rawValue = true;
+            break;
+          case VALUE_FALSE :
+            rawValue = false;
+            break;
+          case VALUE_NUMBER_INT: 
+          case VALUE_NUMBER_FLOAT :
+            rawValue = parser.getNumberValue();
+            break;
+          default:
+            break;
+        }
+      } catch (Exception e) {
+        this._logger.error("Failed to construct JSONObject: " + e.getMessage());
+      }
+      if (fieldDefinition != null && rawValue != null) {
+        try {
+          rawValues.put(fieldName, DataType.convertToPrimitive(rawValue, fieldDefinition.getDataType()));
+        } catch (Exception eConvert) {
+          this._logger.error("Unable to convert field " + fieldName + " to " + fieldDefinition.getDataType());
+        }
+      }
+      t = parser.nextToken();
+    }
+    KVCollection values = new KVCollection();
+    for (FieldDefinition field : dataSchema.getFields()) {
+      IBasicType oValue = rawValues.get(field.getName());
+      if (oValue != null) {
+        IBasicType newValue = null;
+        if (oValue.getDataType() == DataType.valueOf(field.getDataType())) {
+          values.put(field.getName(), oValue);
+          continue;
+        }
+        try {
+          newValue = DataType.convertToPrimitive(oValue, field.getDataType());
+          if (newValue == null) {
+            continue;
+          }
+          values.put(field.getName(), newValue);
+        } catch (Exception eConvert) {
+          if (field.getDefaultValue() == null) {
+            continue;
+          }
+          values.put(field.getName(), field.getDefaultValue());
+        }
+        continue;
+      }
+      if (field.getDefaultValue() == null) {
+        continue;
+      }
+      values.put(field.getName(), field.getDefaultValue());
+    }
+    return values;
+  }
+
+  protected KVCollection readCompressedKVCollectionFromString(String jsonString, DataSchemaDefinition dataSchema) throws Exception {
+    JsonParser parser = this._factory.createParser(jsonString);
+    return this.readKVCollectionFromParser(parser, dataSchema);
+  }
 
     protected KVCollection readCompressedKVCollectionFromParser(JsonParser parser, DataSchemaDefinition dataSchema) throws Exception {
         FieldDefinition field;

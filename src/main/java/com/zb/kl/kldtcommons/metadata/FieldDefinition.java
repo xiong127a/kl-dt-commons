@@ -3,10 +3,15 @@ package com.zb.kl.kldtcommons.metadata;
 import com.zb.kl.kldtcommons.types.BaseObject;
 import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
+import com.zb.kl.kldtcommons.common.utils.JSONUtilities;
 import com.zb.kl.kldtcommons.types.collections.ExtraInfoCollection;
 import com.zb.kl.kldtcommons.types.constants.ExtraInfos;
 import lombok.Data;
 
+import org.json.JSONObject;
+
+import java.util.Iterator;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -89,6 +94,57 @@ public class FieldDefinition extends BaseObject implements Cloneable {
         fd.setDataType(this.getDataType());
         fd.setOrder(this.getOrder());
         return fd;
+    }
+
+    public JSONObject toJSON() throws Exception {
+
+      JSONObject jsonObject = JSONUtilities.createJSON();
+
+      jsonObject.put("name", getName());
+      jsonObject.put("showName", getShowName());
+      jsonObject.put("description", getDescription());
+      jsonObject.put("dataType", dataType);
+      jsonObject.put("order", order);
+
+      if (null != extraInfos && !extraInfos.isEmpty()) {
+
+
+        JSONObject jsonExtraInfos = JSONUtilities.createJSON();
+        for (Map.Entry<String, Object> kv : extraInfos.entrySet()) {
+
+          jsonExtraInfos.put(kv.getKey(), kv.getValue());
+        }
+
+        jsonObject.put("extraInfos", jsonExtraInfos);
+      }
+
+      return jsonObject;
+    }
+
+    public static FieldDefinition fromJSON(JSONObject jsonObj) throws Exception {
+
+      FieldDefinition field = new FieldDefinition();
+      field.setName(jsonObj.getString("name").trim());
+      field.setShowName(jsonObj.optString("showName", ""));
+      field.setDescription(jsonObj.optString("description", ""));
+      field.setDataType(jsonObj.getString("dataType"));
+      field.setOrder(jsonObj.optInt("order", 0));
+
+      JSONObject jsonExtraInfos = jsonObj.optJSONObject("extraInfos");
+      if (null != jsonExtraInfos) {
+
+        Map<String, Object> extraInfos = new HashMap<>(); 
+        Iterator<String> iExtraInfos = jsonExtraInfos.keys();
+        while (iExtraInfos.hasNext()) { 
+
+          String extraInfo = iExtraInfos.next();
+          extraInfos.put(extraInfo, jsonExtraInfos.get(extraInfo));
+        }
+
+        field.setExtraInfos(extraInfos);
+      }
+
+      return field;
     }
 
 }

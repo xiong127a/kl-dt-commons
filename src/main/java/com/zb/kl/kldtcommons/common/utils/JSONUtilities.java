@@ -8,7 +8,9 @@ import com.fasterxml.jackson.databind.ObjectReader;
 import com.fasterxml.jackson.databind.ObjectWriter;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
+import com.zb.kl.kldtcommons.types.collections.KVCollection;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -97,13 +99,13 @@ public final class JSONUtilities {
         return _baseInstance.createParser(string);
     }
 
-  /*public static KVCollection readCompressedKVCollectionFromString(String jsonString, DataSchemaDocument dataSchema) throws Exception {
-    return _baseInstance.readKVCollectionFromString(jsonString, dataSchema);
-  }
+    public static KVCollection readCompressedKVCollectionFromString(String jsonString, DataSchemaDefinition dataSchema) throws Exception {
+      return _baseInstance.readKVCollectionFromString(jsonString, dataSchema);
+    }
 
-  public static KVCollection readKVCollectionFromParser(JsonParser parser, DataSchemaDocument dataSchema) throws Exception {
-    return _baseInstance.readKVCollectionFromParser(parser, dataSchema);
-  }*/
+    public static KVCollection readKVCollectionFromParser(JsonParser parser, DataSchemaDefinition dataSchema) throws Exception {
+      return _baseInstance.readKVCollectionFromParser(parser, dataSchema);
+    }
 
     public static JsonNode getChildNodeByTagName(ObjectNode rootNode, String tagName) {
         return _baseInstance.getChildNodeByTagName(rootNode, tagName);

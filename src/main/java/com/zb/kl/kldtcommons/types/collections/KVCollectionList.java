@@ -1,6 +1,11 @@
 package com.zb.kl.kldtcommons.types.collections;
 
 import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
+import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
+import com.zb.kl.kldtcommons.common.utils.JSONUtilities;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.util.ArrayList;
 
@@ -120,6 +125,32 @@ public final class KVCollectionList extends ArrayList<KVCollection> {
         return -1;
     }
 
+    public static KVCollectionList fromJSONTyped(JSONArray jsonArray, DataSchemaDefinition td) throws Exception {
+
+      KVCollectionList rows = new KVCollectionList();
+
+      int nRows = jsonArray.length();
+      for (int rowNo = 0; rowNo < nRows; ++rowNo) {
+
+        JSONObject jsonRow = jsonArray.getJSONObject(rowNo);
+        KVCollection values = KVCollection.fromJSONTyped(jsonRow, td);
+        rows.add(values);
+      }
+
+      return rows;
+    }
+
+    public JSONArray toJSONTyped(DataSchemaDefinition dataSchemaDefinition) throws Exception {
+
+      JSONArray rows = JSONUtilities.createJSONArray();
+      for (KVCollection values : this) {
+
+        JSONObject row = values.toJSONTyped(dataSchemaDefinition);
+        rows.put(row);
+      }
+
+      return rows;
+    }
 
 }
 
