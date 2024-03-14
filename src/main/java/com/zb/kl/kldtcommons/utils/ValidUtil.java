@@ -62,6 +62,7 @@ public class ValidUtil {
             ignoreSet.add("displayName");
             ignoreSet.add("digitalSystemCode");
             ignoreSet.add("category");
+            ignoreSet.add("entityReferences");
         }
         List<Field> fieldList = new ArrayList<>();
         while (clazz != Object.class) {
