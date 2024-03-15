@@ -42,6 +42,8 @@ public class TwinningDefinition extends BaseModelDefinition {
 
     private String parentId;
 
+    private String lineages;
+
     private List<PropertyBindingDefinition> propertyBindings = new ArrayList<>();
 
     @Override
@@ -58,6 +60,16 @@ public class TwinningDefinition extends BaseModelDefinition {
 
         TwinningDefinition model = new TwinningDefinition();
         buildBase(model);
+
+        // 继承血缘
+//        model.setLineages(base.getLineages() + "->" + this.getName());
+        if (StringUtils.isBlank(parentId) || ModelType.DigitalTwin.name().equals(parentId)) {
+            model.setLineages(this.getName());
+        } else {
+            model.setLineages(base.getLineages() + "->" + this.getName());
+            model.getEntityReferences().getLineages().addAll(base.getEntityReferences().getLineages());
+        }
+        model.getEntityReferences().getLineages().add(this.getName());
 
         if (StringUtils.isBlank(this.getSkeleton())) {
             model.setSkeleton(base.getSkeleton());

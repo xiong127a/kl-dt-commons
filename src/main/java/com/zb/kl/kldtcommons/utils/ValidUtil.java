@@ -63,6 +63,8 @@ public class ValidUtil {
             ignoreSet.add("digitalSystemCode");
             ignoreSet.add("category");
             ignoreSet.add("entityReferences");
+            ignoreSet.add("lineages");
+            ignoreSet.add("version");
         }
         List<Field> fieldList = new ArrayList<>();
         while (clazz != Object.class) {
@@ -183,10 +185,10 @@ public class ValidUtil {
             return R.failure(RC.FAILED.getCode(), "来源类型[originType]的值错误！");
         }
         // version不能为空
-        String version = dataObj.getString("version");
-        if (StrUtil.isEmpty(version)) {
-            return R.failure(RC.FAILED.getCode(), "模型版本号[version]不能为空！");
-        }
+//        String version = dataObj.getString("version");
+//        if (StrUtil.isEmpty(version)) {
+//            return R.failure(RC.FAILED.getCode(), "模型版本号[version]不能为空！");
+//        }
         JSONArray serviceArr = dataObj.getJSONArray("services");
         if (serviceArr == null) {
             return R.failure(RC.FAILED.getCode(), "模型属性[services]不能是null！");
