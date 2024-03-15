@@ -5,9 +5,6 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.common.utils.EntityUtilities;
 import com.zb.kl.kldtcommons.digital_system.definition.AbstractDigitalSystemAdapterProvider;
-import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
-import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapter;
-import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemConnParam;
 import com.zb.kl.kldtcommons.entity.interfaces.IPropertyProvider;
 import com.zb.kl.kldtcommons.entity.interfaces.IServiceProvider;
 import com.zb.kl.kldtcommons.handlers.IServiceHandler;
@@ -27,7 +24,6 @@ import org.slf4j.LoggerFactory;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 
@@ -54,9 +50,9 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     //private LinkedHashMap<String, AspectProperty> propertyCollection;
 
     /**
-     * Map<EntityId,Map<PropertyName,AspectModel>>
+     * Map<EntityId,Map<PropertyName,AspectProperty>>
      */
-    private static Map<String, LinkedHashMap<String, AspectProperty>> propertyCollection = new ConcurrentHashMap<>();
+    private Map<String, LinkedHashMap<String, AspectProperty>> propertyCollection = new ConcurrentHashMap<>();
 
     /*Handler collection*/
     private Map<String, IServiceHandler> serviceHandlerCollection;
@@ -244,29 +240,59 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         internalSetProperty(property, propertyValue, utcMillis);
     }
 
-    public Map<String, AspectProperty> getProperties() {
+    private Map<String, AspectProperty> getProperties() {
         String entityId = ThreadLocalUtil.getEntityId();
-        /*LinkedHashMap<String, AspectProperty> map = propertyCollection.get(entityId);
 
-        if (null == map){
-            LinkedHashMap<String, AspectProperty> linkedHashMap = new LinkedHashMap<>();
+        LinkedHashMap<String, AspectProperty> propertyLinkedHashMap = propertyCollection.computeIfAbsent(entityId, s -> new LinkedHashMap<>());
 
-            propertyCollection.put(entityId,linkedHashMap);
-        }*/
+        Map<String, PropertyDefinition> propertyDefinitions = getPropertyDefinitionMap();
 
-        return propertyCollection.computeIfAbsent(entityId, s -> new LinkedHashMap<>());
+        if (null == propertyDefinitions || propertyDefinitions.isEmpty()) {
+            return propertyLinkedHashMap;
+        }
+
+        if (propertyLinkedHashMap.isEmpty()) {
+            //初始化数字模型内置属性
+            for (PropertyDefinition propertyDefinition : propertyDefinitions.values()) {
+                String propName = propertyDefinition.getName();
+
+                AspectProperty prop = new AspectProperty(getName(), propertyDefinition);
+                // get the binding information for property
+                if (isInnerProperty(propName)) {
+                    TimeValue tv;
+                    switch (propName) {
+                        case "name":
+                            tv = new TimeValue(null, new BasicString(getName()));
+                            break;
+                        case "displayName":
+                            tv = new TimeValue(null, new BasicString(getDisplayName()));
+                            break;
+                        case "description":
+                            tv = new TimeValue(null, new BasicString(getDescription()));
+                            break;
+                        default:
+                            continue;
+                    }
+
+                    // inner property's value only saved in memory, and will save to RDB in batch for performance
+                    prop.setTimeValue(tv);
+                }
+
+                propertyLinkedHashMap.put(propName, prop);
+            }
+        }
+
+        //TODO:get value from redis and reset the prop value
+
+        return propertyLinkedHashMap;
     }
 
-    public AspectProperty internalGetProperty(String propertyName) {
+    private AspectProperty internalGetProperty(String propertyName) {
         if (null == propertyCollection) {
             return null;
         }
 
         return getProperties().get(propertyName);
-    }
-
-    private AspectProperty getProperty(String propertyName) {
-        return internalGetProperty(propertyName);
     }
 
     private Object getPropertyValue(String propertyName, DataType type) throws Exception {
@@ -410,7 +436,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         KVCollection values = new KVCollection();
 
         for (String propertyName : propertyNames) {
-            AspectProperty prop = getProperty(propertyName);
+            AspectProperty prop = internalGetProperty(propertyName);
 
             if (prop == null) {
                 throw new StatusCodeException(StatusCode.E_NOT_FOUND, "Property [" + propertyName + "] not found in [" + getName() + "]");
@@ -427,7 +453,13 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         return it;
     }
 
+    public DataSet getValues() {
+        return null;
+
+    }
+
     protected void internalSetProperty(AspectProperty property, IBasicType value, long utcMillis) throws Exception {
+        //TODO:set value to redis by entityId
         PropertyDefinition definition = property.getPropertyDefinition();
         String propertyName = definition.getName();
         DataType defDataType = DataType.valueOf(definition.getDataType());
@@ -686,9 +718,9 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         this.digitalTwin = digitalTwin;
     }
 
-    public void callBack(DataSet dataSet, Class<? extends AspectModel> aspectModelClazz) {
+    public void callBack(DataSet dataSet) {
         if (null != digitalTwin) {
-            digitalTwin.setPropertyValue(getDigitalTwinPropertyName(), dataSet, aspectModelClazz);
+            digitalTwin.setPropertyValue(getDigitalTwinPropertyName(), dataSet);
         }
     }
 

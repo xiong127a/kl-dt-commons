@@ -1,12 +1,15 @@
 package com.zb.kl.kldtcommons.digital_system.instance.noah.adapter;
 
+import cn.hutool.core.util.StrUtil;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapter;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.impl.BaseAdapter;
+import com.zb.kl.kldtcommons.entity.LocalStoreInfo;
 import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.skeleton.AspectModel;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
+import com.zb.kl.kldtcommons.utils.ThreadLocalUtil;
 
 /**
  * @author: guo hao
@@ -39,7 +42,15 @@ public abstract class FlightPathAdapter<T extends AspectModel> extends BaseAdapt
      * @param dataSet
      */
     public void callback(DataSet dataSet) {
-        aspectModel.callBack(dataSet, aspectModel.getClass());
+        String entityId = dataSet.getFirstRow().getStringValue("entityId");
+
+        if (StrUtil.isBlank(entityId)){
+            return;
+        }
+
+        ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder().entityId(entityId).build());
+
+        aspectModel.callBack(dataSet);
     }
 
     /**

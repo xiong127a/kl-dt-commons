@@ -10,7 +10,6 @@ import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
-import com.zb.kl.kldtcommons.utils.ThreadPoolUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
@@ -37,7 +36,12 @@ public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectMod
 
     private static final String FLIGHT_PATH_GROUP = "test-group";
 
-    private final ThreadPoolExecutor threadPoolExecutor = new ThreadPoolExecutor(10,10,1000, TimeUnit.SECONDS,new ArrayBlockingQueue<>(10));
+    private static final ThreadPoolExecutor THREAD_POOL_EXECUTOR = new ThreadPoolExecutor(10,
+            10,
+            1000,
+            TimeUnit.SECONDS,
+            new ArrayBlockingQueue<>(10),
+            new ThreadPoolExecutor.AbortPolicy());
 
     private final NoahDigitalSystemConnParam connParam;
 
@@ -69,67 +73,80 @@ public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectMod
         ObjectMapper objectMapper = new ObjectMapper();
 
         try {
+            //todo  待修改
             consumer = this.createConsumer(kafkaUrl, FLIGHT_PATH_TOPIC, FLIGHT_PATH_GROUP);
             ConsumerRecords<String, String> records;
 
-            while (true) {
-                try {
-                    records = consumer.poll(Duration.ofMillis(1000));
-
-                    String message;
-                    Map<String, Object> map;
-                    DataSet dataSet = null;
-                    for (ConsumerRecord<String, String> record : records) {
-                        if (!StringUtils.hasText(message = record.value())) {
-                            continue;
-                        }
-
-                        map = objectMapper.readValue(message, new TypeReference<Map<String, Object>>() {
-                        });
-                        if (CollectionUtils.isEmpty(map)) {
-                            continue;
-                        }
-
-                        KVCollection kvCollection;
-
-                        FieldDefinition key;
-                        String value;
-                        for (Map.Entry<FieldDefinition, String> entry : mapping.entrySet()) {
-                            if (ObjectUtils.isEmpty(key = entry.getKey()) || !StringUtils.hasText(value = entry.getValue())) {
-                                continue;
-                            }
-
-                            if (!map.containsKey(value)) {
-                                continue;
-                            }
-
-                            if (ObjectUtils.isEmpty(dataSet)) {
-                                dataSet = new DataSet();
-                            }
-
-                            kvCollection = new KVCollection();
-                            kvCollection.setValue(key.getName(), map.get(value), DataType.fromFriendlyName(key.getDataType()));
-
-                            dataSet.addRow(kvCollection);
-                        }
-
-                        this.callback(dataSet);
-                    }
-
-                } catch (Exception e) {
-                    log.info("Failed to poll flight-path-message!", e);
-                    e.printStackTrace();
-                    break;
+//            pollKafkaMsg(consumer,objectMapper);
+            KafkaConsumer<String, String> finalConsumer = consumer;
+            THREAD_POOL_EXECUTOR.execute(() -> {
+                while (true) {
+                    pollKafkaMsg(finalConsumer, objectMapper);
                 }
-            }
+            });
         } catch (Exception e) {
             log.info("Failed to consume flight-path-message!", e);
             e.printStackTrace();
         } finally {
             if (!ObjectUtils.isEmpty(consumer)) {
-                consumer.close();
+//                consumer.close();
             }
         }
+    }
+
+    private boolean pollKafkaMsg(KafkaConsumer<String, String> consumer, ObjectMapper objectMapper) {
+        ConsumerRecords<String, String> records;
+        try {
+            records = consumer.poll(Duration.ofMillis(1000));
+
+            String message;
+            Map<String, Object> map;
+            for (ConsumerRecord<String, String> record : records) {
+                DataSet dataSet = new DataSet();
+                dataSet.setDataSchema(getDataSchemaDefinition());
+                if (!StringUtils.hasText(message = record.value())) {
+                    continue;
+                }
+
+                map = objectMapper.readValue(message, new TypeReference<Map<String, Object>>() {
+                });
+                if (CollectionUtils.isEmpty(map)) {
+                    continue;
+                }
+
+                KVCollection kvCollection = new KVCollection();
+
+                FieldDefinition key;
+                String value;
+                for (Map.Entry<FieldDefinition, String> entry : mapping.entrySet()) {
+                    if (ObjectUtils.isEmpty(key = entry.getKey()) || !StringUtils.hasText(value = entry.getValue())) {
+                        continue;
+                    }
+
+                    if (!map.containsKey(value)) {
+                        continue;
+                    }
+
+                    /*if (ObjectUtils.isEmpty(dataSet)) {
+                        dataSet = new DataSet();
+                    }
+
+                    kvCollection = new KVCollection();*/
+                    kvCollection.setValue(key.getName(), map.get(value), DataType.fromFriendlyName(key.getDataType()));
+                }
+
+                //todo 待修改
+                kvCollection.setValue("entityId",map.get("flight_id"),DataType.STRING);
+                dataSet.addRow(kvCollection);
+                this.callback(dataSet);
+            }
+
+        } catch (Exception e) {
+            log.info("Failed to poll flight-path-message!", e);
+            e.printStackTrace();
+            return true;
+        }
+        return false;
     }
 
     /**

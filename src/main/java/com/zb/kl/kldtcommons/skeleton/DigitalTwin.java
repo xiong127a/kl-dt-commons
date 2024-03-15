@@ -1,24 +1,22 @@
 package com.zb.kl.kldtcommons.skeleton;
 
 import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.convert.Convert;
-import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.common.utils.EntityUtilities;
-import com.zb.kl.kldtcommons.digital_system.instance.noah.test.FlightPathAspectModel;
-import com.zb.kl.kldtcommons.digital_system.instance.noah.test.FlightPlanAspectModel;
-import com.zb.kl.kldtcommons.entity.LocalStoreInfo;
+import com.zb.kl.kldtcommons.digital_system.definition.AbstractDigitalSystemAdapterProvider;
+import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystem;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.interfaces.IPropertyProvider;
 import com.zb.kl.kldtcommons.entity.interfaces.IServiceProvider;
 import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
+import com.zb.kl.kldtcommons.handlers.DigitalTwinInitScriptHandler;
 import com.zb.kl.kldtcommons.handlers.IServiceHandler;
 import com.zb.kl.kldtcommons.managers.AspectModelManager;
+import com.zb.kl.kldtcommons.managers.DigitalSystemManager;
+import com.zb.kl.kldtcommons.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtcommons.metadata.*;
 import com.zb.kl.kldtcommons.metadata.annotations.*;
 import com.zb.kl.kldtcommons.types.DataSet;
@@ -32,8 +30,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.locks.ReadWriteLock;
 import java.util.stream.Collectors;
 
 /**
@@ -51,10 +47,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     private static final Set<String> INNER_PROPERTIES;
 
-    //todo 要不要声明为static类型
-    private final ObjectMapper objectMapper = new ObjectMapper();
-
-    private static final String DIGITAL_TWIN_ENTITY_PREFIX = "DIGITALTWIN:ENTITY:";
+    private static final String DIGITAL_TWIN_ENTITY_PREFIX = "DIGITAL:TWIN:ENTITY:ID";
 
     /**
      * 流程id
@@ -90,6 +83,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     /*Handler collection*/
     private Map<String, IServiceHandler> serviceHandlerCollection;
 
+    private static final DigitalTwinInitScriptHandler initScriptHandler = new DigitalTwinInitScriptHandler();
+
+    private static final DigitalSystemManager digitalSystemManager = DigitalSystemManager.getInstance();
+
+    private DigitalTwinEntityMapper digitalTwinEntityMapper;
+
     static {
         INNER_PROPERTIES = new HashSet<>(4);
         INNER_PROPERTIES.add("name");
@@ -115,6 +114,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     @Override
     public void initializeDigitalTwin() {
+        //TODO: need get the script code from digitail twin definition
+        initScriptHandler.initializeHandler("");
+
         initializeHandlers();
 
         this.setStatus(DigitalTwinStatus.INITIALIZE_DIGITAL.getCode());
@@ -369,41 +371,36 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     @Override
     public AspectModel getAspect(String propertyName) throws Exception {
+        if (null == propertyCollection) {
+            return null;
+        }
 
-      if (null == propertyCollection) {
+        DigitalTwinProperty prop = propertyCollection.get(propertyName);
+        if (null == prop) {
+            return null;
+        }
 
-        return null;
-      }
+        if (DataType.ASPECT != prop.getDataType()) {
+            throw new Exception("Property[" + propertyName + "] in DigitalTwin[" + getName() + "] is not a AspectModel.");
+        }
 
-      DigitalTwinProperty prop = propertyCollection.get(propertyName);
-      if (null == prop) {
-
-        return null;
-      }
-
-      if (DataType.ASPECT != prop.getDataType()) {
-
-        throw new Exception("Property[" + propertyName + "] in DigitalTwin[" + getName() + "] is not a AspectModel.");
-      }
-
-      return prop.getAspectModel();
+        return prop.getAspectModel();
     }
 
 
     @Override
     public void setAspectValue(String propertyName, DataSet data) throws Exception {
-      
-      //TODO:
-      throw new UnsupportedOperationException();
+
+        //TODO:
+        throw new UnsupportedOperationException();
     }
 
     @Override
-    public DataSet getAspectValue(String propertyName, String...aspectPropNames) throws  Exception {
+    public DataSet getAspectValue(String propertyName, String... aspectPropNames) throws Exception {
 
-
-      //TODO
-      throw new UnsupportedOperationException();
-      //return new DataSet();
+        //TODO
+        throw new UnsupportedOperationException();
+        //return new DataSet();
     }
 
     /**
@@ -684,13 +681,29 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             //重新构建属性对象、处理器
             targetAspectModel.initializeEntity();
+            targetAspectModel.initializeDigitalTwin();
 
             DigitalTwinProperty prop = new DigitalTwinProperty(getName(), propertyDefinitions.get(propertyName), bindingDocument, targetAspectModel);
 
             propertyCollection.put(propertyName, prop);
 
-            targetAspectModel.setDigitalTwin(this);
-            targetAspectModel.setDigitalTwinPropertyName(propertyName);
+            /**
+             * 设置数字系统实例
+             */
+            String digitalSystemID = bindingDocument.getDigitalSystemID();
+            if (StrUtil.isNotBlank(digitalSystemID)) {
+                NoahDigitalSystem param = new NoahDigitalSystem();
+                param.setDigitalSystemCode(digitalSystemID);
+
+                //todo 改变了原来的aspectModel数据,需要处理
+                aspectModel.setDigitalTwinPropertyName(propertyName);
+                aspectModel.setDigitalTwin(this);
+                aspectModel.setProvider((AbstractDigitalSystemAdapterProvider) digitalSystemManager.getEntity(param));
+
+                targetAspectModel.setDigitalTwin(this);
+                targetAspectModel.setProvider((AbstractDigitalSystemAdapterProvider) digitalSystemManager.getEntity(param));
+                targetAspectModel.setDigitalTwinPropertyName(propertyName);
+            }
         });
     }
 
@@ -718,130 +731,73 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     @KLServiceDefinition(name = "getIntPropertyValue", description = "设置数字模型参数")
     @KLServiceResult(name = "result", description = "template", dataType = "INT")
-    public Integer getIntPropertyValue(@KLServiceParameter(name = "aspect", description = "属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String aspect,
-                                       @KLServiceParameter(name = "prop", description = "Property name", dataType = "STRING", extraInfos = {"isRequired:true"}) String prop) throws Exception {
-        return ((BasicInteger) getPropertyValue(aspect, prop)).getValue();
+    public Integer getIntPropertyValue(@KLServiceParameter(name = "aspect", description = "数字模型属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String aspect,
+                                       @KLServiceParameter(name = "prop", description = "孪生体属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String prop) throws Exception {
+        return ((BasicInteger) getPropertyValue(prop, aspect)).getValue();
     }
 
     @KLServiceDefinition(name = "getDouPropertyValue", description = "设置数字模型参数")
     @KLServiceResult(name = "result", description = "template", dataType = "DOUBLE")
-    public Double getDouPropertyValue(@KLServiceParameter(name = "aspect", description = "属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String aspect,
-                                      @KLServiceParameter(name = "prop", description = "Property name", dataType = "STRING", extraInfos = {"isRequired:true"}) String prop) throws Exception {
-        return ((BasicDouble) getPropertyValue(aspect, prop)).getValue();
+    public Double getDouPropertyValue(@KLServiceParameter(name = "aspect", description = "数字模型属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String aspect,
+                                      @KLServiceParameter(name = "prop", description = "孪生体属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String prop) throws Exception {
+        return ((BasicDouble) getPropertyValue(prop, aspect)).getValue();
     }
 
     @KLServiceDefinition(name = "getFloPropertyValue", description = "设置数字模型参数")
     @KLServiceResult(name = "result", description = "template", dataType = "FLOAT")
-    public Float getFloPropertyValue(@KLServiceParameter(name = "aspect", description = "属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String aspect,
-                                     @KLServiceParameter(name = "prop", description = "Property name", dataType = "STRING", extraInfos = {"isRequired:true"}) String prop) throws Exception {
-        return ((BasicFloat) getPropertyValue(aspect, prop)).getValue();
+    public Float getFloPropertyValue(@KLServiceParameter(name = "aspect", description = "数字模型属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String aspect,
+                                     @KLServiceParameter(name = "prop", description = "孪生体属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String prop) throws Exception {
+        return ((BasicFloat) getPropertyValue(prop, aspect)).getValue();
     }
 
-    public Map<String, DigitalTwinEntity> getDigitalTwinEntityMap() {
-        return digitalTwinEntityMap;
-    }
-
-    public void setPropertyValue(String propertyName, DataSet dataSet, Class<? extends AspectModel> aspectModelClazz) {
+    public void setPropertyValue(String propertyName, DataSet dataSet) {
         //1.从dataset中获取孪生体实体id
-        String entityId = dataSet.getEntityId();
-
         //2.孪生体实体对象集合中根据实体ID获取实体对象，并且加入集合
-        DigitalTwinEntity digitalTwinEntity = digitalTwinEntityMap.get(entityId);
         //3.如果不存在实体对象则创建
-        if (null == digitalTwinEntity) {
-            digitalTwinEntity = new DigitalTwinEntity();
-            digitalTwinEntityMap.put(entityId, digitalTwinEntity);
-        }
-
-        AspectModel aspect;
+        //4.根据propertyName获取孪生体实体的数字模型对象
+        //5.如果不存在就创建数字模型对象
+        //6.更新数据流程（当前值--内存、共享缓存）
         try {
-            //4.根据propertyName获取孪生体实体的数字模型对象
-            //5.如果不存在就创建数字模型对象
-            aspect = digitalTwinEntity.getAspectModel(propertyName, aspectModelClazz, dataSet);
-
+            AspectModel aspect = getAspectModel(propertyName);
             aspect.setPropertyValue(dataSet);
 
-            digitalTwinEntity.setAspectModel(propertyName, aspect);
+            String entityID = initScriptHandler.generateDigitalEntityID(this);
+            entityID = dataSet.getFirstRow().getStringValue("entityId");
 
-            digitalTwinEntityMap.put(entityId, digitalTwinEntity);
-        } catch (InstantiationException | IllegalAccessException e) {
-            LOG.error("AspectModel class newInstance error !", e);
+            //7.判断当前孪生体实体是否已创建，如未创建执行孪生体的初始化脚本
+            if (StrUtil.isNotBlank(entityID)) {
+                //todo 需要存入的数据,思考从哪里获取
+                DigitalTwinEntity digitalTwinEntity = DigitalTwinEntity.builder()
+                        .digitalTwinId(this.getId())
+                        .digitalTwinName(this.getName())
+                        .digitalTwinEntityId(entityID)
+                        //todo 实体名称哪里获取
+                        .digitalTwinEntityName("digital twin entity name")
+                        //todo 能力中心id哪里获取
+                        .capacityCenterId("capacity center id")
+                        .build();
 
-            return;
-        }
-
-        try {
-            //6.更新数据流程（当前值--内存、共享缓存）
-            String propertyValue = objectMapper.writeValueAsString(aspect);
-
-            // 孪生体实体id,孪生体实体关联的属性值(数字模型序列化对象)
-            RedisUtil.addHashValue(DIGITAL_TWIN_ENTITY_PREFIX + entityId, propertyName, propertyValue);
-        } catch (JsonProcessingException e) {
-            LOG.error("AspectMode serialization error !", e);
-        }
-
-        //7.判断当前孪生体实体是否已创建，如未创建执行孪生体的初始化脚本
-        if (!digitalTwinEntity.isDigitalTwinEntity()) {
-            //todo 切换到实体,使用实体信息构建入参kvCollection对象执行
-            KVCollection kvCollection = new KVCollection();
-
-            Map<String, Object> aspectModelMap = objectMapper.convertValue(aspectModel, new TypeReference<Map<String, Object>>() {
-            });
-
-            //todo aspectModel 构建 Map<String, IBasicType>
-            kvCollection.putAll(new HashMap<>());
-
-            try {
-                DataSet result = executeService("generateEntityId", kvCollection);
-
-                Boolean existEntityId = result.hasField("entityId");
-
-                if (existEntityId) {
-                  String generaEntityId = result.getFirstRow().getStringValue("entityId");
-
-                  if (StrUtil.isNotBlank(generaEntityId)) {
-                    digitalTwinEntity.setDigitalTwinEntity(true);
-                  }
+                if (null == digitalTwinEntityMapper) {
+                    digitalTwinEntityMapper = (DigitalTwinEntityMapper) Class.forName("com.zb.kl.mapper.DigitalTwinEntityMapperImpl").newInstance();
                 }
-            } catch (Exception e) {
-                LOG.error("Execute generateEntityId error !", e);
-            }
-        }
 
+                digitalTwinEntityMapper.save(digitalTwinEntity);
+
+                RedisUtil.addSetValues(DIGITAL_TWIN_ENTITY_PREFIX, entityID);
+            }
+        } catch (Exception e) {
+            LOG.error("AspectModel class newInstance error !", e);
+        }
     }
 
-    public static void main(String[] args) {
-        DataSet dataSet = new DataSet();
-        KVCollection kvCollection = new KVCollection();
-        kvCollection.put("flightId", new BasicString("xxx"));
-        kvCollection.put("longitude", new BasicDouble(80));
-        kvCollection.put("latitude", new BasicDouble(30));
-        kvCollection.put("height", new BasicDouble(1200));
-        dataSet.addRow(kvCollection);
+    //todo 不存在属性面aspectModel不为空的情况？需要思考一下
+    public AspectModel getAspectModel(String propertyName) throws InstantiationException, IllegalAccessException {
+        DigitalTwinProperty twinProperty = propertyCollection.get(propertyName);
 
-        KVCollection kvCollection2 = new KVCollection();
-        kvCollection2.put("flightId", new BasicString("xxx1"));
-        kvCollection2.put("longitude", new BasicDouble(801));
-        kvCollection2.put("latitude", new BasicDouble(301));
-        kvCollection2.put("height", new BasicDouble(12001));
-        dataSet.addRow(kvCollection2);
-
-
-        List<AspectModel> pathAspectModels = new ArrayList<>();
-        for (KVCollection row : dataSet.getRows()) {
-            AspectModel pathAspectModel = new FlightPathAspectModel();
-
-            DataSchemaDefinition dataSchema = dataSet.getDataSchema();
-            List<FieldDefinition> fields = dataSchema.getFields();
-            for (FieldDefinition field : fields) {
-                String name = field.getName();
-
-
-            }
-
-
+        if (null != twinProperty) {
+            return twinProperty.getAspectModel();
         }
 
-
+        return null;
     }
 }

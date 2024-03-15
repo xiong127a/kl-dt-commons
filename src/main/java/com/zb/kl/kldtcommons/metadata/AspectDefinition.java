@@ -32,14 +32,6 @@ public class AspectDefinition extends BaseModelDefinition {
     /**
      * 数字系统code
      */
-    private String digitalSystemCode;
-
-//    private List<PropertyDocument> properties = new ArrayList<>();
-//
-//    private List<ServiceDocument> serviceDocuments = new ArrayList<>();
-//
-//    private List<ServiceImplementationDocument> serviceImplementationDocuments = new ArrayList<>();
-
     @Override
     public ModelType getModelType() {
         return ModelType.AspectModel;

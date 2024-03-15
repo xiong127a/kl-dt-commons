@@ -13,6 +13,7 @@ import org.json.JSONObject;
 import java.util.Iterator;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 
 /**
@@ -133,9 +134,9 @@ public class FieldDefinition extends BaseObject implements Cloneable {
       JSONObject jsonExtraInfos = jsonObj.optJSONObject("extraInfos");
       if (null != jsonExtraInfos) {
 
-        Map<String, Object> extraInfos = new HashMap<>(); 
+        Map<String, Object> extraInfos = new HashMap<>();
         Iterator<String> iExtraInfos = jsonExtraInfos.keys();
-        while (iExtraInfos.hasNext()) { 
+        while (iExtraInfos.hasNext()) {
 
           String extraInfo = iExtraInfos.next();
           extraInfos.put(extraInfo, jsonExtraInfos.get(extraInfo));
@@ -147,5 +148,18 @@ public class FieldDefinition extends BaseObject implements Cloneable {
       return field;
     }
 
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        FieldDefinition that = (FieldDefinition) o;
+        return Objects.equals(dataType, that.dataType) && Objects.equals(getName(), that.getName());
+    }
+
+    @Override
+    public int hashCode() {
+
+        return Objects.hash(dataType, getName());
+    }
 }
 
