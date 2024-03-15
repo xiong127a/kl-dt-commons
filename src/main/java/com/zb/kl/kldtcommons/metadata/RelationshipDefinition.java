@@ -1,0 +1,92 @@
+package com.zb.kl.kldtcommons.metadata;
+
+import com.zb.kl.kldtcommons.types.MemberType;
+import com.zb.kl.kldtcommons.types.ModelType;
+import com.zb.kl.kldtcommons.types.RelationshipType;
+
+/**
+ * 模型关系定义
+ *
+ * @author qianyue
+ * @since 2024-03-11
+ */
+public class RelationshipDefinition {
+
+    /**
+     * 模型id
+     */
+    private String modelId;
+
+    /**
+     * 模型名字
+     */
+    private String modelName;
+
+    /**
+     * 模型类型
+     */
+    private ModelType modelType;
+
+    /**
+     * 关系类型
+     */
+    private RelationshipType relationshipType;
+
+    /**
+     * 成员类型
+     */
+    private MemberType memberType;
+
+    /**
+     * 成员名字
+     */
+    private String memberName;
+
+    public String getModelId() {
+        return modelId;
+    }
+
+    public void setModelId(String modelId) {
+        this.modelId = modelId;
+    }
+
+    public String getModelName() {
+        return modelName;
+    }
+
+    public void setModelName(String modelName) {
+        this.modelName = modelName;
+    }
+
+    public ModelType getModelType() {
+        return modelType;
+    }
+
+    public void setModelType(ModelType modelType) {
+        this.modelType = modelType;
+    }
+
+    public RelationshipType getRelationshipType() {
+        return relationshipType;
+    }
+
+    public void setRelationshipType(RelationshipType relationshipType) {
+        this.relationshipType = relationshipType;
+    }
+
+    public MemberType getMemberType() {
+        return memberType;
+    }
+
+    public void setMemberType(MemberType memberType) {
+        this.memberType = memberType;
+    }
+
+    public String getMemberName() {
+        return memberName;
+    }
+
+    public void setMemberName(String memberName) {
+        this.memberName = memberName;
+    }
+}

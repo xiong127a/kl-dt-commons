@@ -729,21 +729,21 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return getTemplateName();
     }
 
-    @KLServiceDefinition(name = "getIntPropertyValue", description = "设置数字模型参数")
+    @KLServiceDefinition(name = "getIntPropertyValue", description = "获取数字模型参数")
     @KLServiceResult(name = "result", description = "template", dataType = "INT")
     public Integer getIntPropertyValue(@KLServiceParameter(name = "aspect", description = "数字模型属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String aspect,
                                        @KLServiceParameter(name = "prop", description = "孪生体属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String prop) throws Exception {
         return ((BasicInteger) getPropertyValue(prop, aspect)).getValue();
     }
 
-    @KLServiceDefinition(name = "getDouPropertyValue", description = "设置数字模型参数")
+    @KLServiceDefinition(name = "getDouPropertyValue", description = "获取数字模型参数")
     @KLServiceResult(name = "result", description = "template", dataType = "DOUBLE")
     public Double getDouPropertyValue(@KLServiceParameter(name = "aspect", description = "数字模型属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String aspect,
                                       @KLServiceParameter(name = "prop", description = "孪生体属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String prop) throws Exception {
         return ((BasicDouble) getPropertyValue(prop, aspect)).getValue();
     }
 
-    @KLServiceDefinition(name = "getFloPropertyValue", description = "设置数字模型参数")
+    @KLServiceDefinition(name = "getFloPropertyValue", description = "获取数字模型参数")
     @KLServiceResult(name = "result", description = "template", dataType = "FLOAT")
     public Float getFloPropertyValue(@KLServiceParameter(name = "aspect", description = "数字模型属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String aspect,
                                      @KLServiceParameter(name = "prop", description = "孪生体属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String prop) throws Exception {
