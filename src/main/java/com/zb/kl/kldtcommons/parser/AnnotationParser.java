@@ -3,6 +3,7 @@ package com.zb.kl.kldtcommons.parser;
 import com.zb.kl.kldtcommons.metadata.*;
 import com.zb.kl.kldtcommons.metadata.annotations.*;
 import com.zb.kl.kldtcommons.skeleton.BaseSkeleton;
+import com.zb.kl.kldtcommons.types.OriginType;
 import lombok.extern.slf4j.Slf4j;
 
 import java.lang.annotation.Annotation;
@@ -83,6 +84,8 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             //添加名称
             baseModelDocument.setName(getName(clazz));
             baseModelDocument.setId(baseModelDocument.getName());
+            // 添加来源类型
+            baseModelDocument.setOriginType(OriginType.Builtin);
 
             //添加父节点
             fillParentId(baseModelDocument, clazz);
