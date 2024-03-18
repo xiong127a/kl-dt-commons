@@ -84,6 +84,7 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             //添加名称
             baseModelDocument.setName(getName(clazz));
             baseModelDocument.setId(baseModelDocument.getName());
+            baseModelDocument.setShowName(baseModelDocument.getName());
             // 添加来源类型
             baseModelDocument.setOriginType(OriginType.Builtin);
 
