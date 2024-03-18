@@ -12,7 +12,8 @@ import com.zb.kl.kldtcommons.resource.filters.SetFilter;
 import com.zb.kl.kldtcommons.skeleton.ResourceModel;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
-import com.alibaba.fastjson.JSONObject;
+
+import org.json.JSONObject;
 
 import java.util.Arrays;
 
@@ -29,9 +30,8 @@ public class DataSetUtils extends ResourceModel {
   @KLServiceResult(name = "result", description = "Resultant data", dataType = "DATASET")
   public DataSet fromJSON(@KLServiceParameter(name = "json", description = "JSON content", dataType = "JSON") JSONObject json) throws Exception {
 
-//    SerializationOptions options = new SerializationOptions();
-//    return DataSet.fromJSON(json, options);
-    return JSONObject.parseObject(JSONObject.toJSONString(json), DataSet.class);
+    return DataSet.fromJSON(json);
+    //return JSONObject.parseObject(JSONObject.toJSONString(json), DataSet.class);
   }
 
   @KLServiceDefinition(name = "clone", description = "Clone a data set")
