@@ -55,4 +55,8 @@ public abstract class BaseDefinition extends BaseObject implements Cloneable {
         model.setIconUrl(iconUrl);
         model.setCentre(centre);
     }
+
+    public String alias() {
+        return String.format("%s::%s::%s", this.getId(), this.getName(), this.getModelType().name());
+    }
 }
