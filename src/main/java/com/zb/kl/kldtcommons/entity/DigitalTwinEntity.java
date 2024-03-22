@@ -1,14 +1,10 @@
 package com.zb.kl.kldtcommons.entity;
 
-import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
-import lombok.AllArgsConstructor;
+import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Builder;
 import lombok.Data;
-import lombok.NoArgsConstructor;
-
-import java.io.Serializable;
-import java.util.Date;
 
 /**
  * @date 2024/3/14 15:37
@@ -17,27 +13,82 @@ import java.util.Date;
  * @description
  **/
 
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
 @Data
-public class DigitalTwinEntity implements Serializable {
-    @TableId(type = IdType.AUTO)
-    private Long id;
+@Builder
+@TableName("digital_twin_entity")
+//@ApiModel(value = "孪生体实体", description = "孪生体实体")
+public class DigitalTwinEntity {
 
+    /**
+     * 主键id
+     */
+//    @ApiModelProperty("主键id")
+    @TableId("id")
+    private String id;
+
+    /**
+     * 孪生体id
+     */
+//    @ApiModelProperty("孪生体id")
+    @TableField("digital_twin_id")
     private String digitalTwinId;
 
+    /**
+     * 流程id
+     */
+//    @ApiModelProperty("流程id")
+    @TableField("flow_id")
+    private String flowId;
+
+
+    /**
+     * 孪生体名称
+     */
+//    @ApiModelProperty("孪生体名称")
+    @TableField("digital_twin_name")
     private String digitalTwinName;
 
+
+    /**
+     * 孪生体实体id
+     */
+//    @ApiModelProperty("孪生体实体id")
+    @TableField("digital_twin_entity_id")
     private String digitalTwinEntityId;
 
+
+    /**
+     * 孪生体实体名称
+     */
+//    @ApiModelProperty("孪生体实体名称")
+    @TableField("digital_twin_entity_name")
     private String digitalTwinEntityName;
 
+    /**
+     * 孪生体实体显示名称
+     */
+//    @ApiModelProperty("孪生体实体显示名称")
+    @TableField("digital_twin_entity_show_name")
     private String digitalTwinEntityShowName;
 
+    /**
+     * 孪生体能力中心id
+     */
+//    @ApiModelProperty("孪生体能力中心id")
+    @TableField("capacity_center_id")
     private String capacityCenterId;
 
-    private Date createTime;
+    /**
+     * 创建时间
+     */
+//    @ApiModelProperty("创建时间")
+    @TableField("create_time")
+    private String createTime;
 
-    private Date updateTime;
+    /**
+     * 更新时间
+     */
+//    @ApiModelProperty("更新时间")
+    @TableField("update_time")
+    private String updateTime;
 }

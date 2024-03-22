@@ -16,7 +16,7 @@ import com.zb.kl.kldtcommons.handlers.DigitalTwinInitScriptHandler;
 import com.zb.kl.kldtcommons.handlers.IServiceHandler;
 import com.zb.kl.kldtcommons.managers.AspectModelManager;
 import com.zb.kl.kldtcommons.managers.DigitalSystemManager;
-import com.zb.kl.kldtcommons.mapper.DigitalTwinEntityMapper;
+import com.zb.kl.kldtcommons.mapper.DigitalTwinEntityMapper2;
 import com.zb.kl.kldtcommons.metadata.*;
 import com.zb.kl.kldtcommons.metadata.annotations.*;
 import com.zb.kl.kldtcommons.types.DataSet;
@@ -87,7 +87,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     private static final DigitalSystemManager digitalSystemManager = DigitalSystemManager.getInstance();
 
-    private DigitalTwinEntityMapper digitalTwinEntityMapper;
+    private DigitalTwinEntityMapper2 digitalTwinEntityMapper;
 
     static {
         INNER_PROPERTIES = new HashSet<>(4);
@@ -778,7 +778,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                         .build();
 
                 if (null == digitalTwinEntityMapper) {
-                    digitalTwinEntityMapper = (DigitalTwinEntityMapper) Class.forName("com.zb.kl.mapper.DigitalTwinEntityMapperImpl").newInstance();
+                    digitalTwinEntityMapper = (DigitalTwinEntityMapper2) Class.forName("com.zb.kl.mapper.DigitalTwinEntityMapperImpl").newInstance();
                 }
 
                 digitalTwinEntityMapper.save(digitalTwinEntity);

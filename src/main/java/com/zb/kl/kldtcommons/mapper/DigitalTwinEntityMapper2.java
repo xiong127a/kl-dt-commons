@@ -8,7 +8,7 @@ import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
  * @version 1.0
  * @description 孪生体实体持久化接口
  **/
-public interface DigitalTwinEntityMapper {
+public interface DigitalTwinEntityMapper2 {
     /**
      * 保存孪生体实体
      *
