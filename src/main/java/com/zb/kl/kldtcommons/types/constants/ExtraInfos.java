@@ -51,6 +51,7 @@ public final class ExtraInfos {
     public static final String EXTRA_INFO_ISASYNC = "isAsync";
     public static final String EXTRA_INFO_ISADMIN = "isAdmin";
     public static final String EXTRA_INFO_ISREMOTE = "isRemote";
+    public static final String EXTRA_INFO_ISOVERRIDE = "isOverride";
     public static final String EXTRA_INFO_EXPRESSION = "expression";
     public static final String EXTRA_INFO_ISSYSTEMSHAPE = "isSystemShape";
     public static final String EXTRA_INFO_ISEDITABLE = "isEditable";
@@ -269,6 +270,7 @@ public final class ExtraInfos {
         SERVICE_DEFINITION_EXTRA_INFOS.put(EXTRA_INFO_ISASYNC, DataType.BOOLEAN);
         SERVICE_DEFINITION_EXTRA_INFOS.put(EXTRA_INFO_ISADMIN, DataType.BOOLEAN);
         SERVICE_DEFINITION_EXTRA_INFOS.put(EXTRA_INFO_ISREMOTE, DataType.BOOLEAN);
+        SERVICE_DEFINITION_EXTRA_INFOS.put(EXTRA_INFO_ISOVERRIDE, DataType.BOOLEAN);
         SUBSCRIPTION_EXTRA_INFOS.put(EXTRA_INFO_ISASYNC, DataType.BOOLEAN);
         EVENT_DEFINITION_EXTRA_INFOS.put(EXTRA_INFO_ISEDITABLE, DataType.BOOLEAN);
         EVENT_DEFINITION_EXTRA_INFOS.put(EXTRA_INFO_AUDITCATEGORYKEY, DataType.STRING);
