@@ -1,11 +1,16 @@
 package com.zb.kl.kldtcommons.handlers;
 
+import com.google.common.collect.Maps;
 import com.zb.kl.kldtcommons.common.exceptions.GenericHTTPException;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.common.utils.DataSetInstanceFactory;
 import com.zb.kl.kldtcommons.entity.interfaces.IServiceProvider;
 import com.zb.kl.kldtcommons.handlers.adapters.DtDataSetAdapter;
 import com.zb.kl.kldtcommons.handlers.adapters.JavaScriptWrapFactory;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
+import com.zb.kl.kldtcommons.skeleton.DigitalTwin;
+import com.zb.kl.kldtcommons.skeleton.DigitalTwinProperty;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.basictypes.BasicDataSet;
@@ -15,8 +20,8 @@ import org.mozilla.javascript.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.Serializable;
 import java.util.List;
+import java.util.Map;
 
 
 /**
@@ -62,8 +67,18 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler {
             scope.setParentScope(null);
 
             if (null != serviceProvider) {
-
                 ScriptableObject.putProperty(scope, "thiz", Context.javaToJS(serviceProvider, scope));
+
+                if (serviceProvider instanceof DigitalTwin) {
+                    DigitalTwin digitalTwin = (DigitalTwin) serviceProvider;
+
+                    Map<String, Object> map = Maps.newHashMap();
+                    for (Map.Entry<String, DigitalTwinProperty> digitalTwinProperty : digitalTwin.getPropertyCollection().entrySet()) {
+                        map.put(digitalTwinProperty.getKey(), digitalTwinProperty.getValue().getAspectModel());
+                    }
+
+                    ScriptableObject.putProperty(scope, "DigitailModels", Context.javaToJS(map, scope));
+                }
 
                 if (LOG.isDebugEnabled()) {
 
@@ -109,25 +124,36 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler {
                 }
             }
 
-            /* execute script*/
-            Object result = compiledScript.exec(context, scope);
-            Object resultVar = scope.get("result", scope);
-
-            if (null != resultVar) {
-                result = resultVar;
-            } else if (LOG.isDebugEnabled()) {
-                LOG.debug("Result was null in [{}]", serviceImplName);
-            }
-
-            /*handle the result*/
             FieldDefinition resultDef = getServiceDefinition().getResults();
 
+            /* execute script*/
+            compiledScript.exec(context, scope);
+            /*handle the result*/
             if (null == resultDef) {
                 if (LOG.isDebugEnabled()) {
                     LOG.debug("No result type was defined for [{}]", serviceImplName);
                 }
 
                 return new DataSet();
+            }
+
+            if (DataType.NOTHING == DataType.fromFriendlyName(resultDef.getDataType())) {
+
+                if (LOG.isDebugEnabled()) {
+                    LOG.debug("Result type was NOTHING in [{}]", serviceImplName);
+                }
+
+                return new DataSet();
+            }
+
+            Object result = scope.get(resultDef.getName(), scope);
+            if (result instanceof Undefined) {
+
+                if (LOG.isDebugEnabled()) {
+                    LOG.debug("Result had a undefined value in [{}]", serviceImplName);
+                }
+
+                throw new StatusCodeException(StatusCode.E_RESULT_VAR_UNEFINED, serviceImplName + " execute ERROR !");
             }
 
             if (null == result) {
@@ -139,26 +165,8 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler {
                 return new DataSet();
             }
 
-            if (result instanceof Undefined) {
-
-                if (LOG.isDebugEnabled()) {
-                    LOG.debug("Result had a undefined value in [{}]", serviceImplName);
-                }
-
-                return new DataSet();
-            }
-
             if (LOG.isDebugEnabled()) {
                 LOG.debug("Result has a value in [{}]", serviceImplName);
-            }
-
-            if (DataType.NOTHING == DataType.fromFriendlyName(resultDef.getDataType())) {
-
-                if (LOG.isDebugEnabled()) {
-                    LOG.debug("Result type was NOTHING in [{}]", serviceImplName);
-                }
-
-                return new DataSet();
             }
 
             if (!(result instanceof DtDataSetAdapter) && !(result instanceof DataSet)) {
@@ -309,7 +317,6 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler {
 
     private Scriptable prepareScope(Context context) {
         ScriptableObject scope = JavaScriptScopeBuilder.createExpandedScope(context);
-
 
         compiledScript = context.compileString(scriptContent, getServiceDefinition().getName(), 1, null);
         scriptContent = null;

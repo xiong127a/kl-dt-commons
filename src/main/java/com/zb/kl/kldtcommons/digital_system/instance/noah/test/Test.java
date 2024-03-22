@@ -29,8 +29,9 @@ public class Test {
         connParam.setDbType(DbType.NOAH);
         connParam.setHost("192.168.1.214");
         connParam.setPort(39080);
-        connParam.setConnectionParams("{\"url\":\"http://192.168.1.214:39080\",\"systemKey\":\"d6ed2c7d43ef4ac0bab87c890343f616\"," +
-                "\"kafkaUrl\":\"192.168.5.169:9092,192.168.5.170:9092,192.168.5.171:9092\"}");
+
+
+        connParam.setConnectionParams("{\"url\":\"http://192.168.1.214:39080\",\"systemKey\":\"d6ed2c7d43ef4ac0bab87c890343f616\",\"kafkaUrl\":\"192.168.5.169:9092,192.168.5.170:9092,192.168.5.171:9092\"}");
 
         // 3、初始化数字系统
         digitalSystem.init(connParam);
@@ -56,6 +57,7 @@ public class Test {
         connParam.setDbType(DbType.NOAH);
         connParam.setHost("192.168.1.214");
         connParam.setPort(39080);
+
         connParam.setConnectionParams("{\"address\":\"http://192.168.1.214:39080\",\"systemKey\":\"d6ed2c7d43ef4ac0bab87c890343f616\"}");
 
         // 3、初始化数字系统

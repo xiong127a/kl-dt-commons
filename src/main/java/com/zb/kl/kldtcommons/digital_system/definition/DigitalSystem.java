@@ -135,6 +135,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam>  extends B
             digitalSystem.setConnParam(digitalSystemConnection);
             digitalSystem.init(digitalSystemConnection);
             digitalSystem.setDigitalSystemCode(digitalSystemData.getDigitalSystemCode());
+            digitalSystem.setId(digitalSystemData.getId());
 
             return digitalSystem;
         } catch (ClassNotFoundException e) {

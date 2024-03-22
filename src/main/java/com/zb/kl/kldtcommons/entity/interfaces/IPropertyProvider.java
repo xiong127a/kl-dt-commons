@@ -72,7 +72,7 @@ public interface IPropertyProvider {
 
   /**
    *
-   * @param propertyName the digital twin propery name. return all aspect
+   * @param propertyName the digital twin property name. return all aspect
    *                    values when propertyName is null.
    * @param aspectPropNames the value be get from aspect properties
    * @return the values get from aspect

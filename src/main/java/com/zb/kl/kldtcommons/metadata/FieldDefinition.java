@@ -54,6 +54,10 @@ public class FieldDefinition extends BaseObject implements Cloneable {
         this.setDataType(dataType.name());
     }
 
+    public boolean isRequired() {
+        return getExtraInfoCollection().getBooleanExtraInfo(ExtraInfos.EXTRA_INFO_ISREQUIRED, false);
+    }
+
     public IBasicType getDefaultValue() {
         return getExtraInfoCollection().get(ExtraInfos.EXTRA_INFO_DEFAULTVALUE);
     }

@@ -1,6 +1,7 @@
 package com.zb.kl.kldtcommons.digital_system.instance.noah.adapter;
 
 import cn.hutool.core.util.StrUtil;
+import com.zb.kl.kldtcommons.digital_system.definition.ConnectionParam;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapter;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.impl.BaseAdapter;
 import com.zb.kl.kldtcommons.entity.LocalStoreInfo;
@@ -16,13 +17,13 @@ import com.zb.kl.kldtcommons.utils.ThreadLocalUtil;
  * @date: 2024/3/4 17:13
  * @description: flight path adapter
  */
-public abstract class FlightPathAdapter<T extends AspectModel> extends BaseAdapter implements DigitalSystemAdapter {
+public abstract class FlightPathAdapter<T extends AspectModel, E extends ConnectionParam> extends BaseAdapter implements DigitalSystemAdapter<E> {
     private static final DataSchemaDefinition DATA_SCHEMA_DEFINITION = new DataSchemaDefinition();
 
     static {
         DATA_SCHEMA_DEFINITION.addFieldDefinition(new FieldDefinition("flightId", DataType.STRING.name()));
-        DATA_SCHEMA_DEFINITION.addFieldDefinition(new FieldDefinition("latitude", DataType.DOUBLE.name()));
         DATA_SCHEMA_DEFINITION.addFieldDefinition(new FieldDefinition("longitude", DataType.DOUBLE.name()));
+        DATA_SCHEMA_DEFINITION.addFieldDefinition(new FieldDefinition("latitude", DataType.DOUBLE.name()));
         DATA_SCHEMA_DEFINITION.addFieldDefinition(new FieldDefinition("height", DataType.DOUBLE.name()));
     }
 
@@ -32,25 +33,39 @@ public abstract class FlightPathAdapter<T extends AspectModel> extends BaseAdapt
         this.aspectModel = aspectModel;
     }
 
+    public T getAspectModel() {
+        return aspectModel;
+    }
+
     /**
      * process flight path
      */
     public abstract void processFlightPath();
 
     /**
+     * get entity id column name
+     * @return
+     */
+    public abstract String getEntityIdColumnName();
+
+    /**
      * call back aspect model
      * @param dataSet
      */
     public void callback(DataSet dataSet) {
-        String entityId = dataSet.getFirstRow().getStringValue("entityId");
+        String entityId = dataSet.getFirstRow().getStringValue(getEntityIdColumnName());
 
-        if (StrUtil.isBlank(entityId)){
+        if (StrUtil.isBlank(entityId)) {
             return;
         }
 
         ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder().entityId(entityId).build());
 
-        aspectModel.callBack(dataSet);
+        try {
+            aspectModel.callBack(dataSet,getEntityIdColumnName());
+        }finally {
+            ThreadLocalUtil.clear();
+        }
     }
 
     /**

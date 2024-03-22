@@ -2,6 +2,7 @@ package com.zb.kl.kldtcommons.digital_system.instance.noah.test;
 
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapter;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapterRequester;
+import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemConnParam;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystem;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.FlightPlanAdapter;
 import com.zb.kl.kldtcommons.skeleton.AspectModel;
@@ -17,7 +18,7 @@ public class FlightPlanAspectModel extends AspectModel implements DigitalSystemA
 
     private NoahDigitalSystem provider;
 
-    private FlightPlanAdapter adapter;
+    private FlightPlanAdapter<AspectModel, DigitalSystemConnParam> adapter;
 
     public void setProvider(NoahDigitalSystem provider) {
         this.provider = provider;
@@ -44,7 +45,7 @@ public class FlightPlanAspectModel extends AspectModel implements DigitalSystemA
                 return null;
             }
 
-            this.adapter = ((FlightPlanAdapter) this.provider.getAdapterInstance(clazz));
+            this.adapter = ((FlightPlanAdapter<AspectModel, DigitalSystemConnParam>) this.provider.getAdapterInstance(clazz, getDigitalTwin().getName(), getDigitalTwinPropertyName()));
 
             return this.adapter.listFlightPlanPage(param);
         } catch (Exception e) {

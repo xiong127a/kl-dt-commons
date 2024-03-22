@@ -1,8 +1,10 @@
 package com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.impl;
 
 import com.zb.kl.kldtcommons.common.utils.HttpClient;
+import com.zb.kl.kldtcommons.digital_system.definition.ConnectionParam;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystemConnParam;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.FlightPlanAdapter;
+import com.zb.kl.kldtcommons.digital_system.instance.noah.test.FlightPlanAspectModel;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
@@ -13,7 +15,7 @@ import java.util.Map;
  * @date: 2024/2/26 10:18
  * @description: flight plan adapter impl
  */
-public class FlightPlanAdapterImpl extends BaseAdapter implements FlightPlanAdapter {
+public class FlightPlanAdapterImpl extends BaseAdapter implements FlightPlanAdapter<FlightPlanAspectModel, NoahDigitalSystemConnParam> {
 
     private static final Log logger = LogFactory.getLog(FlightPlanAdapterImpl.class);
 
@@ -21,13 +23,18 @@ public class FlightPlanAdapterImpl extends BaseAdapter implements FlightPlanAdap
 
     private NoahDigitalSystemConnParam connParam;
 
-    public FlightPlanAdapterImpl(NoahDigitalSystemConnParam connParam) {
-        this.connParam = connParam;
+    public FlightPlanAdapterImpl() {
     }
 
     @Override
     public String getAspectModelName() {
         return null;
+    }
+
+    @Override
+    public void init(NoahDigitalSystemConnParam connParam, String digitalTwinName, String propName) {
+        this.connParam = connParam;
+
     }
 
     @Override

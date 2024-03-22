@@ -12,26 +12,34 @@ public abstract class AbstractDigitalSystemAdapterProvider<D extends DigitalSyst
         extends DigitalSystem<D>
         implements DigitalSystemAdapterProvider {
 
-    private final Map<Class<? extends DigitalSystemAdapter>, DigitalSystemAdapter> adapters = new HashMap<>();
+    private final Map<String, DigitalSystemAdapter> adapters = new HashMap<>();
+    protected final Map<Class<? extends DigitalSystemAdapter>, Class<? extends DigitalSystemAdapter>> adaptersClazzMap = new HashMap<>();
 
     @Override
-    public Map<Class<? extends DigitalSystemAdapter>, DigitalSystemAdapter> listAllAdapter() {
+    public Map<String, DigitalSystemAdapter> listAllAdapter() {
         return this.adapters;
     }
 
     @Override
-    public void addAdapter(Class<? extends DigitalSystemAdapter> adapterClazz, DigitalSystemAdapter o) {
-        this.adapters.put(adapterClazz, o);
+    public void addAdapter(String digitalTwinName, String propertyName, Class<? extends DigitalSystemAdapter> adapterClazz, DigitalSystemAdapter o) {
+        String adapterImplKey = generateAdapterImplKey(digitalTwinName, propertyName, adapterClazz);
+
+        this.adapters.put(adapterImplKey, o);
+    }
+
+    protected String generateAdapterImplKey(String digitalTwinName, String propertyName, Class<? extends DigitalSystemAdapter> adapterClazz) {
+        String adapterImplKey = String.format("%s_%s_%s", digitalTwinName, propertyName, adapterClazz.getName());
+        return adapterImplKey;
     }
 
     @Override
     public boolean isSupportAdapter(Class<? extends DigitalSystemAdapter> adapterClazz) {
 
-        for (Class<?> adapter : this.adapters.keySet()) {
+        /*for (Class<?> adapter : this.adapters.keySet()) {
             if (adapter.isAssignableFrom(adapterClazz)) {
                 return true;
             }
-        }
+        }*/
 
         return false;
     }

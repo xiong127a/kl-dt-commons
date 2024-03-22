@@ -14,14 +14,16 @@ public interface DigitalSystemAdapterProvider {
      * 获取所有适配器类型
      * @return
      */
-    Map<Class<? extends DigitalSystemAdapter>, DigitalSystemAdapter> listAllAdapter();
+    Map<String, DigitalSystemAdapter> listAllAdapter();
 
     /**
      * 添加适配器类型
+     * @param digitalTwinName
+     * @param propertyName
      * @param adapterClazz
      * @param adapter
      */
-    void addAdapter(Class<? extends DigitalSystemAdapter> adapterClazz, DigitalSystemAdapter adapter);
+    void addAdapter(String digitalTwinName, String propertyName, Class<? extends DigitalSystemAdapter> adapterClazz, DigitalSystemAdapter adapter);
 
     /**
      * 判断是否支持指定适配器类型
@@ -33,9 +35,11 @@ public interface DigitalSystemAdapterProvider {
     /**
      * 获取指定适配器
      * @param adapterClazz
+     * @param digitalTwinName
+     * @param propertyName
      * @return
      * @throws Exception
      */
-    DigitalSystemAdapter getAdapterInstance(Class<? extends DigitalSystemAdapter> adapterClazz) throws Exception;
+    DigitalSystemAdapter getAdapterInstance(Class<? extends DigitalSystemAdapter> adapterClazz, String digitalTwinName, String propertyName) throws Exception;
 
 }
