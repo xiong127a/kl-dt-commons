@@ -35,12 +35,12 @@ public class DigitalSystemManager extends BaseManager<DigitalSystem, DigitalSyst
 
     @Override
     protected void createEntityReally(DigitalSystem digitalSystem) {
-        entityCollections.put(digitalSystem.getDigitalSystemCode(), digitalSystem);
+        entityCollections.put(digitalSystem.getId(), digitalSystem);
     }
 
     @Override
     protected DigitalSystem getEntityReally(DigitalSystem digitalSystem) {
-        return entityCollections.get(digitalSystem.getDigitalSystemCode());
+        return entityCollections.get(digitalSystem.getId());
     }
 
     @Override
@@ -53,7 +53,7 @@ public class DigitalSystemManager extends BaseManager<DigitalSystem, DigitalSyst
             return;
         }
 
-        entityCollections.remove(digitalSystem.getDigitalSystemCode());
+        entityCollections.remove(digitalSystem.getId());
     }
 
     @Override
@@ -65,11 +65,11 @@ public class DigitalSystemManager extends BaseManager<DigitalSystem, DigitalSyst
     protected boolean hasEntityReally(DigitalSystem digitalSystem) {
         checkInputParam(digitalSystem);
 
-        return entityCollections.containsKey(digitalSystem.getDigitalSystemCode());
+        return entityCollections.containsKey(digitalSystem.getId());
     }
 
     private void checkInputParam(DigitalSystem digitalSystem) {
-        if (digitalSystem.getDigitalSystemCode() == null) {
+        if (digitalSystem.getId() == null) {
             log.error("digitalSystemCode not be blank !");
 
             throw CommonException.error("digitalSystemCode not be blank !");

@@ -58,9 +58,14 @@ public class FieldDefinition extends BaseObject implements Cloneable {
 
     @JsonIgnore
     @JSONField(serialize=false, deserialize=false)
+    public boolean isRequired() {
+        return getExtraInfoCollection().getBooleanExtraInfo(ExtraInfos.EXTRA_INFO_ISREQUIRED, false);
+    }
+
+    @JsonIgnore
+    @JSONField(serialize=false, deserialize=false)
     public IBasicType getDefaultValue() {
-        IBasicType iBasicType = getExtraInfoCollection().get(ExtraInfos.EXTRA_INFO_DEFAULTVALUE);
-        return iBasicType;
+        return getExtraInfoCollection().get(ExtraInfos.EXTRA_INFO_DEFAULTVALUE);
     }
 
     @JsonIgnore

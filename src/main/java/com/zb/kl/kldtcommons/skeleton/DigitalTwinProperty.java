@@ -33,11 +33,9 @@ public class DigitalTwinProperty {
 
     private AspectModel aspectModel;
 
-    //private Map<String, TimeValue> innerPropVal;
-
     private DataType dataType;
 
-    private ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     public DigitalTwinProperty(String entityName, PropertyDefinition definition, PropertyBindingDefinition bindingDocument, AspectModel aspectModel) {
         this.entityName = entityName;

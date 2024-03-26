@@ -1,5 +1,6 @@
 package com.zb.kl.kldtcommons.skeleton;
 
+import com.google.common.collect.Sets;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
@@ -339,11 +340,11 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      */
     @Override
     public boolean hasProperty(String propertyName) {
-        if (null == propertyCollection) {
+        if (null == getProperties()) {
             return false;
         }
 
-        return propertyCollection.containsKey(propertyName);
+        return getProperties().containsKey(propertyName);
     }
 
     /**
@@ -426,36 +427,52 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceDefinition(name = "GetMultiPropertyValue", description = "Get the value of multiple specified properties")
     @KLServiceResult(name = "result", description = "Property values", dataType = "DATASET")
     public DataSet getMultiPropertyValue(@KLServiceParameter(name = "propertyNames", description = "Comma-separated property names, and blank for all properties", dataType = "STRING") String propertyNames) throws Exception {
-        //Set<String> names = AspectModelUtils.getPropertyNamesFromCSVWithDefault(this, propertyNames);
-        //return getPropertyValues(names);
-        return null;
-    }
-
-    private DataSet getPropertyValues(Set<String> propertyNames) throws Exception {
-        DataSet it = new DataSet();
-        KVCollection values = new KVCollection();
-
-        for (String propertyName : propertyNames) {
-            AspectProperty prop = internalGetProperty(propertyName);
-
-            if (prop == null) {
-                throw new StatusCodeException(StatusCode.E_NOT_FOUND, "Property [" + propertyName + "] not found in [" + getName() + "]");
-            }
-
-            it.addField(prop.getPropertyDefinition());
-
-            IBasicType value = prop.getTimeValue().getValue();
-            values.put(propertyName, value == null ? null : value.clone());
+        Set<String> names = null;
+        if (StringUtils.isNotBlank(propertyNames)) {
+            names = Sets.newHashSet(propertyNames.split(","));
         }
 
-        it.addRow(values);
-
-        return it;
+        return getPropertyValues(names);
     }
 
-    public DataSet getValues() {
-        return null;
+    protected DataSet getPropertyValues(Set<String> propertyNames) throws Exception {
+        DataSet result = new DataSet();
 
+        Map<String, AspectProperty> propertyMap = getProperties();
+        if (null == propertyMap || propertyMap.isEmpty()) {
+            return result;
+        }
+
+        KVCollection values = new KVCollection();
+        if (null != propertyNames && !propertyNames.isEmpty()) {
+            for (String propertyName : propertyNames) {
+                if (StringUtils.isBlank(propertyName)) {
+                    continue;
+                }
+                AspectProperty prop = internalGetProperty(propertyName);
+
+                if (prop == null) {
+                    throw new StatusCodeException(StatusCode.E_NOT_FOUND, "Property [" + propertyName + "] not found in DigitalModel[" + getName() + "]");
+                }
+
+                result.addField(prop.getPropertyDefinition());
+
+                IBasicType value = prop.getTimeValue().getValue();
+                values.put(propertyName, value == null ? null : value.clone());
+            }
+        } else {
+
+            for (AspectProperty prop : propertyMap.values()) {
+                result.addField(prop.getPropertyDefinition());
+
+                IBasicType value = prop.getTimeValue().getValue();
+                values.put(prop.getPropertyDefinition().getName(), value == null ? null : value.clone());
+            }
+        }
+
+        result.addRow(values);
+
+        return result;
     }
 
     protected void internalSetProperty(AspectProperty property, IBasicType value, long utcMillis) throws Exception {
@@ -718,9 +735,9 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         this.digitalTwin = digitalTwin;
     }
 
-    public void callBack(DataSet dataSet) {
+    public void callBack(DataSet dataSet, String entityIdColumnName) {
         if (null != digitalTwin) {
-            digitalTwin.setPropertyValue(getDigitalTwinPropertyName(), dataSet);
+            digitalTwin.setPropertyValue(getDigitalTwinPropertyName(), dataSet, entityIdColumnName);
         }
     }
 

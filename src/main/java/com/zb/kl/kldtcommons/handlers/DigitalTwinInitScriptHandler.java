@@ -1,24 +1,16 @@
 package com.zb.kl.kldtcommons.handlers;
 
+import com.google.common.collect.Maps;
 import com.zb.kl.kldtcommons.common.exceptions.GenericHTTPException;
-import com.zb.kl.kldtcommons.common.utils.DataSetInstanceFactory;
-import com.zb.kl.kldtcommons.entity.interfaces.IServiceProvider;
-import com.zb.kl.kldtcommons.handlers.adapters.DtDataSetAdapter;
 import com.zb.kl.kldtcommons.handlers.adapters.JavaScriptWrapFactory;
-import com.zb.kl.kldtcommons.managers.AspectModelManager;
-import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.skeleton.DigitalTwin;
-import com.zb.kl.kldtcommons.types.DataSet;
+import com.zb.kl.kldtcommons.skeleton.DigitalTwinProperty;
 import com.zb.kl.kldtcommons.types.DataType;
-import com.zb.kl.kldtcommons.types.basictypes.BasicDataSet;
-import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
-import com.zb.kl.kldtcommons.types.collections.KVCollection;
-import com.zb.kl.kldtcommons.utils.ThreadLocalUtil;
 import org.mozilla.javascript.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.List;
+import java.util.Map;
 
 
 /**
@@ -60,13 +52,19 @@ public class DigitalTwinInitScriptHandler {
             scope.setParentScope(null);
 
             ScriptableObject.putProperty(scope, "thiz", Context.javaToJS(twin, scope));
-            ScriptableObject.putProperty(scope, "Aspects", Context.javaToJS(twin.getPropertyCollection(), scope));
+
+            Map<String, Object> map = Maps.newHashMap();
+            for (Map.Entry<String, DigitalTwinProperty> digitalTwinProperty : twin.getPropertyCollection().entrySet()) {
+                map.put(digitalTwinProperty.getKey(), digitalTwinProperty.getValue().getAspectModel());
+            }
+
+            ScriptableObject.putProperty(scope, "DigitailModels", Context.javaToJS(map, scope));
 
             /* execute script*/
             Object result = compiledScript.exec(context, scope);
             Object resultVar = scope.get("result", scope);
 
-            if (null != resultVar) {
+            if (null != resultVar && resultVar != UniqueTag.NOT_FOUND) {
                 result = resultVar;
             } else if (LOG.isDebugEnabled()) {
                 LOG.debug("Result was null in [{}]", serviceImplName);

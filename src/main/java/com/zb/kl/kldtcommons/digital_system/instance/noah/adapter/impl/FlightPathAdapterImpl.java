@@ -20,9 +20,7 @@ import org.springframework.util.StringUtils;
 
 import java.time.Duration;
 import java.util.*;
-import java.util.concurrent.ArrayBlockingQueue;
-import java.util.concurrent.ThreadPoolExecutor;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.*;
 
 /**
  * @author: guo hao
@@ -30,22 +28,21 @@ import java.util.concurrent.TimeUnit;
  * @description: process flight path impl
  */
 @Slf4j
-public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectModel> {
+public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectModel, NoahDigitalSystemConnParam> {
 
     private static final String FLIGHT_PATH_TOPIC = "test-momo";
 
-    private static final String FLIGHT_PATH_GROUP = "test-group";
+    private String consumeGroupId;
 
-    private static final ThreadPoolExecutor THREAD_POOL_EXECUTOR = new ThreadPoolExecutor(10,
-            10,
-            1000,
-            TimeUnit.SECONDS,
-            new ArrayBlockingQueue<>(10),
-            new ThreadPoolExecutor.AbortPolicy());
+    private final ExecutorService executorService = Executors.newSingleThreadExecutor();
 
-    private final NoahDigitalSystemConnParam connParam;
+    private NoahDigitalSystemConnParam connParam;
 
     private Map<FieldDefinition, String> mapping;
+
+    public FlightPathAdapterImpl() {
+
+    }
 
     public FlightPathAdapterImpl(NoahDigitalSystemConnParam connParam) {
         this.connParam = connParam;
@@ -55,6 +52,13 @@ public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectMod
     public String getAspectModelName() {
         return null;
     }
+
+    @Override
+    public void init(NoahDigitalSystemConnParam connParam, String digitalTwinName, String propName) {
+        this.connParam = connParam;
+        this.consumeGroupId = digitalTwinName + "-" + propName;
+    }
+
 
     @Override
     public void processFlightPath() {
@@ -74,12 +78,14 @@ public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectMod
 
         try {
             //todo  待修改
-            consumer = this.createConsumer(kafkaUrl, FLIGHT_PATH_TOPIC, FLIGHT_PATH_GROUP);
+//            consumer = this.createConsumer(kafkaUrl, FLIGHT_PATH_TOPIC, FLIGHT_PATH_GROUP);
+
+            consumer = this.createConsumer(kafkaUrl, FLIGHT_PATH_TOPIC, consumeGroupId);
             ConsumerRecords<String, String> records;
 
 //            pollKafkaMsg(consumer,objectMapper);
             KafkaConsumer<String, String> finalConsumer = consumer;
-            THREAD_POOL_EXECUTOR.execute(() -> {
+            executorService.execute(() -> {
                 while (true) {
                     pollKafkaMsg(finalConsumer, objectMapper);
                 }
@@ -89,9 +95,15 @@ public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectMod
             e.printStackTrace();
         } finally {
             if (!ObjectUtils.isEmpty(consumer)) {
+                //todo
 //                consumer.close();
             }
         }
+    }
+
+    @Override
+    public String getEntityIdColumnName() {
+        return "flightId";
     }
 
     private boolean pollKafkaMsg(KafkaConsumer<String, String> consumer, ObjectMapper objectMapper) {
@@ -135,8 +147,6 @@ public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectMod
                     kvCollection.setValue(key.getName(), map.get(value), DataType.fromFriendlyName(key.getDataType()));
                 }
 
-                //todo 待修改
-                kvCollection.setValue("entityId",map.get("flight_id"),DataType.STRING);
                 dataSet.addRow(kvCollection);
                 this.callback(dataSet);
             }

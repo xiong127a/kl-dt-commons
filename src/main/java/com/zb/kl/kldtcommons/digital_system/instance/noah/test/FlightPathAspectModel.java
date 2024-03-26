@@ -8,6 +8,7 @@ import com.zb.kl.kldtcommons.metadata.annotations.KLAspectModel;
 import com.zb.kl.kldtcommons.metadata.annotations.KLPropertyDefinition;
 import com.zb.kl.kldtcommons.metadata.annotations.KLPropertyDefinitions;
 import com.zb.kl.kldtcommons.skeleton.AspectModel;
+import com.zb.kl.kldtcommons.skeleton.DigitalTwin;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
@@ -51,7 +52,8 @@ public class FlightPathAspectModel extends AspectModel implements DigitalSystemA
         try {
             Class<? extends DigitalSystemAdapter> clazz = this.getNeedAdapterClazz();
 
-            if (!this.provider.isSupportAdapter(clazz)) {
+            //todo 暂时注释
+            /*if (!this.provider.isSupportAdapter(clazz)) {
                 log.error("The digital-system does not support this adapter {}", clazz);
                 return;
             }
@@ -59,9 +61,9 @@ public class FlightPathAspectModel extends AspectModel implements DigitalSystemA
             if (!this.provider.checkConnected()) {
                 log.error("The digital-system is not connected!");
                 return;
-            }
+            }*/
 
-            this.adapter = ((FlightPathAdapter) this.provider.getAdapterInstance(clazz));
+            this.adapter = ((FlightPathAdapter) this.provider.getAdapterInstance(clazz,getDigitalTwin().getName(),this.getDigitalTwinPropertyName()));
 
             this.adapter.setAspectModel(this);
             this.adapter.processFlightPath();

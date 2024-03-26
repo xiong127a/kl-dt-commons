@@ -153,6 +153,18 @@ public class RedisUtil {
         redisTemplate.delete(keys);
     }
 
+    public static boolean delete(String key) {
+        try {
+            redisTemplate.delete(key);
+
+            return true;
+        } catch (Exception e) {
+            log.error("delete key from redis error!");
+
+            return false;
+        }
+    }
+
     /**
      * scan模糊查询
      * @param pattern

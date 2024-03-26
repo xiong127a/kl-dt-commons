@@ -10,7 +10,8 @@ import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.FlightPlanAdap
 import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.impl.FlightPathAdapterImpl;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.impl.FlightPlanAdapterImpl;
 
-import java.util.Map;
+import java.util.concurrent.locks.ReadWriteLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 /**
  * @author: guo hao
@@ -20,6 +21,8 @@ import java.util.Map;
 @DigitalSystem(code = "NOAH", isDigitalSystem = true, isDigitalSystemConnParam = false)
 public class NoahDigitalSystem extends AbstractDigitalSystemAdapterProvider<NoahDigitalSystemConnParam> {
 
+    private static final ReadWriteLock LOCK = new ReentrantReadWriteLock();
+
     @Override
     public void init(NoahDigitalSystemConnParam connParam) {
 
@@ -27,8 +30,10 @@ public class NoahDigitalSystem extends AbstractDigitalSystemAdapterProvider<Noah
 
         connParam.init();
 
-        this.addAdapter(FlightPlanAdapter.class, new FlightPlanAdapterImpl(this.getConnParam()));
-        this.addAdapter(FlightPathAdapter.class, new FlightPathAdapterImpl(this.getConnParam()));
+        this.adaptersClazzMap.put(FlightPlanAdapter.class, FlightPlanAdapterImpl.class);
+        this.adaptersClazzMap.put(FlightPathAdapter.class, FlightPathAdapterImpl.class);
+//        this.addAdapter(FlightPlanAdapter.class, new FlightPlanAdapterImpl(this.getConnParam()));
+//        this.addAdapter(FlightPathAdapter.class, new FlightPathAdapterImpl(this.getConnParam()));
     }
 
     @Override
@@ -37,14 +42,49 @@ public class NoahDigitalSystem extends AbstractDigitalSystemAdapterProvider<Noah
         return checker.checkConnect(this.getConnParam());
     }
 
+
     @Override
-    public DigitalSystemAdapter getAdapterInstance(Class<? extends DigitalSystemAdapter> adapterClazz) throws Exception {
-        for (Map.Entry<Class<? extends DigitalSystemAdapter>, DigitalSystemAdapter> entry : listAllAdapter().entrySet()) {
+    public DigitalSystemAdapter getAdapterInstance(Class<? extends DigitalSystemAdapter> adapterClazz, String digitalTwinName, String propertyName) throws Exception {
+
+        /*for (Map.Entry<Class<? extends DigitalSystemAdapter>, DigitalSystemAdapter> entry : listAllAdapter().entrySet()) {
             if (entry.getKey().isAssignableFrom(adapterClazz)) {
                 return entry.getValue();
             }
+        }*/
+
+        LOCK.readLock().lock();
+
+        String adapterImplKey = generateAdapterImplKey(digitalTwinName, propertyName, adapterClazz);
+        DigitalSystemAdapter adapter = listAllAdapter().get(adapterImplKey);
+        if (null == adapter) {
+            LOCK.readLock().unlock();
+            LOCK.writeLock().lock();
+            try {
+                adapter = listAllAdapter().get(adapterImplKey);
+                if (null == adapter) {
+
+                    Class<? extends DigitalSystemAdapter> implClazz = adaptersClazzMap.get(adapterClazz);
+                    if (null != implClazz) {
+                        adapter = implClazz.newInstance();
+                        adapter.init(getConnParam(), digitalTwinName, propertyName);
+                        addAdapter(digitalTwinName, propertyName, adapterClazz, adapter);
+                    }
+                }
+
+                LOCK.readLock().lock();
+            } finally {
+                LOCK.writeLock().unlock();
+            }
         }
 
-        throw new RuntimeException("No adapter for clazz " + adapterClazz);
+        try {
+            if (null != adapter) {
+                return adapter;
+            }
+
+            throw new RuntimeException("No adapter for clazz " + adapterClazz);
+        } finally {
+            LOCK.readLock().unlock();
+        }
     }
 }
