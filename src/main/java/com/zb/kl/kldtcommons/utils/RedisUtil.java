@@ -115,6 +115,21 @@ public class RedisUtil {
     }
 
     /**
+     * 查看是否包含 hash key
+     * @param key
+     * @param hashKey
+     * @return
+     */
+    public static boolean hasHashKey(String key, Object hashKey) {
+        try {
+            return redisTemplate.opsForHash().hasKey(key, hashKey);
+        } catch (Exception e) {
+            log.error("Failed to has hash-key from redis!", e);
+            return false;
+        }
+    }
+
+    /**
      * 获取 hash value
      * @param key
      * @param hashKey

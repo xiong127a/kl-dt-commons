@@ -59,6 +59,11 @@ public final class BasicInteger implements IBasicType<BasicInteger, Integer>, Cl
     }
 
     @Override
+    public void setSerializedValue(Integer var1) {
+        this._value = var1;
+    }
+
+    @Override
     public Integer getValue() {
         return this._value;
     }

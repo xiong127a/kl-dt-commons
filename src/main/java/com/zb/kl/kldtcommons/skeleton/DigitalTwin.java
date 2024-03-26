@@ -21,9 +21,13 @@ import com.zb.kl.kldtcommons.metadata.annotations.*;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.ModelType;
-import com.zb.kl.kldtcommons.types.basictypes.*;
+import com.zb.kl.kldtcommons.types.basictypes.BasicDouble;
+import com.zb.kl.kldtcommons.types.basictypes.BasicFloat;
+import com.zb.kl.kldtcommons.types.basictypes.BasicInteger;
+import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
 import com.zb.kl.kldtcommons.utils.RedisUtil;
+import com.zb.kl.kldtcommons.utils.ThreadLocalUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.redisson.Redisson;
 import org.redisson.api.RLock;
@@ -97,6 +101,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     private static final DigitalSystemManager digitalSystemManager = DigitalSystemManager.getInstance();
 
     private DigitalTwinEntityMapper2 digitalTwinEntityMapper;
+
+    private static final RedissonClient redissonClient = getRedissonClient();
 
     static {
         INNER_PROPERTIES = new HashSet<>(4);
@@ -457,6 +463,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             defValue = DataType.convertToPrimitive(value, DataType.valueOf(definition.getDataType()));
         }
 
+        ThreadLocalUtil.getLocalStoreInfo().setDigitalTwinPropertyName(propertyName);
+
         setPropertyValue(propertyName, aspectPropName, defValue, currentTime);
     }
 
@@ -470,7 +478,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         property.setTimeValue(aspectPropName, value, utcMillis);
-
     }
 
     /**
@@ -740,6 +747,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceResult(name = "result", description = "template", dataType = "INT")
     public Integer getIntPropertyValue(@KLServiceParameter(name = "aspect", description = "数字模型属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String aspect,
                                        @KLServiceParameter(name = "prop", description = "孪生体属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String prop) throws Exception {
+        ThreadLocalUtil.getLocalStoreInfo().setDigitalTwinPropertyName(prop);
+
         return ((BasicInteger) getPropertyValue(prop, aspect)).getValue();
     }
 
@@ -747,6 +756,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceResult(name = "result", description = "template", dataType = "DOUBLE")
     public Double getDouPropertyValue(@KLServiceParameter(name = "aspect", description = "数字模型属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String aspect,
                                       @KLServiceParameter(name = "prop", description = "孪生体属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String prop) throws Exception {
+        ThreadLocalUtil.getLocalStoreInfo().setDigitalTwinPropertyName(prop);
+
         return ((BasicDouble) getPropertyValue(prop, aspect)).getValue();
     }
 
@@ -754,6 +765,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceResult(name = "result", description = "template", dataType = "FLOAT")
     public Float getFloPropertyValue(@KLServiceParameter(name = "aspect", description = "数字模型属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String aspect,
                                      @KLServiceParameter(name = "prop", description = "孪生体属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String prop) throws Exception {
+        ThreadLocalUtil.getLocalStoreInfo().setDigitalTwinPropertyName(prop);
+
         return ((BasicFloat) getPropertyValue(prop, aspect)).getValue();
     }
 
@@ -765,6 +778,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         if (StringUtils.isBlank(propertyName)) {
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Argument[" + propertyName + "] can't be null or empty.");
         }
+
+        ThreadLocalUtil.getLocalStoreInfo().setDigitalTwinPropertyName(propertyName);
 
         DigitalTwinProperty twinProperty = getProperty(propertyName);
         if (null == twinProperty) {
@@ -780,15 +795,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     public void setPropertyValue(String propertyName, DataSet dataSet, String entityIdColumnName) {
-        //1.获取分布式时锁
-        RedissonClient redissonClient = getRedissonClient();
-        RLock lock = redissonClient.getLock(twinningDefinition.getCentre() + "_" + getName());
+        AspectModel aspect = getAspectModel(propertyName);
+        ThreadLocalUtil.getLocalStoreInfo().setDigitalTwinName(getId());
+        aspect.setPropertyValue(dataSet);
 
+        String entityId;
         try {
-            AspectModel aspect = getAspectModel(propertyName);
-            aspect.setPropertyValue(dataSet);
-
-            String entityId;
             if (StrUtil.isNotBlank(this.getCode())) {
                 entityId = initScriptHandler.generateDigitalEntityID(this);
             } else {
@@ -802,8 +814,18 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             if (RedisUtil.isMember(DIGITAL_TWIN_ENTITY_PREFIX, entityId)) {
                 return;
             }
+        } catch (Exception e) {
+            LOG.error("Execute init script code Error !");
 
-            lock.lock();
+            return;
+        }
+
+        //1.获取分布式时锁
+        RLock lock = redissonClient.getLock(twinningDefinition.getCentre() + "_" + getName());
+        try {
+            if (null != lock) {
+                lock.lock();
+            }
             //2.double check
             if (RedisUtil.isMember(DIGITAL_TWIN_ENTITY_PREFIX, entityId)) {
                 return;
@@ -825,10 +847,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             digitalTwinEntityMapper.save(digitalTwinEntity);
 
             RedisUtil.addSetValues(DIGITAL_TWIN_ENTITY_PREFIX, entityId);
-
-            lock.unlock();
         } catch (Exception e) {
-            LOG.error("AspectModel class newInstance error !", e);
+            LOG.error("Save digitalTwin to DB error !", e);
+        } finally {
+            if (null != lock) {
+                lock.unlock();
+            }
         }
     }
 
@@ -842,7 +866,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return null;
     }
 
-    public RedissonClient getRedissonClient() {
+    public static RedissonClient getRedissonClient() {
         Config config = new Config();
         ClusterServersConfig clusterServersConfig = config.useClusterServers();
         clusterServersConfig.addNodeAddress("redis://192.168.5.160:6379", "redis://192.168.5.161:6379", "redis://192.168.5.162:6379", "redis://192.168.5.160:6380", "redis://192.168.5.161:6380", "redis://192.168.5.162:6380");

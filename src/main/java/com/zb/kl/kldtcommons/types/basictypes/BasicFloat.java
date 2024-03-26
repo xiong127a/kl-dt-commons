@@ -49,6 +49,11 @@ public final class BasicFloat implements IBasicType<BasicFloat, Float>, Cloneabl
     }
 
     @Override
+    public void setSerializedValue(Float var1) {
+        this._value = var1;
+    }
+
+    @Override
     public Float getValue() {
         return this._value;
     }

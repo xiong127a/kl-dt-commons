@@ -34,6 +34,11 @@ public final class BasicJSON implements IBasicType<BasicJSON, JSONObject>, Clone
     }
 
     @Override
+    public void setSerializedValue(JSONObject var1) {
+        this._values = var1;
+    }
+
+    @Override
     public JSONObject getValue() {
         return this._values;
     }

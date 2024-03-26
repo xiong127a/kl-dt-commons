@@ -49,7 +49,22 @@ public class AspectProperty {
     }
 
     public void setTimeValue(TimeValue newTimeValue) {
-        this.localTimeValue = newTimeValue.clone();
+//        this.localTimeValue = newTimeValue.clone();
+        this.localTimeValue = newTimeValue;
     }
 
+    public AspectProperty() {
+    }
+
+    public String getThingName() {
+        return thingName;
+    }
+
+    public void setThingName(String thingName) {
+        this.thingName = thingName;
+    }
+
+    public void setPropertyDefinition(PropertyDefinition definition) {
+        this.definition = definition;
+    }
 }

@@ -16,6 +16,8 @@ public class PropertyDefinition extends FieldDefinition {
     private String sourceName;
     private String sourceType;
 
+    public PropertyDefinition() {
+    }
 }
 
 

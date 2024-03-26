@@ -19,6 +19,11 @@ public final class BasicString implements IBasicType<BasicString, String>, Clone
     }
 
     @Override
+    public void setSerializedValue(String var1) {
+        this._value = var1;
+    }
+
+    @Override
     public String getValue() {
         return this._value;
     }

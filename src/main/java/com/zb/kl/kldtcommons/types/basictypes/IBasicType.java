@@ -18,5 +18,7 @@ public interface IBasicType<T, JT> extends Comparable, Comparator<T>, Serializab
     void setValue(JT var1);
 
     DataType getDataType();
+
+    void setSerializedValue(JT var1);
 }
 

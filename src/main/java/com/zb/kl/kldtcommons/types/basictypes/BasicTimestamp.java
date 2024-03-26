@@ -43,6 +43,11 @@ public final class BasicTimestamp implements IBasicType<BasicTimestamp, Long>, C
         return DataType.TIMESTAMP;
     }
 
+    @Override
+    public void setSerializedValue(Long var1) {
+        this._value = var1;
+    }
+
 
     @Override
     public Long getValue() {

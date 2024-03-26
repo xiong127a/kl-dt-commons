@@ -15,8 +15,24 @@ public class ThreadLocalUtil {
         THREAD_LOCAL.set(localStoreInfo);
     }
 
+    public static LocalStoreInfo getLocalStoreInfo(){
+        return THREAD_LOCAL.get();
+    }
+
     public static String getEntityId(){
         return THREAD_LOCAL.get().getEntityId();
+    }
+
+    public static String getDigitalTwinPropertyName(){
+        return THREAD_LOCAL.get().getDigitalTwinPropertyName();
+    }
+
+    public static String getDigitalName(){
+        return getLocalStoreInfo().getDigitalTwinName();
+    }
+
+    public static String getDigitalNameAndEntityId(){
+        return getLocalStoreInfo().getDigitalTwinName() + "_" + getLocalStoreInfo().getEntityId();
     }
 
     public static void clear(){

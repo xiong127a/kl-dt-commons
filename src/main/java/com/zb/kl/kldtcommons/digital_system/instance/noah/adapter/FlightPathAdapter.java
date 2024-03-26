@@ -59,11 +59,14 @@ public abstract class FlightPathAdapter<T extends AspectModel, E extends Connect
             return;
         }
 
-        ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder().entityId(entityId).build());
+        ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
+                .entityId(entityId)
+                .digitalTwinPropertyName(aspectModel.getDigitalTwinPropertyName())
+                .build());
 
         try {
-            aspectModel.callBack(dataSet,getEntityIdColumnName());
-        }finally {
+            aspectModel.callBack(dataSet, getEntityIdColumnName());
+        } finally {
             ThreadLocalUtil.clear();
         }
     }

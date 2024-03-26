@@ -1,5 +1,6 @@
 package com.zb.kl.kldtcommons.skeleton;
 
+import com.alibaba.fastjson.JSON;
 import com.google.common.collect.Sets;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
@@ -18,13 +19,13 @@ import com.zb.kl.kldtcommons.types.TimeValue;
 import com.zb.kl.kldtcommons.types.basictypes.BasicString;
 import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
+import com.zb.kl.kldtcommons.utils.RedisUtil;
 import com.zb.kl.kldtcommons.utils.ThreadLocalUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 
@@ -53,7 +54,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     /**
      * Map<EntityId,Map<PropertyName,AspectProperty>>
      */
-    private Map<String, LinkedHashMap<String, AspectProperty>> propertyCollection = new ConcurrentHashMap<>();
+//    private Map<String, LinkedHashMap<String, AspectProperty>> propertyCollection = new ConcurrentHashMap<>();
 
     /*Handler collection*/
     private Map<String, IServiceHandler> serviceHandlerCollection;
@@ -119,9 +120,9 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         this.propertyDefinitionMap = null;
         this.serviceDefinitionsMap = null;
         this.serviceImplementationDefinitionMap = null;
-        propertyCollection.clear();
-        propertyCollection = null;
         this.serviceHandlerCollection = null;
+
+        RedisUtil.delPrefix(ThreadLocalUtil.getDigitalName());
     }
 
     public final void initializeHandlers() {
@@ -149,7 +150,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             return;
         }
 
-        LinkedHashMap<String, AspectProperty> default_test_properties = new LinkedHashMap<>(propertyDefinitions.size());
+//        LinkedHashMap<String, AspectProperty> default_test_properties = new LinkedHashMap<>(propertyDefinitions.size());
 
         for (PropertyDefinition propertyDefinition : propertyDefinitions.values()) {
             String propName = propertyDefinition.getName();
@@ -176,9 +177,13 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                 prop.setTimeValue(tv);
             }
 
-            default_test_properties.put(propertyDefinition.getName(), prop);
-            propertyCollection.put("default_test_properties", default_test_properties);
+//            default_test_properties.put(propertyDefinition.getName(), prop);
+            //todo special handle everyone digital twin has this value
+
+            //entityId-aspect model propName-value
+            RedisUtil.addHashValue("default_test_properties", propertyDefinition.getName(), prop);
         }
+//        propertyCollection.put("default_test_properties", default_test_properties);
     }
 
     /**
@@ -228,31 +233,45 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      *                   or it is  a readonly property.
      */
     public void setPropertyValue(String propertyName, IBasicType propertyValue, long utcMillis) throws Exception {
-        AspectProperty property = getProperties().get(propertyName);
+        if (propertyValue == null || propertyValue.getValue() == null) {
+            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Property [" + propertyName + "] in [" + getName() + "] can not set to null");
+        }
+
+        initBuildInProperties();
+
+        Object aspectPropertyJson = RedisUtil.getHashValue(ThreadLocalUtil.getDigitalNameAndEntityId(), ThreadLocalUtil.getDigitalTwinPropertyName() + "_" + propertyName);
+
+        if (null == aspectPropertyJson) {
+            throw new StatusCodeException(StatusCode.E_NOT_FOUND, "Property [" + propertyName + "] not found in [" + getName() + "]");
+        }
+
+        AspectProperty property = JSON.parseObject(JSON.toJSONString(aspectPropertyJson), AspectProperty.class);
+
+//        AspectProperty property = objectMapper.convertValue(aspectPropertyJson, AspectProperty.class);
+
+        internalSetProperty(property, propertyValue, utcMillis);
+
+        /*AspectProperty property = getProperties().get(propertyName);
 
         if (property == null) {
             throw new StatusCodeException(StatusCode.E_NOT_FOUND, "Property [" + propertyName + "] not found in [" + getName() + "]");
         }
 
-        if (propertyValue == null || propertyValue.getValue() == null) {
-            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Property [" + propertyName + "] in [" + getName() + "] can not set to null");
-        }
-
         internalSetProperty(property, propertyValue, utcMillis);
+        */
     }
 
-    private Map<String, AspectProperty> getProperties() {
-        String entityId = ThreadLocalUtil.getEntityId();
-
-        LinkedHashMap<String, AspectProperty> propertyLinkedHashMap = propertyCollection.computeIfAbsent(entityId, s -> new LinkedHashMap<>());
+    private void initBuildInProperties() {
+//        LinkedHashMap<String, AspectProperty> propertyLinkedHashMap = propertyCollection.computeIfAbsent(entityId, s -> new LinkedHashMap<>());
 
         Map<String, PropertyDefinition> propertyDefinitions = getPropertyDefinitionMap();
 
-        if (null == propertyDefinitions || propertyDefinitions.isEmpty()) {
-            return propertyLinkedHashMap;
-        }
+//        if (null == propertyDefinitions || propertyDefinitions.isEmpty()) {
+//            return propertyLinkedHashMap;
+//        }
 
-        if (propertyLinkedHashMap.isEmpty()) {
+//        if (propertyLinkedHashMap.isEmpty()) {
+        if (!RedisUtil.hasHashKey(ThreadLocalUtil.getDigitalNameAndEntityId(), ThreadLocalUtil.getDigitalTwinPropertyName() + "_name")) {
             //初始化数字模型内置属性
             for (PropertyDefinition propertyDefinition : propertyDefinitions.values()) {
                 String propName = propertyDefinition.getName();
@@ -279,21 +298,34 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                     prop.setTimeValue(tv);
                 }
 
-                propertyLinkedHashMap.put(propName, prop);
+                RedisUtil.addHashValue(ThreadLocalUtil.getDigitalNameAndEntityId(), ThreadLocalUtil.getDigitalTwinPropertyName() + "_" + propName, prop);
+
+//                propertyLinkedHashMap.put(propName, prop);
             }
         }
 
         //TODO:get value from redis and reset the prop value
 
-        return propertyLinkedHashMap;
+//        return propertyLinkedHashMap;
     }
 
     private AspectProperty internalGetProperty(String propertyName) {
-        if (null == propertyCollection) {
+        /*if (null == propertyCollection) {
             return null;
+        }*/
+
+        initBuildInProperties();
+
+        Object aspectPropertyJson = RedisUtil.getHashValue(ThreadLocalUtil.getDigitalNameAndEntityId(), ThreadLocalUtil.getDigitalTwinPropertyName() + "_" + propertyName);
+
+        if (null != aspectPropertyJson) {
+            return JSON.parseObject(JSON.toJSONString(aspectPropertyJson), AspectProperty.class);
+            //return objectMapper.convertValue(aspectPropertyJson, AspectProperty.class);
         }
 
-        return getProperties().get(propertyName);
+        return null;
+
+//        return getProperties().get(propertyName);
     }
 
     private Object getPropertyValue(String propertyName, DataType type) throws Exception {
@@ -340,11 +372,13 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      */
     @Override
     public boolean hasProperty(String propertyName) {
-        if (null == getProperties()) {
+        return RedisUtil.hasHashKey(ThreadLocalUtil.getDigitalNameAndEntityId(), ThreadLocalUtil.getDigitalTwinPropertyName() + "_" + propertyName);
+
+        /*if (null == getProperties()) {
             return false;
         }
 
-        return getProperties().containsKey(propertyName);
+        return getProperties().containsKey(propertyName);*/
     }
 
     /**
@@ -355,13 +389,23 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      */
     @Override
     public DataType getPropertyType(String propertyName) {
-        if (null == propertyCollection) {
+        /*if (null == propertyCollection) {
             return DataType.NOTHING;
         }
 
         AspectProperty prop = getProperties().get(propertyName);
 
         if (null != prop) {
+            return DataType.valueOf(prop.getPropertyDefinition().getDataType());
+        }
+        */
+
+        Object aspectPropertyJson = RedisUtil.getHashValue(ThreadLocalUtil.getDigitalNameAndEntityId(), ThreadLocalUtil.getDigitalTwinPropertyName() + "_" + propertyName);
+
+        if (null != aspectPropertyJson) {
+//            AspectProperty prop = objectMapper.convertValue(aspectPropertyJson, AspectProperty.class);
+            AspectProperty prop = JSON.parseObject(JSON.toJSONString(aspectPropertyJson), AspectProperty.class);
+
             return DataType.valueOf(prop.getPropertyDefinition().getDataType());
         }
 
@@ -438,10 +482,10 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     protected DataSet getPropertyValues(Set<String> propertyNames) throws Exception {
         DataSet result = new DataSet();
 
-        Map<String, AspectProperty> propertyMap = getProperties();
+        /*Map<String, AspectProperty> propertyMap = getProperties();
         if (null == propertyMap || propertyMap.isEmpty()) {
             return result;
-        }
+        }*/
 
         KVCollection values = new KVCollection();
         if (null != propertyNames && !propertyNames.isEmpty()) {
@@ -458,15 +502,28 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                 result.addField(prop.getPropertyDefinition());
 
                 IBasicType value = prop.getTimeValue().getValue();
-                values.put(propertyName, value == null ? null : value.clone());
+//                values.put(propertyName, value == null ? null : value.clone());
+                values.put(propertyName, value);
             }
         } else {
 
-            for (AspectProperty prop : propertyMap.values()) {
+            /*for (AspectProperty prop : propertyMap.values()) {
                 result.addField(prop.getPropertyDefinition());
 
                 IBasicType value = prop.getTimeValue().getValue();
                 values.put(prop.getPropertyDefinition().getName(), value == null ? null : value.clone());
+            }*/
+
+            for (PropertyDefinition propertyDefinition : propertyDefinitionMap.values()) {
+                result.addField(propertyDefinition);
+
+                Object propJson = RedisUtil.getHashValue(ThreadLocalUtil.getDigitalNameAndEntityId(), ThreadLocalUtil.getDigitalTwinPropertyName() + "_" + propertyDefinition.getName());
+                if (null != propJson) {
+//                    IBasicType value = objectMapper.convertValue(propJson, AspectProperty.class).getTimeValue().getValue();
+                    IBasicType value = JSON.parseObject(JSON.toJSONString(propJson), AspectProperty.class).getTimeValue().getValue();
+//                    values.put(propertyDefinition.getName(), value == null ? null : value.clone());
+                    values.put(propertyDefinition.getName(), value);
+                }
             }
         }
 
@@ -503,6 +560,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
         if (utcMillis >= oldTimestamp) {
             property.setTimeValue(newTimeValue);
+
+            RedisUtil.addHashValue(ThreadLocalUtil.getDigitalNameAndEntityId(), ThreadLocalUtil.getDigitalTwinPropertyName() + "_" + propertyName, property);
         } else {
             String oldStrValue = oldTimeValue == null || oldTimeValue.getValue() == null ? "NULL" : oldTimeValue.getStringValue();
             String newStrValue = value == null || value.getValue() == null ? "null" : value.getStringValue();

@@ -52,6 +52,11 @@ public final class BasicBoolean implements IBasicType<BasicBoolean, Boolean>, Cl
         return DataType.BOOLEAN;
     }
 
+    @Override
+    public void setSerializedValue(Boolean var1) {
+        this._value = var1;
+    }
+
     public static BasicBoolean convertFromObject(Object data) throws Exception {
 
         if (data instanceof Boolean) {

@@ -17,4 +17,7 @@ public class IdDefinition {
     public void setId(String id) {
         this.id = id;
     }
+
+    public IdDefinition() {
+    }
 }

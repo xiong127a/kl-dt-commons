@@ -20,58 +20,54 @@ public final class BasicDatetime implements IBasicType<BasicDatetime, DateTime>,
 
   private DateTime _value;
 
-  
   public BasicDatetime() {
     this._value = new DateTime();
   }
 
-  
   public BasicDatetime(Long value) {
     this.setValue(new DateTime(value));
   }
 
-  
   public BasicDatetime(DateTime value) {
     this.setValue(value);
   }
 
-  
   @Override
   public DataType getDataType() {
     return DataType.DATETIME;
   }
 
-  
+  @Override
+  public void setSerializedValue(DateTime var1) {
+    this._value = var1;
+  }
+
+
   @Override
   public DateTime getValue() {
     return this._value;
   }
 
-  
   @Override
   public void setValue(DateTime value) {
     this._value = value;
   }
 
-  
   @Override
   public Object getSerializedValue() {
     return this._value != null ? Long.valueOf(this._value.getMillis()) : null;
   }
 
-  
   @Override
   public int compareTo(Object value) {
     return this.getValue().compareTo((ReadableInstant) (((BasicDatetime) value).getValue()));
   }
 
-  
   @Override
   public int compare(BasicDatetime v1, BasicDatetime v2) {
     return v1.getValue().compareTo((ReadableInstant) v2.getValue());
   }
 
-  
   public static BasicDatetime convertFromObject(Object data) throws Exception {
 //    return BasicDatetime.convertFromObject(data, new SerializationOptions(new SerializationOption[0]));
 //  }
@@ -144,14 +140,12 @@ public final class BasicDatetime implements IBasicType<BasicDatetime, DateTime>,
     return null;
   }
 
-  
   @Override
   public String getStringValue() {
     DateTimeFormatter fmtPrint = ISODateTimeFormat.dateTime();
     return this._value != null ? fmtPrint.print(this._value) : null;
   }
 
-  
   @Override
   public BasicDatetime clone() {
     return new BasicDatetime(this._value);

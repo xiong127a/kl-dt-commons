@@ -25,6 +25,11 @@ public final class BasicDataSet implements IBasicType<BasicDataSet, DataSet>, Cl
     }
 
     @Override
+    public void setSerializedValue(DataSet var1) {
+        this._dataSet = var1;
+    }
+
+    @Override
     public DataSet getValue() {
         return this._dataSet;
     }
