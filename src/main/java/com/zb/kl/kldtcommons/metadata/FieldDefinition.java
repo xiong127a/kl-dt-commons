@@ -1,5 +1,7 @@
 package com.zb.kl.kldtcommons.metadata;
 
+import com.alibaba.fastjson.annotation.JSONField;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.zb.kl.kldtcommons.types.BaseObject;
 import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
@@ -54,10 +56,15 @@ public class FieldDefinition extends BaseObject implements Cloneable {
         this.setDataType(dataType.name());
     }
 
+    @JsonIgnore
+    @JSONField(serialize=false, deserialize=false)
     public IBasicType getDefaultValue() {
-        return getExtraInfoCollection().get(ExtraInfos.EXTRA_INFO_DEFAULTVALUE);
+        IBasicType iBasicType = getExtraInfoCollection().get(ExtraInfos.EXTRA_INFO_DEFAULTVALUE);
+        return iBasicType;
     }
 
+    @JsonIgnore
+    @JSONField(serialize=false, deserialize=false)
     public ExtraInfoCollection getExtraInfoCollection() {
         if (null != extraInfoCollection) {
             return extraInfoCollection;
