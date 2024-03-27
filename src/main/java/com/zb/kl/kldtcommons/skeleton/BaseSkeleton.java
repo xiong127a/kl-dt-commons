@@ -25,7 +25,7 @@ public abstract class BaseSkeleton {
     private static final String JS_TYPE = "js";
     private String id;
     private String name;
-    private String displayName;
+    private String showName;
     private String description;
 
     private OriginType origin = OriginType.Unknown;
@@ -56,12 +56,12 @@ public abstract class BaseSkeleton {
         return description;
     }
 
-    public String getDisplayName() {
-        return this.displayName;
+    public String getShowName() {
+        return this.showName;
     }
 
-    public void setDisplayName(String displayName) {
-        this.displayName = displayName;
+    public void setShowName(String showName) {
+        this.showName = showName;
     }
 
     public boolean isBuildIn() {

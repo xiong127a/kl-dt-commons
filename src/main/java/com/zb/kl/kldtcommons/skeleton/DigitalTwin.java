@@ -45,7 +45,7 @@ import java.util.stream.Collectors;
  */
 @KLPropertyDefinitions(properties = {
         @KLPropertyDefinition(name = "name", description = "DigitalTwin name", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
-        @KLPropertyDefinition(name = "displayName", description = "DigitalTwin display name", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
+        @KLPropertyDefinition(name = "showName", description = "DigitalTwin show name", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(name = "description", description = "DigitalTwin description", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(name = "parentName", description = "Parent name of the DigitalTwin", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"})
 })
@@ -107,7 +107,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     static {
         INNER_PROPERTIES = new HashSet<>(4);
         INNER_PROPERTIES.add("name");
-        INNER_PROPERTIES.add("displayName");
+        INNER_PROPERTIES.add("showName");
         INNER_PROPERTIES.add("description");
         INNER_PROPERTIES.add("parentName");
     }
@@ -583,7 +583,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         entity.setId(document.getId());
         entity.setName(document.getName());
-        entity.setDisplayName(document.getDisplayName());
+        entity.setShowName(document.getShowName());
         entity.setDescription(document.getDescription());
         entity.setPropertyDefinitionMap(document.getProperties());
         entity.setPropertyBindingDefinitionMap(document.getPropertyBindings());

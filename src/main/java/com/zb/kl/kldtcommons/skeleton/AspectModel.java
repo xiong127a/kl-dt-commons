@@ -31,7 +31,7 @@ import java.util.stream.Collectors;
 
 @KLPropertyDefinitions(properties = {
         @KLPropertyDefinition(name = "name", description = "AspectModel name", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
-        @KLPropertyDefinition(name = "displayName", description = "AspectModel display name", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
+        @KLPropertyDefinition(name = "showName", description = "AspectModel show name", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(name = "description", description = "AspectModel description", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"})
 })
 @KLAspectModel(name = "AspectModel")
@@ -74,7 +74,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     static {
         INNER_PROPERTIES = new HashSet<>(3);
         INNER_PROPERTIES.add("name");
-        INNER_PROPERTIES.add("displayName");
+        INNER_PROPERTIES.add("showName");
         INNER_PROPERTIES.add("description");
     }
 
@@ -163,8 +163,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                     case "name":
                         tv = new TimeValue(null, new BasicString(getName()));
                         break;
-                    case "displayName":
-                        tv = new TimeValue(null, new BasicString(getDisplayName()));
+                    case "showName":
+                        tv = new TimeValue(null, new BasicString(getShowName()));
                         break;
                     case "description":
                         tv = new TimeValue(null, new BasicString(getDescription()));
@@ -284,8 +284,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                         case "name":
                             tv = new TimeValue(null, new BasicString(getName()));
                             break;
-                        case "displayName":
-                            tv = new TimeValue(null, new BasicString(getDisplayName()));
+                        case "showName":
+                            tv = new TimeValue(null, new BasicString(getShowName()));
                             break;
                         case "description":
                             tv = new TimeValue(null, new BasicString(getDescription()));
@@ -674,6 +674,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
         entity.setId(document.getId());
         entity.setName(document.getName());
+        entity.setShowName(document.getShowName());
         entity.setDescription(document.getDescription());
         entity.setAspectDefinition(document);
         entity.setPropertyDefinitionMap(document.getProperties());
