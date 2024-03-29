@@ -30,6 +30,7 @@ public class ServiceDefinition extends BaseObject {
     private String resultSchema;
     private List<FieldDefinition> parameters = new ArrayList<>();
     private Map<String, Object> extraInfos;
+    private long timestamp;
 
     public FieldDefinition getParamDefinition(String paramName) {
         if (null == parameters || parameters.isEmpty() || StringUtils.isBlank(paramName)) {
