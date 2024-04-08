@@ -14,6 +14,7 @@ import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.basictypes.BasicDataSet;
 import com.zb.kl.kldtcommons.types.basictypes.BasicJSON;
 import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
+import com.zb.kl.kldtcommons.utils.ThreadLocalUtil;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.mozilla.javascript.*;
@@ -47,6 +48,8 @@ public final class AspectModelAdapter extends NativeJavaObject {
     }
 
     try {
+      //执行产生孪生体实体初始化脚本时,获取不到当前数字模型关联的孪生体属性值
+        ThreadLocalUtil.getLocalStoreInfo().setDigitalTwinPropertyName(getEntity().getDigitalTwinPropertyName());
 
       /*Found from service*/
       if (isServiceProvider()) {

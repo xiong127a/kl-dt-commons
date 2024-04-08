@@ -72,6 +72,18 @@ public class DigitalTwinEntity {
     private String digitalTwinEntityShowName;
 
     /**
+     * 数字系统孪生体实体id
+     */
+    @TableField("digital_system_entity_id")
+    private String digitalSystemEntityId;
+
+    /**
+     * 数字系统孪生体实体id列名
+     */
+    @TableField("digital_system_entity_column_name")
+    private String digitalSystemEntityColumnName;
+
+    /**
      * 孪生体能力中心id
      */
 //    @ApiModelProperty("孪生体能力中心id")

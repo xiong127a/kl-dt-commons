@@ -24,4 +24,8 @@ public class StatusCodeException extends Exception {
     public String getStatusCodeMsg() {
         return statusCode.getMessage();
     }
+
+    public static StatusCodeException error(StatusCode statusCode,String message){
+        return new StatusCodeException(statusCode,message);
+    }
 }

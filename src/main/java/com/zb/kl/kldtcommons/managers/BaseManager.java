@@ -119,6 +119,13 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
     protected abstract void createEntityReally(T entity) throws Exception;
 
     /**
+     * 孪生体更新时,预创建孪生体
+     *
+     * @param entity
+     */
+    protected abstract void preCreateEntityReally(T entity) throws Exception;
+
+    /**
      * 创建对象交给管理器管理
      *
      * @param baseSkeleton
@@ -150,6 +157,14 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
      */
     protected abstract boolean hasEntityReally(T baseSkeleton);
 
+    /**
+     * 孪生体更新时，替换真正孪生体管理器中的孪生体
+     *
+     * @param entity
+     * @throws Exception
+     */
+    protected abstract void replaceEntityReally(T entity) throws Exception;
+
     public ModelType getModelType() {
         return this.entityType;
     }
@@ -175,8 +190,31 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
         return getEntityReally(baseSkeleton);
     }
 
+    public T getPreEntity(T baseSkeleton) {
+        if (null == baseSkeleton) {
+            return null;
+        }
+
+        return getPreEntityReally(baseSkeleton);
+    }
+
+    /**
+     * 从更新容器中获取实例
+     * @param baseSkeleton
+     * @return
+     */
+    protected abstract T getPreEntityReally(T baseSkeleton);
+
     public void createEntity(T entity) throws Exception {
         createEntityReally(entity);
+    }
+
+    public void preCreateEntity(T entity) throws Exception {
+        preCreateEntityReally(entity);
+    }
+
+    public void replaceEntity(T entity) throws Exception {
+        replaceEntityReally(entity);
     }
 
     public T checkExists(T baseSkeleton) throws Exception {

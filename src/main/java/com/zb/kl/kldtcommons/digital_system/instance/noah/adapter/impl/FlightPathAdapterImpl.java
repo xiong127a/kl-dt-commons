@@ -87,7 +87,15 @@ public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectMod
             KafkaConsumer<String, String> finalConsumer = consumer;
             executorService.execute(() -> {
                 while (true) {
-                    pollKafkaMsg(finalConsumer, objectMapper);
+                    try {
+                        pollKafkaMsg(finalConsumer, objectMapper);
+                    } catch (InterruptedException e) {
+                        throw new RuntimeException();
+                    } catch (Exception e) {
+                        log.error(e.getMessage());
+
+                        throw new RuntimeException();
+                    }
                 }
             });
         } catch (Exception e) {
@@ -106,7 +114,12 @@ public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectMod
         return "flightId";
     }
 
-    private boolean pollKafkaMsg(KafkaConsumer<String, String> consumer, ObjectMapper objectMapper) {
+    @Override
+    public void destroyExecuteService() {
+        executorService.shutdownNow();
+    }
+
+    private boolean pollKafkaMsg(KafkaConsumer<String, String> consumer, ObjectMapper objectMapper) throws Exception {
         ConsumerRecords<String, String> records;
         try {
             records = consumer.poll(Duration.ofMillis(1000));
@@ -151,10 +164,12 @@ public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectMod
                 this.callback(dataSet);
             }
 
+        } catch (InterruptedException interruptedException) {
+            log.info("InterruptedException error !", interruptedException);
+            throw interruptedException;
         } catch (Exception e) {
             log.info("Failed to poll flight-path-message!", e);
-            e.printStackTrace();
-            return true;
+            throw e;
         }
         return false;
     }

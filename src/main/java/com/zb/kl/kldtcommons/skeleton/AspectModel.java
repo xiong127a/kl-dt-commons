@@ -121,8 +121,6 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         this.serviceDefinitionsMap = null;
         this.serviceImplementationDefinitionMap = null;
         this.serviceHandlerCollection = null;
-
-        RedisUtil.delPrefix(ThreadLocalUtil.getDigitalName());
     }
 
     public final void initializeHandlers() {
@@ -178,7 +176,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             }
 
 //            default_test_properties.put(propertyDefinition.getName(), prop);
-            //todo special handle everyone digital twin has this value
+            //todo need special handle, because everyone digital twin has this value
 
             //entityId-aspect model propName-value
             RedisUtil.addHashValue("default_test_properties", propertyDefinition.getName(), prop);

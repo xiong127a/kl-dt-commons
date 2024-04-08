@@ -18,7 +18,15 @@ import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
 public class DigitalSystemManager extends BaseManager<DigitalSystem, DigitalSystemDefinition> {
+    /**
+     * 线上运行管理器
+     */
     private final Map<String, DigitalSystem<DigitalSystemConnParam>> entityCollections = new ConcurrentHashMap<>();
+
+    /**
+     * 更新管理器
+     */
+    private final Map<String, DigitalSystem<DigitalSystemConnParam>> updateEntityCollections = new ConcurrentHashMap<>();
 
     private static final class DigitalSystemManagerHolder {
         static final DigitalSystemManager DIGITAL_SYSTEM_MANAGER = new DigitalSystemManager();
@@ -36,6 +44,11 @@ public class DigitalSystemManager extends BaseManager<DigitalSystem, DigitalSyst
     @Override
     protected void createEntityReally(DigitalSystem digitalSystem) {
         entityCollections.put(digitalSystem.getId(), digitalSystem);
+    }
+
+    @Override
+    protected void preCreateEntityReally(DigitalSystem digitalSystem) {
+        updateEntityCollections.put(digitalSystem.getId(), digitalSystem);
     }
 
     @Override
@@ -66,6 +79,20 @@ public class DigitalSystemManager extends BaseManager<DigitalSystem, DigitalSyst
         checkInputParam(digitalSystem);
 
         return entityCollections.containsKey(digitalSystem.getId());
+    }
+
+    @Override
+    protected void replaceEntityReally(DigitalSystem entity) {
+        DigitalSystem<DigitalSystemConnParam> digitalSystem = updateEntityCollections.get(entity.getId());
+
+        if (null != digitalSystem) {
+            entityCollections.put(entity.getId(), digitalSystem);
+        }
+    }
+
+    @Override
+    protected DigitalSystem getPreEntityReally(DigitalSystem entity) {
+        return updateEntityCollections.get(entity.getId());
     }
 
     private void checkInputParam(DigitalSystem digitalSystem) {

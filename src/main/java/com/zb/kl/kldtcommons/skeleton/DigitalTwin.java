@@ -1,7 +1,9 @@
 package com.zb.kl.kldtcommons.skeleton;
 
 import cn.hutool.core.util.StrUtil;
+import com.alibaba.fastjson.JSON;
 import com.google.common.collect.Sets;
+import com.zb.kl.kldtcommons.common.RedisKeyConstant;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.common.utils.EntityUtilities;
@@ -15,6 +17,7 @@ import com.zb.kl.kldtcommons.handlers.DigitalTwinInitScriptHandler;
 import com.zb.kl.kldtcommons.handlers.IServiceHandler;
 import com.zb.kl.kldtcommons.managers.AspectModelManager;
 import com.zb.kl.kldtcommons.managers.DigitalSystemManager;
+import com.zb.kl.kldtcommons.managers.DigitalTwinManager;
 import com.zb.kl.kldtcommons.mapper.DigitalTwinEntityMapper2;
 import com.zb.kl.kldtcommons.metadata.*;
 import com.zb.kl.kldtcommons.metadata.annotations.*;
@@ -37,6 +40,7 @@ import org.redisson.config.Config;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.Duration;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -54,8 +58,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     private static final Logger LOG = LoggerFactory.getLogger(DigitalTwin.class);
 
     private static final Set<String> INNER_PROPERTIES;
-
-    private static final String DIGITAL_TWIN_ENTITY_PREFIX = "DIGITAL:TWIN:ENTITY:ID";
 
     /**
      * 流程id
@@ -104,6 +106,15 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     private static final RedissonClient redissonClient = getRedissonClient();
 
+    private static final DigitalTwinManager manager = DigitalTwinManager.getInstance();
+
+    private String center;
+
+    /**
+     * 孪生体所在节点ip
+     */
+    private String hostAddress;
+
     static {
         INNER_PROPERTIES = new HashSet<>(4);
         INNER_PROPERTIES.add("name");
@@ -127,6 +138,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         this.setStatus(DigitalTwinStatus.INITIALIZE_ENTITY.getCode());
     }
 
+    public final void preInitializeEntity() {
+        preInitializeProperties();
+
+        this.setStatus(DigitalTwinStatus.INITIALIZE_ENTITY.getCode());
+    }
+
     @Override
     public void initializeDigitalTwin() {
         initScriptHandler.initializeHandler(getCode());
@@ -139,16 +156,28 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @Override
     public void startDigitalTwin() {
         this.setStatus(DigitalTwinStatus.START.getCode());
+
+        String centerIdAndTwinId = manager.getCenterIdAndTwinId(this);
+
+        RedisUtil.addHashValue(centerIdAndTwinId, hostAddress, DigitalTwinStatus.START.getCode());
     }
 
     @Override
     public void offLineDigitalTwin() {
         this.setStatus(DigitalTwinStatus.DISABLE.getCode());
+
+        String centerIdAndTwinId = manager.getCenterIdAndTwinId(this);
+
+        RedisUtil.addHashValue(centerIdAndTwinId, getHostAddress(), DigitalTwinStatus.DISABLE.getCode());
     }
 
     @Override
     public void stopDigitalTwin() {
         this.setStatus(DigitalTwinStatus.STOP.getCode());
+
+        String centerIdAndTwinId = manager.getCenterIdAndTwinId(this);
+
+        RedisUtil.addHashValue(centerIdAndTwinId, getHostAddress(), DigitalTwinStatus.STOP.getCode());
     }
 
     @Override
@@ -592,6 +621,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         entity.setTwinningDefinition(document);
         entity.setTemplateName(document.getParentId());
         entity.setCode(document.getCode());
+        entity.setCenter(document.getCentre());
 
         return entity;
     }
@@ -721,6 +751,42 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         });
     }
 
+    public void preInitializeProperties() {
+        Map<String, PropertyDefinition> propertyDefinitions = getPropertyDefinitions();
+        if (null == propertyDefinitions || propertyDefinitions.isEmpty()) {
+            return;
+        }
+
+        propertyCollection = new LinkedHashMap<>(propertyDefinitions.size());
+
+        AspectModelManager modelManager = AspectModelManager.getInstance();
+
+        propertyBindingDefinitionMap.forEach((propertyName, bindingDocument) -> {
+            String aspectId = bindingDocument.getAspectId();
+
+            AspectModel inputParam = new AspectModel();
+            inputParam.setId(aspectId);
+
+            AspectModel aspectModel = modelManager.getPreEntity(inputParam);
+
+            AspectModel targetAspectModel;
+            try {
+                targetAspectModel = modelManager.fromDocument(aspectModel.getAspectDefinition());
+            } catch (Exception e) {
+                LOG.error("Create aspectModel error !");
+
+                return;
+            }
+
+            modelManager.initializeEntity(targetAspectModel);
+            modelManager.initializeDigitalTwin(targetAspectModel);
+
+            DigitalTwinProperty prop = new DigitalTwinProperty(getName(), propertyDefinitions.get(propertyName), bindingDocument, targetAspectModel);
+
+            propertyCollection.put(propertyName, prop);
+        });
+    }
+
     public boolean isOutsideService() {
         return outsideService;
     }
@@ -735,6 +801,22 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     public void setTwinningDefinition(TwinningDefinition twinningDefinition) {
         this.twinningDefinition = twinningDefinition;
+    }
+
+    public String getHostAddress() {
+        return hostAddress;
+    }
+
+    public void setHostAddress(String hostAddress) {
+        this.hostAddress = hostAddress;
+    }
+
+    public String getCenter() {
+        return center;
+    }
+
+    public void setCenter(String center) {
+        this.center = center;
     }
 
     @KLServiceDefinition(name = "getParent", description = "获取父节点")
@@ -795,23 +877,26 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     public void setPropertyValue(String propertyName, DataSet dataSet, String entityIdColumnName) {
-        AspectModel aspect = getAspectModel(propertyName);
-        ThreadLocalUtil.getLocalStoreInfo().setDigitalTwinName(getId());
-        aspect.setPropertyValue(dataSet);
-
-        String entityId;
+        String entityId = null;
+        String digitalSystemEntityId = ThreadLocalUtil.getEntityId();
         try {
+            AspectModel aspect = getAspectModel(propertyName);
+            ThreadLocalUtil.getLocalStoreInfo().setDigitalTwinName(getId());
+            aspect.setPropertyValue(dataSet);
+
+            LOG.info("Set aspect model completed, the aspect model = [{}]", JSON.toJSONString(aspect));
+
             if (StrUtil.isNotBlank(this.getCode())) {
                 entityId = initScriptHandler.generateDigitalEntityID(this);
-            } else {
-                entityId = dataSet.getFirstRow().getStringValue(entityIdColumnName);
             }
 
             if (StrUtil.isBlank(entityId)) {
                 return;
             }
 
-            if (RedisUtil.isMember(DIGITAL_TWIN_ENTITY_PREFIX, entityId)) {
+            LOG.info("Get entityId completed, the entityId = [{}] threadId = [{}]", digitalSystemEntityId, Thread.currentThread().getId());
+
+            if (RedisUtil.isMember(RedisKeyConstant.DIGITAL_TWIN_ENTITY_ID, digitalSystemEntityId)) {
                 return;
             }
         } catch (Exception e) {
@@ -827,26 +912,33 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 lock.lock();
             }
             //2.double check
-            if (RedisUtil.isMember(DIGITAL_TWIN_ENTITY_PREFIX, entityId)) {
+            if (RedisUtil.isMember(RedisKeyConstant.DIGITAL_TWIN_ENTITY_ID, digitalSystemEntityId)) {
                 return;
             }
+
+            //脚本生成的实体id - 数字系统实体id
+            RedisUtil.addValue(entityId, digitalSystemEntityId, Duration.ofDays(1));
 
             DigitalTwinEntity digitalTwinEntity = DigitalTwinEntity.builder()
                     .digitalTwinId(this.getId())
                     .digitalTwinName(this.getName())
+                    //孪生体初始化脚本生成的孪生体实体id
                     .digitalTwinEntityId(entityId)
                     .digitalTwinEntityName(getName() + "_" + entityId)
                     .capacityCenterId(twinningDefinition.getCentre())
                     .flowId(this.getFlowId())
+                    //数字系统孪生体实体id
+                    .digitalSystemEntityId(digitalSystemEntityId)
+                    .digitalSystemEntityColumnName(entityIdColumnName)
                     .build();
+
+            RedisUtil.addSetValues(RedisKeyConstant.DIGITAL_TWIN_ENTITY_ID, digitalSystemEntityId);
 
             if (null == digitalTwinEntityMapper) {
                 digitalTwinEntityMapper = (DigitalTwinEntityMapper2) Class.forName("com.zb.kl.mapper.DigitalTwinEntityMapperImpl").newInstance();
             }
 
             digitalTwinEntityMapper.save(digitalTwinEntity);
-
-            RedisUtil.addSetValues(DIGITAL_TWIN_ENTITY_PREFIX, entityId);
         } catch (Exception e) {
             LOG.error("Save digitalTwin to DB error !", e);
         } finally {

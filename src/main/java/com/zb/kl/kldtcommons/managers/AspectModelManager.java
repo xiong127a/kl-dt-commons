@@ -17,7 +17,15 @@ import java.util.concurrent.ConcurrentHashMap;
  * @since 2024-01-09
  */
 public final class AspectModelManager extends BaseManager<AspectModel, AspectDefinition> {
+    /**
+     * 线上管理器
+     */
     private final Map<String, AspectModel> entityCollections = new ConcurrentHashMap<>();
+
+    /**
+     * 更新管理器
+     */
+    private final Map<String, AspectModel> updateEntityCollections = new ConcurrentHashMap<>();
 
     private AspectModelManager() {
         entityType = ModelType.AspectModel;
@@ -46,12 +54,16 @@ public final class AspectModelManager extends BaseManager<AspectModel, AspectDef
             return;
         }
 
-        //todo 测试是否需要校验容器为空
         if (null != getEntityCollection().get(entity.getId())) {
             throw new Exception("unable to create aspectModel because " + entity.getId() + " already exist !");
         }
 
         getEntityCollection().put(entity.getId(), entity);
+    }
+
+    @Override
+    protected void preCreateEntityReally(AspectModel entity) {
+        updateEntityCollections.put(entity.getId(),entity);
     }
 
     @Override
@@ -98,6 +110,20 @@ public final class AspectModelManager extends BaseManager<AspectModel, AspectDef
         }
 
         return getEntityCollection().containsKey(aspectModel.getId());
+    }
+
+    @Override
+    protected void replaceEntityReally(AspectModel entity) {
+        AspectModel aspectModel = updateEntityCollections.get(entity.getId());
+
+        if (null != aspectModel){
+            entityCollections.put(entity.getId(),aspectModel);
+        }
+    }
+
+    @Override
+    protected AspectModel getPreEntityReally(AspectModel baseSkeleton) {
+        return updateEntityCollections.get(baseSkeleton.getId());
     }
 
     public Map<String, AspectModel> getEntityCollection() {

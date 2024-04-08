@@ -15,4 +15,11 @@ public interface DigitalTwinEntityMapper2 {
      * @param digitalTwinEntity
      */
     void save(DigitalTwinEntity digitalTwinEntity);
+
+    /**
+     * 根据孪生体初始化脚本生成的孪生体实体id获取数字系统中源孪生体实体id
+     * @param digitalTwinEntityId
+     * @return
+     */
+    String getDigitalSystemEntityId(String digitalTwinEntityId);
 }

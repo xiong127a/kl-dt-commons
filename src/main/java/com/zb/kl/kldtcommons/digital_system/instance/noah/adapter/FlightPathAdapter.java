@@ -49,6 +49,11 @@ public abstract class FlightPathAdapter<T extends AspectModel, E extends Connect
     public abstract String getEntityIdColumnName();
 
     /**
+     * 销毁线程池
+     */
+    public abstract void destroyExecuteService();
+
+    /**
      * call back aspect model
      * @param dataSet
      */

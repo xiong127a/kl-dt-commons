@@ -7,7 +7,9 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 
 /**
  * @date 2024/1/25 15:09
@@ -25,6 +27,57 @@ public class RedisUtil {
         RedisUtil.redisTemplate = redisTemplate;
     }
 
+    /***************************************String********************************************start**/
+    /**
+     * 添加 value
+     * @param key
+     * @param value
+     * @param time
+     * @param timeUnit
+     * @return
+     */
+    public static boolean addValue(String key, Object value, long time, TimeUnit timeUnit) {
+        try {
+            redisTemplate.opsForValue().set(key, value, time, timeUnit);
+            return true;
+        } catch (Exception e) {
+            log.error("Failed to add value to redis!", e);
+            return false;
+        }
+    }
+
+    /**
+     * 添加 value
+     * @param key
+     * @param value
+     * @param duration
+     * @return
+     */
+    public static boolean addValue(String key, Object value, Duration duration) {
+        try {
+            redisTemplate.opsForValue().set(key, value, duration);
+            return true;
+        } catch (Exception e) {
+            log.error("Failed to add value to redis!", e);
+            return false;
+        }
+    }
+
+    /**
+     * 获取 value
+     * @param key
+     * @return
+     */
+    public static String getValue(String key) {
+        try {
+            return (String)redisTemplate.opsForValue().get(key);
+        } catch (Exception e) {
+            log.error("Failed to get value from redis!", e);
+            return null;
+        }
+    }
+
+    /***************************************String********************************************end**/
 
     /***************************************Set********************************************start**/
 
@@ -159,6 +212,20 @@ public class RedisUtil {
     }
 
     /***************************************Hash********************************************end**/
+
+    /**
+     * 是否包含 key
+     * @param key
+     * @return
+     */
+    public static boolean hasKey(String key) {
+        try {
+            return Boolean.TRUE.equals(redisTemplate.hasKey(key));
+        } catch (Exception e) {
+            log.error("Failed to judge contain key!", e);
+            return false;
+        }
+    }
 
     /**
      * 根据前缀批量删除
