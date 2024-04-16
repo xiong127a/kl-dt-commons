@@ -38,6 +38,7 @@ public class TwinningDefinition extends BaseModelDefinition {
 //
 //  private Boolean isSystem;
 
+    @Deprecated
     private String displayName;
 
     private String parentId;
