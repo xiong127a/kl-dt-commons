@@ -2,6 +2,8 @@ package com.zb.kl.kldtcommons.mapper;
 
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 
+import java.util.List;
+
 /**
  * @date 2024/3/5 17:55
  * @author chenghuikang
@@ -22,4 +24,10 @@ public interface DigitalTwinEntityMapper2 {
      * @return
      */
     String getDigitalSystemEntityId(String digitalTwinEntityId);
+
+    /**
+     * 检索所有孪生体实体
+     * @return
+     */
+    List<DigitalTwinEntity> listDigitalSystemEntityIds();
 }

@@ -84,6 +84,12 @@ public class DigitalTwinEntity {
     private String digitalSystemEntityColumnName;
 
     /**
+     * 孪生体属性名称(数字模型在孪生体上属性名称)
+     */
+    @TableField("digital_twin_prop_name")
+    private String digitalTwinPropName;
+
+    /**
      * 孪生体能力中心id
      */
 //    @ApiModelProperty("孪生体能力中心id")
