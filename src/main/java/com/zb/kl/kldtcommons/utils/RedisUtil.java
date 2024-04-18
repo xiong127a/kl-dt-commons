@@ -28,6 +28,23 @@ public class RedisUtil {
     }
 
     /***************************************String********************************************start**/
+
+    /**
+     * 添加 value
+     * @param key
+     * @param value
+     * @return
+     */
+    public static boolean addValue(String key, Object value) {
+        try {
+            redisTemplate.opsForValue().set(key, value);
+            return true;
+        } catch (Exception e) {
+            log.error("Failed to add value to redis!", e);
+            return false;
+        }
+    }
+
     /**
      * 添加 value
      * @param key

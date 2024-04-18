@@ -98,6 +98,10 @@ public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectMod
                     }
                 }
             });
+
+            log.info("Binding aspectModelId= [{}], groupId = [{}], topic = [{}],", getAspectModel().getId(), consumeGroupId, FLIGHT_PATH_TOPIC);
+        } catch (RuntimeException runtimeException) {
+            log.info("executorService shutdownNow completed ! e = [{}]", runtimeException.getMessage());
         } catch (Exception e) {
             log.info("Failed to consume flight-path-message!", e);
             e.printStackTrace();
@@ -117,6 +121,8 @@ public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectMod
     @Override
     public void destroyExecuteService() {
         executorService.shutdownNow();
+
+        log.info("executorService shutdownNow completed !");
     }
 
     private boolean pollKafkaMsg(KafkaConsumer<String, String> consumer, ObjectMapper objectMapper) throws Exception {
@@ -125,7 +131,7 @@ public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectMod
             records = consumer.poll(Duration.ofMillis(1000));
 
             String message;
-            Map<String, Object> map;
+            List<Map<String, Object>> listMap;
             for (ConsumerRecord<String, String> record : records) {
                 DataSet dataSet = new DataSet();
                 dataSet.setDataSchema(getDataSchemaDefinition());
@@ -133,35 +139,44 @@ public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectMod
                     continue;
                 }
 
-                map = objectMapper.readValue(message, new TypeReference<Map<String, Object>>() {
+                listMap = objectMapper.readValue(message, new TypeReference<List<Map<String, Object>>>() {
                 });
-                if (CollectionUtils.isEmpty(map)) {
+
+                if (CollectionUtils.isEmpty(listMap)) {
                     continue;
                 }
 
-                KVCollection kvCollection = new KVCollection();
+                for (Map<String, Object> map : listMap) {
 
-                FieldDefinition key;
-                String value;
-                for (Map.Entry<FieldDefinition, String> entry : mapping.entrySet()) {
-                    if (ObjectUtils.isEmpty(key = entry.getKey()) || !StringUtils.hasText(value = entry.getValue())) {
+                    if (CollectionUtils.isEmpty(map)) {
                         continue;
                     }
 
-                    if (!map.containsKey(value)) {
-                        continue;
-                    }
+                    KVCollection kvCollection = new KVCollection();
+
+                    FieldDefinition key;
+                    String value;
+                    for (Map.Entry<FieldDefinition, String> entry : mapping.entrySet()) {
+                        if (ObjectUtils.isEmpty(key = entry.getKey()) || !StringUtils.hasText(value = entry.getValue())) {
+                            continue;
+                        }
+
+                        if (!map.containsKey(value)) {
+                            continue;
+                        }
 
                     /*if (ObjectUtils.isEmpty(dataSet)) {
                         dataSet = new DataSet();
                     }
 
                     kvCollection = new KVCollection();*/
-                    kvCollection.setValue(key.getName(), map.get(value), DataType.fromFriendlyName(key.getDataType()));
-                }
+                        kvCollection.setValue(key.getName(), map.get(value), DataType.fromFriendlyName(key.getDataType()));
+                    }
 
-                dataSet.addRow(kvCollection);
-                this.callback(dataSet);
+                    dataSet.addRow(kvCollection);
+                    this.callback(dataSet);
+                    dataSet.removeAllRows();
+                }
             }
 
         } catch (InterruptedException interruptedException) {

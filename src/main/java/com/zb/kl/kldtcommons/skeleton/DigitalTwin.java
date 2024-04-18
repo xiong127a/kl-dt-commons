@@ -3,7 +3,7 @@ package com.zb.kl.kldtcommons.skeleton;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.google.common.collect.Sets;
-import com.zb.kl.kldtcommons.common.RedisKeyConstant;
+import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.common.utils.EntityUtilities;
@@ -24,16 +24,12 @@ import com.zb.kl.kldtcommons.metadata.annotations.*;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.ModelType;
-import com.zb.kl.kldtcommons.types.basictypes.BasicDouble;
-import com.zb.kl.kldtcommons.types.basictypes.BasicFloat;
-import com.zb.kl.kldtcommons.types.basictypes.BasicInteger;
-import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
+import com.zb.kl.kldtcommons.types.basictypes.*;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
 import com.zb.kl.kldtcommons.utils.RedisUtil;
 import com.zb.kl.kldtcommons.utils.ThreadLocalUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.redisson.Redisson;
-import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
 import org.redisson.config.ClusterServersConfig;
 import org.redisson.config.Config;
@@ -157,27 +153,27 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public void startDigitalTwin() {
         this.setStatus(DigitalTwinStatus.START.getCode());
 
-        String centerIdAndTwinId = manager.getCenterIdAndTwinId(this);
+        String centerIdAndTwinName = manager.getCenterIdAndTwinName(this);
 
-        RedisUtil.addHashValue(centerIdAndTwinId, hostAddress, DigitalTwinStatus.START.getCode());
+        RedisUtil.addHashValue(centerIdAndTwinName, hostAddress, DigitalTwinStatus.START.getCode());
     }
 
     @Override
     public void offLineDigitalTwin() {
         this.setStatus(DigitalTwinStatus.DISABLE.getCode());
 
-        String centerIdAndTwinId = manager.getCenterIdAndTwinId(this);
+        String centerIdAndTwinName = manager.getCenterIdAndTwinName(this);
 
-        RedisUtil.addHashValue(centerIdAndTwinId, getHostAddress(), DigitalTwinStatus.DISABLE.getCode());
+        RedisUtil.addHashValue(centerIdAndTwinName, getHostAddress(), DigitalTwinStatus.DISABLE.getCode());
     }
 
     @Override
     public void stopDigitalTwin() {
         this.setStatus(DigitalTwinStatus.STOP.getCode());
 
-        String centerIdAndTwinId = manager.getCenterIdAndTwinId(this);
+        String centerIdAndTwinName = manager.getCenterIdAndTwinName(this);
 
-        RedisUtil.addHashValue(centerIdAndTwinId, getHostAddress(), DigitalTwinStatus.STOP.getCode());
+        RedisUtil.addHashValue(centerIdAndTwinName, getHostAddress(), DigitalTwinStatus.STOP.getCode());
     }
 
     @Override
@@ -391,6 +387,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      */
     @Override
     public boolean hasProperty(String propertyName) {
+        //如果是内置属性
+        if (INNER_PROPERTIES.contains(propertyName)) {
+            return true;
+        }
+
         if (null == propertyCollection) {
             return false;
         }
@@ -406,6 +407,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      */
     @Override
     public DataType getPropertyType(String propertyName) {
+        if (INNER_PROPERTIES.contains(propertyName)) {
+            return DataType.STRING;
+        }
+
         if (null == propertyCollection) {
             return DataType.NOTHING;
         }
@@ -624,6 +629,19 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         entity.setCenter(document.getCentre());
 
         return entity;
+    }
+
+    @Override
+    public IBasicType getPropertyValue(String propertyName) throws Exception {
+        if ("name".equals(propertyName)) {
+            return new BasicString(getName());
+        } else if ("description".equals(propertyName)) {
+            return new BasicString(getDescription());
+        } else if ("showName".equals(propertyName)) {
+            return new BasicString(getShowName());
+        } else {
+            return new BasicString(getParent());
+        }
     }
 
     public static boolean isInnerProperty(String name) {
@@ -861,6 +879,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Argument[" + propertyName + "] can't be null or empty.");
         }
 
+        if (INNER_PROPERTIES.contains(propertyName)) {
+            return getInnerPropertyValue(propertyName);
+        }
+
         ThreadLocalUtil.getLocalStoreInfo().setDigitalTwinPropertyName(propertyName);
 
         DigitalTwinProperty twinProperty = getProperty(propertyName);
@@ -876,12 +898,35 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return twinProperty.getAspectModel().getMultiPropertyValue(aspectPropertyNames);
     }
 
+    /**
+     * 获取孪生体实体内置属性值
+     *
+     * @return
+     */
+    private DataSet getInnerPropertyValue(String propertyName) throws Exception {
+        Object digitalEntityPropValue = RedisUtil.getHashValue(getEntityKey(), propertyName);
+
+        if (null == digitalEntityPropValue) {
+            throw new StatusCodeException(StatusCode.E_NOT_FOUND, "Property [" + propertyName + "] not found in [" + getName() + "]");
+        }
+
+        AspectProperty property = JSON.parseObject(JSON.toJSONString(digitalEntityPropValue), AspectProperty.class);
+
+        DataSet dataSet = new DataSet();
+        KVCollection values = new KVCollection();
+        dataSet.addField(property.getPropertyDefinition());
+        values.setValue(propertyName, property.getTimeValue().getValue());
+        dataSet.addRow(values);
+
+        return dataSet;
+    }
+
     public void setPropertyValue(String propertyName, DataSet dataSet, String entityIdColumnName) {
         String entityId = null;
         String digitalSystemEntityId = ThreadLocalUtil.getEntityId();
         try {
             AspectModel aspect = getAspectModel(propertyName);
-            ThreadLocalUtil.getLocalStoreInfo().setDigitalTwinName(getId());
+            ThreadLocalUtil.getLocalStoreInfo().setDigitalTwinName(getName());
             aspect.setPropertyValue(dataSet);
 
             LOG.info("Set aspect model completed, the aspect model = [{}]", JSON.toJSONString(aspect));
@@ -891,12 +936,16 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
 
             if (StrUtil.isBlank(entityId)) {
+                LOG.warn("Not acquire entityId ! dataSet = [{}]", JSON.toJSONString(dataSet));
+
                 return;
             }
 
-            LOG.info("Get entityId completed, the entityId = [{}] threadId = [{}]", digitalSystemEntityId, Thread.currentThread().getId());
+            LOG.info("Get entityId completed, the entityId = [{}] threadId = [{}]", entityId, Thread.currentThread().getId());
 
-            if (RedisUtil.isMember(RedisKeyConstant.DIGITAL_TWIN_ENTITY_ID, digitalSystemEntityId)) {
+            if (RedisUtil.isMember(Constant.DIGITAL_TWIN_ENTITY_ID, entityId)) {
+                LOG.warn("DigitalTwinEntityId already exist in Redis! digitalSystemEntityId = [{}]", entityId);
+
                 return;
             }
         } catch (Exception e) {
@@ -906,13 +955,15 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         //1.获取分布式时锁
-        RLock lock = redissonClient.getLock(twinningDefinition.getCentre() + "_" + getName());
+//        RLock lock = redissonClient.getLock(twinningDefinition.getCentre() + "_" + getName());
         try {
-            if (null != lock) {
-                lock.lock();
-            }
+//            if (null != lock) {
+//                lock.lock();
+//            }
             //2.double check
-            if (RedisUtil.isMember(RedisKeyConstant.DIGITAL_TWIN_ENTITY_ID, digitalSystemEntityId)) {
+            if (RedisUtil.isMember(Constant.DIGITAL_TWIN_ENTITY_ID, entityId)) {
+                LOG.warn("DigitalTwinEntityId already exist in Redis! digitalSystemEntityId = [{}]", entityId);
+
                 return;
             }
 
@@ -930,21 +981,24 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     //数字系统孪生体实体id
                     .digitalSystemEntityId(digitalSystemEntityId)
                     .digitalSystemEntityColumnName(entityIdColumnName)
+                    .digitalTwinPropName(propertyName)
                     .build();
 
-            RedisUtil.addSetValues(RedisKeyConstant.DIGITAL_TWIN_ENTITY_ID, digitalSystemEntityId);
+            RedisUtil.addSetValues(Constant.DIGITAL_TWIN_ENTITY_ID, entityId);
 
             if (null == digitalTwinEntityMapper) {
                 digitalTwinEntityMapper = (DigitalTwinEntityMapper2) Class.forName("com.zb.kl.mapper.DigitalTwinEntityMapperImpl").newInstance();
             }
 
             digitalTwinEntityMapper.save(digitalTwinEntity);
+
+            LOG.info("DigitalTwinEntityId persistence to DB completed ! digitalTwinEntity = [{}]", JSON.toJSONString(digitalTwinEntity));
         } catch (Exception e) {
-            LOG.error("Save digitalTwin to DB error !", e);
+            LOG.error("NewInstance digitalTwinEntityMapper error !", e);
         } finally {
-            if (null != lock) {
-                lock.unlock();
-            }
+//            if (null != lock) {
+//                lock.unlock();
+//            }
         }
     }
 
@@ -958,6 +1012,15 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return null;
     }
 
+    /**
+     * 获取孪生体实体往redis存储时的key
+     * @return
+     */
+    private String getEntityKey() {
+        return Constant.DIGITAL_TWIN_ENTITY_PRE + ThreadLocalUtil.getDigitalNameAndEntityId();
+    }
+
+    //todo 待验证
     public static RedissonClient getRedissonClient() {
         Config config = new Config();
         ClusterServersConfig clusterServersConfig = config.useClusterServers();
