@@ -4,11 +4,14 @@ import com.zb.kl.kldtcommons.digital_system.checker.DigitalSystemCheckerProvider
 import com.zb.kl.kldtcommons.digital_system.checker.NoahDigitalSystemChecker;
 import com.zb.kl.kldtcommons.digital_system.definition.AbstractDigitalSystemAdapterProvider;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapter;
-import com.zb.kl.kldtcommons.digital_system.annocation.DigitalSystem;
+import com.zb.kl.kldtcommons.metadata.annotations.KLDigitalSystem;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.FlightPathAdapter;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.FlightPlanAdapter;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.impl.FlightPathAdapterImpl;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.impl.FlightPlanAdapterImpl;
+import com.zb.kl.kldtcommons.metadata.annotations.KLEventDefinition;
+import com.zb.kl.kldtcommons.metadata.annotations.KLEventDefinitions;
+import com.zb.kl.kldtcommons.metadata.annotations.KLFieldDefinition;
 
 import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
@@ -18,7 +21,33 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
  * @date: 2024/2/26 14:53
  * @description: noah digital system instance
  */
-@DigitalSystem(code = "NOAH", isDigitalSystem = true, isDigitalSystemConnParam = false)
+@KLEventDefinitions(events = {
+        @KLEventDefinition(
+                name = "Demo event 1",
+                description = "demo event 1",
+                fields = {
+                        @KLFieldDefinition(
+                                name = "param1",
+                                description = "param1",
+                                dataType = "STRING",
+                                extraInfos = {"aaaaaa:bbbbbb"},
+                                ordinal = 0
+                        ),
+                        @KLFieldDefinition(
+                                name = "param2",
+                                description = "param2",
+                                dataType = "STRING",
+                                extraInfos = {"aaaaaa:cccccc"},
+                                ordinal = 1
+                        )
+                }
+        ),
+        @KLEventDefinition(
+                name = "demo event 2",
+                description = "demo event 2"
+        )
+})
+@KLDigitalSystem(name = "NOAH")
 public class NoahDigitalSystem extends AbstractDigitalSystemAdapterProvider<NoahDigitalSystemConnParam> {
 
     private static final ReadWriteLock LOCK = new ReentrantReadWriteLock();

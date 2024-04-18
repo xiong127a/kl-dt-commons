@@ -29,6 +29,8 @@ public class AspectDefinition extends BaseModelDefinition {
 
     private String category;
 
+    private List<SubscriptionDefinition> subscriptions;
+
     /**
      * 数字系统code
      */

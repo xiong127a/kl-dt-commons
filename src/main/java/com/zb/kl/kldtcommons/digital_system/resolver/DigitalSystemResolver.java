@@ -2,7 +2,7 @@ package com.zb.kl.kldtcommons.digital_system.resolver;
 
 import cn.hutool.core.util.ObjectUtil;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemData;
-import com.zb.kl.kldtcommons.digital_system.annocation.DigitalSystem;
+import com.zb.kl.kldtcommons.metadata.annotations.KLDigitalSystem;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
@@ -24,6 +24,7 @@ import java.util.Map;
  * @description: digital system resolver
  */
 @Slf4j
+@Deprecated
 public class DigitalSystemResolver implements Resolver {
 
     /**
@@ -74,7 +75,7 @@ public class DigitalSystemResolver implements Resolver {
             ClassMetadata classMetadata;
             String className;
             Class<?> clazz;
-            DigitalSystem annotation;
+            KLDigitalSystem annotation;
             String digitalSystem;
             DigitalSystemData digitalSystemData;
             Map<String, DigitalSystemData> digitalSystemDataMap = new HashMap<>();
@@ -85,13 +86,13 @@ public class DigitalSystemResolver implements Resolver {
                 className = classMetadata.getClassName();
                 clazz = Class.forName(className);
 
-                if (!clazz.isAnnotationPresent(DigitalSystem.class)) {
+                if (!clazz.isAnnotationPresent(KLDigitalSystem.class)) {
                     continue;
                 }
 
-                annotation = clazz.getAnnotation(DigitalSystem.class);
+                annotation = clazz.getAnnotation(KLDigitalSystem.class);
 
-                if (!StringUtils.hasText(digitalSystem = annotation.code())) {
+                if (!StringUtils.hasText(digitalSystem = annotation.name())) {
                     continue;
                 }
 
@@ -101,13 +102,13 @@ public class DigitalSystemResolver implements Resolver {
                             .build();
                 }
 
-                if (annotation.isDigitalSystem()) {
+//                if (annotation.isDigitalSystem()) {
                     digitalSystemData.setDigitalSystemPath(className);
-                }
+//                }
 
-                if (annotation.isDigitalSystemConnParam()) {
+//                if (annotation.isDigitalSystemConnParam()) {
                     digitalSystemData.setDigitalSystemConnectionPath(className);
-                }
+//                }
 
                 digitalSystemDataMap.put(digitalSystem, digitalSystemData);
             }

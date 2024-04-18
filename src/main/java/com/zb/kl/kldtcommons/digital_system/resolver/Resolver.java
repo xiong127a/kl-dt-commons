@@ -9,6 +9,7 @@ import java.util.Map;
  * @date: 2024/2/2 11:52
  * @description: resolver
  */
+@Deprecated
 public interface Resolver {
 
     /**

@@ -101,6 +101,11 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             //添加服务
             fillServiceDefinition(baseModelDocument, clazz);
 
+            // 添加事件
+            fillEventDefinition(baseModelDocument, clazz);
+            // 添加订阅
+            fillSubscriptionDefinition(baseModelDocument, clazz);
+
             //TODO:
             if (includeSuperClasses) {
                 //clazz = clazz.getSuperclass();
@@ -140,6 +145,14 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
 
             baseModelDocument.getProperties().add(propertyDocument);
         }
+
+    }
+
+    public void fillEventDefinition(D baseModelDocument, Class<? extends T> clazz) {
+
+    }
+
+    public void fillSubscriptionDefinition(D baseModelDocument, Class<? extends T> clazz) {
 
     }
 
