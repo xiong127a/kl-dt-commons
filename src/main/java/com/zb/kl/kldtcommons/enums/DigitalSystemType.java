@@ -12,11 +12,11 @@ public enum DigitalSystemType {
     /**
      * digital system type
      * 0: datasource eg: mysql、oracle...
-     * 1: data service eg: noah...
+     * 1: data com.zb.kl.kldtcommons.service eg: noah...
      * 2: data share eg: kafka、redis...
      */
     DATA_SOURCE(0, "datasource"),
-    DATA_SERVICE(1, "data service"),
+    DATA_SERVICE(1, "data com.zb.kl.kldtcommons.service"),
     DATA_SHARE(2, "data share"),
 
     ;

@@ -10,8 +10,8 @@ import com.zb.kl.kldtcommons.common.utils.EntityUtilities;
 import com.zb.kl.kldtcommons.digital_system.definition.AbstractDigitalSystemAdapterProvider;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystem;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
-import com.zb.kl.kldtcommons.entity.interfaces.IPropertyProvider;
-import com.zb.kl.kldtcommons.entity.interfaces.IServiceProvider;
+import com.zb.kl.kldtcommons.service.IPropertyProvider;
+import com.zb.kl.kldtcommons.service.IServiceProvider;
 import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
 import com.zb.kl.kldtcommons.handlers.DigitalTwinInitScriptHandler;
 import com.zb.kl.kldtcommons.handlers.IServiceHandler;
@@ -192,9 +192,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         try {
             Class<? extends DigitalTwin> clazz = getSkeletonClass(twinningDefinition);
 
-            /* 1.initialize service handler*/
+            /* 1.initialize com.zb.kl.kldtcommons.service handler*/
             if (null != serviceHandlerCollection) {
-                LOG.warn("DigitalTwin [{}] [{}] service handler already initialized.", getName(), serviceHandlerCollection.size());
+                LOG.warn("DigitalTwin [{}] [{}] com.zb.kl.kldtcommons.service handler already initialized.", getName(), serviceHandlerCollection.size());
             } else {
                 serviceHandlerCollection = initializeHandlers(this, clazz, serviceImplementationDefinitionMap);
             }
@@ -515,12 +515,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     /**
-     * Execute service by name and parameters.
+     * Execute com.zb.kl.kldtcommons.service by name and parameters.
      *
-     * @param serviceName the service name
+     * @param serviceName the com.zb.kl.kldtcommons.service name
      * @param params      parameter list
-     * @return The service result in <code>DataSet</code>
-     * @throws Exception the given service name not exist or thing is not in start status.
+     * @return The com.zb.kl.kldtcommons.service result in <code>DataSet</code>
+     * @throws Exception the given com.zb.kl.kldtcommons.service name not exist or thing is not in start status.
      */
     @Override
     public DataSet executeService(String serviceName, KVCollection params) throws Exception {
@@ -536,12 +536,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 }
             }
 
-            LOG.debug("[{}] Process service start: {}({})", getName(), serviceName, params == null ? "NULL..." : sb.toString());
+            LOG.debug("[{}] Process com.zb.kl.kldtcommons.service start: {}({})", getName(), serviceName, params == null ? "NULL..." : sb.toString());
         }
 
         if (null == serviceDefinition) {
             throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED,
-                    "DigitalTwin [" + getName() + "] does not implement service [" + serviceName + "]");
+                    "DigitalTwin [" + getName() + "] does not implement com.zb.kl.kldtcommons.service [" + serviceName + "]");
         }
 
         if (params == null) {
@@ -564,24 +564,24 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             return handler.processService(this, params);
         }
 
-        throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED, "No service handler defined for service "
+        throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED, "No com.zb.kl.kldtcommons.service handler defined for com.zb.kl.kldtcommons.service "
                 + serviceName + "] on thing [" + getName() + "]");
     }
 
     /**
-     * Get the service definition list, include those defined in parent template.
+     * Get the com.zb.kl.kldtcommons.service definition list, include those defined in parent template.
      *
-     * @return The service definition list
+     * @return The com.zb.kl.kldtcommons.service definition list
      */
     public Map<String, ServiceDefinition> getServiceDefinitions() {
         return serviceDefinitionMap;
     }
 
     /**
-     * Get the service definition by service name, include the one defined in parent template.
+     * Get the com.zb.kl.kldtcommons.service definition by com.zb.kl.kldtcommons.service name, include the one defined in parent template.
      *
-     * @param serviceName The service name
-     * @return Definition of the service
+     * @param serviceName The com.zb.kl.kldtcommons.service name
+     * @return Definition of the com.zb.kl.kldtcommons.service
      */
     @Override
     public ServiceDefinition getServiceDefinition(String serviceName) {
@@ -595,7 +595,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public IServiceHandler getServiceHandler(String serviceName) {
         if (null == serviceHandlerCollection) {
 
-            throw new RuntimeException("DigitalTwin[" + getName() + "] service handler not initialize.");
+            throw new RuntimeException("DigitalTwin[" + getName() + "] com.zb.kl.kldtcommons.service handler not initialize.");
         }
 
         return serviceHandlerCollection.get(serviceName);

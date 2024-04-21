@@ -1,6 +1,6 @@
 package com.zb.kl.kldtcommons.handlers;
 
-import com.zb.kl.kldtcommons.entity.interfaces.IServiceProvider;
+import com.zb.kl.kldtcommons.service.IServiceProvider;
 import com.zb.kl.kldtcommons.metadata.ServiceDefinition;
 import com.zb.kl.kldtcommons.metadata.ServiceImplementationDefinition;
 import com.zb.kl.kldtcommons.types.DataSet;

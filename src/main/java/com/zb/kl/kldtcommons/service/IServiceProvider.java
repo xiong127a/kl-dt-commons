@@ -1,4 +1,4 @@
-package com.zb.kl.kldtcommons.entity.interfaces;
+package com.zb.kl.kldtcommons.service;
 
 
 import com.zb.kl.kldtcommons.metadata.ServiceDefinition;

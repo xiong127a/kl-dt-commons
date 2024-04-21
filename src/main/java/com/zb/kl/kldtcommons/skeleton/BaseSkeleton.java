@@ -1,6 +1,6 @@
 package com.zb.kl.kldtcommons.skeleton;
 
-import com.zb.kl.kldtcommons.entity.interfaces.IServiceProvider;
+import com.zb.kl.kldtcommons.service.IServiceProvider;
 import com.zb.kl.kldtcommons.handlers.IServiceHandler;
 import com.zb.kl.kldtcommons.handlers.JavaScriptServiceHandler;
 import com.zb.kl.kldtcommons.handlers.JavaServiceHandler;

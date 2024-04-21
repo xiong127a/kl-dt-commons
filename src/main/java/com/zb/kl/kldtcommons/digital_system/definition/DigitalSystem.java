@@ -1,13 +1,30 @@
 package com.zb.kl.kldtcommons.digital_system.definition;
 
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.date.DateTime;
 import cn.hutool.core.util.StrUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.common.collect.Maps;
+import com.zb.kl.kldtcommons.entity.DtEvent;
+import com.zb.kl.kldtcommons.entity.EventRouter;
+import com.zb.kl.kldtcommons.entity.PublisherReference;
 import com.zb.kl.kldtcommons.enums.DbType;
 import com.zb.kl.kldtcommons.metadata.DigitalSystemDefinition;
+import com.zb.kl.kldtcommons.metadata.EventDefinition;
+import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.skeleton.BaseSkeleton;
+import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.ModelType;
 import com.zb.kl.kldtcommons.types.OriginType;
+import com.zb.kl.kldtcommons.types.collections.KVCollection;
 import lombok.extern.slf4j.Slf4j;
+import com.zb.kl.kldtcommons.service.IEventProvider;
+import org.checkerframework.checker.nullness.qual.Nullable;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * @author: guo hao
@@ -15,7 +32,7 @@ import lombok.extern.slf4j.Slf4j;
  * @description: digital system
  */
 @Slf4j
-public abstract class DigitalSystem<T extends DigitalSystemConnParam>  extends BaseSkeleton {
+public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends BaseSkeleton implements IEventProvider {
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
@@ -28,6 +45,8 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam>  extends B
      * 连接参数
      */
     private T connParam;
+
+    private Map<String, EventDefinition> eventDefinitionMap;
 
     /**
      * 初始化数字系统
@@ -101,6 +120,21 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam>  extends B
 
     }
 
+    public void setEventDefinitionMap(List<EventDefinition> eventDefinitions) {
+        if (CollUtil.isEmpty(eventDefinitions)) {
+            log.error("DigitalSystem setEventDefinitionMap error ! EventDefinitions cannot be blank !");
+
+            return;
+        }
+
+        eventDefinitionMap = Maps.newHashMap();
+        for (EventDefinition eventDefinition : eventDefinitions) {
+            String name = eventDefinition.getName();
+
+            eventDefinitionMap.put(name, eventDefinition);
+        }
+    }
+
     public String getDigitalSystemCode() {
         return digitalSystemCode;
     }
@@ -119,14 +153,16 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam>  extends B
         String digitalSystemConnectionPath = digitalSystemData.getDigitalSystemConnectionPath();
         String digitalSystemPath = digitalSystemData.getDigitalSystemPath();
 
-        if (StrUtil.isBlank(digitalSystemConnectionPath) || StrUtil.isBlank(digitalSystemPath)){
+        if (StrUtil.isBlank(digitalSystemConnectionPath) || StrUtil.isBlank(digitalSystemPath)) {
             log.error("digitalSystem class or connection class not be blank !");
 
             return null;
         }
 
         try {
-            Class<? extends DigitalSystemConnParam> connectionClazz = Class.forName(digitalSystemConnectionPath).asSubclass(DigitalSystemConnParam.class);
+            //todo 待解决 0421 1100
+            Class<? extends DigitalSystemConnParam> connectionClazz = Class.forName("com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystemConnParam").asSubclass(DigitalSystemConnParam.class);
+//            Class<? extends DigitalSystemConnParam> connectionClazz = Class.forName(digitalSystemConnectionPath).asSubclass(DigitalSystemConnParam.class);
             DigitalSystemConnParam digitalSystemConnection = OBJECT_MAPPER.convertValue(definition.getDigitalSystemConnParam(), connectionClazz);
 
             Class<? extends DigitalSystem> digitalSystemClazz = Class.forName(digitalSystemPath).asSubclass(DigitalSystem.class);
@@ -147,6 +183,45 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam>  extends B
 
             return null;
         }
+    }
+
+    @Override
+    public void fireEvent(String eventCode, DateTime dateTime, KVCollection kvCollection) throws Exception {
+        EventDefinition eventDefinition = getEventDefinition(eventCode);
+
+        fireEvent(eventDefinition, dateTime, kvCollection);
+    }
+
+    @Override
+    public void fireEvent(EventDefinition eventDefinition, DateTime dateTime, KVCollection kvCollection) throws Exception {
+        List<FieldDefinition> fields = eventDefinition.getFields();
+
+        DtEvent.DtEventBuilder dtEventBuilder = DtEvent.builder()
+                .abilityId("abilityId")
+                .eventName(eventDefinition.getName())
+                .sourceEntity(this.getName())
+                .sourceType(getModelType())
+                .eventTime(DateTime.now());
+
+        DataSet eventData = DataSet.fromFieldDefinitions(fields, kvCollection);
+        dtEventBuilder.eventData(eventData);
+
+        PublisherReference publisher = new PublisherReference();
+        publisher.setEventProvider(this);
+
+        EventRouter eventRouter = EventRouter.getInstance();
+        eventRouter.sendEvent(publisher, dtEventBuilder.build());
+    }
+
+    @Override
+    public Map<String, EventDefinition> getEventDefinitions() {
+        return eventDefinitionMap;
+    }
+
+
+    @Override
+    public EventDefinition getEventDefinition(String eventName) {
+        return eventDefinitionMap.get(eventName);
     }
 
 }
