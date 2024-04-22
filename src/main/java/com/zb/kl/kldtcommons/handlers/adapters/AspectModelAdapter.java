@@ -2,8 +2,8 @@ package com.zb.kl.kldtcommons.handlers.adapters;
 
 
 import com.zb.kl.kldtcommons.common.utils.JSONUtilities;
-import com.zb.kl.kldtcommons.entity.interfaces.IPropertyProvider;
-import com.zb.kl.kldtcommons.entity.interfaces.IServiceProvider;
+import com.zb.kl.kldtcommons.service.IPropertyProvider;
+import com.zb.kl.kldtcommons.service.IServiceProvider;
 import com.zb.kl.kldtcommons.handlers.DSLConverter;
 import com.zb.kl.kldtcommons.handlers.ValueConverter;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
@@ -51,7 +51,7 @@ public final class AspectModelAdapter extends NativeJavaObject {
             //执行产生孪生体实体初始化脚本时,获取不到当前数字模型关联的孪生体属性值
             ThreadLocalUtil.getLocalStoreInfo().setDigitalTwinPropertyName(getEntity().getDigitalTwinPropertyName());
 
-            /*Found from service*/
+            /*Found from com.zb.kl.kldtcommons.service*/
             if (isServiceProvider()) {
 
                 ServiceDefinition serviceDefinition = getServiceProvider().getServiceDefinition(name);
@@ -59,7 +59,7 @@ public final class AspectModelAdapter extends NativeJavaObject {
 
                     if (LOG.isDebugEnabled()) {
 
-                        LOG.debug("Found a service [{}] in aspect [{}].", name, aspectName);
+                        LOG.debug("Found a com.zb.kl.kldtcommons.service [{}] in aspect [{}].", name, aspectName);
                     }
 
                     return new VirtualFunction(getServiceProvider(), name);

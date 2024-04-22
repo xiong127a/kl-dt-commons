@@ -8,11 +8,13 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.common.utils.EntityUtilities;
 import com.zb.kl.kldtcommons.digital_system.definition.AbstractDigitalSystemAdapterProvider;
-import com.zb.kl.kldtcommons.entity.interfaces.IPropertyProvider;
-import com.zb.kl.kldtcommons.entity.interfaces.IServiceProvider;
+import com.zb.kl.kldtcommons.entity.DtEvent;
+import com.zb.kl.kldtcommons.service.IPropertyProvider;
+import com.zb.kl.kldtcommons.service.IServiceProvider;
 import com.zb.kl.kldtcommons.handlers.IServiceHandler;
 import com.zb.kl.kldtcommons.metadata.*;
 import com.zb.kl.kldtcommons.metadata.annotations.*;
+import com.zb.kl.kldtcommons.service.IEventObserver;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.ModelType;
@@ -37,7 +39,7 @@ import java.util.stream.Collectors;
         @KLPropertyDefinition(name = "description", description = "AspectModel description", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"})
 })
 @KLAspectModel(name = "AspectModel")
-public class AspectModel extends BaseSkeleton implements IServiceProvider, IPropertyProvider {
+public class AspectModel extends BaseSkeleton implements IServiceProvider, IPropertyProvider, IEventObserver {
     private static final Logger LOG = LoggerFactory.getLogger(AspectModel.class);
 
     private static final Set<String> INNER_PROPERTIES;
@@ -67,6 +69,11 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      * 被哪个孪生体持有
      */
     private DigitalTwin digitalTwin;
+
+    /**
+     * 能力中心id
+     */
+    private String center;
 
     /**
      * 被孪生体绑定时，孪生体的属性名称
@@ -129,9 +136,9 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         try {
             Class<? extends AspectModel> clazz = getSkeletonClass(aspectDefinition);
 
-            /* 1.initialize service handler*/
+            /* 1.initialize com.zb.kl.kldtcommons.service handler*/
             if (null != serviceHandlerCollection) {
-                LOG.warn("AspectModel [{}] [{}] service handler already initialized.", getName(), serviceHandlerCollection.size());
+                LOG.warn("AspectModel [{}] [{}] com.zb.kl.kldtcommons.service handler already initialized.", getName(), serviceHandlerCollection.size());
             } else {
                 serviceHandlerCollection = initializeHandlers(this, clazz, serviceImplementationDefinitionMap);
             }
@@ -599,12 +606,12 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     /**
-     * Execute service by name and parameters.
+     * Execute com.zb.kl.kldtcommons.service by name and parameters.
      *
-     * @param serviceName the service name
+     * @param serviceName the com.zb.kl.kldtcommons.service name
      * @param params      parameter list
-     * @return The service result in <code>DataSet</code>
-     * @throws Exception the given service name not exist or thing is not in start status.
+     * @return The com.zb.kl.kldtcommons.service result in <code>DataSet</code>
+     * @throws Exception the given com.zb.kl.kldtcommons.service name not exist or thing is not in start status.
      */
     @Override
     public DataSet executeService(String serviceName, KVCollection params) throws Exception {
@@ -620,12 +627,12 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                 }
             }
 
-            LOG.debug("[{}] Process service start: {}({})", getName(), serviceName, params == null ? "NULL..." : sb.toString());
+            LOG.debug("[{}] Process com.zb.kl.kldtcommons.service start: {}({})", getName(), serviceName, params == null ? "NULL..." : sb.toString());
         }
 
         if (null == serviceDefinition) {
             throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED,
-                    "AspectModel [" + getName() + "] does not implement service [" + serviceName + "]");
+                    "AspectModel [" + getName() + "] does not implement com.zb.kl.kldtcommons.service [" + serviceName + "]");
         }
 
         if (params == null) {
@@ -648,24 +655,24 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             return handler.processService(this, params);
         }
 
-        throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED, "No service handler defined for service "
+        throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED, "No com.zb.kl.kldtcommons.service handler defined for com.zb.kl.kldtcommons.service "
                 + serviceName + "] on thing [" + getName() + "]");
     }
 
     /**
-     * Get the service definition list, include those defined in parent template.
+     * Get the com.zb.kl.kldtcommons.service definition list, include those defined in parent template.
      *
-     * @return The service definition list
+     * @return The com.zb.kl.kldtcommons.service definition list
      */
     public Map<String, ServiceDefinition> getServiceDefinitions() {
         return serviceDefinitionsMap;
     }
 
     /**
-     * Get the service definition by service name, include the one defined in parent template.
+     * Get the com.zb.kl.kldtcommons.service definition by com.zb.kl.kldtcommons.service name, include the one defined in parent template.
      *
-     * @param serviceName The service name
-     * @return Definition of the service
+     * @param serviceName The com.zb.kl.kldtcommons.service name
+     * @return Definition of the com.zb.kl.kldtcommons.service
      */
     @Override
     public ServiceDefinition getServiceDefinition(String serviceName) {
@@ -678,7 +685,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
     public IServiceHandler getServiceHandler(String serviceName) {
         if (null == serviceHandlerCollection) {
-            throw new RuntimeException("AspectModel[" + getName() + "] service handler not initialize.");
+            throw new RuntimeException("AspectModel[" + getName() + "] com.zb.kl.kldtcommons.service handler not initialize.");
         }
 
         return serviceHandlerCollection.get(serviceName);
@@ -820,6 +827,14 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         this.digitalTwin = digitalTwin;
     }
 
+    public String getCenter() {
+        return center;
+    }
+
+    public void setCenter(String center) {
+        this.center = center;
+    }
+
     public void callBack(DataSet dataSet, String entityIdColumnName) {
         if (null != digitalTwin) {
             digitalTwin.setPropertyValue(getDigitalTwinPropertyName(), dataSet, entityIdColumnName);
@@ -871,5 +886,15 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                 LOG.error("SetPropertyValue error !");
             }
         }
+    }
+
+    @Override
+    public void processEvent(DtEvent dtEvent) throws Exception {
+
+    }
+
+    @Override
+    public Map<String, SubscriptionDefinition> getSubscriptionDefinitions() {
+        return null;
     }
 }

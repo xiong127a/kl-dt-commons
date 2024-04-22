@@ -60,7 +60,7 @@ public class EncryptionServices extends ResourceModel {
 
   @KLServiceDefinition(name = "decryptWithCustomKey", description = "Returns decrypted data using the Base64 encoded key with valid sizes; 128, 192 or 256 bits")
   @KLServiceResult(name = "result", description = "Decrypted data", dataType = "STRING")
-  public String decryptWithCustomKey(@KLServiceParameter(name = "key", description = "Based64 encoded key with sizes of 128, 192 or 256 bits", dataType = "STRING") final String key, @KLServiceParameter(name = "encryptedData", description = "Data encrypted using Dt EncryptWithCustomKey service", dataType = "STRING") final String encryptedData) throws Exception {
+  public String decryptWithCustomKey(@KLServiceParameter(name = "key", description = "Based64 encoded key with sizes of 128, 192 or 256 bits", dataType = "STRING") final String key, @KLServiceParameter(name = "encryptedData", description = "Data encrypted using Dt EncryptWithCustomKey com.zb.kl.kldtcommons.service", dataType = "STRING") final String encryptedData) throws Exception {
 
     this.validateKeyAndData(key, encryptedData);
     final byte[] keyBytes = this.getKeyBytes(key);

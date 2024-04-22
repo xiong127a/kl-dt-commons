@@ -2,8 +2,8 @@ package com.zb.kl.kldtcommons.handlers.adapters;
 
 
 import com.zb.kl.kldtcommons.common.utils.JSONUtilities;
-import com.zb.kl.kldtcommons.entity.interfaces.IPropertyProvider;
-import com.zb.kl.kldtcommons.entity.interfaces.IServiceProvider;
+import com.zb.kl.kldtcommons.service.IPropertyProvider;
+import com.zb.kl.kldtcommons.service.IServiceProvider;
 import com.zb.kl.kldtcommons.handlers.DSLConverter;
 import com.zb.kl.kldtcommons.handlers.ValueConverter;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
@@ -50,7 +50,7 @@ public final class DigitalTwinAdapter extends NativeJavaObject {
 
     try {
 
-      /*Found from service*/
+      /*Found from com.zb.kl.kldtcommons.service*/
       if (isServiceProvider()) {
 
         ServiceDefinition serviceDefinition = getServiceProvider().getServiceDefinition(name);
@@ -58,7 +58,7 @@ public final class DigitalTwinAdapter extends NativeJavaObject {
 
           if (LOG.isDebugEnabled()) {
 
-            LOG.debug("Found a service [{}] in entity [{}].", name, entityName);
+            LOG.debug("Found a com.zb.kl.kldtcommons.service [{}] in entity [{}].", name, entityName);
           }
 
           return new VirtualFunction(getServiceProvider(), name);

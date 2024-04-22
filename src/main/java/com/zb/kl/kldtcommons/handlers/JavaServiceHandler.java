@@ -1,6 +1,6 @@
 package com.zb.kl.kldtcommons.handlers;
 
-import com.zb.kl.kldtcommons.entity.interfaces.IServiceProvider;
+import com.zb.kl.kldtcommons.service.IServiceProvider;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
 import org.slf4j.Logger;
@@ -31,7 +31,7 @@ public class JavaServiceHandler extends AbstractServiceHandler {
 
         } catch (Exception e) {
 
-            LOG.error("Java service handler init failed.", e);
+            LOG.error("Java com.zb.kl.kldtcommons.service handler init failed.", e);
         }
     }
 

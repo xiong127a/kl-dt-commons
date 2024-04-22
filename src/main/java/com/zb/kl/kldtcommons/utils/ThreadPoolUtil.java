@@ -6,9 +6,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
-import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.*;
 
 /**
  * 线程池配置
@@ -53,10 +51,19 @@ public class ThreadPoolUtil {
         //允许的空闲时间
         executor.setKeepAliveSeconds(KEEP_ALIVE_SECONDS);
         executor.setRejectedExecutionHandler(new ThreadPoolExecutor.CallerRunsPolicy());
-        executor.setThreadNamePrefix("zb-kl-flight-");
+        executor.setThreadNamePrefix("zb-kl-engine-");
 
         executor.initialize();
 
         return executor;
+    }
+
+    public static ThreadPoolExecutor createThreadPool() {
+        return new ThreadPoolExecutor(CORE_POOL_SIZE,
+                MAXIMUM_POOL_SIZE,
+                KEEP_ALIVE_SECONDS,
+                TimeUnit.SECONDS,
+                new ArrayBlockingQueue<>(128),
+                new ThreadPoolExecutor.CallerRunsPolicy());
     }
 }
