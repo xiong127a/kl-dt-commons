@@ -4,11 +4,15 @@ import cn.hutool.core.date.DateUtil;
 import com.zb.kl.kldtcommons.metadata.*;
 import com.zb.kl.kldtcommons.metadata.annotations.*;
 import com.zb.kl.kldtcommons.skeleton.BaseSkeleton;
+import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.OriginType;
+import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
+import com.zb.kl.kldtcommons.types.collections.ExtraInfoCollection;
 import lombok.extern.slf4j.Slf4j;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 
@@ -200,16 +204,28 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
 
             Annotation[][] parameterAnnotations = m.getParameterAnnotations();
 
-
+            int ordinal = 0;
             for (Annotation[] annotations : parameterAnnotations) {
                 for (Annotation annotation : annotations) {
                     if (annotation instanceof KLServiceParameter) {
                         KLServiceParameter paramAnnotation = (KLServiceParameter) annotation;
 
-                        FieldDefinition field = new FieldDefinition(paramAnnotation.name(), paramAnnotation.description(), paramAnnotation.dataType());
+                        FieldDefinition field = new FieldDefinition(paramAnnotation.name(), paramAnnotation.description(), DataType.valueOf(paramAnnotation.dataType()));
+                        try {
+                            ExtraInfoCollection extraInfoCollection = ExtraInfoCollection.fromArray(paramAnnotation.extraInfos(), DataType.valueOf(field.getDataType()));
+                            Map<String, Object> extraInfos = new HashMap<>();
+                            for (String key : extraInfoCollection.keySet()) {
+                                IBasicType iBasicType = extraInfoCollection.get(key);
+                                extraInfos.put(key, iBasicType.getValue());
+                            }
+                            field.setExtraInfos(extraInfos);
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
+                        field.setOrder(Integer.valueOf(ordinal));
 
                         serviceDocument.getParameters().add(field);
-
+                        ordinal++;
                     }
                 }
             }
