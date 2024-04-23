@@ -1,5 +1,6 @@
 package com.zb.kl.kldtcommons.skeleton;
 
+import cn.hutool.core.collection.CollUtil;
 import com.alibaba.fastjson.JSON;
 import com.google.common.collect.Sets;
 import com.zb.kl.kldtcommons.common.Constant;
@@ -9,6 +10,8 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.common.utils.EntityUtilities;
 import com.zb.kl.kldtcommons.digital_system.definition.AbstractDigitalSystemAdapterProvider;
 import com.zb.kl.kldtcommons.entity.DtEvent;
+import com.zb.kl.kldtcommons.entity.EventRouter;
+import com.zb.kl.kldtcommons.entity.SubscriberReference;
 import com.zb.kl.kldtcommons.service.IPropertyProvider;
 import com.zb.kl.kldtcommons.service.IServiceProvider;
 import com.zb.kl.kldtcommons.handlers.IServiceHandler;
@@ -80,6 +83,11 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      */
     private String digitalTwinPropertyName;
 
+    /**
+     * 被孪生体绑定时，孪生体的属性Id
+     */
+    private String digitalTwinPropertyId;
+
     static {
         INNER_PROPERTIES = new HashSet<>(3);
         INNER_PROPERTIES.add("name");
@@ -147,6 +155,18 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             LOG.error("AspectModel [{}] initialize failed.", getName());
 
             throw new RuntimeException(ex);
+        }
+    }
+
+    public void initialSubscribe() {
+        EventRouter eventRouter = EventRouter.getInstance();
+
+        List<SubscriptionDefinition> subscriptions = getAspectDefinition().getSubscriptions();
+
+        if (CollUtil.isNotEmpty(subscriptions)){
+            for (SubscriptionDefinition subscription : subscriptions) {
+                eventRouter.receiveEvent(new SubscriberReference(this), subscription.getEventUid());
+            }
         }
     }
 
@@ -849,6 +869,14 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         this.digitalTwinPropertyName = digitalTwinPropertyName;
     }
 
+    public String getDigitalTwinPropertyId() {
+        return digitalTwinPropertyId;
+    }
+
+    public void setDigitalTwinPropertyId(String digitalTwinPropertyId) {
+        this.digitalTwinPropertyId = digitalTwinPropertyId;
+    }
+
     /**
      * 使用dataSet构建aspectModel对象
      *
@@ -890,7 +918,9 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
     @Override
     public void processEvent(DtEvent dtEvent) throws Exception {
+        LOG.warn("start process Event !");
 
+        LOG.warn("process Event completed!");
     }
 
     @Override

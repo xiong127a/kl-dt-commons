@@ -1,7 +1,9 @@
 package com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.impl;
 
+import cn.hutool.core.date.DateTime;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystemConnParam;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.FlightPathAdapter;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.test.FlightPathAspectModel;
@@ -30,13 +32,15 @@ import java.util.concurrent.*;
 @Slf4j
 public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectModel, NoahDigitalSystemConnParam> {
 
-    private static final String FLIGHT_PATH_TOPIC = "test-momo";
+    private static final String FLIGHT_PATH_TOPIC = "test-momo-test";
 
     private String consumeGroupId;
 
     private final ExecutorService executorService = Executors.newSingleThreadExecutor();
 
     private NoahDigitalSystemConnParam connParam;
+
+    private DigitalSystem digitalSystem;
 
     private Map<FieldDefinition, String> mapping;
 
@@ -54,9 +58,10 @@ public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectMod
     }
 
     @Override
-    public void init(NoahDigitalSystemConnParam connParam, String digitalTwinName, String propName) {
+    public void init(NoahDigitalSystemConnParam connParam, String abilityId, String digitalTwinId, String propId, DigitalSystem digitalSystem) {
         this.connParam = connParam;
-        this.consumeGroupId = digitalTwinName + "-" + propName;
+        this.consumeGroupId = abilityId + "-" + digitalTwinId + "-" + propId;
+        this.digitalSystem = digitalSystem;
     }
 
 
@@ -175,6 +180,8 @@ public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectMod
 
                     dataSet.addRow(kvCollection);
                     this.callback(dataSet);
+                    //todo mock event name
+                    digitalSystem.fireEvent(digitalSystem.getEventDefinition("mockEvent1"), DateTime.now(), dataSet);
                     dataSet.removeAllRows();
                 }
             }

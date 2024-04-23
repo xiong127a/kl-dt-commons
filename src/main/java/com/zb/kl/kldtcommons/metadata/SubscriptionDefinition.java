@@ -13,6 +13,10 @@ import java.util.Map;
  * @since 2024-04-15
  */
 public class SubscriptionDefinition extends BaseObject {
+    /**
+     * 能力中心id
+     */
+    private String abilityId;
 
     /**
      * 事件源实体id
@@ -58,6 +62,18 @@ public class SubscriptionDefinition extends BaseObject {
      * 扩展信息
      */
     private Map<String, Object> extraInfos;
+
+    public String getEventUid() {
+        return abilityId != null ? abilityId + "_" : "" + sourceType + "_" + sourceEntity + "_" + eventName;
+    }
+
+    public String getAbilityId() {
+        return abilityId;
+    }
+
+    public void setAbilityId(String abilityId) {
+        this.abilityId = abilityId;
+    }
 
     public String getSourceEntity() {
         return sourceEntity;

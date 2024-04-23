@@ -49,7 +49,7 @@ public class DtEvent {
      * @return
      */
     String getEventUid() {
-        return null;
+        return abilityId != null ? abilityId + "_" : "" + sourceType + "_" + sourceEntity + "_" + eventName;
     }
 
     /**

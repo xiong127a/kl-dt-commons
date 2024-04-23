@@ -1,15 +1,16 @@
 package com.zb.kl.kldtcommons.utils;
 
+import cn.hutool.core.collection.CollUtil;
+import com.google.common.collect.Lists;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.core.Cursor;
-import org.springframework.data.redis.core.RedisCallback;
-import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.data.redis.core.ScanOptions;
+import org.springframework.data.redis.connection.stream.*;
+import org.springframework.data.redis.core.*;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
 
 /**
  * @date 2024/1/25 15:09
@@ -87,7 +88,7 @@ public class RedisUtil {
      */
     public static String getValue(String key) {
         try {
-            return (String)redisTemplate.opsForValue().get(key);
+            return (String) redisTemplate.opsForValue().get(key);
         } catch (Exception e) {
             log.error("Failed to get value from redis!", e);
             return null;
@@ -294,4 +295,60 @@ public class RedisUtil {
         return keys;
     }
 
+    /**
+     * 从指定的消息队中读取消息
+     *
+     * @param queueName 队列名称
+     * @return
+     */
+    public static List<MapRecord<String, Object, Object>> getStream(String queueName, String groupName) {
+        try {
+
+            //如果没有该队列,则返回空
+            if (Boolean.FALSE.equals(redisTemplate.hasKey(queueName))) {
+                return Lists.newArrayList();
+            }
+
+            StreamOperations<String, Object, Object> streamOperations = redisTemplate.opsForStream();
+
+            long count = streamOperations.groups(queueName).stream().filter(new Predicate<StreamInfo.XInfoGroup>() {
+                @Override
+                public boolean test(StreamInfo.XInfoGroup xInfoGroup) {
+                    return xInfoGroup.groupName().equals(groupName);
+                }
+            }).count();
+            if (0 == count){
+                //没有该消费者就创建一个
+                streamOperations.createGroup(queueName,groupName);
+            }
+
+            List<MapRecord<String, Object, Object>> mapRecordList = streamOperations.read(
+                    Consumer.from(groupName, queueName),
+                    StreamReadOptions.empty().count(10)
+                            .autoAcknowledge(),
+//                            .block(Duration.ofSeconds(2)),
+                    StreamOffset.create(queueName, ReadOffset.lastConsumed()));
+
+            //消费完后删除
+            if (CollUtil.isNotEmpty(mapRecordList)) {
+                for (MapRecord<String, Object, Object> mapRecord : mapRecordList) {
+                    RecordId recordId = mapRecord.getId();
+                    //删除消息entity
+                    streamOperations.delete(queueName, recordId);
+                    //手动确认消息,确认完后会删除
+                    streamOperations.acknowledge(queueName, groupName, recordId);
+                }
+            }
+
+            return mapRecordList;
+        } catch (Exception e) {
+            log.error("redis readMsg error !", e);
+
+            return Lists.newArrayList();
+        }
+    }
+
+    public static void addStream(String queueName, Map<String, Object> content) {
+        redisTemplate.opsForStream().add(queueName, content);
+    }
 }

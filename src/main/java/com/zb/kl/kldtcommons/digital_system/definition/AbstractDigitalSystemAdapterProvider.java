@@ -21,15 +21,14 @@ public abstract class AbstractDigitalSystemAdapterProvider<D extends DigitalSyst
     }
 
     @Override
-    public void addAdapter(String digitalTwinName, String propertyName, Class<? extends DigitalSystemAdapter> adapterClazz, DigitalSystemAdapter o) {
-        String adapterImplKey = generateAdapterImplKey(digitalTwinName, propertyName, adapterClazz);
+    public void addAdapter(String abilityId, String digitalTwinId, String propertyId, Class<? extends DigitalSystemAdapter> adapterClazz, DigitalSystemAdapter o) {
+        String adapterImplKey = generateAdapterImplKey(abilityId, digitalTwinId, propertyId, adapterClazz);
 
         this.adapters.put(adapterImplKey, o);
     }
 
-    protected String generateAdapterImplKey(String digitalTwinName, String propertyName, Class<? extends DigitalSystemAdapter> adapterClazz) {
-        String adapterImplKey = String.format("%s_%s_%s", digitalTwinName, propertyName, adapterClazz.getName());
-        return adapterImplKey;
+    protected String generateAdapterImplKey(String abilityId, String digitalTwinId, String propertyId, Class<? extends DigitalSystemAdapter> adapterClazz) {
+        return String.format("%s_%s_%s_%s", abilityId, digitalTwinId, propertyId, adapterClazz.getName());
     }
 
     @Override

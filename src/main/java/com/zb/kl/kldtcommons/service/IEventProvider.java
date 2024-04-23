@@ -2,7 +2,7 @@ package com.zb.kl.kldtcommons.service;
 
 import cn.hutool.core.date.DateTime;
 import com.zb.kl.kldtcommons.metadata.EventDefinition;
-import com.zb.kl.kldtcommons.types.collections.KVCollection;
+import com.zb.kl.kldtcommons.types.DataSet;
 
 import java.util.Map;
 
@@ -18,27 +18,27 @@ public interface IEventProvider {
      *
      * @param eventCode
      * @param dateTime
-     * @param kvCollection
+     * @param dataSet
      * @throws Exception
      */
-    void fireEvent(String eventCode, DateTime dateTime, KVCollection kvCollection) throws Exception;
+    void fireEvent(String eventCode, DateTime dateTime, DataSet dataSet) throws Exception;
 
     /***
      * 发送事件
      *
      * @param eventDefinition
      * @param dateTime
-     * @param kvCollection
+     * @param dataSet
      * @throws Exception
      */
-    void fireEvent(EventDefinition eventDefinition, DateTime dateTime, KVCollection kvCollection) throws Exception;
+    void fireEvent(EventDefinition eventDefinition, DateTime dateTime, DataSet dataSet) throws Exception;
 
     /**
      * 获取事件定义列表
      *
      * @return
      */
-    Map<String,EventDefinition> getEventDefinitions();
+    Map<String, EventDefinition> getEventDefinitions();
 
     /**
      * 根据事件名称获取事件定义信息

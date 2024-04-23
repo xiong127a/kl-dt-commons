@@ -63,7 +63,7 @@ public class FlightPathAspectModel extends AspectModel implements DigitalSystemA
                 return;
             }*/
 
-            this.adapter = ((FlightPathAdapter) this.provider.getAdapterInstance(clazz,getDigitalTwin().getName(),this.getDigitalTwinPropertyName()));
+            this.adapter = ((FlightPathAdapter) this.provider.getAdapterInstance(clazz, getDigitalTwin().getCenter(), getDigitalTwin().getId(), this.getDigitalTwinPropertyId(), this.getProvider()));
 
             this.adapter.setAspectModel(this);
             this.adapter.processFlightPath();

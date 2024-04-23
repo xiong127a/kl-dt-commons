@@ -12,11 +12,11 @@ import com.zb.kl.kldtcommons.utils.ThreadPoolUtil;
 import jodd.util.ThreadUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.checkerframework.checker.nullness.qual.Nullable;
+import org.springframework.scheduling.support.SimpleTriggerContext;
+import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.Set;
+import javax.annotation.Resource;
+import java.util.*;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -38,6 +38,11 @@ public class EventRouter {
         return EVENT_ROUTER;
     }
 
+    private EventRouter() {
+    }
+
+    private final IEventChannel iEventChannel = new RedisStreamChannel();
+
     ThreadPoolExecutor workerPool;
 
     PlatformSubscriptionCollection subscriptionCollection;
@@ -50,11 +55,6 @@ public class EventRouter {
     }
 
     public void start() {
-        BlockingQueueChannel queueChannel = BlockingQueueChannel.getInstance();
-
-        queueChannel.listenChannel();
-
-        log.warn("EventRouter start completed !");
     }
 
     public void shutdown() {
@@ -64,53 +64,43 @@ public class EventRouter {
     }
 
     public void sendEvent(PublisherReference publisher, DtEvent dtEvent) {
-        IEventChannel queueChannel = BlockingQueueChannel.getInstance();
-
         try {
-            queueChannel.sendEventToChannel(dtEvent);
+            iEventChannel.sendEventToChannel(dtEvent);
         } catch (Exception e) {
             log.error("EventRouter sendEvent error !", e);
         }
     }
 
-    public void dispatchEvent(DtEvent dtEvent) {
-        String abilityId = dtEvent.getAbilityId();
+    public void receiveEvent(SubscriberReference subscriber, String eventUid) {
+        if (null != subscriber && null != subscriber.getEventObserver()) {
+            workerPool.execute(() -> {
+                while (true) {
+                    try {
+                        IEventObserver eventObserver = subscriber.getEventObserver();
 
-        if (StrUtil.isBlank(abilityId)) {
-            log.error("EventRouter dispatchEvent error ! DtEvent lack abilityId !");
+                        if (eventObserver instanceof AspectModel) {
+                            AspectModel aspectModel = (AspectModel) eventObserver;
 
-            return;
-        }
+                            String groupId = aspectModel.getDigitalTwin().getCenter() + "-" + aspectModel.getDigitalTwin().getId() + "-" + aspectModel.getDigitalTwinPropertyId();
 
-        AbilityCenterSubscriptionCollection abilityCenterSubscriptionCollection = subscriptionCollection.get(Integer.parseInt(abilityId));
-        if (CollUtil.isNotEmpty(abilityCenterSubscriptionCollection)) {
+                            List<DtEvent> dtEvents = iEventChannel.receiveEvent(eventUid, groupId);
 
-            Collection<SubscriptionCollection> subscriptionCollections = abilityCenterSubscriptionCollection.values();
-
-            if (CollUtil.isNotEmpty(subscriptionCollections)) {
-
-                for (SubscriptionCollection subscription : subscriptionCollections) {
-
-                    Set<SubscriberReference> subscriberReferences = subscription.get(dtEvent.getEventUid());
-
-                    if (CollUtil.isNotEmpty(subscriberReferences)) {
-
-                        for (SubscriberReference subscriberReference : subscriberReferences) {
-                            IEventObserver eventObserver = subscriberReference.getEventObserver();
-
-                            workerPool.submit(() -> {
+                            if (null != dtEvents) {
                                 try {
-                                    eventObserver.processEvent(dtEvent);
+                                    for (DtEvent dtEvent : dtEvents) {
+                                        aspectModel.processEvent(dtEvent);
+                                    }
                                 } catch (Exception e) {
-                                    log.error("EventRouter dispatchEvent error ! Aspect model processEvent error !", e);
+                                    log.error("AspectModel processEvent error !", e);
                                 }
-                            });
+                            }
                         }
+                    } catch (Exception e) {
+                        log.error("handle error !", e);
                     }
                 }
-            }
+            });
         }
-
     }
 
     public void subscribe(PublisherReference publisher, SubscriberReference subscriber, String eventUid) {
@@ -154,12 +144,12 @@ public class EventRouter {
 
         Collection<SubscriptionCollection> subscriptionCollections = abilityCenterSubscriptionCollection.values();
 
-        if (CollUtil.isNotEmpty(subscriptionCollection)){
+        if (CollUtil.isNotEmpty(subscriptionCollection)) {
             for (SubscriptionCollection subscription : subscriptionCollections) {
 
                 Collection<Set<SubscriberReference>> subscriberReferences = subscription.values();
 
-                if (CollUtil.isNotEmpty(subscriberReferences)){
+                if (CollUtil.isNotEmpty(subscriberReferences)) {
                     for (Set<SubscriberReference> subscriberReferenceSet : subscriberReferences) {
                         subscriberReferenceSet.remove(subscriber);
                     }
@@ -168,29 +158,4 @@ public class EventRouter {
             }
         }
     }
-
-    public static void main(String[] args) {
-        HashMap<@Nullable Object, @Nullable Object> map = Maps.newHashMap();
-
-        HashMap<@Nullable Object, @Nullable Object> map2 = Maps.newHashMap();
-
-        map2.put("key","2");
-        map.put("key",map2);
-
-        ArrayList<HashMap<@Nullable Object, @Nullable Object>> maps = Lists.newArrayList(map, map2);
-
-        for (HashMap<Object, Object> objectObjectHashMap : maps) {
-            Object key = objectObjectHashMap.get("key");
-
-            if ("2".equals(key)){
-                objectObjectHashMap.put("key3",3);
-            }
-
-        }
-
-        System.out.println(maps);
-
-
-    }
-
 }

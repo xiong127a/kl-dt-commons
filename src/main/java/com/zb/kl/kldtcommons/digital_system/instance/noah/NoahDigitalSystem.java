@@ -4,6 +4,7 @@ import cn.hutool.core.date.DateTime;
 import com.zb.kl.kldtcommons.digital_system.checker.DigitalSystemCheckerProvider;
 import com.zb.kl.kldtcommons.digital_system.checker.NoahDigitalSystemChecker;
 import com.zb.kl.kldtcommons.digital_system.definition.AbstractDigitalSystemAdapterProvider;
+import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapter;
 import com.zb.kl.kldtcommons.entity.DtEvent;
 import com.zb.kl.kldtcommons.entity.EventRouter;
@@ -80,7 +81,7 @@ public class NoahDigitalSystem extends AbstractDigitalSystemAdapterProvider<Noah
 
 
     @Override
-    public DigitalSystemAdapter getAdapterInstance(Class<? extends DigitalSystemAdapter> adapterClazz, String digitalTwinName, String propertyName) throws Exception {
+    public DigitalSystemAdapter getAdapterInstance(Class<? extends DigitalSystemAdapter> adapterClazz, String abilityId, String digitalTwinId, String propertyId, DigitalSystem digitalSystem) throws Exception {
 
         /*for (Map.Entry<Class<? extends DigitalSystemAdapter>, DigitalSystemAdapter> entry : listAllAdapter().entrySet()) {
             if (entry.getKey().isAssignableFrom(adapterClazz)) {
@@ -90,7 +91,7 @@ public class NoahDigitalSystem extends AbstractDigitalSystemAdapterProvider<Noah
 
         LOCK.readLock().lock();
 
-        String adapterImplKey = generateAdapterImplKey(digitalTwinName, propertyName, adapterClazz);
+        String adapterImplKey = generateAdapterImplKey(abilityId, digitalTwinId, propertyId, adapterClazz);
         DigitalSystemAdapter adapter = listAllAdapter().get(adapterImplKey);
         if (null == adapter) {
             LOCK.readLock().unlock();
@@ -102,8 +103,9 @@ public class NoahDigitalSystem extends AbstractDigitalSystemAdapterProvider<Noah
                     Class<? extends DigitalSystemAdapter> implClazz = adaptersClazzMap.get(adapterClazz);
                     if (null != implClazz) {
                         adapter = implClazz.newInstance();
-                        adapter.init(getConnParam(), digitalTwinName, propertyName);
-                        addAdapter(digitalTwinName, propertyName, adapterClazz, adapter);
+                        adapter.init(getConnParam(), abilityId, digitalTwinId, propertyId, digitalSystem);
+
+                        addAdapter(abilityId, digitalTwinId, propertyId, adapterClazz, adapter);
                     }
                 }
 

@@ -58,7 +58,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     /**
      * 流程id
      */
-    private String flowId;
+    private String processCode;
 
     private String parentName;
 
@@ -696,12 +696,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         this.serviceImplementationDefinitionMap = serviceImplementationDefinitions.stream().collect(Collectors.toMap(ServiceImplementationDefinition::getName, p -> p));
     }
 
-    public String getFlowId() {
-        return flowId;
+    public String getProcessCode() {
+        return processCode;
     }
 
-    public void setFlowId(String flowId) {
-        this.flowId = flowId;
+    public void setProcessCode(String processCode) {
+        this.processCode = processCode;
     }
 
     public LinkedHashMap<String, DigitalTwinProperty> getPropertyCollection() {
@@ -764,7 +764,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
                 targetAspectModel.setDigitalTwin(this);
                 targetAspectModel.setDigitalTwinPropertyName(propertyName);
+                targetAspectModel.setDigitalTwinPropertyId(bindingDocument.getId());
                 targetAspectModel.setProvider((AbstractDigitalSystemAdapterProvider) digitalSystemManager.getEntity(param));
+
+                targetAspectModel.initialSubscribe();
+                targetAspectModel.setCenter(getCenter());
             }
         });
     }
@@ -977,7 +981,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     .digitalTwinEntityId(entityId)
                     .digitalTwinEntityName(getName() + "_" + entityId)
                     .capacityCenterId(twinningDefinition.getCentre())
-                    .flowId(this.getFlowId())
+                    .processCode(this.getProcessCode())
                     //数字系统孪生体实体id
                     .digitalSystemEntityId(digitalSystemEntityId)
                     .digitalSystemEntityColumnName(entityIdColumnName)

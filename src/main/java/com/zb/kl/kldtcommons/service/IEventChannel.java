@@ -2,6 +2,8 @@ package com.zb.kl.kldtcommons.service;
 
 import com.zb.kl.kldtcommons.entity.DtEvent;
 
+import java.util.List;
+
 /**
  * @date 2024/4/18 16:14
  * @author chenghuikang
@@ -16,4 +18,13 @@ public interface IEventChannel {
      * @throws Exception
      */
     void sendEventToChannel(DtEvent dtEvent) throws Exception;
+
+    /**
+     * 订阅本数字模型监听的事件
+     *
+     * @param eventUid
+     * @param groupId
+     * @return
+     */
+    List<DtEvent> receiveEvent(String eventUid, String groupId);
 }

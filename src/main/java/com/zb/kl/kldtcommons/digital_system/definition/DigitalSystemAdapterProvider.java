@@ -18,12 +18,13 @@ public interface DigitalSystemAdapterProvider {
 
     /**
      * 添加适配器类型
-     * @param digitalTwinName
-     * @param propertyName
+     * @param abilityId
+     * @param digitalTwinId
+     * @param propertyId
      * @param adapterClazz
      * @param adapter
      */
-    void addAdapter(String digitalTwinName, String propertyName, Class<? extends DigitalSystemAdapter> adapterClazz, DigitalSystemAdapter adapter);
+    void addAdapter(String abilityId, String digitalTwinId, String propertyId, Class<? extends DigitalSystemAdapter> adapterClazz, DigitalSystemAdapter adapter);
 
     /**
      * 判断是否支持指定适配器类型
@@ -35,11 +36,13 @@ public interface DigitalSystemAdapterProvider {
     /**
      * 获取指定适配器
      * @param adapterClazz
-     * @param digitalTwinName
-     * @param propertyName
+     * @param abilityId
+     * @param digitalTwinId
+     * @param propertyId
+     * @param digitalSystem
      * @return
      * @throws Exception
      */
-    DigitalSystemAdapter getAdapterInstance(Class<? extends DigitalSystemAdapter> adapterClazz, String digitalTwinName, String propertyName) throws Exception;
+    DigitalSystemAdapter getAdapterInstance(Class<? extends DigitalSystemAdapter> adapterClazz, String abilityId, String digitalTwinId, String propertyId,DigitalSystem digitalSystem) throws Exception;
 
 }

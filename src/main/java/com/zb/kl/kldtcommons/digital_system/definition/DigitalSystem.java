@@ -172,6 +172,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
             digitalSystem.init(digitalSystemConnection);
             digitalSystem.setDigitalSystemCode(digitalSystemData.getDigitalSystemCode());
             digitalSystem.setId(digitalSystemData.getId());
+            digitalSystem.setEventDefinitionMap(definition.getEvents());
 
             return digitalSystem;
         } catch (ClassNotFoundException e) {
@@ -186,31 +187,30 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
     }
 
     @Override
-    public void fireEvent(String eventCode, DateTime dateTime, KVCollection kvCollection) throws Exception {
+    public void fireEvent(String eventCode, DateTime dateTime, DataSet dataSet) throws Exception {
         EventDefinition eventDefinition = getEventDefinition(eventCode);
 
-        fireEvent(eventDefinition, dateTime, kvCollection);
+        fireEvent(eventDefinition, dateTime, dataSet);
     }
 
     @Override
-    public void fireEvent(EventDefinition eventDefinition, DateTime dateTime, KVCollection kvCollection) throws Exception {
+    public void fireEvent(EventDefinition eventDefinition, DateTime dateTime, DataSet dataSet) throws Exception {
         List<FieldDefinition> fields = eventDefinition.getFields();
 
-        DtEvent.DtEventBuilder dtEventBuilder = DtEvent.builder()
-                .abilityId("abilityId")
+        DataSet eventData = DataSet.fromFieldDefinitions(fields, dataSet);
+        DtEvent dtEvent = DtEvent.builder()
                 .eventName(eventDefinition.getName())
-                .sourceEntity(this.getName())
+                .sourceEntity(this.getName() == null ? "NOAH" : this.getName())
                 .sourceType(getModelType())
-                .eventTime(DateTime.now());
-
-        DataSet eventData = DataSet.fromFieldDefinitions(fields, kvCollection);
-        dtEventBuilder.eventData(eventData);
+                .eventTime(DateTime.now())
+                .eventData(eventData)
+                .build();
 
         PublisherReference publisher = new PublisherReference();
         publisher.setEventProvider(this);
 
         EventRouter eventRouter = EventRouter.getInstance();
-        eventRouter.sendEvent(publisher, dtEventBuilder.build());
+        eventRouter.sendEvent(publisher, dtEvent);
     }
 
     @Override
@@ -223,5 +223,4 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
     public EventDefinition getEventDefinition(String eventName) {
         return eventDefinitionMap.get(eventName);
     }
-
 }

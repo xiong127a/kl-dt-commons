@@ -37,8 +37,8 @@ public class DigitalTwinEntity {
      * 流程id
      */
 //    @ApiModelProperty("流程id")
-    @TableField("flow_id")
-    private String flowId;
+    @TableField("process_code")
+    private String processCode;
 
 
     /**

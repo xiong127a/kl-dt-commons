@@ -1,7 +1,7 @@
 package com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.impl;
 
 import com.zb.kl.kldtcommons.common.utils.HttpClient;
-import com.zb.kl.kldtcommons.digital_system.definition.ConnectionParam;
+import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystemConnParam;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.FlightPlanAdapter;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.test.FlightPlanAspectModel;
@@ -32,9 +32,8 @@ public class FlightPlanAdapterImpl extends BaseAdapter implements FlightPlanAdap
     }
 
     @Override
-    public void init(NoahDigitalSystemConnParam connParam, String digitalTwinName, String propName) {
+    public void init(NoahDigitalSystemConnParam connParam, String abilityId, String digitalTwinId, String propId, DigitalSystem digitalSystem) {
         this.connParam = connParam;
-
     }
 
     @Override

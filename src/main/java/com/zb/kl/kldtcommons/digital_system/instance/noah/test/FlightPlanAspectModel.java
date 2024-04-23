@@ -45,7 +45,7 @@ public class FlightPlanAspectModel extends AspectModel implements DigitalSystemA
                 return null;
             }
 
-            this.adapter = ((FlightPlanAdapter<AspectModel, DigitalSystemConnParam>) this.provider.getAdapterInstance(clazz, getDigitalTwin().getName(), getDigitalTwinPropertyName()));
+            this.adapter = ((FlightPlanAdapter<AspectModel, DigitalSystemConnParam>) this.provider.getAdapterInstance(clazz, getDigitalTwin().getCenter(), getDigitalTwin().getId(), getDigitalTwinPropertyId(), this.getProvider()));
 
             return this.adapter.listFlightPlanPage(param);
         } catch (Exception e) {
