@@ -1,6 +1,11 @@
 package com.zb.kl.kldtcommons.entity;
 
 import cn.hutool.core.date.DateTime;
+import com.zb.kl.kldtcommons.utils.EventIDUtils;
+
+import com.zb.kl.kldtcommons.types.basictypes.BasicString;
+import com.zb.kl.kldtcommons.types.basictypes.BasicDataSet;
+import com.zb.kl.kldtcommons.types.basictypes.BasicTimestamp;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.ModelType;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
@@ -39,8 +44,16 @@ public class DtEvent {
      *
      * @return
      */
-    KVCollection getPayload() {
-        return null;
+    public KVCollection getPayload() {
+
+      KVCollection payload = new KVCollection();
+      payload.put("eventName", new BasicString(eventName));
+      payload.put("eventTime", new BasicTimestamp(eventTime.getTime()));
+      payload.put("entityName", new BasicString(sourceEntity));
+      payload.put("entityType", new BasicString(sourceType.name()));
+      payload.put("eventData", new BasicDataSet(eventData));
+
+      return payload;
     }
 
     /**
@@ -48,8 +61,14 @@ public class DtEvent {
      *
      * @return
      */
-    String getEventUid() {
-        return abilityId != null ? abilityId + "_" : "" + sourceType + "_" + sourceEntity + "_" + eventName;
+    public String getEventUid(boolean hasAbilityId) throws Exception {
+
+      if (hasAbilityId) {
+
+        return EventIDUtils.generateEventUid(abilityId, sourceType, sourceEntity, eventName);
+      }
+
+      return EventIDUtils.generateEventUid(null, sourceType, sourceEntity, eventName);
     }
 
     /**

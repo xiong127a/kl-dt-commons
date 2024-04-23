@@ -1,5 +1,7 @@
 package com.zb.kl.kldtcommons.metadata;
 
+import com.zb.kl.kldtcommons.utils.EventIDUtils;
+import com.zb.kl.kldtcommons.metadata.ServiceImplementationDefinition;
 import com.zb.kl.kldtcommons.types.BaseObject;
 import com.zb.kl.kldtcommons.types.ModelType;
 import com.zb.kl.kldtcommons.types.ProcessType;
@@ -63,16 +65,17 @@ public class SubscriptionDefinition extends BaseObject {
      */
     private Map<String, Object> extraInfos;
 
-    public String getEventUid() {
-        return abilityId != null ? abilityId + "_" : "" + sourceType + "_" + sourceEntity + "_" + eventName;
-    }
-
     public String getAbilityId() {
         return abilityId;
     }
 
     public void setAbilityId(String abilityId) {
         this.abilityId = abilityId;
+    }
+        
+    public String getEventUid() throws Exception{
+
+      return EventIDUtils.generateEventUid(null, sourceType, sourceEntity, eventName);
     }
 
     public String getSourceEntity() {
@@ -145,5 +148,18 @@ public class SubscriptionDefinition extends BaseObject {
 
     public void setHandler(String handler) {
         this.handler = handler;
+    }
+
+    public ServiceImplementationDefinition buildServiceImplDefinition() {
+
+      ServiceImplementationDefinition definition = new ServiceImplementationDefinition();
+      definition.setName(getName());
+      definition.setProcessType(getProcessType().name());
+      /*Map<String, Object> map = new HashMap<>();
+      map.put("code", service.getCode());
+      definition.setExtraInfos(map);*/
+      definition.setExtraInfos(getExtraInfos());
+
+      return definition;
     }
 }

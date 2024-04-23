@@ -24,7 +24,7 @@ public class RedisStreamChannel implements IEventChannel {
     public void sendEventToChannel(DtEvent dtEvent) throws Exception {
         Map<String,Object> map = BeanUtil.toBean(dtEvent, Map.class);
 
-        RedisUtil.addStream(dtEvent.getEventUid(),map);
+        RedisUtil.addStream(dtEvent.getEventUid(false), map);
     }
 
     @Override

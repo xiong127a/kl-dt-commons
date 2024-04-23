@@ -767,7 +767,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 targetAspectModel.setDigitalTwinPropertyId(bindingDocument.getId());
                 targetAspectModel.setProvider((AbstractDigitalSystemAdapterProvider) digitalSystemManager.getEntity(param));
 
-                targetAspectModel.initialSubscribe();
+                try {
+                  targetAspectModel.initialSubscribe();
+                } catch (Exception e) {
+
+                  throw new RuntimeException("Initial subscribe failed.", e);
+                }
+
                 targetAspectModel.setCenter(getCenter());
             }
         });

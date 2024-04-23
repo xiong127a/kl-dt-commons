@@ -36,6 +36,8 @@ public class BaseModelDefinition extends BaseDefinition {
 
     private EntityReferencesDefinition entityReferences = new EntityReferencesDefinition();
 
+    private List<SubscriptionDefinition> subscriptions = new ArrayList<>();
+
     @Override
     public ModelType getModelType() {
         return null;

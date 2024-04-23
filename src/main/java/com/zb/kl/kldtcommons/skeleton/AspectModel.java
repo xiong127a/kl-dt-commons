@@ -9,9 +9,11 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.common.utils.EntityUtilities;
 import com.zb.kl.kldtcommons.digital_system.definition.AbstractDigitalSystemAdapterProvider;
-import com.zb.kl.kldtcommons.entity.DtEvent;
 import com.zb.kl.kldtcommons.entity.EventRouter;
+import com.zb.kl.kldtcommons.entity.PublisherReference;
 import com.zb.kl.kldtcommons.entity.SubscriberReference;
+import com.zb.kl.kldtcommons.entity.DtEvent;
+import com.zb.kl.kldtcommons.service.IEventProvider;
 import com.zb.kl.kldtcommons.service.IPropertyProvider;
 import com.zb.kl.kldtcommons.service.IServiceProvider;
 import com.zb.kl.kldtcommons.handlers.IServiceHandler;
@@ -47,6 +49,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
     private static final Set<String> INNER_PROPERTIES;
 
+    private static final EventRouter EVENT_ROUTER;
+
     private AspectDefinition aspectDefinition;
 
     private Map<String, PropertyDefinition> propertyDefinitionMap;
@@ -54,6 +58,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     private Map<String, ServiceDefinition> serviceDefinitionsMap;
 
     private Map<String, ServiceImplementationDefinition> serviceImplementationDefinitionMap;
+
+    private Map<String, SubscriptionDefinition> subscriptionDefinitionMap;
 
     /*AspectModel properties*/
 //    private LinkedHashMap<String, AspectProperty> propertyCollection;
@@ -65,6 +71,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
     /*Handler collection*/
     private Map<String, IServiceHandler> serviceHandlerCollection;
+    /*Event handler collection. EventUid->Handler*/
+    private Map<String, List<IServiceHandler>> eventHandlerCollection;
 
     protected AbstractDigitalSystemAdapterProvider provider;
 
@@ -93,6 +101,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         INNER_PROPERTIES.add("name");
         INNER_PROPERTIES.add("showName");
         INNER_PROPERTIES.add("description");
+
+        EVENT_ROUTER = EventRouter.getInstance();
     }
 
     public AspectModel() {
@@ -113,7 +123,10 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
     @Override
     public final void initializeDigitalTwin() {
-        initializeHandlers();
+
+        initializeServiceHandlers();
+
+        initializeSubscriptions();
     }
 
     @Override
@@ -138,9 +151,13 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         this.serviceDefinitionsMap = null;
         this.serviceImplementationDefinitionMap = null;
         this.serviceHandlerCollection = null;
+
+        subscriptionDefinitionMap = null;
+        eventHandlerCollection = null;
     }
 
-    public final void initializeHandlers() {
+    private void initializeServiceHandlers() {
+
         try {
             Class<? extends AspectModel> clazz = getSkeletonClass(aspectDefinition);
 
@@ -157,8 +174,78 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             throw new RuntimeException(ex);
         }
     }
+    
+    private void initializeSubscriptions() {
 
-    public void initialSubscribe() {
+      try {
+
+        Class<? extends AspectModel> clazz = getSkeletonClass(aspectDefinition);
+        if (null != eventHandlerCollection) {
+
+          LOG.warn("AspectModel [{}] [{}] event handler already initialized.", getName(), eventHandlerCollection.size());
+          return;
+        }
+
+        eventHandlerCollection = new HashMap<>();
+        if (null == subscriptionDefinitionMap || subscriptionDefinitionMap.isEmpty()) {
+
+          LOG.warn("AspectModel [{}] none event handler need initialize.", getName());
+          return;
+        }
+
+        if (null == provider || provider instanceof IEventProvider) {
+
+          LOG.warn("AspectModel [{}]: DigitalSystem not instanceof IEventProvider, initialize subscription will be ignore.", getName());
+
+          return;
+        }
+        
+        //Fixed:need found the IEventProvider by sourceEntity and sourceName
+        IEventProvider eventProvider = (IEventProvider)provider;
+        subscriptionDefinitionMap.values().forEach(subscript -> {
+        
+          if (!subscript.isEnabled()) {
+
+            LOG.warn("AspectModel [{}]'s Subscription[{}] disabled, initialize will be ignore.", getName(), subscript.getName());
+            return;
+          }
+
+          try {
+
+            String eventUid = subscript.getEventUid();
+
+            IServiceHandler eventHandler = createEventHandler(subscript, eventProvider,
+                clazz);
+
+            List<IServiceHandler> handlers = getEventHandlers(eventUid);
+            if (null == handlers) {
+
+              handlers = new ArrayList<IServiceHandler>();
+              eventHandlerCollection.put(eventUid, handlers);
+            }
+
+            handlers.add(eventHandler);
+
+            //register to EventRouter
+            EVENT_ROUTER.subscribe(
+              new PublisherReference(subscript.getSourceEntity(), subscript.getSourceType(),eventProvider),
+              new SubscriberReference(getName(), getModelType(), this),
+              eventUid);
+
+          } catch (Exception e) {
+
+            LOG.error("Can't create event handler for AspectModel ["
+                + getName() + "].", e);
+          }
+        });
+      } catch (Exception ex) {
+
+        LOG.error("AspectModel [{}] initialize failed.", getName());
+        throw new RuntimeException(ex);
+      }
+    }
+
+    public void initialSubscribe() throws Exception {
         EventRouter eventRouter = EventRouter.getInstance();
 
         List<SubscriptionDefinition> subscriptions = getAspectDefinition().getSubscriptions();
@@ -732,6 +819,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         entity.setPropertyDefinitionMap(document.getProperties());
         entity.setServiceDefinitionsMap(document.getServices());
         entity.setServiceImplementationDefinitionMap(document.getServiceImplementations());
+        entity.setSubscriptionDefinitionsMap(document.getSubscriptions());
 
         return entity;
     }
@@ -915,16 +1003,53 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             }
         }
     }
+    
+    protected void setSubscriptionDefinitionsMap(List<SubscriptionDefinition> subscriptDefins) {
+
+      if (null == subscriptDefins || subscriptDefins.isEmpty()) {
+
+        subscriptionDefinitionMap = null;
+        return;
+      }
+
+      subscriptionDefinitionMap = subscriptDefins.stream().collect(Collectors.toMap(SubscriptionDefinition::getName, sub -> sub));
+    }
 
     @Override
     public void processEvent(DtEvent dtEvent) throws Exception {
-        LOG.warn("start process Event !");
 
-        LOG.warn("process Event completed!");
+      LOG.warn("start process Event !");
+
+      if (null == dtEvent) {
+
+        return;
+      }
+
+      String eventUid = dtEvent.getEventUid(false);
+      List<IServiceHandler> eventHandlers = getEventHandlers(eventUid);
+      if (null == eventHandlers || eventHandlers.isEmpty()){
+
+        LOG.warn("AspectMode[{}] none handler for Event[{}]!", getName(), eventUid);
+        return;
+      }
+
+      KVCollection payLoad = dtEvent.getPayload();
+      for (IServiceHandler handler : eventHandlers) {
+
+        handler.processService(this, payLoad);
+      }
+
+      LOG.warn("process Event completed!");
     }
 
     @Override
     public Map<String, SubscriptionDefinition> getSubscriptionDefinitions() {
-        return null;
+
+      return subscriptionDefinitionMap;
+    }
+
+    protected List<IServiceHandler> getEventHandlers(String eventUid){
+
+      return eventHandlerCollection.get(eventUid);
     }
 }

@@ -29,8 +29,6 @@ public class AspectDefinition extends BaseModelDefinition {
 
     private String category;
 
-    private List<SubscriptionDefinition> subscriptions;
-
     /**
      * 数字系统code
      */
@@ -55,7 +53,8 @@ public class AspectDefinition extends BaseModelDefinition {
         } else {
             model.setSkeleton(this.getSkeleton());
         }
-        // merge the PropertyDocument
+
+        // merge the PropertyDefinitiont
         Set<String> collect = this.getProperties().stream().map(PropertyDefinition::getName).collect(Collectors.toSet());
         if (null != this.getProperties() && !this.getProperties().isEmpty()) {
             this.getProperties().parallelStream().forEachOrdered(prop -> {
@@ -72,7 +71,8 @@ public class AspectDefinition extends BaseModelDefinition {
                 }
             });
         }
-        //merge the ServiceDocument
+
+        //merge the ServiceDefinition
         Set<String> collect2 = this.getServices().stream().map(ServiceDefinition::getName).collect(Collectors.toSet());
         if (null != this.getServices() && !this.getServices().isEmpty()) {
             this.getServices().parallelStream().forEachOrdered(prop -> {
@@ -87,7 +87,8 @@ public class AspectDefinition extends BaseModelDefinition {
                 }
             });
         }
-        // merge the ServiceImplementationDocument
+
+        // merge the ServiceImplementationDefinition
         Set<String> collect3 = this.getServiceImplementations().stream().map(ServiceImplementationDefinition::getName).collect(Collectors.toSet());
         if (null != this.getServiceImplementations() && !this.getServiceImplementations().isEmpty()) {
             this.getServiceImplementations().parallelStream().forEachOrdered(prop -> {
@@ -102,6 +103,34 @@ public class AspectDefinition extends BaseModelDefinition {
                 }
             });
         }
+
+        // merge the SubscriptionDefinition
+        Set<String> subscriptNameCollect = null;
+        List<SubscriptionDefinition> mySubscriptDefins = getSubscriptions(); 
+        if (null != mySubscriptDefins && !mySubscriptDefins.isEmpty()) {
+
+            model.getSubscriptions().addAll(mySubscriptDefins);
+
+            subscriptNameCollect = mySubscriptDefins.stream().map(SubscriptionDefinition::getName).collect(Collectors.toSet());
+        }
+        
+        List<SubscriptionDefinition> parentSubscriptDefins = base.getSubscriptions();
+        if (null != parentSubscriptDefins && !parentSubscriptDefins.isEmpty()) {
+
+          if (null == subscriptNameCollect || subscriptNameCollect.isEmpty()) {
+
+            final Set<String> existSubscriptNames = subscriptNameCollect;
+            parentSubscriptDefins.parallelStream().forEachOrdered(subscript -> {
+                if (!existSubscriptNames.contains(subscript.getName())) {
+                  model.getSubscriptions().add(subscript);
+                }
+            });
+          } else {
+          
+            model.getSubscriptions().addAll(parentSubscriptDefins);
+          }
+        }
+
         return model;
     }
 
