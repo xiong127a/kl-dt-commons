@@ -1,6 +1,7 @@
 package com.zb.kl.kldtcommons.parser.annotations;
 
-import org.springframework.context.annotation.ComponentScan;
+import com.zb.kl.kldtcommons.parser.configurations.BuiltinModelConfiguration;
+import org.springframework.context.annotation.Import;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -13,8 +14,6 @@ import java.lang.annotation.Target;
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@ComponentScan(basePackages = {
-        "com.zb.kl.kldtcommons.parser"
-})
+@Import({BuiltinModelConfiguration.class})
 public @interface EnableBuiltinModel {
 }
