@@ -40,9 +40,6 @@ import java.time.Duration;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/**
- * @author lenovo
- */
 @KLPropertyDefinitions(properties = {
         @KLPropertyDefinition(name = "name", description = "DigitalTwin name", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(name = "showName", description = "DigitalTwin show name", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
@@ -140,7 +137,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         this.setStatus(DigitalTwinStatus.INITIALIZE_ENTITY.getCode());
     }
 
-    @Override
     public void initializeDigitalTwin() {
         initScriptHandler.initializeHandler(getCode());
 
@@ -149,7 +145,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         this.setStatus(DigitalTwinStatus.INITIALIZE_DIGITAL.getCode());
     }
 
-    @Override
     public void startDigitalTwin() {
         this.setStatus(DigitalTwinStatus.START.getCode());
 
@@ -158,7 +153,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         RedisUtil.addHashValue(centerIdAndTwinName, hostAddress, DigitalTwinStatus.START.getCode());
     }
 
-    @Override
     public void offLineDigitalTwin() {
         this.setStatus(DigitalTwinStatus.DISABLE.getCode());
 
@@ -167,7 +161,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         RedisUtil.addHashValue(centerIdAndTwinName, getHostAddress(), DigitalTwinStatus.DISABLE.getCode());
     }
 
-    @Override
     public void stopDigitalTwin() {
         this.setStatus(DigitalTwinStatus.STOP.getCode());
 
@@ -176,7 +169,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         RedisUtil.addHashValue(centerIdAndTwinName, getHostAddress(), DigitalTwinStatus.STOP.getCode());
     }
 
-    @Override
     public void cleanupDigitalTwin() {
         this.parentName = null;
         this.twinningDefinition = null;
@@ -188,6 +180,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         this.serviceHandlerCollection = null;
     }
 
+    @Override
+    public void cleanupEntity() {
+      cleanupDigitalTwin();
+    }
     public final void initializeHandlers() {
         try {
             Class<? extends DigitalTwin> clazz = getSkeletonClass(twinningDefinition);
@@ -748,7 +744,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
 
             modelManager.initializeEntity(targetAspectModel);
-            modelManager.initializeDigitalTwin(targetAspectModel);
 
             DigitalTwinProperty prop = new DigitalTwinProperty(getName(), propertyDefinitions.get(propertyName), bindingDocument, targetAspectModel);
 
@@ -807,7 +802,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
 
             modelManager.initializeEntity(targetAspectModel);
-            modelManager.initializeDigitalTwin(targetAspectModel);
 
             DigitalTwinProperty prop = new DigitalTwinProperty(getName(), propertyDefinitions.get(propertyName), bindingDocument, targetAspectModel);
 

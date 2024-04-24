@@ -27,9 +27,10 @@ import com.zb.kl.kldtcommons.types.collections.ExtraInfoCollection;
  * @since 2024-01-09
  */
 public abstract class BaseSkeleton {
-    private static final String JAVA_TYPE = "java";
 
+    private static final String JAVA_TYPE = "java";
     private static final String JS_TYPE = "js";
+
     private String id;
     private String name;
     private String showName;
@@ -92,30 +93,32 @@ public abstract class BaseSkeleton {
      */
     public abstract void initializeEntity();
 
+    public abstract void cleanupEntity();
+
     /**
      * todo 初始化对象，目前是设置服务处理器集合
      */
-    public abstract void initializeDigitalTwin();
+    //public abstract void initializeDigitalTwin();
 
     /**
      * todo 启动孪生体，将孪生体状态设置为active，可以被外部服务调用
      */
-    public abstract void startDigitalTwin();
+    //public abstract void startDigitalTwin();
 
     /**
      * 下线孪生体，目前是将孪生体状态设置为off_line，不可对外提供服务
      */
-    public abstract void offLineDigitalTwin();
+    //public abstract void offLineDigitalTwin();
 
     /**
      * 停止孪生体对象服务,所有进程终结
      */
-    public abstract void stopDigitalTwin();
+    //public abstract void stopDigitalTwin();
 
     /**
      * 清理孪生体对象服务,依赖所有资源都置为null,等待垃圾回收器回收
      */
-    public abstract void cleanupDigitalTwin();
+    //public abstract void cleanupDigitalTwin();
 
     /**
      * 获取模型类型
@@ -136,7 +139,6 @@ public abstract class BaseSkeleton {
     public String toString() {
         return "Id." + getId() + ":ModelType." + getModelType() + ":Name." + getName();
     }
-
 
     protected Map<String, IServiceHandler> initializeHandlers(IServiceProvider serviceProvider, Class reflectionClass, Map<String, ServiceImplementationDefinition> services) {
         Map<String, IServiceHandler> handlers = new HashMap<>(16);
@@ -169,7 +171,7 @@ public abstract class BaseSkeleton {
         return handlers;
     }
 
-    private IServiceHandler createServiceHandler(ServiceDefinition serviveDef, ServiceImplementationDefinition serviceImplementation, Class reflectionClass) throws Exception {
+    protected IServiceHandler createServiceHandler(ServiceDefinition serviveDef, ServiceImplementationDefinition serviceImplementation, Class reflectionClass) throws Exception {
         IServiceHandler handler = null;
 
         if (JAVA_TYPE.equals(serviceImplementation.getProcessType())) {

@@ -2,6 +2,7 @@ package com.zb.kl.kldtcommons.handlers;
 
 import com.zb.kl.kldtcommons.managers.AspectModelManager;
 import com.zb.kl.kldtcommons.managers.DigitalTwinManager;
+import com.zb.kl.kldtcommons.managers.ResourceManager;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.ScriptableObject;
 import org.mozilla.javascript.Undefined;
@@ -18,6 +19,7 @@ public final class JavaScriptScopeBuilder {
     private static final String PRINCIPAL = "principal";
     private static final String DIGITAL_TWINS = "DititalTwins";
     private static final String ASPECT_MODELS = "DigitailModels";
+    private static final String RESOURCES = "Resources";
 
     private static ScriptableObject expandedScope;
 
@@ -57,6 +59,22 @@ public final class JavaScriptScopeBuilder {
 
         ScriptableObject.putProperty(expandedScope, ASPECT_MODELS,
                 Context.javaToJS(AspectModelManager.getInstance().getEntityCollection(), expandedScope));
+
+        ScriptableObject.putProperty(expandedScope, RESOURCES,
+            Context.javaToJS(ResourceManager.getInstance().getEntityCollection(), expandedScope));
+
+        /*for (BaseEntity entity : ScriptFunctionLibraryManager.getInstance().getEntityCollection().values()) {
+
+          ScriptFunctionLibrary scriptFunctionLibrary = (ScriptFunctionLibrary) entity;
+          try {
+
+            expandedScope.defineFunctionProperties(scriptFunctionLibrary.getFunctionNames(), scriptFunctionLibrary.getClazz(), 2);
+          } catch(Exception e) {
+
+            LOG.error("@@@Add function library[" + entity.getName() + "] to scope failed.", e);
+          }
+
+        }*/
 
         return expandedScope;
     }

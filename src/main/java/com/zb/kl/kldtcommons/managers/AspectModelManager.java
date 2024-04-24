@@ -126,9 +126,4 @@ public final class AspectModelManager extends BaseManager<AspectModel, AspectDef
         return updateEntityCollections.get(baseSkeleton.getId());
     }
 
-    public Map<String, AspectModel> getEntityCollection() {
-        return entityCollections;
-    }
-
-
 }

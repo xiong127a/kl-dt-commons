@@ -9,6 +9,7 @@ import com.zb.kl.kldtcommons.common.utils.JSONUtilities;
 
 import org.json.JSONObject;
 
+import java.util.Map;
 import java.util.HashMap;
 
 public class KVCollection extends HashMap<String, IBasicType> implements Cloneable {
@@ -213,5 +214,28 @@ public class KVCollection extends HashMap<String, IBasicType> implements Cloneab
       return row;
     }
 
+    public JSONObject toJSON() throws Exception {
+
+      JSONObject row = JSONUtilities.createJSON();
+      for (Map.Entry<String, IBasicType> entry: entrySet()) {
+
+        String fieldName = entry.getKey();
+        IBasicType origValue = entry.getValue();
+        if (null == origValue) {
+
+          continue;
+        }
+
+        Object value = origValue.getSerializedValue();
+        if (value == null) {
+
+          continue;
+        }
+
+        row.put(fieldName, value);
+      }
+
+      return row;
+    }
 }
 

@@ -119,10 +119,6 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     @Override
     public final void initializeEntity() {
         initializeProperties();
-    }
-
-    @Override
-    public final void initializeDigitalTwin() {
 
         initializeServiceHandlers();
 
@@ -130,22 +126,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     @Override
-    public void startDigitalTwin() {
+    public void cleanupEntity() {
 
-    }
-
-    @Override
-    public void offLineDigitalTwin() {
-
-    }
-
-    @Override
-    public void stopDigitalTwin() {
-
-    }
-
-    @Override
-    public void cleanupDigitalTwin() {
         this.aspectDefinition = null;
         this.propertyDefinitionMap = null;
         this.serviceDefinitionsMap = null;

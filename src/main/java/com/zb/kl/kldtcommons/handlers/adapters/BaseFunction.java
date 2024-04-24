@@ -2,7 +2,10 @@ package com.zb.kl.kldtcommons.handlers.adapters;
 
 
 import com.zb.kl.kldtcommons.common.utils.JSONUtilities;
+import com.zb.kl.kldtcommons.types.collections.KVCollection;
+import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.handlers.ValueConverter;
+
 import org.json.JSONObject;
 import org.mozilla.javascript.*;
 import org.slf4j.Logger;
@@ -52,7 +55,7 @@ public final class BaseFunction implements Function {
                     LOG.debug("Calling BaseFunction [{}] with no arguments on [{}].", method, clazzName);
                 }
 
-                return m.invoke(target, null);
+                return m.invoke(target);
             }
 
 
@@ -105,25 +108,25 @@ public final class BaseFunction implements Function {
                         LOG.debug("Calling BaseFunction [{}] on [{}] argument was a Native Array [{}] ",
                                 method, clazzName, JSONUtilities.writeJSON(jsonObject));
                     }
-                } /*else if (paramValue instanceof KVCollection) {
+                } else if (paramValue instanceof KVCollection) {
 
-          jsonObject = ((KVCollection) paramValue).toJSON();
+                  jsonObject = ((KVCollection) paramValue).toJSON();
 
-          if (LOG.isDebugEnabled()) {
+                  if (LOG.isDebugEnabled()) {
 
-            LOG.debug("Calling BaseFunction [{}] on [{}] argument was a KVCollection [{}] ",
-                method, clazzName, JSONUtilities.writeJSON(jsonObject));
-          }
-        } else if (paramValue instanceof DataSet) {
+                    LOG.debug("Calling BaseFunction [{}] on [{}] argument was a KVCollection [{}] ",
+                        method, clazzName, JSONUtilities.writeJSON(jsonObject));
+                  }
+                } else if (paramValue instanceof DataSet) {
 
-          jsonObject = ((DataSet) paramValue).toJSON();
+                  jsonObject = ((DataSet) paramValue).toJSON();
 
-          if (LOG.isDebugEnabled()) {
+                  if (LOG.isDebugEnabled()) {
 
-            LOG.debug("Calling BaseFunction [{}] on [{}] argument was a DataSet [{}] ",
-                method, clazzName, JSONUtilities.writeJSON(jsonObject));
-          }
-        }*/
+                    LOG.debug("Calling BaseFunction [{}] on [{}] argument was a DataSet [{}] ",
+                        method, clazzName, JSONUtilities.writeJSON(jsonObject));
+                  }
+                }
 
                 if (jsonObject != null) {
 
