@@ -1,14 +1,18 @@
 package com.zb.kl.kldtcommons.parser;
 
 import com.alibaba.fastjson.JSONObject;
+import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtcommons.metadata.ResourceDefinition;
+import com.zb.kl.kldtcommons.skeleton.AspectModel;
 import com.zb.kl.kldtcommons.skeleton.ResourceModel;
 import lombok.extern.slf4j.Slf4j;
+import org.reflections.Reflections;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 @Slf4j
 @Component
@@ -39,10 +43,15 @@ public class ResourceParser extends AnnotationParser<ResourceModel, ResourceDefi
     }
 
     public void init() {
-        Class<ResourceModel> resourceModel = (Class<ResourceModel>) forClazz("com.zb.kl.kldtcommons.resource.DataSetUtils");
-        createInternalShape(resourceModel);
-//        Class<AspectModel> aspectModel1 = (Class<AspectModel>) forClazz("com.zb.kldtdemo.common.skeleton.AspectModel1");
-//        createInternalShape(aspectModel1);
+        Class<ResourceModel> resourceModel = (Class<ResourceModel>) forClazz("com.zb.kl.kldtcommons.skeleton.ResourceModel");
+//        createInternalShape(resourceModel);
+        String packagePath = "com.zb.kl.kldtcommons.resource";
+        Reflections reflections = new Reflections(packagePath);
+        Set<Class<? extends ResourceModel>> subClasses = reflections.getSubTypesOf(resourceModel);
+        for (Class<? extends ResourceModel> clazz : subClasses) {
+            createInternalShape((Class<ResourceModel>) clazz);
+        }
+        System.out.println(resourceModelCache);
     }
 
     @Override
@@ -58,7 +67,7 @@ public class ResourceParser extends AnnotationParser<ResourceModel, ResourceDefi
 
     @Override
     public String getName(Class<? extends ResourceModel> clazz) {
-        return clazz.getName();
+        return clazz.getSimpleName();
     }
 
 
