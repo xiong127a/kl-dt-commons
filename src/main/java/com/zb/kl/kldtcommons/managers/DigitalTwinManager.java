@@ -64,7 +64,7 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
             throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "Lack Necessity Msg eg Center, FlowId, Name");
         }
 
-        Map<String, DigitalTwin> digitalTwinMap = getEntityCollection().get(centerIdAndTwinName);
+        Map<String, DigitalTwin> digitalTwinMap = getDigitalTwinCollection().get(centerIdAndTwinName);
         if (null != digitalTwinMap) {
             if (null != digitalTwinMap.get(flowIdAndTwinName)) {
                 throw new Exception("unable to create Digital Twin because entityName " + entity.getName() + ", flowId "
@@ -72,7 +72,7 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
             }
         }
 
-        digitalTwinMap = getEntityCollection().computeIfAbsent(centerIdAndTwinName, k -> new HashMap<>());
+        digitalTwinMap = getDigitalTwinCollection().computeIfAbsent(centerIdAndTwinName, k -> new HashMap<>());
 
         digitalTwinMap.put(flowIdAndTwinName, entity);
 
@@ -85,7 +85,72 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
         String updateKey = "update_" + entity.getCenter() + "_" + entity.getProcessCode() + "_" + entity.getName();
         RedisUtil.addHashValue(updateKey, hostAddress, DigitalTwinStatus.INITIALIZE_DIGITAL.getCode());
 
-        LOGGER.info("CenterIdAndTwinName = [{}], DigitalTwinManagerMap = [{}]", centerIdAndTwinName, JSON.toJSONString(getEntityCollection()));
+        LOGGER.info("CenterIdAndTwinName = [{}], DigitalTwinManagerMap = [{}]", centerIdAndTwinName, JSON.toJSONString(getDigitalTwinCollection()));
+    }
+
+    /**
+     * todo 初始化对象，目前是设置服务处理器集合
+     *
+     * @param entity
+     */
+    public void initializeDigitalTwin(DigitalTwin entity) {
+        try {
+            entity.initializeDigitalTwin();
+        } catch (Throwable e) {
+            LOGGER.error("Unable To Initialize DigitalTwin {} in {}", entity.getName(), getModelType().name(), e);
+        }
+    }
+
+    /**
+     * todo 初始化孪生体，目前是激活孪生体状态
+     *
+     * @param entity
+     */
+    public void startDigitalTwin(DigitalTwin entity) {
+        try {
+            entity.startDigitalTwin();
+        } catch (Throwable e) {
+            LOGGER.error("Unable To Start Digital {} in {}", entity.getName(), getModelType().name(), e);
+        }
+    }
+
+    /**
+     * todo 下线孪生体，目前是将孪生体状态设置为off_line，不可对外提供服务
+     *
+     * @param entity
+     */
+    public void offLineDigitalTwin(DigitalTwin entity) {
+        try {
+            entity.offLineDigitalTwin();
+        } catch (Throwable e) {
+            LOGGER.error("Unable To offLineDigitalTwin Digital {} in {}", entity.getName(), getModelType().name(), e);
+        }
+    }
+
+    /**
+     * todo 停止孪生体对象服务,所有进程终结,解决订阅关系,目前未实现
+     *
+     * @param entity
+     */
+    public void stopDigitalTwin(DigitalTwin entity) {
+        try {
+            entity.stopDigitalTwin();
+        } catch (Throwable e) {
+            LOGGER.error("Unable To Stop DigitalTwin {} in {}", entity.getName(), getModelType().name(), e);
+        }
+    }
+
+    /**
+     * 清理孪生体对象服务,依赖所有资源都置为null,等待垃圾回收器回收
+     *
+     * @param entity
+     */
+    public void cleanupDigitalTwin(DigitalTwin entity) {
+        try {
+            entity.cleanupDigitalTwin();
+        } catch (Throwable e) {
+            LOGGER.error("Unable To Cleanup DigitalTwin {} in {}", entity.getName(), getModelType().name(), e);
+        }
     }
 
     @Override
@@ -115,7 +180,7 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
         //执行孪生体服务时,只会传入能力中心id与孪生体名称,所以不用校验流程id的值
         String centerIdAndTwinName = digitalTwin.getCenter() + "_" + digitalTwin.getName();
 
-        Map<String, DigitalTwin> digitalTwinMap = getEntityCollection().get(centerIdAndTwinName);
+        Map<String, DigitalTwin> digitalTwinMap = getDigitalTwinCollection().get(centerIdAndTwinName);
         if (null != digitalTwinMap) {
 
             if (StrUtil.isNotBlank(digitalTwin.getProcessCode()) && StrUtil.isNotBlank(digitalTwin.getId())) {
@@ -171,7 +236,7 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
             return;
         }
 
-        getEntityCollection().remove(centerIdAndTwinName);
+        getDigitalTwinCollection().remove(centerIdAndTwinName);
 
         RedisUtil.delete(centerIdAndTwinName);
     }
@@ -186,7 +251,7 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
             return;
         }
 
-        Map<String, DigitalTwin> digitalTwinMap = getEntityCollection().get(digitalTwin.getId());
+        Map<String, DigitalTwin> digitalTwinMap = getDigitalTwinCollection().get(digitalTwin.getId());
 
         if (null != digitalTwinMap) {
 
@@ -206,7 +271,7 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
             return false;
         }
 
-        return getEntityCollection().containsKey(centerIdAndTwinName);
+        return getDigitalTwinCollection().containsKey(centerIdAndTwinName);
     }
 
     @Override
@@ -243,8 +308,19 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
         return null;
     }
 
-    public Map<String, Map<String, DigitalTwin>> getEntityCollection() {
+    public Map<String, Map<String, DigitalTwin>> getDigitalTwinCollection() {
         return entityCollections;
+    }
+
+
+    @Override
+    public Map<String, DigitalTwin> getEntityCollection() {
+
+      //TODO:get ablity center id from ThreadLocal
+      /*String ablityCenterID = ThreadLocalUtil.getAblityCenterID();
+        return entityCollections.get(ablityCenterID);*/
+
+      throw new UnsupportedOperationException();
     }
 
     /**

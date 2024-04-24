@@ -1,5 +1,8 @@
 package com.zb.kl.kldtcommons.managers;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 import com.zb.kl.kldtcommons.common.RESTAPIConstants;
 import com.zb.kl.kldtcommons.common.exceptions.InvalidRequestException;
 import com.zb.kl.kldtcommons.metadata.BaseDefinition;
@@ -7,7 +10,6 @@ import com.zb.kl.kldtcommons.skeleton.BaseSkeleton;
 import com.zb.kl.kldtcommons.types.ModelType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
 
 /**
  *  基础管理器
@@ -17,6 +19,8 @@ import org.slf4j.LoggerFactory;
  */
 public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefinition> {
     public static final Logger LOGGER = LoggerFactory.getLogger(BaseManager.class);
+
+    protected final Map<String, T> entityCollections = new ConcurrentHashMap<>();
 
     protected ModelType entityType = ModelType.Unknown;
 
@@ -34,71 +38,7 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
         }
     }
 
-    /**
-     * todo 初始化对象，目前是设置服务处理器集合
-     *
-     * @param entity
-     */
-    public void initializeDigitalTwin(T entity) {
-        try {
-            entity.initializeDigitalTwin();
-        } catch (Throwable e) {
-            LOGGER.error("Unable To Initialize DigitalTwin {} in {}", entity.getName(), getModelType().name(), e);
-        }
-    }
-
-    /**
-     * todo 初始化孪生体，目前是激活孪生体状态
-     *
-     * @param entity
-     */
-    public void startDigitalTwin(T entity) {
-        try {
-            entity.startDigitalTwin();
-        } catch (Throwable e) {
-            LOGGER.error("Unable To Start Digital {} in {}", entity.getName(), getModelType().name(), e);
-        }
-    }
-
-    /**
-     * todo 下线孪生体，目前是将孪生体状态设置为off_line，不可对外提供服务
-     *
-     * @param entity
-     */
-    public void offLineDigitalTwin(T entity) {
-        try {
-            entity.offLineDigitalTwin();
-        } catch (Throwable e) {
-            LOGGER.error("Unable To offLineDigitalTwin Digital {} in {}", entity.getName(), getModelType().name(), e);
-        }
-    }
-
-    /**
-     * todo 停止孪生体对象服务,所有进程终结,解决订阅关系,目前未实现
-     *
-     * @param entity
-     */
-    public void stopDigitalTwin(T entity) {
-        try {
-            entity.stopDigitalTwin();
-        } catch (Throwable e) {
-            LOGGER.error("Unable To Stop DigitalTwin {} in {}", entity.getName(), getModelType().name(), e);
-        }
-    }
-
-    /**
-     * 清理孪生体对象服务,依赖所有资源都置为null,等待垃圾回收器回收
-     *
-     * @param entity
-     */
-    public void cleanupDigitalTwin(T entity) {
-        try {
-            entity.cleanupDigitalTwin();
-        } catch (Throwable e) {
-            LOGGER.error("Unable To Cleanup DigitalTwin {} in {}", entity.getName(), getModelType().name(), e);
-        }
-    }
-
+    
     /**********************************API FOR LIFECYCLE*****************************END/
 
      /**
@@ -169,10 +109,10 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
         return this.entityType;
     }
 
-    /*public int getTotalCount() {
+    public int getTotalCount() {
 
         return getEntityCollection().size();
-    }*/
+    }
 
     public boolean hasEntity(T baseSkeleton) {
         if (null == baseSkeleton) {
@@ -259,5 +199,10 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
 
         updateEntityReally(entity);
     }
+
+    public Map<String, T> getEntityCollection() {
+        return entityCollections;
+    }
+
 
 }

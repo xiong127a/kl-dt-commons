@@ -96,27 +96,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
     }
 
     @Override
-    public void initializeDigitalTwin() {
-
-    }
-
-    @Override
-    public void startDigitalTwin() {
-
-    }
-
-    @Override
-    public void offLineDigitalTwin() {
-
-    }
-
-    @Override
-    public void stopDigitalTwin() {
-
-    }
-
-    @Override
-    public void cleanupDigitalTwin() {
+    public void cleanupEntity() {
 
     }
 
