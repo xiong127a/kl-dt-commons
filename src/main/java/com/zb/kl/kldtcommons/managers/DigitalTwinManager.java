@@ -2,6 +2,7 @@ package com.zb.kl.kldtcommons.managers;
 
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
+import com.google.common.collect.Maps;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
@@ -52,14 +53,14 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
     }
 
     @Override
-    public void createEntityReally(DigitalTwin entity) throws Exception {
-        String centerIdAndTwinName = getCenterIdAndTwinName(entity);
+    public void createEntity(DigitalTwin entity) throws Exception {
+        String centerIdAndTwinName = entity.getCenterIdAndTwinName();
 
         if (null == centerIdAndTwinName) {
             throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "Lack Necessity Msg eg Center, Name, FlowId");
         }
 
-        String flowIdAndTwinName = getProcessCodeAndTwinName(entity);
+        String flowIdAndTwinName = entity.getProcessCodeAndTwinName();
         if (null == flowIdAndTwinName) {
             throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "Lack Necessity Msg eg Center, FlowId, Name");
         }
@@ -86,19 +87,6 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
         RedisUtil.addHashValue(updateKey, hostAddress, DigitalTwinStatus.INITIALIZE_DIGITAL.getCode());
 
         LOGGER.info("CenterIdAndTwinName = [{}], DigitalTwinManagerMap = [{}]", centerIdAndTwinName, JSON.toJSONString(getDigitalTwinCollection()));
-    }
-
-    /**
-     * todo 初始化对象，目前是设置服务处理器集合
-     *
-     * @param entity
-     */
-    public void initializeDigitalTwin(DigitalTwin entity) {
-        try {
-            entity.initializeDigitalTwin();
-        } catch (Throwable e) {
-            LOGGER.error("Unable To Initialize DigitalTwin {} in {}", entity.getName(), getModelType().name(), e);
-        }
     }
 
     /**
@@ -154,10 +142,10 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
     }
 
     @Override
-    protected void preCreateEntityReally(DigitalTwin entity) {
-        String centerIdAndTwinName = getCenterIdAndTwinName(entity);
+    public void preCreateEntity(DigitalTwin entity) {
+        String centerIdAndTwinName = entity.getCenterIdAndTwinName();
 
-        String flowIdAndTwinName = getProcessCodeAndTwinName(entity);
+        String flowIdAndTwinName = entity.getProcessCodeAndTwinName();
 
         Map<String, DigitalTwin> updateDigitalTwinMap = updateEntityCollections.computeIfAbsent(centerIdAndTwinName, k -> new HashMap<>(16));
 
@@ -176,7 +164,7 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
     }
 
     @Override
-    public DigitalTwin getEntityReally(DigitalTwin digitalTwin) {
+    public DigitalTwin getEntity(DigitalTwin digitalTwin) {
         //执行孪生体服务时,只会传入能力中心id与孪生体名称,所以不用校验流程id的值
         String centerIdAndTwinName = digitalTwin.getCenter() + "_" + digitalTwin.getName();
 
@@ -186,7 +174,7 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
             if (StrUtil.isNotBlank(digitalTwin.getProcessCode()) && StrUtil.isNotBlank(digitalTwin.getId())) {
                 LOGGER.warn("Use DigitalTwin FlowId And DigitalTwin Id Get DigitalTwin !");
 
-                String flowIdAndTwinName = getProcessCodeAndTwinName(digitalTwin);
+                String flowIdAndTwinName = digitalTwin.getProcessCodeAndTwinName();
 
                 DigitalTwin result = digitalTwinMap.get(flowIdAndTwinName);
 
@@ -228,8 +216,8 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
     }
 
     @Override
-    public void deleteEntityReally(DigitalTwin digitalTwin) {
-        String centerIdAndTwinName = getCenterIdAndTwinName(digitalTwin);
+    public void deleteEntity(DigitalTwin digitalTwin) {
+        String centerIdAndTwinName = digitalTwin.getCenterIdAndTwinName();
         if (null == centerIdAndTwinName) {
             LOGGER.warn("Lack Necessity Msg eg Entity, FlowId, Name");
 
@@ -242,7 +230,7 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
     }
 
     @Override
-    public void updateEntityReally(DigitalTwin digitalTwin) {
+    public void updateEntity(DigitalTwin digitalTwin) {
         //todo update
         if (null == digitalTwin || StrUtil.isBlank(digitalTwin.getId())) {
 
@@ -263,8 +251,8 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
     }
 
     @Override
-    public boolean hasEntityReally(DigitalTwin digitalTwin) {
-        String centerIdAndTwinName = getCenterIdAndTwinName(digitalTwin);
+    public boolean hasEntity(DigitalTwin digitalTwin) {
+        String centerIdAndTwinName = digitalTwin.getCenterIdAndTwinName();
         if (null == centerIdAndTwinName) {
             LOGGER.warn("Lack Necessity Msg eg Entity, Center, Name");
 
@@ -275,12 +263,12 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
     }
 
     @Override
-    protected void replaceEntityReally(DigitalTwin entity) {
-        String centerIdAndTwinName = getCenterIdAndTwinName(entity);
+    public void replaceEntity(DigitalTwin entity) {
+        String centerIdAndTwinName = entity.getCenterIdAndTwinName();
 
         Map<String, DigitalTwin> digitalTwinMap = updateEntityCollections.get(centerIdAndTwinName);
         if (null != digitalTwinMap) {
-            String flowIdAndTwinName = getProcessCodeAndTwinName(entity);
+            String flowIdAndTwinName = entity.getProcessCodeAndTwinName();
 
             DigitalTwin digitalTwin = digitalTwinMap.get(flowIdAndTwinName);
 
@@ -297,12 +285,12 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
     }
 
     @Override
-    protected DigitalTwin getPreEntityReally(DigitalTwin entity) {
-        String centerIdAndTwinName = getCenterIdAndTwinName(entity);
+    public DigitalTwin getPreEntity(DigitalTwin entity) {
+        String centerIdAndTwinName = entity.getCenterIdAndTwinName();
 
         Map<String, DigitalTwin> digitalTwinMap = updateEntityCollections.get(centerIdAndTwinName);
         if (null != digitalTwinMap) {
-            return digitalTwinMap.get(getProcessCodeAndTwinName(entity));
+            return digitalTwinMap.get(entity.getProcessCodeAndTwinName());
         }
 
         return null;
@@ -316,40 +304,25 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
     @Override
     public Map<String, DigitalTwin> getEntityCollection() {
 
-      //TODO:get ablity center id from ThreadLocal
+        Map<String, DigitalTwin> result = Maps.newHashMap();
+
+        for (Map<String, DigitalTwin> twinMap : getDigitalTwinCollection().values()) {
+
+            for (DigitalTwin digitalTwin : twinMap.values()) {
+
+                result.put(digitalTwin.getName(),digitalTwin);
+            }
+        }
+
+
+        return result;
+
+
+        //TODO:get ablity center id from ThreadLocal
       /*String ablityCenterID = ThreadLocalUtil.getAblityCenterID();
         return entityCollections.get(ablityCenterID);*/
 
-      throw new UnsupportedOperationException();
+//      throw new UnsupportedOperationException();
     }
-
-    /**
-     * 获取孪生体管理器中 能力中心+孪生体名称的值
-     * @param entity
-     * @return centerId_digitalTwinId
-     */
-    public String getCenterIdAndTwinName(DigitalTwin entity) {
-        if (null == entity || StrUtil.isBlank(entity.getCenter()) || StrUtil.isBlank(entity.getProcessCode()) || StrUtil.isBlank(entity.getName())) {
-            LOGGER.warn("Lack Necessity Msg eg Entity Center FlowId Name");
-
-            return null;
-        }
-
-        return entity.getCenter() + "_" + entity.getName();
-    }
-
-    /**
-     * 获取孪生体管理器中 流程id+孪生体名称的值
-     * @param entity
-     * @return flowId_digitalTwinId
-     */
-    public String getProcessCodeAndTwinName(DigitalTwin entity) {
-        if (null == entity || StrUtil.isBlank(entity.getProcessCode()) || StrUtil.isBlank(entity.getName())) {
-            LOGGER.warn("Lack Necessity Msg eg Entity, FlowId, Name");
-
-            return null;
-        }
-
-        return entity.getProcessCode() + "_" + entity.getName();
-    }
+    
 }

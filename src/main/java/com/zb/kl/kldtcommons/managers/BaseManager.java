@@ -22,11 +22,12 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
 
     protected final Map<String, T> entityCollections = new ConcurrentHashMap<>();
 
+    protected final Map<String, T> updateEntityCollections = new ConcurrentHashMap<>();
+
     protected ModelType entityType = ModelType.Unknown;
 
     /**********************************API FOR LIFECYCLE*****************************START/
      /**
-     * todo 初始化对象，目前是设置对象的属性值
      *
      * @param entity
      */
@@ -38,7 +39,7 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
         }
     }
 
-    
+
     /**********************************API FOR LIFECYCLE*****************************END/
 
      /**
@@ -56,7 +57,9 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
      * @param entity
      * @throws Exception
      */
-    protected abstract void createEntityReally(T entity) throws Exception;
+    public void createEntity(T entity) throws Exception {
+        getEntityCollection().put(entity.getId(), entity);
+    }
 
     /**
      * 孪生体更新时,预创建孪生体
@@ -64,7 +67,9 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
      * @param entity
      * @throws Exception
      */
-    protected abstract void preCreateEntityReally(T entity) throws Exception;
+    public void preCreateEntity(T entity) throws Exception {
+        getUpdateEntityCollections().put(entity.getId(), entity);
+    }
 
     /**
      * 创建对象交给管理器管理
@@ -72,15 +77,13 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
      * @param baseSkeleton
      * @return
      */
-    protected abstract T getEntityReally(T baseSkeleton);
+    public T getEntity(T baseSkeleton) {
+        if (null == baseSkeleton) {
+            return null;
+        }
 
-    /**
-     * 删除对象
-     *
-     * @param baseSkeleton
-     * @return
-     */
-    protected abstract void deleteEntityReally(T baseSkeleton);
+        return getEntityCollection().get(baseSkeleton.getId());
+    }
 
     /**
      * 更新对象
@@ -88,7 +91,9 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
      * @param baseSkeleton
      * @return
      */
-    protected abstract void updateEntityReally(T baseSkeleton);
+    public void updateEntity(T baseSkeleton) {
+        getEntityCollection().put(baseSkeleton.getId(), baseSkeleton);
+    }
 
     /**
      * 是否有该对象
@@ -96,7 +101,13 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
      * @param baseSkeleton
      * @return
      */
-    protected abstract boolean hasEntityReally(T baseSkeleton);
+    public boolean hasEntity(T baseSkeleton) {
+        if (null == baseSkeleton) {
+            return false;
+        }
+
+        return getEntityCollection().containsKey(baseSkeleton.getId());
+    }
 
     /**
      * 孪生体更新时，替换真正孪生体管理器中的孪生体
@@ -104,7 +115,13 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
      * @param entity
      * @throws Exception
      */
-    protected abstract void replaceEntityReally(T entity) throws Exception;
+    public void replaceEntity(T entity) throws Exception {
+        T t = updateEntityCollections.get(entity.getId());
+
+        if (null != t) {
+            entityCollections.put(entity.getId(), t);
+        }
+    }
 
     public ModelType getModelType() {
         return this.entityType;
@@ -115,50 +132,16 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
         return getEntityCollection().size();
     }
 
-    public boolean hasEntity(T baseSkeleton) {
-        if (null == baseSkeleton) {
-            return false;
-        }
-
-        return hasEntityReally(baseSkeleton);
-    }
-
-    public T getEntity(T baseSkeleton) {
-        if (null == baseSkeleton) {
-            return null;
-        }
-
-        return getEntityReally(baseSkeleton);
-    }
-
-    public T getPreEntity(T baseSkeleton) {
-        if (null == baseSkeleton) {
-            return null;
-        }
-
-        return getPreEntityReally(baseSkeleton);
-    }
-
     /**
      * 从更新容器中获取实例
      * @param baseSkeleton
      * @return
      */
-    protected abstract T getPreEntityReally(T baseSkeleton);
-
-    public void createEntity(T entity) throws Exception {
-        createEntityReally(entity);
+    public T getPreEntity(T baseSkeleton) {
+        return getUpdateEntityCollections().get(baseSkeleton.getId());
     }
 
-    public void preCreateEntity(T entity) throws Exception {
-        preCreateEntityReally(entity);
-    }
-
-    public void replaceEntity(T entity) throws Exception {
-        replaceEntityReally(entity);
-    }
-
-    public T checkExists(T baseSkeleton) throws Exception {
+    protected T checkExists(T baseSkeleton) throws Exception {
         T existingEntity = getEntity(baseSkeleton);
 
         if (existingEntity == null) {
@@ -182,28 +165,15 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
             throw new Exception("Cannot delete system entity [" + entity.getName() + "]");
         }
 
-        deleteEntityReally(entity);
-    }
-
-    /**
-     * 更新所有twinId关联的数字线程孪生体(twinId相同,flowId不同)
-     *
-     * @param entity 更新孪生体(不需要包含flowId)
-     * @throws Exception
-     */
-    public void updateEntity(T entity) throws Exception {
-        T oldEntity = checkExists(entity);
-
-        if (oldEntity.isBuildIn()) {
-            throw new Exception("Cannot update system entity [" + entity.getName() + "]");
-        }
-
-        updateEntityReally(entity);
+        getEntityCollection().remove(entity.getId());
     }
 
     public Map<String, T> getEntityCollection() {
         return entityCollections;
     }
 
+    public Map<String, T> getUpdateEntityCollections() {
+        return updateEntityCollections;
+    }
 
 }
