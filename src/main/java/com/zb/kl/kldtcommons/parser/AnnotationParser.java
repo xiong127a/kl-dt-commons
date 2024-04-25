@@ -12,24 +12,18 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 
 @Slf4j
 public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseModelDefinition> {
     private ClassLoader classLoader = null;
-
-    public abstract Map<String, D> getCacheMap();
 
     public Class<? extends T> forClazz(String className) {
         try {
             if (this.classLoader == null) {
                 classLoader = this.getClass().getClassLoader();
             }
-
             return (Class<? extends T>) Class.forName(className, true, this.classLoader);
-
         } catch (Exception e) {
             log.error("生成class失败" + className);
             throw new RuntimeException("生成class失败");
@@ -38,23 +32,11 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
 
     public D createInternalShape(Class<T> entityClass) {
         try {
-
             if (entityClass == null) {
                 return null;
             }
-            Map<String, D> baseModelDocumentMap = getCacheMap();
-            String entityClassName = entityClass.getName();
-            D baseModelDocument = baseModelDocumentMap.get(entityClassName);
-            if (baseModelDocument == null) {
-                synchronized (baseModelDocumentMap) {
-                    baseModelDocument = baseModelDocumentMap.get(entityClassName);
-                    if (baseModelDocument == null) {
-                        baseModelDocument = createInternalShape(entityClass, false);
-                        baseModelDocument.setSkeleton(entityClass.getName());
-                        baseModelDocumentMap.put(baseModelDocument.getName(), baseModelDocument);
-                    }
-                }
-            }
+            D baseModelDocument = createInternalShape(entityClass, false);
+            baseModelDocument.setSkeleton(entityClass.getName());
             return baseModelDocument;
         } catch (Exception e) {
             log.error("生成document文件失败" + entityClass.getName(), e);
@@ -63,52 +45,52 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
     }
 
 
-    public void removeInternalShape(String entityClassName) {
-        if (entityClassName == null) {
-            return;
-        }
-        Map<String, D> baseModelCache = getCacheMap();
-        D baseModelDocument = baseModelCache.get(entityClassName);
-        if (baseModelDocument == null) {
-            return;
-        }
-
-        synchronized (baseModelCache) {
-            baseModelDocument = baseModelCache.get(entityClassName);
-            if (baseModelDocument != null) {
-                baseModelCache.remove(entityClassName);
-            }
-        }
-    }
+//    public void removeInternalShape(String entityClassName) {
+//        if (entityClassName == null) {
+//            return;
+//        }
+//        Map<String, D> baseModelCache = getCacheMap();
+//        D baseModelDocument = baseModelCache.get(entityClassName);
+//        if (baseModelDocument == null) {
+//            return;
+//        }
+//
+//        synchronized (baseModelCache) {
+//            baseModelDocument = baseModelCache.get(entityClassName);
+//            if (baseModelDocument != null) {
+//                baseModelCache.remove(entityClassName);
+//            }
+//        }
+//    }
 
     public D createInternalShape(Class<? extends T> clazz, boolean includeSuperClasses) {
-        D baseModelDocument = getDocument();
+        D baseModelDefinition = getDefinition();
 
         while (clazz != null) {
 
             //添加名称
-            baseModelDocument.setName(getName(clazz));
-            baseModelDocument.setId(baseModelDocument.getName());
-            baseModelDocument.setShowName(baseModelDocument.getName());
+            baseModelDefinition.setName(getName(clazz));
+            baseModelDefinition.setId(baseModelDefinition.getName());
+            baseModelDefinition.setShowName(baseModelDefinition.getName());
             // 添加来源类型
-            baseModelDocument.setOriginType(OriginType.Builtin);
+            baseModelDefinition.setOriginType(OriginType.Builtin);
 
             //添加父节点
-            fillParentId(baseModelDocument, clazz);
+            fillParentId(baseModelDefinition, clazz);
 
             //添加属性
-            fillPropertyDefinition(baseModelDocument, clazz);
+            fillPropertyDefinition(baseModelDefinition, clazz);
 
             //添加属性绑定信息
-            fillPropertyBinding(baseModelDocument, clazz);
+            fillPropertyBinding(baseModelDefinition, clazz);
 
             //添加服务
-            fillServiceDefinition(baseModelDocument, clazz);
+            fillServiceDefinition(baseModelDefinition, clazz);
 
             // 添加事件
-            fillEventDefinition(baseModelDocument, clazz);
+            fillEventDefinition(baseModelDefinition, clazz);
             // 添加订阅
-            fillSubscriptionDefinition(baseModelDocument, clazz);
+            fillSubscriptionDefinition(baseModelDefinition, clazz);
 
             //TODO:
             if (includeSuperClasses) {
@@ -118,13 +100,13 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             clazz = null;
         }
 
-        return baseModelDocument;
+        return baseModelDefinition;
     }
 
     public void fillParentId(D baseModelDocument, Class<? extends T> clazz) {
     }
 
-    public abstract D getDocument();
+    public abstract D getDefinition();
 
 
     public abstract String getName(Class<? extends T> clazz);

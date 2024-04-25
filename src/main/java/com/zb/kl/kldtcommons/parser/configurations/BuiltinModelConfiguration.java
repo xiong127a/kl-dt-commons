@@ -1,9 +1,10 @@
 package com.zb.kl.kldtcommons.parser.configurations;
 
-import com.zb.kl.kldtcommons.parser.AspectParser;
-import com.zb.kl.kldtcommons.parser.DigitalSystemParser;
-import com.zb.kl.kldtcommons.parser.ResourceParser;
-import com.zb.kl.kldtcommons.parser.TwinningParser;
+import com.zb.kl.kldtcommons.parser.*;
+import com.zb.kl.kldtcommons.parser.managers.InternalAspectManager;
+import com.zb.kl.kldtcommons.parser.managers.InternalDigitalSystemManager;
+import com.zb.kl.kldtcommons.parser.managers.InternalResourceManager;
+import com.zb.kl.kldtcommons.parser.managers.InternalTwinningManager;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,25 +23,49 @@ public class BuiltinModelConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public TwinningParser twinningParser() {
-        return new TwinningParser();
+    public InternalTwinningManager builtinTwinningManager(InternalTwinningParser internalTwinningParser) {
+        return new InternalTwinningManager(internalTwinningParser);
     }
 
     @Bean
     @ConditionalOnMissingBean
-    public AspectParser aspectParser() {
-        return new AspectParser();
+    public InternalTwinningParser internalTwinningParser() {
+        return new InternalTwinningParser();
     }
 
     @Bean
     @ConditionalOnMissingBean
-    public DigitalSystemParser digitalSystemParser() {
-        return new DigitalSystemParser();
+    public InternalAspectManager internalAspectManager(InternalAspectParser internalAspectParser) {
+        return new InternalAspectManager(internalAspectParser);
     }
 
     @Bean
     @ConditionalOnMissingBean
-    public ResourceParser resourceParser() {
-        return new ResourceParser();
+    public InternalAspectParser internalAspectParser() {
+        return new InternalAspectParser();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public InternalDigitalSystemManager internalDigitalSystemManager(InternalDigitalSystemParser internalDigitalSystemParser) {
+        return new InternalDigitalSystemManager(internalDigitalSystemParser);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public InternalDigitalSystemParser internalDigitalSystemParser() {
+        return new InternalDigitalSystemParser();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public InternalResourceManager internalResourceManager(InternalResourceParser internalResourceParser) {
+        return new InternalResourceManager(internalResourceParser);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public InternalResourceParser internalResourceParser() {
+        return new InternalResourceParser();
     }
 }

@@ -7,7 +7,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.reflections.Reflections;
 import org.springframework.stereotype.Component;
 
-import javax.annotation.PostConstruct;
 import java.util.*;
 
 /**
@@ -18,17 +17,35 @@ import java.util.*;
  */
 @Slf4j
 @Component
-public class DigitalSystemParser extends AnnotationParser<DigitalSystem, DigitalSystemDefinition> {
-
-    public Map<String, DigitalSystemDefinition> cache = new HashMap<>();
+public class InternalDigitalSystemParser extends AnnotationParser<DigitalSystem, DigitalSystemDefinition> {
 
     @Override
-    public Map<String, DigitalSystemDefinition> getCacheMap() {
-        return cache;
+    public DigitalSystemDefinition createInternalShape(Class<DigitalSystem> entityClass) {
+        KLDigitalSystem annotation = entityClass.getAnnotation(KLDigitalSystem.class);
+        if (annotation == null) {
+            return null;
+        }
+        return super.createInternalShape(entityClass);
+    }
+
+    public List<DigitalSystemDefinition> createInternalShapes(Class<KLDigitalSystem> annotationClass, String packagePath) {
+        Reflections reflections = new Reflections(packagePath);
+        Set<Class<?>> set = reflections.getTypesAnnotatedWith(annotationClass, true);
+        List<DigitalSystemDefinition> list = new ArrayList<>();
+        for (Class<?> clazz : set) {
+            System.out.println("KLDigitalSystem annotation scanner => " + clazz.getName());
+            DigitalSystemDefinition internalShape = createInternalShape((Class<DigitalSystem>) clazz);
+            list.add(internalShape);
+        }
+        return list;
+    }
+
+    public List<DigitalSystemDefinition> createInternalShapes(Class<KLDigitalSystem> annotationClass) {
+        return createInternalShapes(annotationClass, "com.zb.kl.kldtcommons");
     }
 
     @Override
-    public DigitalSystemDefinition getDocument() {
+    public DigitalSystemDefinition getDefinition() {
         return new DigitalSystemDefinition();
     }
 
@@ -39,18 +56,6 @@ public class DigitalSystemParser extends AnnotationParser<DigitalSystem, Digital
             return null;
         }
         return klDigitalSystem.name();
-    }
-
-    @PostConstruct
-    public void init() {
-        String packagePath = "com.zb.kl";
-        Reflections reflections = new Reflections(packagePath);
-        Set<Class<?>> set = reflections.getTypesAnnotatedWith(KLDigitalSystem.class, true);
-        for (Class<?> clazz : set) {
-            System.out.println("KLDigitalSystem annotation scanner => " + clazz.getName());
-//            Class<AspectModel> aspectModel = (Class<AspectModel>) forClazz("com.zb.kl.kldtcommons.skeleton.AspectModel");
-            createInternalShape((Class<DigitalSystem>) clazz);
-        }
     }
 
     @Override

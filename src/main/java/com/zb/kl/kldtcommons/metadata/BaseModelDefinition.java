@@ -1,5 +1,6 @@
 package com.zb.kl.kldtcommons.metadata;
 
+import com.zb.kl.kldtcommons.metadata.annotations.KLUnvalid;
 import com.zb.kl.kldtcommons.types.ModelType;
 import lombok.Data;
 
@@ -36,6 +37,7 @@ public class BaseModelDefinition extends BaseDefinition {
 
     private EntityReferencesDefinition entityReferences = new EntityReferencesDefinition();
 
+    @KLUnvalid
     private List<SubscriptionDefinition> subscriptions = new ArrayList<>();
 
     @Override

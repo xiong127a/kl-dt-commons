@@ -1,6 +1,5 @@
 package com.zb.kl.kldtcommons.parser;
 
-import com.alibaba.fastjson.JSONObject;
 import com.zb.kl.kldtcommons.metadata.*;
 import com.zb.kl.kldtcommons.metadata.annotations.*;
 import com.zb.kl.kldtcommons.skeleton.AspectModel;
@@ -8,62 +7,54 @@ import lombok.extern.slf4j.Slf4j;
 import org.reflections.Reflections;
 import org.springframework.stereotype.Component;
 
-import javax.annotation.PostConstruct;
 import java.util.*;
 
 @Slf4j
 @Component
-public class AspectParser extends AnnotationParser<AspectModel, AspectDefinition> {
+public class InternalAspectParser extends AnnotationParser<AspectModel, AspectDefinition> {
     public Map<String, AspectDefinition> aspectModelCache = new HashMap<>();
 
 
-    private static AspectParser singleton;
+    private static InternalAspectParser singleton;
 
-
-    public static void main(String[] args) {
-        AspectParser aspectParser = new AspectParser();
-        aspectParser.init();
-        System.out.println(JSONObject.toJSONString(aspectParser.aspectModelCache));
-
-    }
-
-
-    public static AspectParser getInstance() {
+    public static InternalAspectParser getInstance() {
         if (singleton == null) {
-            synchronized (AspectParser.class) {
+            synchronized (InternalAspectParser.class) {
                 if (singleton == null) {
-                    singleton = new AspectParser();
+                    singleton = new InternalAspectParser();
                 }
             }
         }
         return singleton;
     }
 
-    @PostConstruct
-    public void init() {
-        String packagePath = "com.zb.kl";
+    @Override
+    public AspectDefinition createInternalShape(Class<AspectModel> entityClass) {
+        KLAspectModel annotation = entityClass.getAnnotation(KLAspectModel.class);
+        if (annotation == null) {
+            return null;
+        }
+        return super.createInternalShape(entityClass);
+    }
+
+    public List<AspectDefinition> createInternalShapes(Class<KLAspectModel> annotationClass, String packagePath) {
         Reflections reflections = new Reflections(packagePath);
-        Set<Class<?>> set = reflections.getTypesAnnotatedWith(KLAspectModel.class, true);
+        Set<Class<?>> set = reflections.getTypesAnnotatedWith(annotationClass, true);
+        List<AspectDefinition> list = new ArrayList<>();
         for (Class<?> clazz : set) {
             System.out.println("KLAspectModel annotation scanner => " + clazz.getName());
-//            Class<AspectModel> aspectModel = (Class<AspectModel>) forClazz("com.zb.kl.kldtcommons.skeleton.AspectModel");
-            createInternalShape((Class<AspectModel>) clazz);
+            AspectDefinition internalShape = createInternalShape((Class<AspectModel>) clazz);
+            list.add(internalShape);
         }
+        return list;
+    }
 
-        // 初始化内置数字模型
-        initBuild();
-
-//        Class<AspectModel> aspectModel1 = (Class<AspectModel>) forClazz("com.zb.kldtdemo.common.skeleton.AspectModel1");
-//        createInternalShape(aspectModel1);
+    public List<AspectDefinition> createInternalShapes(Class<KLAspectModel> annotationClass) {
+        return createInternalShapes(annotationClass, "com.zb.kl.kldtcommons");
     }
 
     @Override
-    public Map<String, AspectDefinition> getCacheMap() {
-        return aspectModelCache;
-    }
-
-    @Override
-    public AspectDefinition getDocument() {
+    public AspectDefinition getDefinition() {
         return new AspectDefinition();
     }
 
@@ -74,19 +65,6 @@ public class AspectParser extends AnnotationParser<AspectModel, AspectDefinition
             return null;
         }
         return klAspectModel.name();
-    }
-
-    public void initBuild() {
-        for (String key : getCacheMap().keySet()) {
-            AspectDefinition aspectDefinition = getCacheMap().get(key);
-            aspectDefinition = this.builtinBuild(aspectDefinition);
-            getCacheMap().put(key, aspectDefinition);
-        }
-    }
-
-    public AspectDefinition builtinBuild(AspectDefinition currentDefinition) {
-        AspectDefinition baseDefinition = this.getCacheMap().get("AspectModel");
-        return currentDefinition.build(baseDefinition);
     }
 
     @Override
