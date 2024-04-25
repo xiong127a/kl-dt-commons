@@ -29,6 +29,7 @@ public class InternalResourceManager extends InternalModelManager<String, Resour
             synchronized (InternalResourceManager.class) {
                 if (singleton == null) {
                     singleton = new InternalResourceManager(internalResourceParser);
+                    singleton.init();
                 }
             }
         }

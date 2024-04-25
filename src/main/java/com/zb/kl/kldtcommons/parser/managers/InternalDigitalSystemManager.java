@@ -2,6 +2,7 @@ package com.zb.kl.kldtcommons.parser.managers;
 
 import com.zb.kl.kldtcommons.metadata.*;
 import com.zb.kl.kldtcommons.metadata.annotations.*;
+import com.zb.kl.kldtcommons.parser.InternalAspectParser;
 import com.zb.kl.kldtcommons.parser.InternalDigitalSystemParser;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -23,6 +24,22 @@ public class InternalDigitalSystemManager extends InternalModelManager<String, D
 
     public InternalDigitalSystemManager(InternalDigitalSystemParser internalDigitalSystemParser) {
         this.internalDigitalSystemParser = internalDigitalSystemParser;
+    }
+
+    private static InternalDigitalSystemManager singleton;
+    public static InternalDigitalSystemManager getInstance() {
+        return getInstance(new InternalDigitalSystemParser());
+    }
+    public static InternalDigitalSystemManager getInstance(InternalDigitalSystemParser parser) {
+        if (singleton == null) {
+            synchronized (InternalDigitalSystemManager.class) {
+                if (singleton == null) {
+                    singleton = new InternalDigitalSystemManager(parser);
+                    singleton.init();
+                }
+            }
+        }
+        return singleton;
     }
 
     @PostConstruct
