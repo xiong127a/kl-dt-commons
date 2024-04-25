@@ -16,15 +16,13 @@ import com.zb.kl.kldtcommons.skeleton.BaseSkeleton;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.ModelType;
 import com.zb.kl.kldtcommons.types.OriginType;
-import com.zb.kl.kldtcommons.types.collections.KVCollection;
 import lombok.extern.slf4j.Slf4j;
 import com.zb.kl.kldtcommons.service.IEventProvider;
-import org.checkerframework.checker.nullness.qual.Nullable;
 
-import java.util.HashMap;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * @author: guo hao
@@ -47,6 +45,13 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
     private T connParam;
 
     private Map<String, EventDefinition> eventDefinitionMap;
+
+    public Class<T> getTypeClass() {
+        Type superClass = getClass().getGenericSuperclass();
+        ParameterizedType parameterizedType = (ParameterizedType) superClass;
+        Type[] typeArguments = parameterizedType.getActualTypeArguments();
+        return (Class<T>) typeArguments[0];
+    }
 
     /**
      * 初始化数字系统
@@ -140,13 +145,10 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
         }
 
         try {
-            //todo 待解决 0421 1100
-            Class<? extends DigitalSystemConnParam> connectionClazz = Class.forName("com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystemConnParam").asSubclass(DigitalSystemConnParam.class);
-//            Class<? extends DigitalSystemConnParam> connectionClazz = Class.forName(digitalSystemConnectionPath).asSubclass(DigitalSystemConnParam.class);
+            Class<? extends DigitalSystemConnParam> connectionClazz = Class.forName(digitalSystemConnectionPath).asSubclass(DigitalSystemConnParam.class);
             DigitalSystemConnParam digitalSystemConnection = OBJECT_MAPPER.convertValue(definition.getDigitalSystemConnParam(), connectionClazz);
 
-            Class<? extends DigitalSystem> digitalSystemClazz = Class.forName(digitalSystemPath).asSubclass(DigitalSystem.class);
-            DigitalSystem digitalSystem = digitalSystemClazz.newInstance();
+            DigitalSystem digitalSystem = Class.forName(digitalSystemPath).asSubclass(DigitalSystem.class).newInstance();
 
             digitalSystem.setConnParam(digitalSystemConnection);
             digitalSystem.init(digitalSystemConnection);

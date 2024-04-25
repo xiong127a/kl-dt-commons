@@ -18,11 +18,6 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class AspectModelManager extends BaseManager<AspectModel, AspectDefinition> {
     /**
-     * 线上管理器
-     */
-    private final Map<String, AspectModel> entityCollections = new ConcurrentHashMap<>();
-
-    /**
      * 更新管理器
      */
     private final Map<String, AspectModel> updateEntityCollections = new ConcurrentHashMap<>();

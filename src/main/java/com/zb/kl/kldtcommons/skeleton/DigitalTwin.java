@@ -97,7 +97,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     private DigitalTwinEntityMapper2 digitalTwinEntityMapper;
 
-    private static final RedissonClient redissonClient = getRedissonClient();
+//    private static final RedissonClient redissonClient = getRedissonClient();
 
     private static final DigitalTwinManager manager = DigitalTwinManager.getInstance();
 
@@ -761,15 +761,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 targetAspectModel.setDigitalTwinPropertyName(propertyName);
                 targetAspectModel.setDigitalTwinPropertyId(bindingDocument.getId());
                 targetAspectModel.setProvider((AbstractDigitalSystemAdapterProvider) digitalSystemManager.getEntity(param));
-
-                try {
-                  targetAspectModel.initialSubscribe();
-                } catch (Exception e) {
-
-                  throw new RuntimeException("Initial subscribe failed.", e);
-                }
-
                 targetAspectModel.setCenter(getCenter());
+
+                targetAspectModel.initializeEntity();
+//                targetAspectModel.initializeDigitalTwin();
+                targetAspectModel.initializeSubscriptions();
             }
         });
     }
@@ -929,11 +925,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         String entityId = null;
         String digitalSystemEntityId = ThreadLocalUtil.getEntityId();
         try {
-            AspectModel aspect = getAspectModel(propertyName);
-            ThreadLocalUtil.getLocalStoreInfo().setDigitalTwinName(getName());
-            aspect.setPropertyValue(dataSet);
+//            AspectModel aspect = getAspectModel(propertyName);
+//            ThreadLocalUtil.getLocalStoreInfo().setDigitalTwinName(getName());
+//            aspect.setPropertyValue(dataSet);
 
-            LOG.info("Set aspect model completed, the aspect model = [{}]", JSON.toJSONString(aspect));
+//            LOG.info("Set aspect model completed, the aspect model = [{}]", JSON.toJSONString(aspect));
 
             if (StrUtil.isNotBlank(this.getCode())) {
                 entityId = initScriptHandler.generateDigitalEntityID(this);

@@ -121,8 +121,6 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         initializeProperties();
 
         initializeServiceHandlers();
-
-        initializeSubscriptions();
     }
 
     @Override
@@ -136,6 +134,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
         subscriptionDefinitionMap = null;
         eventHandlerCollection = null;
+        EVENT_ROUTER.cancelSubBySubscriber(new SubscriberReference(this));
     }
 
     private void initializeServiceHandlers() {
@@ -156,86 +155,76 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             throw new RuntimeException(ex);
         }
     }
-    
-    private void initializeSubscriptions() {
 
-      try {
+    public void initializeSubscriptions() {
 
-        Class<? extends AspectModel> clazz = getSkeletonClass(aspectDefinition);
-        if (null != eventHandlerCollection) {
+        try {
 
-          LOG.warn("AspectModel [{}] [{}] event handler already initialized.", getName(), eventHandlerCollection.size());
-          return;
-        }
+            Class<? extends AspectModel> clazz = getSkeletonClass(aspectDefinition);
+            if (null != eventHandlerCollection) {
 
-        eventHandlerCollection = new HashMap<>();
-        if (null == subscriptionDefinitionMap || subscriptionDefinitionMap.isEmpty()) {
-
-          LOG.warn("AspectModel [{}] none event handler need initialize.", getName());
-          return;
-        }
-
-        if (null == provider || provider instanceof IEventProvider) {
-
-          LOG.warn("AspectModel [{}]: DigitalSystem not instanceof IEventProvider, initialize subscription will be ignore.", getName());
-
-          return;
-        }
-        
-        //Fixed:need found the IEventProvider by sourceEntity and sourceName
-        IEventProvider eventProvider = (IEventProvider)provider;
-        subscriptionDefinitionMap.values().forEach(subscript -> {
-        
-          if (!subscript.isEnabled()) {
-
-            LOG.warn("AspectModel [{}]'s Subscription[{}] disabled, initialize will be ignore.", getName(), subscript.getName());
-            return;
-          }
-
-          try {
-
-            String eventUid = subscript.getEventUid();
-
-            IServiceHandler eventHandler = createEventHandler(subscript, eventProvider,
-                clazz);
-
-            List<IServiceHandler> handlers = getEventHandlers(eventUid);
-            if (null == handlers) {
-
-              handlers = new ArrayList<IServiceHandler>();
-              eventHandlerCollection.put(eventUid, handlers);
+                LOG.warn("AspectModel [{}] [{}] event handler already initialized.", getName(), eventHandlerCollection.size());
+                return;
             }
 
-            handlers.add(eventHandler);
+            eventHandlerCollection = new HashMap<>();
+            if (null == subscriptionDefinitionMap || subscriptionDefinitionMap.isEmpty()) {
 
-            //register to EventRouter
-            EVENT_ROUTER.subscribe(
-              new PublisherReference(subscript.getSourceEntity(), subscript.getSourceType(),eventProvider),
-              new SubscriberReference(getName(), getModelType(), this),
-              eventUid);
-
-          } catch (Exception e) {
-
-            LOG.error("Can't create event handler for AspectModel ["
-                + getName() + "].", e);
-          }
-        });
-      } catch (Exception ex) {
-
-        LOG.error("AspectModel [{}] initialize failed.", getName());
-        throw new RuntimeException(ex);
-      }
-    }
-
-    public void initialSubscribe() throws Exception {
-        EventRouter eventRouter = EventRouter.getInstance();
-
-        List<SubscriptionDefinition> subscriptions = getAspectDefinition().getSubscriptions();
-
-        if (CollUtil.isNotEmpty(subscriptions)){
-            for (SubscriptionDefinition subscription : subscriptions) {
-                eventRouter.receiveEvent(new SubscriberReference(this), subscription.getEventUid());
+                LOG.warn("AspectModel [{}] none event handler need initialize.", getName());
+                return;
             }
+
+            if (null == provider) {
+
+                LOG.warn("AspectModel [{}]: DigitalSystem not instanceof IEventProvider, initialize subscription will be ignore.", getName());
+
+                return;
+            }
+
+            //Fixed:need found the IEventProvider by sourceEntity and sourceName
+            IEventProvider eventProvider = provider;
+            subscriptionDefinitionMap.values().forEach(subscript -> {
+
+                if (!subscript.isEnabled()) {
+
+                    LOG.warn("AspectModel [{}]'s Subscription[{}] disabled, initialize will be ignore.", getName(), subscript.getName());
+                    return;
+                }
+
+                try {
+
+                    String eventUid = subscript.getEventUid();
+
+                    IServiceHandler eventHandler = createEventHandler(subscript, eventProvider,
+                            clazz);
+
+                    List<IServiceHandler> handlers = getEventHandlers(eventUid);
+                    if (null == handlers) {
+
+                        handlers = new ArrayList<IServiceHandler>();
+                        eventHandlerCollection.put(eventUid, handlers);
+                    }
+
+                    handlers.add(eventHandler);
+
+                    //register to EventRouter
+                    EVENT_ROUTER.subscribe(
+                            new PublisherReference(subscript.getSourceEntity(), subscript.getSourceType(), eventProvider),
+                            new SubscriberReference(getName(), getModelType(), this),
+                            eventUid);
+
+                    EVENT_ROUTER.receiveEvent(new SubscriberReference(this), eventUid);
+
+                } catch (Exception e) {
+
+                    LOG.error("Can't create event handler for AspectModel ["
+                            + getName() + "].", e);
+                }
+            });
+        } catch (Exception ex) {
+
+            LOG.error("AspectModel [{}] initialize failed.", getName());
+            throw new RuntimeException(ex);
         }
     }
 
@@ -926,9 +915,11 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     public void callBack(DataSet dataSet, String entityIdColumnName) {
-        if (null != digitalTwin) {
+
+        setPropertyValue(dataSet, entityIdColumnName);
+        /*if (null != digitalTwin) {
             digitalTwin.setPropertyValue(getDigitalTwinPropertyName(), dataSet, entityIdColumnName);
-        }
+        }*/
     }
 
     public String getDigitalTwinPropertyName() {
@@ -984,54 +975,77 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                 LOG.error("SetPropertyValue error !");
             }
         }
+
     }
-    
+
+    public void setPropertyValue(DataSet dataSet, String entityIdColumnName) {
+        setPropertyValue(dataSet);
+
+        if (null != digitalTwin) {
+            digitalTwin.setPropertyValue(getDigitalTwinPropertyName(), dataSet, entityIdColumnName);
+        }
+    }
+
     protected void setSubscriptionDefinitionsMap(List<SubscriptionDefinition> subscriptDefins) {
 
-      if (null == subscriptDefins || subscriptDefins.isEmpty()) {
+        if (null == subscriptDefins || subscriptDefins.isEmpty()) {
 
-        subscriptionDefinitionMap = null;
-        return;
-      }
+            subscriptionDefinitionMap = null;
+            return;
+        }
 
-      subscriptionDefinitionMap = subscriptDefins.stream().collect(Collectors.toMap(SubscriptionDefinition::getName, sub -> sub));
+        subscriptionDefinitionMap = subscriptDefins.stream().collect(Collectors.toMap(SubscriptionDefinition::getName, sub -> sub));
     }
 
     @Override
     public void processEvent(DtEvent dtEvent) throws Exception {
 
-      LOG.warn("start process Event !");
+        LOG.warn("start process Event !");
 
-      if (null == dtEvent) {
+        if (null == dtEvent) {
 
-        return;
-      }
+            return;
+        }
 
-      String eventUid = dtEvent.getEventUid(false);
-      List<IServiceHandler> eventHandlers = getEventHandlers(eventUid);
-      if (null == eventHandlers || eventHandlers.isEmpty()){
+        String eventUid = dtEvent.getEventUid(false);
+        List<IServiceHandler> eventHandlers = getEventHandlers(eventUid);
+        if (null == eventHandlers || eventHandlers.isEmpty()) {
 
-        LOG.warn("AspectMode[{}] none handler for Event[{}]!", getName(), eventUid);
-        return;
-      }
+            LOG.warn("AspectMode[{}] none handler for Event[{}]!", getName(), eventUid);
+            return;
+        }
 
-      KVCollection payLoad = dtEvent.getPayload();
-      for (IServiceHandler handler : eventHandlers) {
+        KVCollection payLoad = dtEvent.getPayload();
+        for (IServiceHandler handler : eventHandlers) {
 
-        handler.processService(this, payLoad);
-      }
+            DataSet dataSet = handler.processService(this, payLoad);
 
-      LOG.warn("process Event completed!");
+            if (null != dataSet) {
+                dataSet.getDataSchema().getFields().stream().filter(fieldDefinition -> {
+                    Map<String, Object> extraInfos = fieldDefinition.getExtraInfos();
+
+                    if (null != extraInfos) {
+                        return (Boolean) extraInfos.get("isEntityIdColumn");
+                    }
+
+                    return false;
+                }).findAny().ifPresent(fieldDefinition ->
+                        setPropertyValue(dataSet, fieldDefinition.getName())
+                );
+            }
+        }
+
+        LOG.warn("process Event completed!");
     }
 
     @Override
     public Map<String, SubscriptionDefinition> getSubscriptionDefinitions() {
 
-      return subscriptionDefinitionMap;
+        return subscriptionDefinitionMap;
     }
 
-    protected List<IServiceHandler> getEventHandlers(String eventUid){
+    protected List<IServiceHandler> getEventHandlers(String eventUid) {
 
-      return eventHandlerCollection.get(eventUid);
+        return eventHandlerCollection.get(eventUid);
     }
 }

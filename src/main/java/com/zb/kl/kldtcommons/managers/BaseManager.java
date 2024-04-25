@@ -62,6 +62,7 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
      * 孪生体更新时,预创建孪生体
      *
      * @param entity
+     * @throws Exception
      */
     protected abstract void preCreateEntityReally(T entity) throws Exception;
 

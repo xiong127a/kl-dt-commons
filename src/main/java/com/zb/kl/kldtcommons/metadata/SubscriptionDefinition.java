@@ -127,7 +127,7 @@ public class SubscriptionDefinition extends BaseObject {
     }
 
     public ProcessType getProcessType() {
-        return processType;
+            return processType;
     }
 
     public void setProcessType(ProcessType processType) {

@@ -81,7 +81,7 @@ public class EventRouter {
                         if (eventObserver instanceof AspectModel) {
                             AspectModel aspectModel = (AspectModel) eventObserver;
 
-                            String groupId = aspectModel.getDigitalTwin().getCenter() + "-" + aspectModel.getDigitalTwin().getId() + "-" + aspectModel.getDigitalTwinPropertyId();
+                            String groupId = getGroupId(aspectModel);
 
                             List<DtEvent> dtEvents = iEventChannel.receiveEvent(eventUid, groupId);
 
@@ -101,6 +101,10 @@ public class EventRouter {
                 }
             });
         }
+    }
+
+    private String getGroupId(AspectModel aspectModel) {
+        return aspectModel.getDigitalTwin().getCenter() + "-" + aspectModel.getDigitalTwin().getId() + "-" + aspectModel.getDigitalTwinPropertyId();
     }
 
     public void subscribe(PublisherReference publisher, SubscriberReference subscriber, String eventUid) {
