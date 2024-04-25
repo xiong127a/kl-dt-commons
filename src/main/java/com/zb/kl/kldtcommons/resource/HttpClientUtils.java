@@ -2,7 +2,7 @@ package com.zb.kl.kldtcommons.resource;
 
 //import org.w3c.dom.Document;
 
-
+import com.zb.kl.kldtcommons.metadata.annotations.KLResources;
 import com.zb.kl.kldtcommons.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtcommons.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtcommons.metadata.annotations.KLServiceResult;
@@ -13,6 +13,7 @@ import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+@KLResources(name = "HttpClient", description = "Http client services")
 public class HttpClientUtils extends ResourceModel {
 
   private static final Logger LOG = LoggerFactory.getLogger(HttpClientUtils.class);

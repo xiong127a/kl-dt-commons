@@ -1,6 +1,7 @@
 package com.zb.kl.kldtcommons.resource;
 
 
+import com.zb.kl.kldtcommons.metadata.annotations.KLResources;
 import com.zb.kl.kldtcommons.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtcommons.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtcommons.metadata.annotations.KLServiceResult;
@@ -17,6 +18,7 @@ import org.json.JSONObject;
 
 import java.util.Arrays;
 
+@KLResources(name = "DataSetUtils", description = "DataSet utils")
 public class DataSetUtils extends ResourceModel {
 
   @KLServiceDefinition(name = "createDataSet", description = "Create an empty DataSet")

@@ -4,6 +4,7 @@ package com.zb.kl.kldtcommons.resource;
 import cn.hutool.core.codec.Base64Decoder;
 import cn.hutool.core.codec.Base64Encoder;
 import com.zb.kl.kldtcommons.functions.EncryptionUtilsLibrary;
+import com.zb.kl.kldtcommons.metadata.annotations.KLResources;
 import com.zb.kl.kldtcommons.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtcommons.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtcommons.metadata.annotations.KLServiceResult;
@@ -15,6 +16,7 @@ import org.slf4j.LoggerFactory;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
+@KLResources(name = "EncryptionServices", description = "Encryption-related system services")
 public class EncryptionServices extends ResourceModel {
 
   private static final Logger LOG = LoggerFactory.getLogger(EncryptionServices.class);
