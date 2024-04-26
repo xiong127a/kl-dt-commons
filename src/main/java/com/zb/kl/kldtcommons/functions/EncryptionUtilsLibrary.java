@@ -5,6 +5,11 @@ import cn.hutool.core.codec.Base64Decoder;
 import cn.hutool.core.codec.Base64Encoder;
 import com.zb.kl.kldtcommons.common.utils.JSONUtilities;
 import com.zb.kl.kldtcommons.handlers.ValueConverter;
+import com.zb.kl.kldtcommons.metadata.annotations.KLScriptFunction;
+import com.zb.kl.kldtcommons.metadata.annotations.KLScriptFunctionLibrary;
+import com.zb.kl.kldtcommons.metadata.annotations.KLScriptFunctionParameter;
+import com.zb.kl.kldtcommons.metadata.annotations.KLScriptFunctionResult;
+import com.zb.kl.kldtcommons.types.DataType;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.mozilla.javascript.Context;
@@ -33,6 +38,7 @@ import java.util.Arrays;
 //import javax.crypto.ShortBufferException;
 //import javax.crypto.IllegalBlockSizeException;
 
+@KLScriptFunctionLibrary(name = "EncryptionUtils", description = "Encryption utils library.")
 public final class EncryptionUtilsLibrary {
 
     private static final String ENCODE_DELIMETER = ":";
@@ -55,6 +61,20 @@ public final class EncryptionUtilsLibrary {
         return keyGenerator.generateKey().getEncoded();
     }
 
+    @KLScriptFunction(
+            description = "Encrypt a string.",
+            parameters = {
+                    @KLScriptFunctionParameter(
+                            name = "value",
+                            description = "String value.",
+                            dataType = DataType.STRING
+                    )
+            },
+            result = @KLScriptFunctionResult(
+                    description = "Encrypted value.",
+                    dataType = DataType.STRING
+            )
+    )
     public static Object encryptString(Context cx, Scriptable thisObj, Object[] args, Function funObj) throws Exception {
         if (args.length != 1) {
             throw new Exception("Invalid Number of Arguments in encryptString");
@@ -184,6 +204,25 @@ public final class EncryptionUtilsLibrary {
         return result;
     }
 
+    @KLScriptFunction(
+            description = "Encrypt a string with a user provided salt.",
+            parameters = {
+                    @KLScriptFunctionParameter(
+                            name = "slat",
+                            description = "Encryption salt (56 hex chars).",
+                            dataType = DataType.STRING
+                    ),
+                    @KLScriptFunctionParameter(
+                            name = "value",
+                            description = "String value.",
+                            dataType = DataType.STRING
+                    )
+            },
+            result = @KLScriptFunctionResult(
+                    description = "Encrypted value.",
+                    dataType = DataType.STRING
+            )
+    )
     public static Object encryptStringWithSalt(Context cx, Scriptable thisObj, Object[] args, Function funObj) throws Exception {
         if (args.length != 2) {
             throw new Exception("Invalid Number of Arguments in encryptStringWithSalt");
@@ -198,6 +237,25 @@ public final class EncryptionUtilsLibrary {
         return encrypt(args[0].toString(), args[1].toString());
     }
 
+    @KLScriptFunction(
+            description = "Decrypt a string with a user provided salt.",
+            parameters = {
+                    @KLScriptFunctionParameter(
+                            name = "salt",
+                            description = "Encryption salt (56 hex chars).",
+                            dataType = DataType.STRING
+                    ),
+                    @KLScriptFunctionParameter(
+                            name = "value",
+                            description = "String value.",
+                            dataType = DataType.STRING
+                    )
+            },
+            result = @KLScriptFunctionResult(
+                    description = "Encrypted value.",
+                    dataType = DataType.STRING
+            )
+    )
     public static Object decryptStringWithSalt(Context cx, Scriptable thisObj, Object[] args, Function funObj) throws Exception {
         if (args.length != 2) {
             throw new Exception("Invalid Number of Arguments in decryptStringWithSalt");
@@ -219,6 +277,20 @@ public final class EncryptionUtilsLibrary {
         return new String(decryptedBytes, "UTF-8");
     }
 
+    @KLScriptFunction(
+            description = "Base 64 encode a string.",
+            parameters = {
+                    @KLScriptFunctionParameter(
+                            name = "value",
+                            description = "String value.",
+                            dataType = DataType.STRING
+                    )
+            },
+            result = @KLScriptFunctionResult(
+                    description = "Encoded value.",
+                    dataType = DataType.STRING
+            )
+    )
     public static Object base64EncodeString(Context cx, Scriptable thisObj, Object[] args, Function funObj) throws Exception {
         if (args.length != 1) {
             throw new Exception("Invalid Number of Arguments in base64EncodeString");
@@ -229,6 +301,20 @@ public final class EncryptionUtilsLibrary {
         return Base64Encoder.encode(args[0].toString());
     }
 
+    @KLScriptFunction(
+            description = "Base 64 decode a string.",
+            parameters = {
+                    @KLScriptFunctionParameter(
+                            name = "value",
+                            description = "String value.",
+                            dataType = DataType.STRING
+                    )
+            },
+            result = @KLScriptFunctionResult(
+                    description = "Decoded value.",
+                    dataType = DataType.STRING
+            )
+    )
     public static Object base64DecodeString(Context cx, Scriptable thisObj, Object[] args, Function funObj) throws Exception {
         if (args.length != 1) {
             throw new Exception("Invalid Number of Arguments in base64DecodeString");
@@ -239,6 +325,20 @@ public final class EncryptionUtilsLibrary {
         return Base64Decoder.decode(args[0].toString());
     }
 
+    @KLScriptFunction(
+            description = "Base 64 encode bytes.",
+            parameters = {
+                    @KLScriptFunctionParameter(
+                            name = "value",
+                            description = "Array value.",
+                            dataType = DataType.JSON
+                    )
+            },
+            result = @KLScriptFunctionResult(
+                    description = "Encoded value.",
+                    dataType = DataType.STRING
+            )
+    )
     public static Object base64EncodeBytes(Context cx, Scriptable thisObj, Object[] args, Function funObj) throws Exception {
         if (args.length != 1) {
             throw new Exception("Invalid Number of Arguments in base64EncodeBytes");
@@ -267,6 +367,20 @@ public final class EncryptionUtilsLibrary {
         return Base64Encoder.encode(bytes);
     }
 
+    @KLScriptFunction(
+            description = "Base 64 decode a string into a byte array.",
+            parameters = {
+                    @KLScriptFunctionParameter(
+                            name = "value",
+                            description = "String value.",
+                            dataType = DataType.STRING
+                    )
+            },
+            result = @KLScriptFunctionResult(
+                    description = "Decoded value as JSON array.",
+                    dataType = DataType.JSON
+            )
+    )
     public static Object base64DecodeBytes(Context cx, Scriptable thisObj, Object[] args, Function funObj) throws Exception {
         if (args.length != 1) {
             throw new Exception("Invalid Number of Arguments in base64DecodeBytes");

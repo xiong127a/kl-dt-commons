@@ -1,27 +1,25 @@
 package com.zb.kl.kldtcommons.functions;
 
+import com.zb.kl.kldtcommons.handlers.DSLConverter;
+import com.zb.kl.kldtcommons.metadata.annotations.KLScriptFunction;
+import com.zb.kl.kldtcommons.metadata.annotations.KLScriptFunctionLibrary;
+import com.zb.kl.kldtcommons.metadata.annotations.KLScriptFunctionParameter;
+import com.zb.kl.kldtcommons.metadata.annotations.KLScriptFunctionResult;
+import com.zb.kl.kldtcommons.types.DataType;
+import com.zb.kl.kldtcommons.types.basictypes.BasicDatetime;
+import com.zb.kl.kldtcommons.types.basictypes.BasicDouble;
+import com.zb.kl.kldtcommons.types.basictypes.BasicString;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
 import org.joda.time.ReadableInstant;
 import org.joda.time.format.DateTimeFormat;
 import org.joda.time.format.DateTimeFormatter;
 import org.joda.time.format.ISODateTimeFormat;
-
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.Function;
 import org.mozilla.javascript.Scriptable;
 
-import com.zb.kl.kldtcommons.handlers.DSLConverter;
-import com.zb.kl.kldtcommons.types.DataType;
-import com.zb.kl.kldtcommons.types.basictypes.BasicDatetime;
-import com.zb.kl.kldtcommons.types.basictypes.BasicDouble;
-import com.zb.kl.kldtcommons.types.basictypes.BasicString;
-import com.zb.kl.kldtcommons.metadata.annotations.KLScriptFunctionLibrary;
-import com.zb.kl.kldtcommons.metadata.annotations.KLScriptFunction;
-import com.zb.kl.kldtcommons.metadata.annotations.KLScriptFunctionParameter;
-import com.zb.kl.kldtcommons.metadata.annotations.KLScriptFunctionResult;
-
-@KLScriptFunctionLibrary(name = "DateUtils", description = "Date utils library")
+@KLScriptFunctionLibrary(name = "DateUtils", description = "Date utils library.")
 public final class DateUtilsLibrary {
 
     private DateUtilsLibrary() {
@@ -42,7 +40,7 @@ public final class DateUtilsLibrary {
                     )
             },
             result = @KLScriptFunctionResult(
-                    description = "Difference in milliseconds(date1 - date2)",
+                    description = "Difference in milliseconds (date1 - date2).",
                     dataType = DataType.DOUBLE
             )
     )
@@ -58,6 +56,20 @@ public final class DateUtilsLibrary {
         return dateValue1.getValue().getMillis() - dateValue2.getValue().getMillis();
     }
 
+    @KLScriptFunction(
+            description = "Gets the millisecond offset to add to UTC to get local time.",
+            parameters = {
+                    @KLScriptFunctionParameter(
+                            name = "dateValue",
+                            description = "Date value to offset.",
+                            dataType = DataType.DATETIME
+                    )
+            },
+            result = @KLScriptFunctionResult(
+                    description = "Offset in milliseconds.",
+                    dataType = DataType.INT
+            )
+    )
     public static Object getOffset(final Context cx, final Scriptable thisObj, final Object[] args, final Function funObj) throws Exception {
         if (args.length != 1) {
             throw new Exception("Invalid Number of Arguments in getOffset");
@@ -67,6 +79,25 @@ public final class DateUtilsLibrary {
         return new Integer(DateTimeZone.getDefault().getOffset(dateValue.getValue().getMillis()));
     }
 
+    @KLScriptFunction(
+            description = "Add (or subtract) a specified number of milliseconds to a date value.",
+            parameters = {
+                    @KLScriptFunctionParameter(
+                            name = "dateValue",
+                            description = "Date value.",
+                            dataType = DataType.DATETIME
+                    ),
+                    @KLScriptFunctionParameter(
+                            name = "amount",
+                            description = "Amount to add.",
+                            dataType = DataType.DOUBLE
+                    )
+            },
+            result = @KLScriptFunctionResult(
+                    description = "Calculated date value.",
+                    dataType = DataType.STRING
+            )
+    )
     public static Object addMilliseconds(final Context cx, final Scriptable thisObj, final Object[] args, final Function funObj) throws Exception {
         if (args.length != 2) {
             throw new Exception("Invalid Number of Arguments in addMilliseconds");
@@ -77,6 +108,25 @@ public final class DateUtilsLibrary {
         return convertDate(cx, thisObj, dateValue.getValue().plusMillis(amount.getValue().intValue()));
     }
 
+    @KLScriptFunction(
+            description = "Add (or subtract) a specified number of seconds to a date value.",
+            parameters = {
+                    @KLScriptFunctionParameter(
+                            name = "dateValue",
+                            description = "Date value.",
+                            dataType = DataType.DATETIME
+                    ),
+                    @KLScriptFunctionParameter(
+                            name = "amount",
+                            description = "Amount to add.",
+                            dataType = DataType.DOUBLE
+                    )
+            },
+            result = @KLScriptFunctionResult(
+                    description = "Calculated date value.",
+                    dataType = DataType.STRING
+            )
+    )
     public static Object addSeconds(final Context cx, final Scriptable thisObj, final Object[] args, final Function funObj) throws Exception {
         if (args.length != 2) {
             throw new Exception("Invalid Number of Arguments in addSeconds");
@@ -87,6 +137,25 @@ public final class DateUtilsLibrary {
         return convertDate(cx, thisObj, dateValue.getValue().plusSeconds(amount.getValue().intValue()));
     }
 
+    @KLScriptFunction(
+            description = "Add (or subtract) a specified number of minutes to a date value.",
+            parameters = {
+                    @KLScriptFunctionParameter(
+                            name = "dateValue",
+                            description = "Date value.",
+                            dataType = DataType.DATETIME
+                    ),
+                    @KLScriptFunctionParameter(
+                            name = "amount",
+                            description = "Amount to add.",
+                            dataType = DataType.DOUBLE
+                    )
+            },
+            result = @KLScriptFunctionResult(
+                    description = "Calculated date value.",
+                    dataType = DataType.STRING
+            )
+    )
     public static Object addMinutes(final Context cx, final Scriptable thisObj, final Object[] args, final Function funObj) throws Exception {
         if (args.length != 2) {
             throw new Exception("Invalid Number of Arguments in addMinutes");
@@ -97,6 +166,25 @@ public final class DateUtilsLibrary {
         return convertDate(cx, thisObj, dateValue.getValue().plusMinutes(amount.getValue().intValue()));
     }
 
+    @KLScriptFunction(
+            description = "Add (or subtract) a specified number of hours to a date value.",
+            parameters = {
+                    @KLScriptFunctionParameter(
+                            name = "dateValue",
+                            description = "Date value.",
+                            dataType = DataType.DATETIME
+                    ),
+                    @KLScriptFunctionParameter(
+                            name = "amount",
+                            description = "Amount to add.",
+                            dataType = DataType.DOUBLE
+                    )
+            },
+            result = @KLScriptFunctionResult(
+                    description = "Calculated date value.",
+                    dataType = DataType.STRING
+            )
+    )
     public static Object addHours(final Context cx, final Scriptable thisObj, final Object[] args, final Function funObj) throws Exception {
         if (args.length != 2) {
             throw new Exception("Invalid Number of Arguments in dateAddHours");
@@ -107,6 +195,25 @@ public final class DateUtilsLibrary {
         return convertDate(cx, thisObj, dateValue.getValue().plusHours(amount.getValue().intValue()));
     }
 
+    @KLScriptFunction(
+            description = "Add (or subtract) a specified number of days to a date value.",
+            parameters = {
+                    @KLScriptFunctionParameter(
+                            name = "dateValue",
+                            description = "Date value.",
+                            dataType = DataType.DATETIME
+                    ),
+                    @KLScriptFunctionParameter(
+                            name = "amount",
+                            description = "Amount to add.",
+                            dataType = DataType.DOUBLE
+                    )
+            },
+            result = @KLScriptFunctionResult(
+                    description = "Calculated date value.",
+                    dataType = DataType.STRING
+            )
+    )
     public static Object addDays(final Context cx, final Scriptable thisObj, final Object[] args, final Function funObj) throws Exception {
         if (args.length != 2) {
             throw new Exception("Invalid Number of Arguments in addDays");
@@ -117,6 +224,25 @@ public final class DateUtilsLibrary {
         return convertDate(cx, thisObj, dateValue.getValue().plusDays(amount.getValue().intValue()));
     }
 
+    @KLScriptFunction(
+            description = "Add (or subtract) a specified number of months to a date value.",
+            parameters = {
+                    @KLScriptFunctionParameter(
+                            name = "dateValue",
+                            description = "Date value.",
+                            dataType = DataType.DATETIME
+                    ),
+                    @KLScriptFunctionParameter(
+                            name = "amount",
+                            description = "Amount to add.",
+                            dataType = DataType.DOUBLE
+                    )
+            },
+            result = @KLScriptFunctionResult(
+                    description = "Calculated date value.",
+                    dataType = DataType.STRING
+            )
+    )
     public static Object addMonths(final Context cx, final Scriptable thisObj, final Object[] args, final Function funObj) throws Exception {
         if (args.length != 2) {
             throw new Exception("Invalid Number of Arguments in addMonths");
@@ -127,6 +253,25 @@ public final class DateUtilsLibrary {
         return convertDate(cx, thisObj, dateValue.getValue().plusMonths(amount.getValue().intValue()));
     }
 
+    @KLScriptFunction(
+            description = "Add (or subtract) a specified number of years to a date value.",
+            parameters = {
+                    @KLScriptFunctionParameter(
+                            name = "dateValue",
+                            description = "Date value.",
+                            dataType = DataType.DATETIME
+                    ),
+                    @KLScriptFunctionParameter(
+                            name = "amount",
+                            description = "Amount to add.",
+                            dataType = DataType.DOUBLE
+                    )
+            },
+            result = @KLScriptFunctionResult(
+                    description = "Calculated date value.",
+                    dataType = DataType.STRING
+            )
+    )
     public static Object addYears(final Context cx, final Scriptable thisObj, final Object[] args, final Function funObj) throws Exception {
         if (args.length != 2) {
             throw new Exception("Invalid Number of Arguments in addYears");
@@ -137,6 +282,20 @@ public final class DateUtilsLibrary {
         return convertDate(cx, thisObj, dateValue.getValue().plusYears(amount.getValue().intValue()));
     }
 
+    @KLScriptFunction(
+            description = "Get the day of week for a given date (Monday = 1, Sunday = 7).",
+            parameters = {
+                    @KLScriptFunctionParameter(
+                            name = "dateValue",
+                            description = "Date value.",
+                            dataType = DataType.DATETIME
+                    )
+            },
+            result = @KLScriptFunctionResult(
+                    description = "Day of week.",
+                    dataType = DataType.DOUBLE
+            )
+    )
     public static Object dayOfWeek(final Context cx, final Scriptable thisObj, final Object[] args, final Function funObj) throws Exception {
         if (args.length != 1) {
             throw new Exception("Invalid Number of Arguments in dayOfWeek");
@@ -146,6 +305,20 @@ public final class DateUtilsLibrary {
         return dateValue.getValue().getDayOfWeek();
     }
 
+    @KLScriptFunction(
+            description = "Get the day of the year (0-366) for a given date.",
+            parameters = {
+                    @KLScriptFunctionParameter(
+                            name = "dateValue",
+                            description = "Date value.",
+                            dataType = DataType.DATETIME
+                    )
+            },
+            result = @KLScriptFunctionResult(
+                    description = "Day of year.",
+                    dataType = DataType.DOUBLE
+            )
+    )
     public static Object dayOfYear(final Context cx, final Scriptable thisObj, final Object[] args, final Function funObj) throws Exception {
         if (args.length != 1) {
             throw new Exception("Invalid Number of Arguments in dayOfYear");
@@ -155,6 +328,25 @@ public final class DateUtilsLibrary {
         return dateValue.getValue().getDayOfYear();
     }
 
+    @KLScriptFunction(
+            description = "Calculate the minimum of two dates.",
+            parameters = {
+                    @KLScriptFunctionParameter(
+                            name = "date1",
+                            description = "First date value.",
+                            dataType = DataType.DATETIME
+                    ),
+                    @KLScriptFunctionParameter(
+                            name = "date2",
+                            description = "Second date value.",
+                            dataType = DataType.DATETIME
+                    )
+            },
+            result = @KLScriptFunctionResult(
+                    description = "Minimum value of the two dates.",
+                    dataType = DataType.DOUBLE
+            )
+    )
     public static Object dateMin(final Context cx, final Scriptable thisObj, final Object[] args, final Function funObj) throws Exception {
         DateTime result = null;
         if (args.length != 2) {
@@ -186,6 +378,25 @@ public final class DateUtilsLibrary {
         return convertDate(cx, thisObj, result);
     }
 
+    @KLScriptFunction(
+            description = "Calculate the maximum of two dates.",
+            parameters = {
+                    @KLScriptFunctionParameter(
+                            name = "date1",
+                            description = "First date value.",
+                            dataType = DataType.DATETIME
+                    ),
+                    @KLScriptFunctionParameter(
+                            name = "date2",
+                            description = "Second date value.",
+                            dataType = DataType.DATETIME
+                    )
+            },
+            result = @KLScriptFunctionResult(
+                    description = "Maximum value of the two dates.",
+                    dataType = DataType.DOUBLE
+            )
+    )
     public static Object dateMax(final Context cx, final Scriptable thisObj, final Object[] args, final Function funObj) throws Exception {
         DateTime result = null;
         if (args.length != 2) {
@@ -219,6 +430,25 @@ public final class DateUtilsLibrary {
         return convertDate(cx, thisObj, result);
     }
 
+    @KLScriptFunction(
+            description = "Format a date using a specific format.",
+            parameters = {
+                    @KLScriptFunctionParameter(
+                            name = "dateValue",
+                            description = "Date value to format.",
+                            dataType = DataType.DATETIME
+                    ),
+                    @KLScriptFunctionParameter(
+                            name = "dateFormat",
+                            description = "Date format.",
+                            dataType = DataType.STRING
+                    )
+            },
+            result = @KLScriptFunctionResult(
+                    description = "Formatted date.",
+                    dataType = DataType.STRING
+            )
+    )
     public static Object format(final Context cx, final Scriptable thisObj, final Object[] args, final Function funObj) throws Exception {
         if (args.length != 2) {
             throw new Exception("Invalid Number of Arguments in format");
@@ -233,6 +463,25 @@ public final class DateUtilsLibrary {
         return formatter.print((ReadableInstant) dateValue.getValue());
     }
 
+    @KLScriptFunction(
+            description = "Parse a date using a specific format.",
+            parameters = {
+                    @KLScriptFunctionParameter(
+                            name = "stringDate",
+                            description = "String value to parse.",
+                            dataType = DataType.STRING
+                    ),
+                    @KLScriptFunctionParameter(
+                            name = "dateFormat",
+                            description = "Date format.",
+                            dataType = DataType.STRING
+                    )
+            },
+            result = @KLScriptFunctionResult(
+                    description = "Parsed date value.",
+                    dataType = DataType.DATETIME
+            )
+    )
     public static Object parseDate(final Context cx, final Scriptable thisObj, final Object[] args, final Function funObj) throws Exception {
         if (args.length != 2) {
             throw new Exception("Invalid Number of Arguments in parseDate");
@@ -251,6 +500,20 @@ public final class DateUtilsLibrary {
         return convertDate(cx, thisObj, result);
     }
 
+    @KLScriptFunction(
+            description = "Format a date using the ISO format.",
+            parameters = {
+                    @KLScriptFunctionParameter(
+                            name = "dateValue",
+                            description = "Date value to format.",
+                            dataType = DataType.DATETIME
+                    )
+            },
+            result = @KLScriptFunctionResult(
+                    description = "Formatted date.",
+                    dataType = DataType.STRING
+            )
+    )
     public static Object formatISO(final Context cx, final Scriptable thisObj, final Object[] args, final Function funObj) throws Exception {
         if (args.length != 1) {
             throw new Exception("Invalid Number of Arguments in formatISO");
@@ -264,6 +527,20 @@ public final class DateUtilsLibrary {
         return fmtPrint.print(dateValue.getValue());
     }
 
+    @KLScriptFunction(
+            description = "Parse a date using the ISO format.",
+            parameters = {
+                    @KLScriptFunctionParameter(
+                            name = "stringDate",
+                            description = "String value to parse.",
+                            dataType = DataType.STRING
+                    )
+            },
+            result = @KLScriptFunctionResult(
+                    description = "Parsed date value.",
+                    dataType = DataType.DATETIME
+            )
+    )
     public static Object parseDateISO(final Context cx, final Scriptable thisObj, final Object[] args, final Function funObj) throws Exception {
         if (args.length != 1) {
             throw new Exception("Invalid Number of Arguments in parseDateISO");

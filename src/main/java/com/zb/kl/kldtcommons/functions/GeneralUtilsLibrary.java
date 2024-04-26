@@ -1,5 +1,10 @@
 package com.zb.kl.kldtcommons.functions;
 
+import com.zb.kl.kldtcommons.metadata.annotations.KLScriptFunction;
+import com.zb.kl.kldtcommons.metadata.annotations.KLScriptFunctionLibrary;
+import com.zb.kl.kldtcommons.metadata.annotations.KLScriptFunctionParameter;
+import com.zb.kl.kldtcommons.metadata.annotations.KLScriptFunctionResult;
+import com.zb.kl.kldtcommons.types.DataType;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.Function;
@@ -14,10 +19,25 @@ import java.util.Collections;
 import java.util.Enumeration;
 import java.util.UUID;
 
+@KLScriptFunctionLibrary(name = "GeneralUtils", description = "General utils library.")
 public final class GeneralUtilsLibrary {
     private GeneralUtilsLibrary() {
     }
 
+    @KLScriptFunction(
+            description = "Generate a randomly generated UUID.",
+            parameters = {
+                    @KLScriptFunctionParameter(
+                            name = "data",
+                            description = "Data to digest.",
+                            dataType = DataType.STRING
+                    )
+            },
+            result = @KLScriptFunctionResult(
+                    description = "MD5 digest as a hex string.",
+                    dataType = DataType.STRING
+            )
+    )
     public static Object md5(final Context cx, final Scriptable thisObj, final Object[] args, final Function funObj) throws Exception {
 
         if (args.length != 1) {
@@ -28,6 +48,13 @@ public final class GeneralUtilsLibrary {
         return DigestUtils.md5Hex(dumpStr);
     }
 
+    @KLScriptFunction(
+            description = "Generate a randomly generated UUID.",
+            result = @KLScriptFunctionResult(
+                    description = "Unique identifier.",
+                    dataType = DataType.STRING
+            )
+    )
     public static Object uuid(final Context cx, final Scriptable thisObj, final Object[] args, final Function funObj) throws Exception {
         if (args.length != 0) {
             throw new Exception("Invalid Number of Arguments in uuid");
@@ -35,6 +62,13 @@ public final class GeneralUtilsLibrary {
         return UUID.randomUUID().toString();
     }
 
+    @KLScriptFunction(
+            description = "Pause for a specified number of milliseconds.",
+            result = @KLScriptFunctionResult(
+                    description = "Number of milliseconds.",
+                    dataType = DataType.INT
+            )
+    )
     public static Object sleep(final Context cx, final Scriptable thisObj, final Object[] args, final Function funObj) throws Exception {
         int pauseValue = 0;
         if (args.length != 1) {
@@ -52,6 +86,20 @@ public final class GeneralUtilsLibrary {
         return pauseValue;
     }
 
+    @KLScriptFunction(
+            description = "Get the IP address bound to a specific host name.",
+            parameters = {
+                    @KLScriptFunctionParameter(
+                            name = "name",
+                            description = "Host name.",
+                            dataType = DataType.STRING
+                    )
+            },
+            result = @KLScriptFunctionResult(
+                    description = "IP Address.",
+                    dataType = DataType.STRING
+            )
+    )
     public static Object getHostIPAddress(final Context cx, final Scriptable thisObj, final Object[] args, final Function funObj) throws Exception {
         if (args.length != 1) {
             throw new Exception("Invalid Number of Arguments in getHostIPAddress");
@@ -88,6 +136,25 @@ public final class GeneralUtilsLibrary {
         return address;
     }
 
+    @KLScriptFunction(
+            description = "Format a number.",
+            parameters = {
+                    @KLScriptFunctionParameter(
+                            name = "value",
+                            description = "Value to format.",
+                            dataType = DataType.DOUBLE
+                    ),
+                    @KLScriptFunctionParameter(
+                            name = "format",
+                            description = "Format string.",
+                            dataType = DataType.STRING
+                    )
+            },
+            result = @KLScriptFunctionResult(
+                    description = "Formatted number.",
+                    dataType = DataType.STRING
+            )
+    )
     public static Object formatNumber(final Context cx, final Scriptable thisObj, final Object[] args, final Function funObj) throws Exception {
         if (args.length != 2) {
             throw new Exception("Invalid Number of Arguments in formatNumber");
