@@ -130,20 +130,32 @@ public final class ScriptFunctionLibraryParser {
       KLScriptFunctionResult resultAnnt = funcAnnt.result();
       if (null == resultAnnt) {
 
-        log.warn("Script function found in [{}:{}]->[{}]: but this function does not declaration the result definition.", def.getName(), m.getName(), skeleton.getName());
+        log.warn("Script function found in [{}:{}]->[{}]: but this function does not declaration the result definition.", 
+            def.getName(), m.getName(), skeleton.getName());
         continue;
       }
 
-      FieldDefinition resultDef = new FieldDefinition("result", resultAnnt.description(), resultAnnt.dataType());
+      FieldDefinition resultDef = new FieldDefinition("result",
+          resultAnnt.description(), resultAnnt.dataType());
       funcDef.setResult(resultDef);
 
       funcDefs.add(funcDef);
     }
 
+    /*Check for at least one script function*/
+    if (null == funcDefs || funcDefs.isEmpty()) {
+
+      log.warn("None script function found in [{}]->[{}], will be ignore this Library.",
+          def.getName(), skeleton.getName());
+
+      return null;
+    }
+
     return def;
   }
 
-  public static Map<String, ScriptFunctionLibraryDefinition> lookupAndParserSkeletons(String packageDir, ClassLoader clazzLoader) throws Exception {
+  public static Map<String, ScriptFunctionLibraryDefinition> lookupAndParserSkeletons(
+      String packageDir, ClassLoader clazzLoader) {
 
     if (null == packageDir) {
 
@@ -155,8 +167,9 @@ public final class ScriptFunctionLibraryParser {
       clazzLoader = ScriptFunctionLibraryParser.class.getClassLoader();
     }
 
-    Reflections reflections = new Reflections(packageDir);
-    Set<Class<?>> funcSkeletons = reflections.getTypesAnnotatedWith(KLScriptFunctionLibrary.class, true);
+    Reflections reflections = new Reflections(clazzLoader, packageDir);
+    Set<Class<?>> funcSkeletons = reflections.getTypesAnnotatedWith(
+        KLScriptFunctionLibrary.class, true);
 
     if (null == funcSkeletons || funcSkeletons.isEmpty()) {
 

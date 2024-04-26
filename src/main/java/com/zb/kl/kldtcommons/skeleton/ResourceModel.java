@@ -1,63 +1,176 @@
 package com.zb.kl.kldtcommons.skeleton;
 
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
+import com.zb.kl.kldtcommons.handlers.IServiceHandler;
+import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.metadata.ServiceDefinition;
+import com.zb.kl.kldtcommons.metadata.ServiceImplementationDefinition;
 import com.zb.kl.kldtcommons.metadata.ResourceDefinition;
 import com.zb.kl.kldtcommons.service.IServiceProvider;
+import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.ModelType;
 
 public class ResourceModel extends BaseSkeleton implements IServiceProvider{
 
-    @Override
-    public void initializeEntity() {
+    private static final Logger LOG = LoggerFactory.getLogger(ResourceModel.class);
 
+  private ResourceDefinition definition;
+  private Map<String, ServiceDefinition> serviceDefinitionMap;
+  private Map<String, ServiceImplementationDefinition> serviceImplementationDefinitionMap;
+
+  /*Handler collection*/
+  private Map<String, IServiceHandler> serviceHandlerCollection;
+
+  @Override
+  public void initializeEntity() {
+
+    initializeHandlers();
+  }
+
+  public void setDefintion(ResourceDefinition define) {
+
+    this.definition = define;
+  }
+
+  @Override
+  public void cleanupEntity() {
+
+    serviceDefinitionMap.clear();
+    serviceImplementationDefinitionMap.clear();
+    serviceHandlerCollection.clear();
+
+    serviceDefinitionMap = null;
+    serviceImplementationDefinitionMap = null;
+    serviceHandlerCollection = null;
+  }
+
+  @Override
+  public ModelType getModelType() {
+
+    return ModelType.Resource;
+  }
+
+  @Override
+  public DataSet executeService(String serviceName, KVCollection params) throws Exception {
+
+    ServiceDefinition serviceDefinition = getServiceDefinition(serviceName);
+
+    if (null == serviceDefinition) {
+      throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED,
+          "ResourceModel [" + getName() + "] does not implement service[" + serviceName + "]");
     }
 
-    @Override
-    public void cleanupEntity() {
-
-
+    if (params == null) {
+      params = new KVCollection();
     }
 
-    @Override
-    public ModelType getModelType() {
+    for (FieldDefinition parameter : serviceDefinition.getParameters()) {
+      if (!params.containsKey(parameter.getName())) {
+        IBasicType<?, ?> defaultValue = parameter.getDefaultValue();
 
-        return ModelType.Resource;
+        if (defaultValue != null) {
+          params.put(parameter.getName(), defaultValue);
+        }
+      }
     }
 
-    @Override
-    public String getName() {
+    IServiceHandler handler = serviceHandlerCollection.get(serviceName);
 
+    if (handler == null) {
+
+      throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED, "No service handler defined for service["
+          + serviceName + "] on Resource[" + getName() + "]");
+    }
+
+    return handler.processService(this, params);
+  }
+
+  @Override
+  public ServiceDefinition getServiceDefinition(String name) {
+
+    return serviceDefinitionMap.get(name);
+  }
+
+  public static ResourceModel fromDocument(ResourceDefinition define) throws Exception {
+
+    if (null == define) {
 
       return null;
     }
 
-    @Override
-    public DataSet executeService(String serviceName, KVCollection params) throws Exception {
+    ResourceModel model = new ResourceModel();
+    model.setId(define.getName());
+    model.setName(define.getName());
+    model.setShowName(define.getShowName());
+    model.setDescription(define.getDescription());
+    model.setServiceDefinitionsMap(define.getServices());
+    model.setServiceImplementationDefinitionMap(define.getServiceImplementations());
+    model.setDefintion(define);
 
+    return model;
+  }
 
-      return null;
-    }
+  private void initializeHandlers() {
+    try {
+      Class<? extends ResourceModel> clazz = getSkeletonClass(definition);
 
-    @Override
-    public ServiceDefinition getServiceDefinition(String name) {
-
-      return null;
-
-    }
-
-    public static ResourceModel fromDocument(ResourceDefinition define) throws Exception {
-
-      if (null == define) {
-
-        return null;
+      if (null != serviceHandlerCollection) {
+        LOG.warn("ResourceModel[{}] [{}] service handler already initialized.", getName(), serviceHandlerCollection.size());
+      } else {
+        serviceHandlerCollection = initializeHandlers(this, clazz, serviceImplementationDefinitionMap);
       }
 
-      return null;
+    } catch (Exception ex) {
+      LOG.error("DigitalTwin [{}] initialize failed.", getName());
 
-
-
-
+      throw new RuntimeException(ex);
     }
+  }
+
+  private void setServiceDefinitionsMap(List<ServiceDefinition> serviceDefinitions) {
+
+    if (null == serviceDefinitions || serviceDefinitions.isEmpty()) {
+      serviceDefinitionMap = null;
+      return;
+    }
+
+    serviceDefinitionMap = serviceDefinitions.stream().collect(Collectors.toMap(ServiceDefinition::getName, p -> p));
+  }
+
+  private void setServiceImplementationDefinitionMap(List<ServiceImplementationDefinition> serviceImplementationDefinitions) {
+
+    if (null == serviceImplementationDefinitions || serviceImplementationDefinitions.isEmpty()) {
+      serviceImplementationDefinitionMap = null;
+      return;
+    }
+
+    serviceImplementationDefinitionMap = serviceImplementationDefinitions.stream().collect(Collectors.toMap(ServiceImplementationDefinition::getName, p -> p));
+  }
+
+  private static Class<? extends ResourceModel> getSkeletonClass(ResourceDefinition document) throws ClassNotFoundException {
+
+    if (null == document) {
+      return null;
+    }
+
+    ClassLoader classLoader = ResourceModel.class.getClassLoader();
+
+    if (null == document.getSkeleton()) {
+      return null;
+    }
+
+    return Class.forName(document.getSkeleton(), true, classLoader).asSubclass(ResourceModel.class);
+  }
+
+
 }

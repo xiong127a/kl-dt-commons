@@ -1,7 +1,12 @@
 package com.zb.kl.kldtcommons.skeleton;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import org.apache.commons.lang3.StringUtils;
 
@@ -20,20 +25,30 @@ import com.zb.kl.kldtcommons.service.IScriptFunctionProvider;
  */
 public class ScriptFunctionLibrary extends BaseSkeleton implements IScriptFunctionProvider {
 
+  private static final Logger LOG = LoggerFactory.getLogger(ScriptFunctionLibrary.class);
+
   private Map<String, ScriptFunctionDefinition> functs;
   private Class<?> clazz;
+  private List<String> funcNames;
 
   @Override
   public void initializeEntity() {
 
+    if (null != functs && !functs.isEmpty()) {
+
+      funcNames = new ArrayList<>(functs.keySet());
+    }
   }
 
   @Override
   public void cleanupEntity() {
 
+    functs.clear();
+    funcNames.clear();
 
+    functs = null;
+    funcNames = null;
   }
-
 
   @Override
   public ModelType getModelType() {
@@ -50,7 +65,7 @@ public class ScriptFunctionLibrary extends BaseSkeleton implements IScriptFuncti
   @Override
   public List<String> getFunctionNames() {
 
-    return null;
+    return funcNames;
   }
 
   @Override
@@ -71,12 +86,36 @@ public class ScriptFunctionLibrary extends BaseSkeleton implements IScriptFuncti
 
   }
 
-  public static ScriptFunctionLibrary fromDocument(ScriptFunctionLibraryDefinition definition) {
+  public static ScriptFunctionLibrary fromDocument(ScriptFunctionLibraryDefinition define) {
 
+    if (null == define) {
 
+      return null;
+    }
 
-    return null;
+    ScriptFunctionLibrary lib = new ScriptFunctionLibrary();
+    lib.setId(define.getName());
+    lib.setName(define.getName());
+    lib.setDescription(define.getDescription());
+    lib.setClass(define.getClazz());
+    lib.setFuncts(define.getFunctions());
 
+    return lib;
+  }
+
+  private void setFuncts(List<ScriptFunctionDefinition> funcDefs) {
+
+    if (null == funcDefs || funcDefs.isEmpty()) {
+
+      return;
+    }
+
+    functs = funcDefs.stream().collect(Collectors.toMap(ScriptFunctionDefinition::getName, f -> f));
+  }
+
+  private void setClass(Class<?> clazz) {
+
+    this.clazz = clazz;
   }
 
   public Class<?> getClazz() {

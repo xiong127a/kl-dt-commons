@@ -29,7 +29,12 @@ public class InternalResourceParser extends AnnotationParser<ResourceModel, Reso
         if (annotation == null) {
             return null;
         }
-        return super.createInternalShape(entityClass);
+        ResourceDefinition def = super.createInternalShape(entityClass);
+        def.setId(annotation.name());
+        def.setName(annotation.name());
+        def.setDescription(annotation.description());
+
+        return def;
     }
 
     public List<ResourceDefinition> createInternalShapes(Class<KLResources> annotationClass, String packagePath) {
