@@ -137,9 +137,9 @@ public class ResourceTest {
 
     public static void main(String[] args) {
 
-//        String strDateUtilsLibrary = "D:\\sources2\\kl-dt-commons\\src\\main\\java\\com\\zb\\kl\\kldtcommons\\functions\\DateUtilsLibraryBAK.java";
-        String strEncryptionUtilsLibrary = "D:\\sources2\\kl-dt-commons\\src\\main\\java\\com\\zb\\kl\\kldtcommons\\functions\\EncryptionUtilsLibraryBAK.java";
-        String strGeneralUtilsLibrary = "D:\\sources2\\kl-dt-commons\\src\\main\\java\\com\\zb\\kl\\kldtcommons\\functions\\GeneralUtilsLibraryBAK.java";
+        String strDateUtilsLibrary = "D:\\sources2\\kl-dt-commons\\src\\test\\java\\com\\zb\\kl\\vvl\\resouces\\bak\\DateUtilsLibraryBAK.java";
+        String strEncryptionUtilsLibrary = "D:\\sources2\\kl-dt-commons\\src\\test\\java\\com\\zb\\kl\\vvl\\resouces\\bak\\EncryptionUtilsLibraryBAK.java";
+        String strGeneralUtilsLibrary = "D:\\sources2\\kl-dt-commons\\src\\test\\java\\com\\zb\\kl\\vvl\\resouces\\bak\\GeneralUtilsLibraryBAK.java";
         ResourceTest resourceTest = new ResourceTest();
         resourceTest.getResource();
 //        resourceTest.operate(strDateUtilsLibrary);
