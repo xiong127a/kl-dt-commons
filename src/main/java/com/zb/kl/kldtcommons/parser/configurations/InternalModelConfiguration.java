@@ -1,10 +1,7 @@
 package com.zb.kl.kldtcommons.parser.configurations;
 
 import com.zb.kl.kldtcommons.parser.*;
-import com.zb.kl.kldtcommons.parser.managers.InternalAspectManager;
-import com.zb.kl.kldtcommons.parser.managers.InternalDigitalSystemManager;
-import com.zb.kl.kldtcommons.parser.managers.InternalResourceManager;
-import com.zb.kl.kldtcommons.parser.managers.InternalTwinningManager;
+import com.zb.kl.kldtcommons.parser.managers.*;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -19,7 +16,7 @@ import org.springframework.context.annotation.Configuration;
  * @since 2024-04-24
  */
 @Configuration
-public class BuiltinModelConfiguration {
+public class InternalModelConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
@@ -67,5 +64,11 @@ public class BuiltinModelConfiguration {
     @ConditionalOnMissingBean
     public InternalResourceParser internalResourceParser() {
         return new InternalResourceParser();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public InternalScriptFunctionLibraryManager internalScriptFunctionLibraryManager() throws Exception {
+        return InternalScriptFunctionLibraryManager.getInstance();
     }
 }

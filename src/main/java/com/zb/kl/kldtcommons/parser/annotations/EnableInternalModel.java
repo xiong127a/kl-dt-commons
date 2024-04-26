@@ -1,6 +1,6 @@
 package com.zb.kl.kldtcommons.parser.annotations;
 
-import com.zb.kl.kldtcommons.parser.configurations.BuiltinModelConfiguration;
+import com.zb.kl.kldtcommons.parser.configurations.InternalModelConfiguration;
 import org.springframework.context.annotation.Import;
 
 import java.lang.annotation.ElementType;
@@ -14,6 +14,6 @@ import java.lang.annotation.Target;
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@Import({BuiltinModelConfiguration.class})
-public @interface EnableBuiltinModel {
+@Import({InternalModelConfiguration.class})
+public @interface EnableInternalModel {
 }

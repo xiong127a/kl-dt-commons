@@ -1,6 +1,6 @@
 package com.zb.kl.kldtcommons.parser.managers;
 
-import com.zb.kl.kldtcommons.metadata.BaseModelDefinition;
+import com.zb.kl.kldtcommons.metadata.BaseDefinition;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
@@ -12,7 +12,7 @@ import java.util.Set;
  * @author qianyue
  * @since 2024-04-25
  */
-public class InternalModelManager<K, V extends BaseModelDefinition> {
+public class InternalModelManager<K, V extends BaseDefinition> {
 
     protected Map<K, V> internalCache = new HashMap<>();
 
@@ -22,6 +22,10 @@ public class InternalModelManager<K, V extends BaseModelDefinition> {
 
     public V put(K key, V value) {
         return internalCache.put(key, value);
+    }
+
+    public void putAll(Map<? extends K, ? extends V> m) {
+        internalCache.putAll(m);
     }
 
     public Set<K> keySet() {
