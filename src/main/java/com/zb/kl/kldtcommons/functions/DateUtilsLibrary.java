@@ -1,25 +1,51 @@
 package com.zb.kl.kldtcommons.functions;
 
-
-import com.zb.kl.kldtcommons.handlers.DSLConverter;
-import com.zb.kl.kldtcommons.types.DataType;
-import com.zb.kl.kldtcommons.types.basictypes.BasicDatetime;
-import com.zb.kl.kldtcommons.types.basictypes.BasicDouble;
-import com.zb.kl.kldtcommons.types.basictypes.BasicString;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
 import org.joda.time.ReadableInstant;
 import org.joda.time.format.DateTimeFormat;
 import org.joda.time.format.DateTimeFormatter;
 import org.joda.time.format.ISODateTimeFormat;
+
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.Function;
 import org.mozilla.javascript.Scriptable;
 
+import com.zb.kl.kldtcommons.handlers.DSLConverter;
+import com.zb.kl.kldtcommons.types.DataType;
+import com.zb.kl.kldtcommons.types.basictypes.BasicDatetime;
+import com.zb.kl.kldtcommons.types.basictypes.BasicDouble;
+import com.zb.kl.kldtcommons.types.basictypes.BasicString;
+import com.zb.kl.kldtcommons.metadata.annotations.KLScriptFunctionLibrary;
+import com.zb.kl.kldtcommons.metadata.annotations.KLScriptFunction;
+import com.zb.kl.kldtcommons.metadata.annotations.KLScriptFunctionParameter;
+import com.zb.kl.kldtcommons.metadata.annotations.KLScriptFunctionResult;
+
+@KLScriptFunctionLibrary(name = "DateUtils", description = "Date utils library")
 public final class DateUtilsLibrary {
+
   private DateUtilsLibrary() {
   }
 
+  @KLScriptFunction(
+      description = "Calculate the difference between two dates.",
+      parameters = {
+        @KLScriptFunctionParameter(
+          name = "date1",
+          description = "First date value.",
+          dataType = DataType.DATETIME
+        ),
+        @KLScriptFunctionParameter(
+          name = "date2",
+          description = "Second date value.",
+          dataType = DataType.DATETIME
+        )
+      },
+      result = @KLScriptFunctionResult(
+          description = "Difference in milliseconds(date1 - date2)",
+          dataType = DataType.DOUBLE
+      )
+  )
   public static Object difference(final Context cx, final Scriptable thisObj, final Object[] args, final Function funObj) throws Exception {
 
     if (args.length != 2) {

@@ -32,9 +32,14 @@ public final class ResourceManager extends BaseManager<ResourceModel, ResourceDe
   }
 
   @Override
-  public ResourceModel fromDocument(ResourceDefinition definition) {
+  public ResourceModel fromDocument(ResourceDefinition definition) throws Exception{
 
-    throw new UnsupportedOperationException();
+    if (null == definition) {
+
+      throw new Exception("Invalid document for create ResourceModel. document can't be null.");
+    }
+
+    return ResourceModel.fromDocument(definition);
   }
 
 }

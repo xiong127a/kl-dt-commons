@@ -3,9 +3,13 @@ package com.zb.kl.kldtcommons.handlers;
 import com.zb.kl.kldtcommons.managers.AspectModelManager;
 import com.zb.kl.kldtcommons.managers.DigitalTwinManager;
 import com.zb.kl.kldtcommons.managers.ResourceManager;
+import com.zb.kl.kldtcommons.managers.ScriptFunctionLibraryManager;
+import com.zb.kl.kldtcommons.skeleton.ScriptFunctionLibrary;
+
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.ScriptableObject;
 import org.mozilla.javascript.Undefined;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -63,18 +67,17 @@ public final class JavaScriptScopeBuilder {
         ScriptableObject.putProperty(expandedScope, RESOURCES,
             Context.javaToJS(ResourceManager.getInstance().getEntityCollection(), expandedScope));
 
-        /*for (BaseEntity entity : ScriptFunctionLibraryManager.getInstance().getEntityCollection().values()) {
+        for (ScriptFunctionLibrary funcLib : ScriptFunctionLibraryManager.getInstance().getEntityCollection().values()) {
 
-          ScriptFunctionLibrary scriptFunctionLibrary = (ScriptFunctionLibrary) entity;
           try {
 
-            expandedScope.defineFunctionProperties(scriptFunctionLibrary.getFunctionNames(), scriptFunctionLibrary.getClazz(), 2);
+            expandedScope.defineFunctionProperties(funcLib.getFunctionNames().toArray(new String[0]), funcLib.getClazz(), 2);
           } catch(Exception e) {
 
-            LOG.error("@@@Add function library[" + entity.getName() + "] to scope failed.", e);
+            LOG.error("@@@Add function library[" + funcLib.getName() + "] to scope failed.", e);
           }
 
-        }*/
+        }
 
         return expandedScope;
     }
