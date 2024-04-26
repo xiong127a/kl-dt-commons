@@ -14,6 +14,6 @@ import java.lang.annotation.Target;
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@Import({InternalModelConfiguration.class})
+@Import(InternalModelConfiguration.class)
 public @interface EnableInternalModel {
 }

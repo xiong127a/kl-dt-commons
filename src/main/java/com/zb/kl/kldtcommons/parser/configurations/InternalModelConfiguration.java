@@ -15,7 +15,6 @@ import org.springframework.context.annotation.Configuration;
  * @author qianyue
  * @since 2024-04-24
  */
-@Configuration
 public class InternalModelConfiguration {
 
     @Bean
@@ -57,7 +56,10 @@ public class InternalModelConfiguration {
     @Bean
     @ConditionalOnMissingBean
     public InternalResourceManager internalResourceManager(InternalResourceParser internalResourceParser) {
-        return new InternalResourceManager(internalResourceParser);
+        System.out.println("internalResourceManager bean init ~~~");
+        InternalResourceManager internalResourceManager = new InternalResourceManager(internalResourceParser);
+        internalResourceManager.init();
+        return internalResourceManager;
     }
 
     @Bean

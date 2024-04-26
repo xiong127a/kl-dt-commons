@@ -4,12 +4,10 @@ import com.zb.kl.kldtcommons.metadata.ResourceDefinition;
 import com.zb.kl.kldtcommons.metadata.annotations.KLResources;
 import com.zb.kl.kldtcommons.parser.InternalResourceParser;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
 
 import java.util.List;
 
 @Slf4j
-@Component
 public class InternalResourceManager extends InternalModelManager<String, ResourceDefinition> {
 
     private final InternalResourceParser internalResourceParser;

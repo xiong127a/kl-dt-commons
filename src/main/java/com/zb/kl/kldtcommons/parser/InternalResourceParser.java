@@ -5,12 +5,10 @@ import com.zb.kl.kldtcommons.metadata.annotations.KLResources;
 import com.zb.kl.kldtcommons.skeleton.ResourceModel;
 import lombok.extern.slf4j.Slf4j;
 import org.reflections.Reflections;
-import org.springframework.stereotype.Component;
 
 import java.util.*;
 
 @Slf4j
-@Component
 public class InternalResourceParser extends AnnotationParser<ResourceModel, ResourceDefinition> {
 
     private static InternalResourceParser singleton;
