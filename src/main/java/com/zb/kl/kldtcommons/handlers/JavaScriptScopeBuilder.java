@@ -29,11 +29,6 @@ public final class JavaScriptScopeBuilder {
 
     public static final String THIZ = "thiz";
 
-    static {
-
-      ResourceManager.getInstance().initializeAllEntities();
-    }
-
     private JavaScriptScopeBuilder() {
     }
 
