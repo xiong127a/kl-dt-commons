@@ -39,6 +39,25 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
         }
     }
 
+    public void initializeAllEntities() {
+
+      LOGGER.info("Initializing all [{}] Entity······", entityType.name());
+      getEntityCollection().values().parallelStream().forEach( entity -> { 
+
+        LOGGER.info("Initializing [{}] Entity[{}]······", entity.getName(), entityType.name());
+
+        try {
+
+          initializeEntity(entity);
+        } catch (Exception e) {
+
+          LOGGER.error(entityType.name() + "[" + entity.getName() + "] init failed.", e);
+        }
+      });
+
+      LOGGER.info("Initialize all [{}] Entity finished.", entityType.name());
+    }
+
 
     /**********************************API FOR LIFECYCLE*****************************END/
 

@@ -31,10 +31,16 @@ public class ResourceModel extends BaseSkeleton implements IServiceProvider{
   /*Handler collection*/
   private Map<String, IServiceHandler> serviceHandlerCollection;
 
+  private boolean handlerInitialized = false;
+
   @Override
   public void initializeEntity() {
 
-    initializeHandlers();
+    if (!handlerInitialized) {
+
+      initializeHandlers();
+      handlerInitialized = true;
+    }
   }
 
   public void setDefintion(ResourceDefinition define) {
@@ -47,7 +53,10 @@ public class ResourceModel extends BaseSkeleton implements IServiceProvider{
 
     serviceDefinitionMap.clear();
     serviceImplementationDefinitionMap.clear();
-    serviceHandlerCollection.clear();
+    if (null != serviceHandlerCollection) {
+
+      serviceHandlerCollection.clear();
+    }
 
     serviceDefinitionMap = null;
     serviceImplementationDefinitionMap = null;

@@ -69,7 +69,7 @@ public final class ResourceManager extends BaseManager<ResourceModel, ResourceDe
 
       try {
         ResourceModel resource = fromDocument(resourceDef);
-        resource.initializeEntity();
+        //resource.initializeEntity();
 
         createEntity(resource);
       } catch (Exception e) {
