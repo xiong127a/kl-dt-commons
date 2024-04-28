@@ -229,6 +229,17 @@ public class RedisUtil {
         }
     }
 
+    /**
+     * 删除hash表中的值
+     *
+     * @param key  键 不能为null
+     * @param item 项 可以使多个 不能为null
+     * @return 返回删除成功数量
+     */
+    public static Long hashDelete(String key, Object... item) {
+        return redisTemplate.opsForHash().delete(key, item);
+    }
+
     /***************************************Hash********************************************end**/
 
     /**
