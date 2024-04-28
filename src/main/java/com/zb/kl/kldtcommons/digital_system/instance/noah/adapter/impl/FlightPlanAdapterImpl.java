@@ -2,6 +2,7 @@ package com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.impl;
 
 import com.zb.kl.kldtcommons.common.utils.HttpClient;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
+import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystem;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystemConnParam;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.FlightPlanAdapter;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.test.FlightPlanAspectModel;
@@ -22,6 +23,7 @@ public class FlightPlanAdapterImpl extends BaseAdapter implements FlightPlanAdap
     private static final String FLIGHT_PLAN_PAGE = "/ds-server/noah-ds-api/kldttest";
 
     private NoahDigitalSystemConnParam connParam;
+    private NoahDigitalSystem noahDigitalSystem;
 
     public FlightPlanAdapterImpl() {
     }
@@ -34,15 +36,12 @@ public class FlightPlanAdapterImpl extends BaseAdapter implements FlightPlanAdap
     @Override
     public void init(NoahDigitalSystemConnParam connParam, String abilityId, String digitalTwinId, String propId, DigitalSystem digitalSystem) {
         this.connParam = connParam;
+        this.noahDigitalSystem = (NoahDigitalSystem) digitalSystem;
     }
 
     @Override
     public Object listFlightPlanPage(Map<String, Object> param) {
         logger.info("enter FlightPlanAdapterImpl.listFlightPlanPage() param = " + param);
-
-        HttpClient httpclient = this.initHttpClient(connParam);
-
-        String url = connParam.getCustomParams().getUrl() + FLIGHT_PLAN_PAGE;
-        return httpclient.postJSON(url, param);
+        return noahDigitalSystem.listFlightPlanPage(param);
     }
 }

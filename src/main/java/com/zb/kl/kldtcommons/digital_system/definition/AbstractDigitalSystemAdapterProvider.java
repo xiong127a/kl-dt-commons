@@ -14,10 +14,15 @@ public abstract class AbstractDigitalSystemAdapterProvider<D extends DigitalSyst
 
     private final Map<String, DigitalSystemAdapter> adapters = new HashMap<>();
     protected final Map<Class<? extends DigitalSystemAdapter>, Class<? extends DigitalSystemAdapter>> adaptersClazzMap = new HashMap<>();
+    protected final Map<Class<? extends DigitalSystemAdapter>, DigitalSystemAdapter> classToAdaptersMap = new HashMap<>();
 
     @Override
     public Map<String, DigitalSystemAdapter> listAllAdapter() {
         return this.adapters;
+    }
+
+    public DigitalSystemAdapter getDigitalSystemAdapter(Class<? extends DigitalSystemAdapter> clazz) {
+        return classToAdaptersMap.get(clazz);
     }
 
     @Override
@@ -25,6 +30,7 @@ public abstract class AbstractDigitalSystemAdapterProvider<D extends DigitalSyst
         String adapterImplKey = generateAdapterImplKey(abilityId, digitalTwinId, propertyId, adapterClazz);
 
         this.adapters.put(adapterImplKey, o);
+        this.classToAdaptersMap.put(adapterClazz, o);
     }
 
     protected String generateAdapterImplKey(String abilityId, String digitalTwinId, String propertyId, Class<? extends DigitalSystemAdapter> adapterClazz) {
