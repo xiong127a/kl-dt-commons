@@ -143,8 +143,8 @@ public class NoahDigitalSystem extends AbstractDigitalSystemAdapterProvider<Noah
     @KLServiceDefinition(name = "listFlightPlanPage", description = "Get flight planning information.")
     @KLServiceResult(name = "result", description = "Resultant data", dataType = "DATASET")
     public DataSet listFlightPlanPage(
-            @KLServiceParameter(name = "current", description = "页数 current:1", dataType = "INTEGER", extraInfos = {"isRequired:true"}) int current,
-            @KLServiceParameter(name = "size", description = "单页大小 size:1", dataType = "INTEGER", extraInfos = {"isRequired:true"}) int size) {
+            @KLServiceParameter(name = "current", description = "页数 current:1", dataType = "INT", extraInfos = {"isRequired:true"}) int current,
+            @KLServiceParameter(name = "size", description = "单页大小 size:1", dataType = "INT", extraInfos = {"isRequired:true"}) int size) {
         logger.info("enter NoahDigitalSystem.listFlightPlanPage() current = " + current + ", size = " + size);
 
         DigitalSystemAdapter adapter = this.getDigitalSystemAdapter(FlightPlanAdapter.class);
