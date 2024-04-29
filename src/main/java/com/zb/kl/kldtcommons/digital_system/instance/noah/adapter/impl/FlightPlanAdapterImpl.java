@@ -42,6 +42,8 @@ public class FlightPlanAdapterImpl extends BaseAdapter implements FlightPlanAdap
     @Override
     public Object listFlightPlanPage(Map<String, Object> param) {
         logger.info("enter FlightPlanAdapterImpl.listFlightPlanPage() param = " + param);
-        return noahDigitalSystem.listFlightPlanPage(param);
+        Integer current = (Integer) param.getOrDefault("current", 1);
+        Integer size = (Integer) param.getOrDefault("size", 10);
+        return noahDigitalSystem.listFlightPlanPage(current, size);
     }
 }
