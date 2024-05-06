@@ -180,8 +180,8 @@ public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectMod
 
                     dataSet.addRow(kvCollection);
                     this.callback(dataSet);
-                    //todo mock event name
-//                    digitalSystem.fireEvent(digitalSystem.getEventDefinition("mockEvent1"), DateTime.now(), dataSet);
+                    digitalSystem.fireEvent(digitalSystem.getEventDefinition("FlightPathDataEvent"), DateTime.now(), dataSet);
+
                     dataSet.removeAllRows();
                 }
             }
