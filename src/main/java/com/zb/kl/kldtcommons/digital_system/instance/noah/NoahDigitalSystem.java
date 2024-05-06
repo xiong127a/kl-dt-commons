@@ -140,6 +140,28 @@ public class NoahDigitalSystem extends AbstractDigitalSystemAdapterProvider<Noah
         }
     }
 
+    @KLServiceDefinition(name = "pageServiceRecords", description = "Paging for records.")
+    @KLServiceResult(name = "result", description = "Resultant data", dataType = "DATASET")
+    public DataSet pageServiceRecords(
+            @KLServiceParameter(name = "serviceId", description = "Service id.", dataType = "INT", extraInfos = {"isRequired:true"}) int serviceId,
+            @KLServiceParameter(name = "json", description = "JSON content. eg. {\"current\":1,\"size\":10}", dataType = "JSON", extraInfos = {"isRequired:true"}) int json) {
+        return null;
+    }
+
+    @KLServiceDefinition(name = "getServiceRequest", description = "Gets the service request parameter format.")
+    @KLServiceResult(name = "result", description = "Resultant data", dataType = "DATASET")
+    public DataSet getServiceRequest(
+            @KLServiceParameter(name = "serviceId", description = "Service id.", dataType = "INT", extraInfos = {"isRequired:true"}) int serviceId) {
+        return null;
+    }
+
+    @KLServiceDefinition(name = "getServiceResponse", description = "Gets the service response metadata.")
+    @KLServiceResult(name = "result", description = "Resultant data", dataType = "DATASET")
+    public DataSet getServiceResponse(
+            @KLServiceParameter(name = "serviceId", description = "Service id.", dataType = "INT", extraInfos = {"isRequired:true"}) int serviceId) {
+        return null;
+    }
+
     @KLServiceDefinition(name = "listFlightPlanPage", description = "Get flight planning information.")
     @KLServiceResult(name = "result", description = "Resultant data", dataType = "DATASET")
     public DataSet listFlightPlanPage(
