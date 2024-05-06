@@ -153,9 +153,24 @@ public class NoahDigitalSystem extends AbstractDigitalSystemAdapterProvider<Noah
     @KLServiceDefinition(name = "pageServiceRecords", description = "Paging for records.")
     @KLServiceResult(name = "result", description = "Resultant data", dataType = "DATASET")
     public DataSet pageServiceRecords(
-            @KLServiceParameter(name = "serviceId", description = "Service id.", dataType = "INT", extraInfos = {"isRequired:true"}) int serviceId,
-            @KLServiceParameter(name = "json", description = "JSON content. eg. {\"current\":1,\"size\":10}", dataType = "JSON", extraInfos = {"isRequired:true"}) int json) {
-        return null;
+            @KLServiceParameter(name = "params", description = "JSON content. eg. {\"serviceId\":1,\"current\":1,\"size\":10}", dataType = "JSON", extraInfos = {"isRequired:true"}) JSONObject params) {
+        logger.info("enter NoahDigitalSystem.pageServiceRecords() params = " +params.toString());
+        DigitalSystemAdapter adapter = this.getDigitalSystemAdapter(FlightPlanAdapter.class);
+        NoahDigitalSystemConnParam connParam = getConnParam();
+        HttpClient httpclient = ((BaseAdapter)adapter).initHttpClient(connParam);
+        String url = connParam.getCustomParams().getUrl() + FLIGHT_PLAN_PAGE;
+        Map<String, Object> param = new HashMap<>();
+        param.put("current", params.getInt("current"));
+        param.put("size", params.getInt("size"));
+        String resultStr = httpclient.postJSON(url, param);
+        JSONObject resultObj = new JSONObject(resultStr);
+        int code = resultObj.getInt("code");
+        DataSet dataSet = new DataSet(convertToDataSchema());
+        if (code == 200) {
+            JSONArray dataArr = resultObj.getJSONArray("data");
+            return convertToDataSet(dataSet, dataArr);
+        }
+        return dataSet;
     }
 
     @KLServiceDefinition(name = "getServiceRequest", description = "Gets the service request parameter format.")
