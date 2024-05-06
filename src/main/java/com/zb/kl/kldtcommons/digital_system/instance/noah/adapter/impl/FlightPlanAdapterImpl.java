@@ -6,6 +6,7 @@ import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystem;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystemConnParam;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.FlightPlanAdapter;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.test.FlightPlanAspectModel;
+import com.zb.kl.kldtcommons.types.DataSet;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
@@ -40,10 +41,8 @@ public class FlightPlanAdapterImpl extends BaseAdapter implements FlightPlanAdap
     }
 
     @Override
-    public Object listFlightPlanPage(Map<String, Object> param) {
-        logger.info("enter FlightPlanAdapterImpl.listFlightPlanPage() param = " + param);
-        Integer current = (Integer) param.getOrDefault("current", 1);
-        Integer size = (Integer) param.getOrDefault("size", 10);
-        return noahDigitalSystem.listFlightPlanPage(current, size);
+    public DataSet listFlightPlanPage(int currentPage, int pageSize) {
+        logger.info("enter FlightPlanAdapterImpl.listFlightPlanPage() param{ current=" + currentPage + ", size=" + pageSize + "}");
+        return noahDigitalSystem.listFlightPlanPage(currentPage, pageSize);
     }
 }

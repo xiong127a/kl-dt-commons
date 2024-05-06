@@ -3,6 +3,7 @@ package com.zb.kl.kldtcommons.digital_system.instance.noah.adapter;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapter;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemConnParam;
 import com.zb.kl.kldtcommons.skeleton.AspectModel;
+import com.zb.kl.kldtcommons.types.DataSet;
 
 import java.util.Map;
 
@@ -18,6 +19,6 @@ public interface FlightPlanAdapter<F extends AspectModel, N extends DigitalSyste
      * @param param
      * @return
      */
-    Object listFlightPlanPage(Map<String, Object> param);
+    DataSet listFlightPlanPage(int currentPage, int pageSize);
 
 }

@@ -33,7 +33,7 @@ public class FlightPlanAspectModel extends AspectModel implements DigitalSystemA
      * 可执行对象服务内容
      * @param param
      */
-    public Object test(Map<String, Object> param) {
+    public Object test(Map<String, Integer> param) {
         try {
             Class<? extends DigitalSystemAdapter> clazz = this.getNeedAdapterClazz();
 
@@ -47,7 +47,7 @@ public class FlightPlanAspectModel extends AspectModel implements DigitalSystemA
 
             this.adapter = ((FlightPlanAdapter<AspectModel, DigitalSystemConnParam>) this.provider.getAdapterInstance(clazz, getDigitalTwin().getCenter(), getDigitalTwin().getId(), getDigitalTwinPropertyId(), this.getProvider()));
 
-            return this.adapter.listFlightPlanPage(param);
+            return this.adapter.listFlightPlanPage(param.get("current"), param.get("size"));
         } catch (Exception e) {
             e.printStackTrace();
             return null;

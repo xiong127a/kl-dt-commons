@@ -69,7 +69,7 @@ public class Test {
         // 5、为数字模型设置数字系统实例
         aspectModel.setProvider(digitalSystem);
 
-        Map<String, Object> param = new HashMap<>();
+        Map<String, Integer> param = new HashMap<>();
         param.put("current", 1);
         param.put("size", 10);
 

@@ -41,28 +41,38 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
  */
 @KLEventDefinitions(events = {
         @KLEventDefinition(
-                name = "Demo event 1",
-                description = "demo event 1",
+                name = "FlightPathDataEvent",
+                description = "Flight path data event",
                 fields = {
                         @KLFieldDefinition(
-                                name = "param1",
-                                description = "param1",
+                                name = "flightId",
+                                description = "Flight id, entity Unique identifier",
                                 dataType = "STRING",
-                                extraInfos = {"aaaaaa:bbbbbb"},
                                 ordinal = 0
                         ),
                         @KLFieldDefinition(
-                                name = "param2",
-                                description = "param2",
-                                dataType = "STRING",
-                                extraInfos = {"aaaaaa:cccccc"},
+                                name = "longitude",
+                                description = "longitude",
+                                dataType = "DOUBLE",
                                 ordinal = 1
+                        ),
+                        @KLFieldDefinition(
+                                name = "latitude",
+                                description = "latitude",
+                                dataType = "DOUBLE",
+                                ordinal = 2
+                        ),
+                        @KLFieldDefinition(
+                                name = "height",
+                                description = "height",
+                                dataType = "DOUBLE",
+                                ordinal = 3
                         )
                 }
         ),
         @KLEventDefinition(
-                name = "demo event 2",
-                description = "demo event 2"
+                name = "FlightPlanDataEvent",
+                description = "Flight plan data event."
         )
 })
 @KLDigitalSystem(name = "NOAH")
