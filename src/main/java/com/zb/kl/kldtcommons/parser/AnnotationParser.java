@@ -217,7 +217,7 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
 
                 FieldDefinition result = new FieldDefinition(internalResultDefinition.name(), internalResultDefinition.description(), internalResultDefinition.dataType());
 
-                serviceDocument.setResults(result);
+                serviceDocument.setResult(result);
             }
 
             baseModelDocument.getServices().add(serviceDocument);

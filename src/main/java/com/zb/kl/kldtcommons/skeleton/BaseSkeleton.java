@@ -240,7 +240,7 @@ public abstract class BaseSkeleton {
       parameters.add(new FieldDefinition("entityType", "Event source entity Type", DataType.STRING));
       parameters.add(new FieldDefinition("eventData", "Event data", DataType.DATASET));
 
-      serviceDef.setResults(new FieldDefinition("result", "The new data of AspectModel", DataType.DATASET));
+      serviceDef.setResult(new FieldDefinition("result", "The new data of AspectModel", DataType.DATASET));
 
       serviceDef.setExtraInfos(subscriptDef.getExtraInfos());
 

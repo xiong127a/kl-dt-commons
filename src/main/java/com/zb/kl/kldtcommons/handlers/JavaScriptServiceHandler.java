@@ -124,7 +124,7 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler {
                 }
             }
 
-            FieldDefinition resultDef = getServiceDefinition().getResults();
+            FieldDefinition resultDef = getServiceDefinition().getResult();
 
             /* execute script*/
             compiledScript.exec(context, scope);

@@ -26,7 +26,7 @@ public class ServiceDefinition extends BaseObject {
     private Boolean isLocalOnly;
     private Boolean isAsyncExec;
     private Boolean isPrivately;
-    private FieldDefinition results = new FieldDefinition("result", "result", DataType.NOTHING.name());
+    private FieldDefinition result = new FieldDefinition("result", "result", DataType.NOTHING.name());
     private String resultSchema;
     private List<FieldDefinition> parameters = new ArrayList<>();
     private Map<String, Object> extraInfos;

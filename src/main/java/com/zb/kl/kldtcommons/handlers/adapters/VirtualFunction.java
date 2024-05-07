@@ -157,7 +157,7 @@ public final class VirtualFunction implements Function {
       }*/
 
             /*3. process the result*/
-            FieldDefinition fd = serviceDefinition.getResults();
+            FieldDefinition fd = serviceDefinition.getResult();
             if (LOG.isDebugEnabled()) {
                 LOG.debug("Service [{}] on [{}] has a return type of [{}]",
                         name, target.getName(), fd.getDataType());
