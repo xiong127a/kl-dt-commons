@@ -1,5 +1,6 @@
 package com.zb.kl.kldtcommons.skeleton;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.google.common.collect.Sets;
@@ -139,41 +140,32 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         this.setStatus(DigitalTwinStatus.INITIALIZE_ENTITY.getCode());
     }
 
-    public final void preInitializeEntity() {
-        preInitializeProperties();
-
-        initScriptHandler.initializeHandler(getCode());
-
-        initializeHandlers();
-
-        this.setStatus(DigitalTwinStatus.INITIALIZE_ENTITY.getCode());
-    }
-
     public void startDigitalTwin() {
         this.setStatus(DigitalTwinStatus.START.getCode());
 
-        String centerIdAndTwinName = getCenterIdAndTwinName();
+        String abilityAndTwinName = getAbilityAndTwinName();
 
-        RedisUtil.addHashValue(centerIdAndTwinName, hostAddress, DigitalTwinStatus.START.getCode());
+        RedisUtil.addHashValue(abilityAndTwinName, hostAddress, DigitalTwinStatus.START.getCode());
     }
 
     public void offLineDigitalTwin() {
         this.setStatus(DigitalTwinStatus.DISABLE.getCode());
 
-        String centerIdAndTwinName = getCenterIdAndTwinName();
+        String abilityAndTwinName = getAbilityAndTwinName();
 
-        RedisUtil.addHashValue(centerIdAndTwinName, getHostAddress(), DigitalTwinStatus.DISABLE.getCode());
+        RedisUtil.addHashValue(abilityAndTwinName, getHostAddress(), DigitalTwinStatus.DISABLE.getCode());
     }
 
     public void stopDigitalTwin() {
         this.setStatus(DigitalTwinStatus.STOP.getCode());
 
-        String centerIdAndTwinName = getCenterIdAndTwinName();
+        String abilityAndTwinName = getAbilityAndTwinName();
 
-        RedisUtil.addHashValue(centerIdAndTwinName, getHostAddress(), DigitalTwinStatus.STOP.getCode());
+        RedisUtil.addHashValue(abilityAndTwinName, getHostAddress(), DigitalTwinStatus.STOP.getCode());
     }
 
-    public void cleanupDigitalTwin() {
+    @Override
+    public void cleanupEntity() {
         this.parentName = null;
         this.twinningDefinition = null;
         this.propertyDefinitionMap = null;
@@ -184,18 +176,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         this.serviceHandlerCollection = null;
     }
 
-    @Override
-    public void cleanupEntity() {
-        cleanupDigitalTwin();
-    }
-
     public final void initializeHandlers() {
         try {
             Class<? extends DigitalTwin> clazz = getSkeletonClass(twinningDefinition);
 
-            /* 1.initialize com.zb.kl.kldtcommons.service handler*/
+            /* 1.initialize handler*/
             if (null != serviceHandlerCollection) {
-                LOG.warn("DigitalTwin [{}] [{}] com.zb.kl.kldtcommons.service handler already initialized.", getName(), serviceHandlerCollection.size());
+                LOG.warn("DigitalTwin [{}] [{}] handler already initialized.", getName(), serviceHandlerCollection.size());
             } else {
                 serviceHandlerCollection = initializeHandlers(this, clazz, serviceImplementationDefinitionMap);
             }
@@ -516,12 +503,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     /**
-     * Execute com.zb.kl.kldtcommons.service by name and parameters.
+     * Execute by name and parameters.
      *
-     * @param serviceName the com.zb.kl.kldtcommons.service name
+     * @param serviceName the name
      * @param params      parameter list
-     * @return The com.zb.kl.kldtcommons.service result in <code>DataSet</code>
-     * @throws Exception the given com.zb.kl.kldtcommons.service name not exist or thing is not in start status.
+     * @return The result in <code>DataSet</code>
+     * @throws Exception the given name not exist or thing is not in start status.
      */
     @Override
     public DataSet executeService(String serviceName, KVCollection params) throws Exception {
@@ -537,12 +524,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 }
             }
 
-            LOG.debug("[{}] Process com.zb.kl.kldtcommons.service start: {}({})", getName(), serviceName, params == null ? "NULL..." : sb.toString());
+            LOG.debug("[{}] Process start: {}({})", getName(), serviceName, params == null ? "NULL..." : sb.toString());
         }
 
         if (null == serviceDefinition) {
             throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED,
-                    "DigitalTwin [" + getName() + "] does not implement com.zb.kl.kldtcommons.service [" + serviceName + "]");
+                    "DigitalTwin [" + getName() + "] does not implement [" + serviceName + "]");
         }
 
         if (params == null) {
@@ -565,24 +552,24 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             return handler.processService(this, params);
         }
 
-        throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED, "No com.zb.kl.kldtcommons.service handler defined for com.zb.kl.kldtcommons.service "
+        throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED, "No handler defined for "
                 + serviceName + "] on thing [" + getName() + "]");
     }
 
     /**
-     * Get the com.zb.kl.kldtcommons.service definition list, include those defined in parent template.
+     * Get the definition list, include those defined in parent template.
      *
-     * @return The com.zb.kl.kldtcommons.service definition list
+     * @return The definition list
      */
     public Map<String, ServiceDefinition> getServiceDefinitions() {
         return serviceDefinitionMap;
     }
 
     /**
-     * Get the com.zb.kl.kldtcommons.service definition by com.zb.kl.kldtcommons.service name, include the one defined in parent template.
+     * Get the definition by name, include the one defined in parent template.
      *
-     * @param serviceName The com.zb.kl.kldtcommons.service name
-     * @return Definition of the com.zb.kl.kldtcommons.service
+     * @param serviceName The name
+     * @return Definition of the service
      */
     @Override
     public ServiceDefinition getServiceDefinition(String serviceName) {
@@ -596,7 +583,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public IServiceHandler getServiceHandler(String serviceName) {
         if (null == serviceHandlerCollection) {
 
-            throw new RuntimeException("DigitalTwin[" + getName() + "] com.zb.kl.kldtcommons.service handler not initialize.");
+            throw new RuntimeException("DigitalTwin[" + getName() + "] handler not initialize.");
         }
 
         return serviceHandlerCollection.get(serviceName);
@@ -627,7 +614,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         entity.setTwinningDefinition(document);
         entity.setTemplateName(document.getParentId());
         entity.setCode(document.getCode());
-        entity.setCenter(document.getCentre());
+        entity.setAbility(document.getCentre());
 
         return entity;
     }
@@ -723,85 +710,40 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     protected void initializeProperties() {
         Map<String, PropertyDefinition> propertyDefinitions = getPropertyDefinitions();
-        if (null == propertyDefinitions || propertyDefinitions.isEmpty()) {
+        if (CollUtil.isEmpty(propertyDefinitions)) {
             return;
         }
 
         propertyCollection = new LinkedHashMap<>(propertyDefinitions.size());
 
         propertyBindingDefinitionMap.forEach((propertyName, bindingDocument) -> {
-            String aspectId = bindingDocument.getAspectId();
+            AspectModel aspectModelInputParam = new AspectModel();
+            aspectModelInputParam.setId(bindingDocument.getAspectId());
+            AspectModel aspectModelSourceDefinition = aspectModelManager.getEntity(aspectModelInputParam);
 
-            AspectModel inputParam = new AspectModel();
-            inputParam.setId(aspectId);
-
-            AspectModel aspectModel = aspectModelManager.getEntity(inputParam);
-
-            AspectModel targetAspectModel;
+            AspectModel aspectModel;
             try {
-                targetAspectModel = aspectModelManager.fromDocument(aspectModel.getAspectDefinition());
+                aspectModel = aspectModelManager.fromDocument(aspectModelSourceDefinition.getAspectDefinition());
+
+                String digitalSystemID = bindingDocument.getDigitalSystemID();
+                if (StrUtil.isNotBlank(digitalSystemID)) {
+                    NoahDigitalSystem digitalSystemInputParam = new NoahDigitalSystem();
+                    digitalSystemInputParam.setId(digitalSystemID);
+
+                    aspectModel.setDigitalTwin(this);
+                    aspectModel.setDigitalTwinPropertyId(bindingDocument.getId());
+                    aspectModel.setDigitalTwinPropertyName(propertyName);
+                    aspectModel.setProvider((AbstractDigitalSystemAdapterProvider) digitalSystemManager.getEntity(digitalSystemInputParam));
+                }
+
+                aspectModelManager.initializeEntity(aspectModel);
             } catch (Exception e) {
-                LOG.error("Create aspectModel error !");
+                LOG.error("Digital twin initialize properties, use aspectModel definition create aspectModel error !");
 
                 return;
             }
 
-            aspectModelManager.initializeEntity(targetAspectModel);
-
-            DigitalTwinProperty prop = new DigitalTwinProperty(getName(), propertyDefinitions.get(propertyName), bindingDocument, targetAspectModel);
-
-            propertyCollection.put(propertyName, prop);
-
-            /**
-             * 设置数字系统实例
-             */
-            String digitalSystemID = bindingDocument.getDigitalSystemID();
-            if (StrUtil.isNotBlank(digitalSystemID)) {
-                NoahDigitalSystem param = new NoahDigitalSystem();
-                param.setId(digitalSystemID);
-
-                targetAspectModel.setDigitalTwin(this);
-                targetAspectModel.setDigitalTwinPropertyName(propertyName);
-                targetAspectModel.setDigitalTwinPropertyId(bindingDocument.getId());
-                targetAspectModel.setProvider((AbstractDigitalSystemAdapterProvider) digitalSystemManager.getEntity(param));
-                targetAspectModel.setCenter(getCenter());
-
-                targetAspectModel.initializeEntity();
-//                targetAspectModel.initializeDigitalTwin();
-                targetAspectModel.initializeSubscriptions();
-            }
-        });
-    }
-
-    public void preInitializeProperties() {
-        Map<String, PropertyDefinition> propertyDefinitions = getPropertyDefinitions();
-        if (null == propertyDefinitions || propertyDefinitions.isEmpty()) {
-            return;
-        }
-
-        propertyCollection = new LinkedHashMap<>(propertyDefinitions.size());
-
-        propertyBindingDefinitionMap.forEach((propertyName, bindingDocument) -> {
-            String aspectId = bindingDocument.getAspectId();
-
-            AspectModel inputParam = new AspectModel();
-            inputParam.setId(aspectId);
-
-            AspectModel aspectModel = aspectModelManager.getPreEntity(inputParam);
-
-            AspectModel targetAspectModel;
-            try {
-                targetAspectModel = aspectModelManager.fromDocument(aspectModel.getAspectDefinition());
-            } catch (Exception e) {
-                LOG.error("Create aspectModel error !");
-
-                return;
-            }
-
-            aspectModelManager.initializeEntity(targetAspectModel);
-
-            DigitalTwinProperty prop = new DigitalTwinProperty(getName(), propertyDefinitions.get(propertyName), bindingDocument, targetAspectModel);
-
+            DigitalTwinProperty prop = new DigitalTwinProperty(getName(), propertyDefinitions.get(propertyName), bindingDocument, aspectModel);
             propertyCollection.put(propertyName, prop);
         });
     }
@@ -830,11 +772,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         this.hostAddress = hostAddress;
     }
 
-    public String getCenter() {
+    public String getAbility() {
         return center;
     }
 
-    public void setCenter(String center) {
+    public void setAbility(String center) {
         this.center = center;
     }
 
@@ -923,26 +865,17 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     public void setPropertyValue(String propertyName, DataSet dataSet, String entityIdColumnName) {
-        String entityId = null;
+        String entityId;
         String digitalSystemEntityId = ThreadLocalUtil.getEntityId();
         try {
-//            AspectModel aspect = getAspectModel(propertyName);
-//            ThreadLocalUtil.getLocalStoreInfo().setDigitalTwinName(getName());
-//            aspect.setPropertyValue(dataSet);
-
-//            LOG.info("Set aspect model completed, the aspect model = [{}]", JSON.toJSONString(aspect));
-
-            if (StrUtil.isNotBlank(this.getCode())) {
-                entityId = initScriptHandler.generateDigitalEntityID(this);
-            }
-
+            entityId = initScriptHandler.generateDigitalEntityID(this);
             if (StrUtil.isBlank(entityId)) {
                 LOG.warn("Not acquire entityId ! dataSet = [{}]", JSON.toJSONString(dataSet));
 
                 return;
             }
 
-            LOG.info("Get entityId completed, the entityId = [{}] threadId = [{}]", entityId, Thread.currentThread().getId());
+            LOG.info("Get entityId completed, the entityId = [{}]", entityId);
 
             if (RedisUtil.isMember(Constant.DIGITAL_TWIN_ENTITY_ID, entityId)) {
                 LOG.warn("DigitalTwinEntityId already exist in Redis! digitalSystemEntityId = [{}]", entityId);
@@ -974,12 +907,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             DigitalTwinEntity digitalTwinEntity = DigitalTwinEntity.builder()
                     .digitalTwinId(this.getId())
                     .digitalTwinName(this.getName())
-                    //孪生体初始化脚本生成的孪生体实体id
                     .digitalTwinEntityId(entityId)
                     .digitalTwinEntityName(getName() + "_" + entityId)
                     .capacityCenterId(twinningDefinition.getCentre())
                     .processCode(this.getProcessCode())
-                    //数字系统孪生体实体id
                     .digitalSystemEntityId(digitalSystemEntityId)
                     .digitalSystemEntityColumnName(entityIdColumnName)
                     .digitalTwinPropName(propertyName)
@@ -1033,16 +964,16 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     /**
      * 获取孪生体管理器中 能力中心+孪生体名称的值
-     * @return centerId_digitalTwinId
+     * @return ability_digitalTwinId
      */
-    public String getCenterIdAndTwinName() {
-        if (StrUtil.isBlank(getCenter()) || StrUtil.isBlank(getProcessCode()) || StrUtil.isBlank(getName())) {
-            LOG.warn("Lack Necessity Msg eg Entity Center FlowId Name");
+    public String getAbilityAndTwinName() {
+        if (StrUtil.isBlank(getAbility()) || StrUtil.isBlank(getProcessCode()) || StrUtil.isBlank(getName())) {
+            LOG.warn("Lack Necessity Msg eg Entity Ability FlowId Name");
 
             return null;
         }
 
-        return getCenter() + "_" + getName();
+        return getAbility() + "_" + getName();
     }
 
     /**

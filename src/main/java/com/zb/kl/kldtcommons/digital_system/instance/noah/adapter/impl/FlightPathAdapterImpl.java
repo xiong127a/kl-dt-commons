@@ -8,6 +8,7 @@ import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystemConnP
 import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.FlightPathAdapter;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.test.FlightPathAspectModel;
 import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
+import com.zb.kl.kldtcommons.metadata.EventDefinition;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
@@ -82,13 +83,8 @@ public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectMod
         ObjectMapper objectMapper = new ObjectMapper();
 
         try {
-            //todo  待修改
-//            consumer = this.createConsumer(kafkaUrl, FLIGHT_PATH_TOPIC, FLIGHT_PATH_GROUP);
-
             consumer = this.createConsumer(kafkaUrl, FLIGHT_PATH_TOPIC, consumeGroupId);
-            ConsumerRecords<String, String> records;
 
-//            pollKafkaMsg(consumer,objectMapper);
             KafkaConsumer<String, String> finalConsumer = consumer;
             executorService.execute(() -> {
                 while (true) {
@@ -137,8 +133,10 @@ public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectMod
 
             String message;
             List<Map<String, Object>> listMap;
+            DataSet dataSet;
+            KVCollection kvCollection;
             for (ConsumerRecord<String, String> record : records) {
-                DataSet dataSet = new DataSet();
+                dataSet = new DataSet();
                 dataSet.setDataSchema(getDataSchemaDefinition());
                 if (!StringUtils.hasText(message = record.value())) {
                     continue;
@@ -157,10 +155,9 @@ public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectMod
                         continue;
                     }
 
-                    KVCollection kvCollection = new KVCollection();
-
                     FieldDefinition key;
                     String value;
+                    kvCollection = new KVCollection();
                     for (Map.Entry<FieldDefinition, String> entry : mapping.entrySet()) {
                         if (ObjectUtils.isEmpty(key = entry.getKey()) || !StringUtils.hasText(value = entry.getValue())) {
                             continue;
@@ -170,22 +167,21 @@ public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectMod
                             continue;
                         }
 
-                    /*if (ObjectUtils.isEmpty(dataSet)) {
-                        dataSet = new DataSet();
-                    }
-
-                    kvCollection = new KVCollection();*/
                         kvCollection.setValue(key.getName(), map.get(value), DataType.fromFriendlyName(key.getDataType()));
                     }
 
                     dataSet.addRow(kvCollection);
+
                     this.callback(dataSet);
-                    digitalSystem.fireEvent(digitalSystem.getEventDefinition("FlightPathDataEvent"), DateTime.now(), dataSet);
+
+                    EventDefinition eventDefinition = digitalSystem.getEventDefinition("FlightPathDataEvent");
+                    if (null != eventDefinition) {
+                        digitalSystem.fireEvent(eventDefinition, DateTime.now(), dataSet);
+                    }
 
                     dataSet.removeAllRows();
                 }
             }
-
         } catch (InterruptedException interruptedException) {
             log.info("InterruptedException error !", interruptedException);
             throw interruptedException;

@@ -39,6 +39,14 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
         }
     }
 
+    public void cleanupEntity(T entity) {
+        try {
+            entity.cleanupEntity();
+        } catch (Throwable e) {
+            LOGGER.error("Unable To cleanup Entity {} in {}", entity.getName(), getModelType().name(), e);
+        }
+    }
+
     public void initializeAllEntities() {
 
       LOGGER.info("Initializing all [{}] Entity······", entityType.name());
@@ -174,7 +182,7 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
     /**
      * 删除特定数字线程中的孪生体
      *
-     * @param entity 包含twinId,flowId
+     * @param entity 包含twinId,ability
      * @throws Exception
      */
     public void deleteEntity(T entity) throws Exception {

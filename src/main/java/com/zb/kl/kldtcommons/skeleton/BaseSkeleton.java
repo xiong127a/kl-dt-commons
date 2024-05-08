@@ -17,6 +17,7 @@ import com.zb.kl.kldtcommons.metadata.SubscriptionDefinition;
 import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.ModelType;
 import com.zb.kl.kldtcommons.types.OriginType;
+import com.zb.kl.kldtcommons.types.ProcessType;
 import com.zb.kl.kldtcommons.types.collections.ExtraInfoCollection;
 
 
@@ -27,10 +28,6 @@ import com.zb.kl.kldtcommons.types.collections.ExtraInfoCollection;
  * @since 2024-01-09
  */
 public abstract class BaseSkeleton {
-
-    private static final String JAVA_TYPE = "java";
-    private static final String JS_TYPE = "js";
-
     private String id;
     private String name;
     private String showName;
@@ -93,6 +90,9 @@ public abstract class BaseSkeleton {
      */
     public abstract void initializeEntity();
 
+    /**
+     * 清理entity
+     */
     public abstract void cleanupEntity();
 
     /**
@@ -174,9 +174,9 @@ public abstract class BaseSkeleton {
     protected IServiceHandler createServiceHandler(ServiceDefinition serviveDef, ServiceImplementationDefinition serviceImplementation, Class reflectionClass) throws Exception {
         IServiceHandler handler = null;
 
-        if (JAVA_TYPE.equals(serviceImplementation.getProcessType())) {
+        if (ProcessType.JAVA.name().equalsIgnoreCase(serviceImplementation.getProcessType())) {
             handler = new JavaServiceHandler(reflectionClass);
-        } else if (JS_TYPE.equals(serviceImplementation.getProcessType())) {
+        } else if (ProcessType.JS.name().equalsIgnoreCase(serviceImplementation.getProcessType())) {
             handler = JavaScriptServiceHandler.class.newInstance();
         }
 
@@ -191,59 +191,58 @@ public abstract class BaseSkeleton {
     }
 
     protected IServiceHandler createEventHandler(SubscriptionDefinition subscriptDef,
-        IEventProvider eventProvider, Class reflectionClass) throws Exception {
+                                                 IEventProvider eventProvider, Class reflectionClass) throws Exception {
+        String sourceEntity = subscriptDef.getSourceEntity();
+        ModelType sourceType = subscriptDef.getSourceType();
+        EventDefinition eventDef = eventProvider.getEventDefinition(
+                subscriptDef.getEventName());
 
-      String sourceEntity = subscriptDef.getSourceEntity();
-      ModelType sourceType = subscriptDef.getSourceType();
-      EventDefinition eventDef = eventProvider.getEventDefinition(
-          subscriptDef.getEventName());
+        if (null == eventDef) {
 
-      if (null == eventDef) {
-
-        throw new Exception("Unable to create event handler in entity[" + sourceType.name()
-            + ":" + sourceEntity + "] for event[" + subscriptDef.getEventUid() 
-            + "], No event definition found.");
-      }
+            throw new Exception("Unable to create event handler in entity[" + sourceType.name()
+                    + ":" + sourceEntity + "] for event[" + subscriptDef.getEventUid()
+                    + "], No event definition found.");
+        }
 
 
-      ServiceImplementationDefinition serviceImpl = subscriptDef.buildServiceImplDefinition();
+        ServiceImplementationDefinition serviceImpl = subscriptDef.buildServiceImplDefinition();
 
-      IServiceHandler handler = null;
-      if (JAVA_TYPE.equals(serviceImpl.getProcessType())) {
-        handler = new JavaServiceHandler(reflectionClass);
-      } else if (JS_TYPE.equals(serviceImpl.getProcessType())) {
-        handler = JavaScriptServiceHandler.class.newInstance();
-      }
+        IServiceHandler handler = null;
+        if (ProcessType.JAVA.name().equalsIgnoreCase(serviceImpl.getProcessType())) {
+            handler = new JavaServiceHandler(reflectionClass);
+        } else if (ProcessType.JS.name().equalsIgnoreCase(serviceImpl.getProcessType())) {
+            handler = JavaScriptServiceHandler.class.newInstance();
+        }
 
-      ServiceDefinition serviceDef = createServiceDefinition(eventDef, subscriptDef);
-      serviceDef.setName(serviceImpl.getName());
+        ServiceDefinition serviceDef = createServiceDefinition(eventDef, subscriptDef);
+        serviceDef.setName(serviceImpl.getName());
 
-      if (handler != null) {
-        handler.setServiceDefinition(serviceDef);
-        handler.setServiceImplementation(serviceImpl);
+        if (handler != null) {
+            handler.setServiceDefinition(serviceDef);
+            handler.setServiceImplementation(serviceImpl);
 
-        handler.initialize();
-      }
+            handler.initialize();
+        }
 
-      return handler;
+        return handler;
     }
 
     private ServiceDefinition createServiceDefinition(final EventDefinition eventDef,
-        final SubscriptionDefinition subscriptDef) {
+                                                      final SubscriptionDefinition subscriptDef) {
 
-      ServiceDefinition serviceDef = new ServiceDefinition();
+        ServiceDefinition serviceDef = new ServiceDefinition();
 
-      List<FieldDefinition> parameters = serviceDef.getParameters(); 
-      parameters.add(new FieldDefinition("eventName", "Event name", DataType.STRING));
-      parameters.add(new FieldDefinition("eventTime", "Event Timestamp", DataType.TIMESTAMP));
-      parameters.add(new FieldDefinition("entityName", "Event source entity name", DataType.STRING));
-      parameters.add(new FieldDefinition("entityType", "Event source entity Type", DataType.STRING));
-      parameters.add(new FieldDefinition("eventData", "Event data", DataType.DATASET));
+        List<FieldDefinition> parameters = serviceDef.getParameters();
+        parameters.add(new FieldDefinition("eventName", "Event name", DataType.STRING));
+        parameters.add(new FieldDefinition("eventTime", "Event Timestamp", DataType.TIMESTAMP));
+        parameters.add(new FieldDefinition("entityName", "Event source entity name", DataType.STRING));
+        parameters.add(new FieldDefinition("entityType", "Event source entity Type", DataType.STRING));
+        parameters.add(new FieldDefinition("eventData", "Event data", DataType.DATASET));
 
-      serviceDef.setResult(new FieldDefinition("result", "The new data of AspectModel", DataType.DATASET));
+        serviceDef.setResult(new FieldDefinition("result", "The new data of AspectModel", DataType.DATASET));
 
-      serviceDef.setExtraInfos(subscriptDef.getExtraInfos());
+        serviceDef.setExtraInfos(subscriptDef.getExtraInfos());
 
-      return serviceDef;
+        return serviceDef;
     }
 }

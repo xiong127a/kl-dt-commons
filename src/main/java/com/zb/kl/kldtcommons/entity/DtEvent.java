@@ -1,6 +1,10 @@
 package com.zb.kl.kldtcommons.entity;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.date.DateTime;
+import cn.hutool.core.util.ObjUtil;
+import com.alibaba.fastjson.JSON;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.utils.EventIDUtils;
 
 import com.zb.kl.kldtcommons.types.basictypes.BasicString;
@@ -13,6 +17,8 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.json.JSONObject;
 
 /**
  * @date 2024/4/18 16:10
@@ -21,12 +27,15 @@ import lombok.NoArgsConstructor;
  * @description
  **/
 
-
+@Slf4j
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 @Data
 public class DtEvent {
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final String EVENT_DATA = "eventData";
+
     String abilityId;
 
     String eventName;
@@ -46,14 +55,14 @@ public class DtEvent {
      */
     public KVCollection getPayload() {
 
-      KVCollection payload = new KVCollection();
-      payload.put("eventName", new BasicString(eventName));
-      payload.put("eventTime", new BasicTimestamp(eventTime.getTime()));
-      payload.put("entityName", new BasicString(sourceEntity));
-      payload.put("entityType", new BasicString(sourceType.name()));
-      payload.put("eventData", new BasicDataSet(eventData));
+        KVCollection payload = new KVCollection();
+        payload.put("eventName", new BasicString(eventName));
+        payload.put("eventTime", new BasicTimestamp(eventTime.getTime()));
+        payload.put("entityName", new BasicString(sourceEntity));
+        payload.put("entityType", new BasicString(sourceType.name()));
+        payload.put("eventData", new BasicDataSet(eventData));
 
-      return payload;
+        return payload;
     }
 
     /**
@@ -63,12 +72,12 @@ public class DtEvent {
      */
     public String getEventUid(boolean hasAbilityId) throws Exception {
 
-      if (hasAbilityId) {
+        if (hasAbilityId) {
 
-        return EventIDUtils.generateEventUid(abilityId, sourceType, sourceEntity, eventName);
-      }
+            return EventIDUtils.generateEventUid(abilityId, sourceType, sourceEntity, eventName);
+        }
 
-      return EventIDUtils.generateEventUid(null, sourceType, sourceEntity, eventName);
+        return EventIDUtils.generateEventUid(null, sourceType, sourceEntity, eventName);
     }
 
     /**
@@ -77,7 +86,21 @@ public class DtEvent {
      * @return
      */
     public String serialize() {
-        return null;
+        JSONObject jsonObject = new JSONObject();
+
+        jsonObject.put("abilityId", abilityId);
+        jsonObject.put("eventName", eventName);
+        jsonObject.put("sourceEntity", sourceEntity);
+        jsonObject.put("sourceType", sourceType);
+        jsonObject.put("eventTime", eventTime);
+
+        try {
+            jsonObject.put("eventData", eventData.toJSON());
+        } catch (Exception e) {
+            log.error("EventData toJson method error !", e);
+        }
+
+        return jsonObject.toString();
     }
 
     /**
@@ -87,7 +110,26 @@ public class DtEvent {
      * @return
      */
     public static DtEvent deserialize(String eventContent) {
-        return null;
+        JSONObject jsonObject = new JSONObject(eventContent);
+
+        DtEventBuilder eventBuilder = DtEvent.builder()
+                .abilityId(jsonObject.has("abilityId") ? jsonObject.getString("abilityId") : null)
+                .eventName(jsonObject.has("eventName") ? jsonObject.getString("eventName") : null)
+                .sourceEntity(jsonObject.has("sourceEntity") ? jsonObject.getString("sourceEntity") : null)
+                .sourceType(jsonObject.has("sourceType") ? OBJECT_MAPPER.convertValue(jsonObject.get("sourceType"), ModelType.class) : null)
+                .eventTime(jsonObject.has("eventTime") ? OBJECT_MAPPER.convertValue(jsonObject.get("eventTime"), DateTime.class) : null);
+
+        try {
+            if (jsonObject.has(EVENT_DATA)) {
+                DataSet dataSet = DataSet.fromJSON((org.json.JSONObject) jsonObject.get("eventData"));
+
+                eventBuilder.eventData(dataSet);
+            }
+        } catch (Exception e) {
+            log.error("DataSet fromJSON error !", e);
+        }
+
+        return eventBuilder.build();
     }
 
 }

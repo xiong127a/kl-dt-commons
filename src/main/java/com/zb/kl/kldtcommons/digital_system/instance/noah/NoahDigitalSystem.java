@@ -106,13 +106,6 @@ public class NoahDigitalSystem extends AbstractDigitalSystemAdapterProvider<Noah
 
     @Override
     public DigitalSystemAdapter getAdapterInstance(Class<? extends DigitalSystemAdapter> adapterClazz, String abilityId, String digitalTwinId, String propertyId, DigitalSystem digitalSystem) throws Exception {
-
-        /*for (Map.Entry<Class<? extends DigitalSystemAdapter>, DigitalSystemAdapter> entry : listAllAdapter().entrySet()) {
-            if (entry.getKey().isAssignableFrom(adapterClazz)) {
-                return entry.getValue();
-            }
-        }*/
-
         LOCK.readLock().lock();
 
         String adapterImplKey = generateAdapterImplKey(abilityId, digitalTwinId, propertyId, adapterClazz);

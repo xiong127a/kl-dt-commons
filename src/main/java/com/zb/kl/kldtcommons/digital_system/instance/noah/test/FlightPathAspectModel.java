@@ -52,23 +52,12 @@ public class FlightPathAspectModel extends AspectModel implements DigitalSystemA
         try {
             Class<? extends DigitalSystemAdapter> clazz = this.getNeedAdapterClazz();
 
-            //todo 暂时注释
-            /*if (!this.provider.isSupportAdapter(clazz)) {
-                log.error("The digital-system does not support this adapter {}", clazz);
-                return;
-            }
-
-            if (!this.provider.checkConnected()) {
-                log.error("The digital-system is not connected!");
-                return;
-            }*/
-
-            this.adapter = ((FlightPathAdapter) this.provider.getAdapterInstance(clazz, getDigitalTwin().getCenter(), getDigitalTwin().getId(), this.getDigitalTwinPropertyId(), this.getProvider()));
+            this.adapter = ((FlightPathAdapter) this.provider.getAdapterInstance(clazz, getDigitalTwin().getAbility(), getDigitalTwin().getId(), this.getDigitalTwinPropertyId(), this.getProvider()));
 
             this.adapter.setAspectModel(this);
             this.adapter.processFlightPath();
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("FlightPathAspectModel init error !");
         }
     }
 

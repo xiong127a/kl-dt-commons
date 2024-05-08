@@ -1,6 +1,7 @@
 package com.zb.kl.kldtcommons.skeleton;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.google.common.collect.Sets;
 import com.zb.kl.kldtcommons.common.Constant;
@@ -9,10 +10,7 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.common.utils.EntityUtilities;
 import com.zb.kl.kldtcommons.digital_system.definition.AbstractDigitalSystemAdapterProvider;
-import com.zb.kl.kldtcommons.entity.EventRouter;
-import com.zb.kl.kldtcommons.entity.PublisherReference;
-import com.zb.kl.kldtcommons.entity.SubscriberReference;
-import com.zb.kl.kldtcommons.entity.DtEvent;
+import com.zb.kl.kldtcommons.entity.*;
 import com.zb.kl.kldtcommons.service.IEventProvider;
 import com.zb.kl.kldtcommons.service.IPropertyProvider;
 import com.zb.kl.kldtcommons.service.IServiceProvider;
@@ -121,6 +119,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         initializeProperties();
 
         initializeServiceHandlers();
+
+        initializeSubscriptions();
     }
 
     @Override
@@ -156,26 +156,21 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         }
     }
 
-    public void initializeSubscriptions() {
-
+    private void initializeSubscriptions() {
         try {
-
             Class<? extends AspectModel> clazz = getSkeletonClass(aspectDefinition);
             if (null != eventHandlerCollection) {
-
                 LOG.warn("AspectModel [{}] [{}] event handler already initialized.", getName(), eventHandlerCollection.size());
                 return;
             }
 
             eventHandlerCollection = new HashMap<>();
-            if (null == subscriptionDefinitionMap || subscriptionDefinitionMap.isEmpty()) {
-
+            if (CollUtil.isEmpty(subscriptionDefinitionMap)) {
                 LOG.warn("AspectModel [{}] none event handler need initialize.", getName());
                 return;
             }
 
             if (null == provider) {
-
                 LOG.warn("AspectModel [{}]: DigitalSystem not instanceof IEventProvider, initialize subscription will be ignore.", getName());
 
                 return;
@@ -184,24 +179,19 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             //Fixed:need found the IEventProvider by sourceEntity and sourceName
             IEventProvider eventProvider = provider;
             subscriptionDefinitionMap.values().forEach(subscript -> {
-
                 if (!subscript.isEnabled()) {
-
                     LOG.warn("AspectModel [{}]'s Subscription[{}] disabled, initialize will be ignore.", getName(), subscript.getName());
                     return;
                 }
 
                 try {
-
                     String eventUid = subscript.getEventUid();
 
-                    IServiceHandler eventHandler = createEventHandler(subscript, eventProvider,
-                            clazz);
+                    IServiceHandler eventHandler = createEventHandler(subscript, eventProvider, clazz);
 
                     List<IServiceHandler> handlers = getEventHandlers(eventUid);
                     if (null == handlers) {
-
-                        handlers = new ArrayList<IServiceHandler>();
+                        handlers = new ArrayList<>();
                         eventHandlerCollection.put(eventUid, handlers);
                     }
 
@@ -214,15 +204,12 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                             eventUid);
 
                     EVENT_ROUTER.receiveEvent(new SubscriberReference(this), eventUid);
-
                 } catch (Exception e) {
-
                     LOG.error("Can't create event handler for AspectModel ["
                             + getName() + "].", e);
                 }
             });
         } catch (Exception ex) {
-
             LOG.error("AspectModel [{}] initialize failed.", getName());
             throw new RuntimeException(ex);
         }
@@ -906,20 +893,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         this.digitalTwin = digitalTwin;
     }
 
-    public String getCenter() {
-        return center;
-    }
-
-    public void setCenter(String center) {
-        this.center = center;
-    }
-
     public void callBack(DataSet dataSet, String entityIdColumnName) {
-
         setPropertyValue(dataSet, entityIdColumnName);
-        /*if (null != digitalTwin) {
-            digitalTwin.setPropertyValue(getDigitalTwinPropertyName(), dataSet, entityIdColumnName);
-        }*/
     }
 
     public String getDigitalTwinPropertyName() {
@@ -944,38 +919,38 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      * @param dataSet
      */
     public void setPropertyValue(DataSet dataSet) {
-        Integer rowCount;
-
         try {
-            rowCount = dataSet.rowCount();
+            Integer rowCount = dataSet.rowCount();
+
+            if (!rowCount.equals(1)) {
+                LOG.warn("Transfer rowCount must be 1 !");
+
+                return;
+            }
         } catch (Exception e) {
             LOG.error("Get dataSet rowCount error !", e);
 
             throw CommonException.error("Get dataSet rowCount error !");
         }
 
-        if (!rowCount.equals(1)) {
-            LOG.warn("Transfer rowCount must be 1 !");
-
-            return;
-        }
-
         List<FieldDefinition> fields = dataSet.getDataSchema().getFields();
         KVCollection firstRow = dataSet.getFirstRow();
 
+        String name;
         for (FieldDefinition field : fields) {
 
-            if (!firstRow.containsKey(field.getName())) {
+            if (!firstRow.containsKey(name = field.getName())) {
+                LOG.warn("DataSet don't contains current field [{}] !", name);
+
                 continue;
             }
 
             try {
-                setPropertyValue(field.getName(), firstRow.get(field.getName()));
+                setPropertyValue(name, firstRow.get(name));
             } catch (Exception e) {
-                LOG.error("SetPropertyValue error !");
+                LOG.error("SetPropertyValue error ! name = [{}], value = [{}]", name, firstRow.get(name));
             }
         }
-
     }
 
     public void setPropertyValue(DataSet dataSet, String entityIdColumnName) {
@@ -999,43 +974,57 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
     @Override
     public void processEvent(DtEvent dtEvent) throws Exception {
-
         LOG.warn("start process Event !");
 
         if (null == dtEvent) {
-
             return;
         }
 
         String eventUid = dtEvent.getEventUid(false);
         List<IServiceHandler> eventHandlers = getEventHandlers(eventUid);
-        if (null == eventHandlers || eventHandlers.isEmpty()) {
-
+        if (CollUtil.isEmpty(eventHandlers)) {
             LOG.warn("AspectMode[{}] none handler for Event[{}]!", getName(), eventUid);
             return;
         }
 
         KVCollection payLoad = dtEvent.getPayload();
         for (IServiceHandler handler : eventHandlers) {
-
             DataSet dataSet = handler.processService(this, payLoad);
 
             if (null != dataSet) {
+                //数据中有指定唯一标识列则更新该数字模型关联的孪生体
                 dataSet.getDataSchema().getFields().stream().filter(fieldDefinition -> {
                     Map<String, Object> extraInfos = fieldDefinition.getExtraInfos();
 
-                    if (null != extraInfos) {
-                        return (Boolean) extraInfos.get("isEntityIdColumn");
+                    String isEntityIdColumn = "isEntityIdColumn";
+                    if (null != extraInfos && extraInfos.containsKey(isEntityIdColumn)) {
+                        return (Boolean) extraInfos.get(isEntityIdColumn);
                     }
 
                     return false;
-                }).findAny().ifPresent(fieldDefinition ->
-                        setPropertyValue(dataSet, fieldDefinition.getName())
-                );
+                }).findAny().ifPresent(fieldDefinition -> {
+                    String entityId = dataSet.getFirstRow().getStringValue(fieldDefinition.getName());
+
+                    if (StrUtil.isBlank(entityId)) {
+                        return;
+                    }
+
+                    ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
+                            .entityId(entityId)
+                            .digitalTwinName(getDigitalTwin().getName())
+                            .digitalTwinPropertyName(getDigitalTwinPropertyName())
+                            .build());
+
+                    try {
+                        setPropertyValue(dataSet, fieldDefinition.getName());
+                    } finally {
+                        ThreadLocalUtil.clear();
+                    }
+                });
             }
         }
 
-        LOG.warn("process Event completed!");
+        LOG.warn("Process Event completed!");
     }
 
     @Override

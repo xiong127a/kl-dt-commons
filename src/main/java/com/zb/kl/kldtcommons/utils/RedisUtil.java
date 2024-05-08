@@ -328,9 +328,9 @@ public class RedisUtil {
                     return xInfoGroup.groupName().equals(groupName);
                 }
             }).count();
-            if (0 == count){
+            if (0 == count) {
                 //没有该消费者就创建一个
-                streamOperations.createGroup(queueName,groupName);
+                streamOperations.createGroup(queueName, groupName);
             }
 
             List<MapRecord<String, Object, Object>> mapRecordList = streamOperations.read(

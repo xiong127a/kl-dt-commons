@@ -24,7 +24,11 @@ public class DigitalSystemManager extends BaseManager<DigitalSystem, DigitalSyst
     }
 
     @Override
-    public DigitalSystem fromDocument(DigitalSystemDefinition definition) {
+    public DigitalSystem fromDocument(DigitalSystemDefinition definition) throws Exception{
+        if (null == definition) {
+            throw new Exception("Invalid document for create Digital system. document can't be null.");
+        }
+
         return DigitalSystem.fromDocument(definition);
     }
 

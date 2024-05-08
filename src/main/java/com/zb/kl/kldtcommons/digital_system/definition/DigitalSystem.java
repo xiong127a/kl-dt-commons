@@ -44,7 +44,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
      */
     private T connParam;
 
-    private Map<String, EventDefinition> eventDefinitionMap;
+    private final Map<String, EventDefinition> eventDefinitionMap = Maps.newHashMap();
 
     public Class<T> getTypeClass() {
         Type superClass = getClass().getGenericSuperclass();
@@ -112,7 +112,6 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
             return;
         }
 
-        eventDefinitionMap = Maps.newHashMap();
         for (EventDefinition eventDefinition : eventDefinitions) {
             String name = eventDefinition.getName();
 
@@ -182,7 +181,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
         DataSet eventData = DataSet.fromFieldDefinitions(fields, dataSet);
         DtEvent dtEvent = DtEvent.builder()
                 .eventName(eventDefinition.getName())
-                .sourceEntity(this.getName() == null ? "NOAH" : this.getName())
+                .sourceEntity(digitalSystemCode)
                 .sourceType(getModelType())
                 .eventTime(DateTime.now())
                 .eventData(eventData)

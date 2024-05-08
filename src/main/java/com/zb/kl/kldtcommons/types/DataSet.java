@@ -2,6 +2,7 @@ package com.zb.kl.kldtcommons.types;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjUtil;
+import cn.hutool.core.util.ObjectUtil;
 import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.resource.filters.IFilter;
@@ -38,33 +39,11 @@ public class DataSet implements Cloneable {
     }
 
     public static DataSet fromFieldDefinitions(List<FieldDefinition> fields, DataSet dataSet) {
-        DataSet result = new DataSet();
-
         DataSchemaDefinition schemaDefinition = new DataSchemaDefinition();
         schemaDefinition.setFields(fields);
-        result.setDataSchema(schemaDefinition);
+        dataSet.setDataSchema(schemaDefinition);
 
-        KVCollection firstRow = dataSet.getFirstRow();
-        if (CollUtil.isEmpty(firstRow)){
-            return result;
-        }
-
-        KVCollectionList kvCollections = new KVCollectionList();
-        KVCollection kv;
-        for (FieldDefinition fieldDefinition : fields) {
-            IBasicType iBasicType = firstRow.get(fieldDefinition.getName());
-
-            if (ObjUtil.isNotEmpty(iBasicType)){
-                kv = new KVCollection();
-                kv.put(fieldDefinition.getName(),iBasicType);
-
-                kvCollections.add(kv);
-            }
-        }
-
-        result.setRows(kvCollections);
-
-        return result;
+        return dataSet;
     }
 
     public DataSchemaDefinition getDataSchema() {

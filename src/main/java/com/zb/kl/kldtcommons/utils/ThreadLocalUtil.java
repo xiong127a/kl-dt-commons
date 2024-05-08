@@ -32,7 +32,7 @@ public class ThreadLocalUtil {
     }
 
     public static String getDigitalNameAndEntityId(){
-        return getLocalStoreInfo().getDigitalTwinName() + "_" + getLocalStoreInfo().getEntityId();
+        return getLocalStoreInfo().getDigitalTwinName() + ":" + getLocalStoreInfo().getEntityId();
     }
 
     public static void clear(){
