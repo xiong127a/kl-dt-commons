@@ -33,7 +33,7 @@ import java.util.concurrent.*;
 @Slf4j
 public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectModel, NoahDigitalSystemConnParam> {
 
-    private static final String FLIGHT_PATH_TOPIC = "test-momo-test";
+    private static final String FLIGHT_PATH_TOPIC = "test-momo";
 
     private String consumeGroupId;
 

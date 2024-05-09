@@ -12,6 +12,7 @@ import com.zb.kl.kldtcommons.enums.DbType;
 import com.zb.kl.kldtcommons.metadata.DigitalSystemDefinition;
 import com.zb.kl.kldtcommons.metadata.EventDefinition;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
+import com.zb.kl.kldtcommons.parser.managers.InternalDigitalSystemManager;
 import com.zb.kl.kldtcommons.skeleton.BaseSkeleton;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.ModelType;
@@ -153,7 +154,13 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
             digitalSystem.init(digitalSystemConnection);
             digitalSystem.setDigitalSystemCode(digitalSystemData.getDigitalSystemCode());
             digitalSystem.setId(digitalSystemData.getId());
-            digitalSystem.setEventDefinitionMap(definition.getEvents());
+
+            InternalDigitalSystemManager internalDigitalSystemManager = InternalDigitalSystemManager.getInstance();
+            DigitalSystemDefinition digitalSystemDefinition = internalDigitalSystemManager.get(digitalSystemData.getDigitalSystemCode());
+
+            if (null != digitalSystemDefinition && CollUtil.isNotEmpty(digitalSystemDefinition.getEvents())){
+                digitalSystem.setEventDefinitionMap(digitalSystemDefinition.getEvents());
+            }
 
             return digitalSystem;
         } catch (ClassNotFoundException e) {

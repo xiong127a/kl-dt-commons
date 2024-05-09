@@ -1,7 +1,5 @@
 package com.zb.kl.kldtcommons.digital_system.instance.noah;
 
-import cn.hutool.core.date.DateTime;
-import com.zb.kl.kldtcommons.common.utils.DataSchemaDefinitionFactory;
 import com.zb.kl.kldtcommons.common.utils.HttpClient;
 import com.zb.kl.kldtcommons.digital_system.checker.DigitalSystemCheckerProvider;
 import com.zb.kl.kldtcommons.digital_system.checker.NoahDigitalSystemChecker;
@@ -9,11 +7,7 @@ import com.zb.kl.kldtcommons.digital_system.definition.AbstractDigitalSystemAdap
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapter;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.impl.BaseAdapter;
-import com.zb.kl.kldtcommons.entity.DtEvent;
-import com.zb.kl.kldtcommons.entity.EventRouter;
-import com.zb.kl.kldtcommons.entity.PublisherReference;
 import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
-import com.zb.kl.kldtcommons.metadata.EventDefinition;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.metadata.annotations.*;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.FlightPathAdapter;
@@ -22,7 +16,6 @@ import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.impl.FlightPat
 import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.impl.FlightPlanAdapterImpl;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
-import com.zb.kl.kldtcommons.types.collections.KVCollection;
 import com.zb.kl.kldtcommons.types.collections.KVCollectionList;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;

@@ -1,6 +1,5 @@
 package com.zb.kl.kldtcommons.entity;
 
-import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -9,5 +8,5 @@ import java.util.concurrent.ConcurrentHashMap;
  * @version 1.0
  * @description
  **/
-public class PlatformSubscriptionCollection extends ConcurrentHashMap<Integer, AbilityCenterSubscriptionCollection> {
+public class PlatformSubscriptionCollection extends ConcurrentHashMap<Long, AbilityCenterSubscriptionCollection> {
 }

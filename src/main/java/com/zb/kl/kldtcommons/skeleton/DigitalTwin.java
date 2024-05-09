@@ -20,7 +20,6 @@ import com.zb.kl.kldtcommons.handlers.DigitalTwinInitScriptHandler;
 import com.zb.kl.kldtcommons.handlers.IServiceHandler;
 import com.zb.kl.kldtcommons.managers.AspectModelManager;
 import com.zb.kl.kldtcommons.managers.DigitalSystemManager;
-import com.zb.kl.kldtcommons.managers.DigitalTwinManager;
 import com.zb.kl.kldtcommons.mapper.DigitalTwinEntityMapper2;
 import com.zb.kl.kldtcommons.metadata.*;
 import com.zb.kl.kldtcommons.metadata.annotations.*;
@@ -95,8 +94,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     private Map<String, IServiceHandler> serviceHandlerCollection;
 
     private static final DigitalTwinInitScriptHandler initScriptHandler = new DigitalTwinInitScriptHandler();
-
-    private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
 
     private final BaseManager<AspectModel, AspectDefinition> aspectModelManager = AspectModelManager.getInstance();
 
@@ -314,7 +311,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         if (null == propertyCollection) {
             return null;
         }
-
 
         return propertyCollection.get(propertyName);
     }
@@ -817,7 +813,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceResult(name = "result", description = "value of the aspect model property.", dataType = "DATASET")
     public DataSet getAspectValues(@KLServiceParameter(name = "propertyName", description = "孪生体对象的数字模型类型的属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String propertyName,
                                    @KLServiceParameter(name = "aspectPropertyNames", description = "孪生体对数字模型的属性列表，多个时用英文逗号','分隔；为空时将返回数字模型所有属性的当前值。", dataType = "STRING", extraInfos = {}) String aspectPropertyNames) throws Exception {
-
         if (StringUtils.isBlank(propertyName)) {
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Argument[" + propertyName + "] can't be null or empty.");
         }

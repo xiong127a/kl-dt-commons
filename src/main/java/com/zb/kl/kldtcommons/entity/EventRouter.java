@@ -119,7 +119,7 @@ public class EventRouter {
             return;
         }
 
-        AbilityCenterSubscriptionCollection centerSubscriptionCollection = subscriptionCollection.computeIfAbsent(Integer.valueOf(abilityId), integer -> new AbilityCenterSubscriptionCollection());
+        AbilityCenterSubscriptionCollection centerSubscriptionCollection = subscriptionCollection.computeIfAbsent(Long.valueOf(abilityId), id -> new AbilityCenterSubscriptionCollection());
 
         SubscriptionCollection subscriptionCollection = centerSubscriptionCollection.computeIfAbsent(publisher, publisherReference -> new SubscriptionCollection());
 

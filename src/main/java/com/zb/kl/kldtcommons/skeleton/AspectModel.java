@@ -142,9 +142,9 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         try {
             Class<? extends AspectModel> clazz = getSkeletonClass(aspectDefinition);
 
-            /* 1.initialize com.zb.kl.kldtcommons.service handler*/
+            /* 1.initialize service handler*/
             if (null != serviceHandlerCollection) {
-                LOG.warn("AspectModel [{}] [{}] com.zb.kl.kldtcommons.service handler already initialized.", getName(), serviceHandlerCollection.size());
+                LOG.warn("AspectModel [{}] [{}] service handler already initialized.", getName(), serviceHandlerCollection.size());
             } else {
                 serviceHandlerCollection = initializeHandlers(this, clazz, serviceImplementationDefinitionMap);
             }
@@ -249,11 +249,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                 prop.setTimeValue(tv);
             }
 
-//            default_test_properties.put(propertyDefinition.getName(), prop);
             //todo need special handle, because everyone digital twin has this value
 
-            //entityId-aspect model propName-value
-//            RedisUtil.addHashValue("default_test_properties", propertyDefinition.getName(), prop);
         }
         propertyCollection.put("default_test_properties", default_test_properties);
     }
@@ -327,18 +324,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
         AspectProperty property = JSON.parseObject(JSON.toJSONString(aspectPropertyJson), AspectProperty.class);
 
-//        AspectProperty property = objectMapper.convertValue(aspectPropertyJson, AspectProperty.class);
-
         internalSetProperty(property, propertyValue, utcMillis);
-
-        /*AspectProperty property = getProperties().get(propertyName);
-
-        if (property == null) {
-            throw new StatusCodeException(StatusCode.E_NOT_FOUND, "Property [" + propertyName + "] not found in [" + getName() + "]");
-        }
-
-        internalSetProperty(property, propertyValue, utcMillis);
-        */
     }
 
     /**
@@ -350,15 +336,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     private void initBuildInProperties() {
-//        LinkedHashMap<String, AspectProperty> propertyLinkedHashMap = propertyCollection.computeIfAbsent(entityId, s -> new LinkedHashMap<>());
-
         Map<String, PropertyDefinition> propertyDefinitions = getPropertyDefinitionMap();
 
-//        if (null == propertyDefinitions || propertyDefinitions.isEmpty()) {
-//            return propertyLinkedHashMap;
-//        }
-
-//        if (propertyLinkedHashMap.isEmpty()) {
         if (!RedisUtil.hasHashKey(getEntityKey(), "name")) {
             String hashKey;
             //初始化数字模型内置属性
@@ -392,33 +371,33 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                 }
 
                 RedisUtil.addHashValue(getEntityKey(), hashKey, prop);
-
-//                propertyLinkedHashMap.put(propName, prop);
             }
         }
 
         //TODO:get value from redis and reset the prop value
-
-//        return propertyLinkedHashMap;
     }
 
     private AspectProperty internalGetProperty(String propertyName) {
-        /*if (null == propertyCollection) {
-            return null;
-        }*/
-
         initBuildInProperties();
 
         Object aspectPropertyJson = RedisUtil.getHashValue(getEntityKey(), ThreadLocalUtil.getDigitalTwinPropertyName() + "_" + propertyName);
 
         if (null != aspectPropertyJson) {
-            return JSON.parseObject(JSON.toJSONString(aspectPropertyJson), AspectProperty.class);
-            //return objectMapper.convertValue(aspectPropertyJson, AspectProperty.class);
+            AspectProperty aspectProperty = JSON.parseObject(JSON.toJSONString(aspectPropertyJson), AspectProperty.class);
+
+            try {
+                IBasicType originValue = aspectProperty.getTimeValue().getValue();
+                IBasicType originIBasicType = DataType.convertToPrimitive(originValue.getValue(), aspectProperty.getPropertyDefinition().getDataType());
+
+                aspectProperty.setTimeValue(new TimeValue(aspectProperty.getTimeValue().getTimestamp(), originIBasicType));
+
+                return aspectProperty;
+            } catch (Exception e) {
+                LOG.error("DataType convertToPrimitive error !", e);
+            }
         }
 
         return null;
-
-//        return getProperties().get(propertyName);
     }
 
     private Object getPropertyValue(String propertyName, DataType type) throws Exception {
@@ -486,21 +465,9 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      */
     @Override
     public DataType getPropertyType(String propertyName) {
-        /*if (null == propertyCollection) {
-            return DataType.NOTHING;
-        }
-
-        AspectProperty prop = getProperties().get(propertyName);
-
-        if (null != prop) {
-            return DataType.valueOf(prop.getPropertyDefinition().getDataType());
-        }
-        */
-
         Object aspectPropertyJson = RedisUtil.getHashValue(getEntityKey(), ThreadLocalUtil.getDigitalTwinPropertyName() + "_" + propertyName);
 
         if (null != aspectPropertyJson) {
-//            AspectProperty prop = objectMapper.convertValue(aspectPropertyJson, AspectProperty.class);
             AspectProperty prop = JSON.parseObject(JSON.toJSONString(aspectPropertyJson), AspectProperty.class);
 
             return DataType.valueOf(prop.getPropertyDefinition().getDataType());
@@ -579,11 +546,6 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     protected DataSet getPropertyValues(Set<String> propertyNames) throws Exception {
         DataSet result = new DataSet();
 
-        /*Map<String, AspectProperty> propertyMap = getProperties();
-        if (null == propertyMap || propertyMap.isEmpty()) {
-            return result;
-        }*/
-
         KVCollection values = new KVCollection();
         if (null != propertyNames && !propertyNames.isEmpty()) {
             for (String propertyName : propertyNames) {
@@ -599,26 +561,16 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                 result.addField(prop.getPropertyDefinition());
 
                 IBasicType value = prop.getTimeValue().getValue();
-//                values.put(propertyName, value == null ? null : value.clone());
                 values.put(propertyName, value);
             }
         } else {
-
-            /*for (AspectProperty prop : propertyMap.values()) {
-                result.addField(prop.getPropertyDefinition());
-
-                IBasicType value = prop.getTimeValue().getValue();
-                values.put(prop.getPropertyDefinition().getName(), value == null ? null : value.clone());
-            }*/
-
             for (PropertyDefinition propertyDefinition : propertyDefinitionMap.values()) {
                 result.addField(propertyDefinition);
 
                 Object propJson = RedisUtil.getHashValue(getEntityKey(), ThreadLocalUtil.getDigitalTwinPropertyName() + "_" + propertyDefinition.getName());
                 if (null != propJson) {
-//                    IBasicType value = objectMapper.convertValue(propJson, AspectProperty.class).getTimeValue().getValue();
                     IBasicType value = JSON.parseObject(JSON.toJSONString(propJson), AspectProperty.class).getTimeValue().getValue();
-//                    values.put(propertyDefinition.getName(), value == null ? null : value.clone());
+
                     values.put(propertyDefinition.getName(), value);
                 }
             }
@@ -671,12 +623,12 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     /**
-     * Execute com.zb.kl.kldtcommons.service by name and parameters.
+     * Execute service by name and parameters.
      *
-     * @param serviceName the com.zb.kl.kldtcommons.service name
+     * @param serviceName the service name
      * @param params      parameter list
-     * @return The com.zb.kl.kldtcommons.service result in <code>DataSet</code>
-     * @throws Exception the given com.zb.kl.kldtcommons.service name not exist or thing is not in start status.
+     * @return The service result in <code>DataSet</code>
+     * @throws Exception the given service name not exist or thing is not in start status.
      */
     @Override
     public DataSet executeService(String serviceName, KVCollection params) throws Exception {
@@ -692,12 +644,12 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                 }
             }
 
-            LOG.debug("[{}] Process com.zb.kl.kldtcommons.service start: {}({})", getName(), serviceName, params == null ? "NULL..." : sb.toString());
+            LOG.debug("[{}] Process service start: {}({})", getName(), serviceName, params == null ? "NULL..." : sb.toString());
         }
 
         if (null == serviceDefinition) {
             throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED,
-                    "AspectModel [" + getName() + "] does not implement com.zb.kl.kldtcommons.service [" + serviceName + "]");
+                    "AspectModel [" + getName() + "] does not implement service [" + serviceName + "]");
         }
 
         if (params == null) {
@@ -720,24 +672,24 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             return handler.processService(this, params);
         }
 
-        throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED, "No com.zb.kl.kldtcommons.service handler defined for com.zb.kl.kldtcommons.service "
+        throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED, "No service handler defined for service "
                 + serviceName + "] on thing [" + getName() + "]");
     }
 
     /**
-     * Get the com.zb.kl.kldtcommons.service definition list, include those defined in parent template.
+     * Get the service definition list, include those defined in parent template.
      *
-     * @return The com.zb.kl.kldtcommons.service definition list
+     * @return The service definition list
      */
     public Map<String, ServiceDefinition> getServiceDefinitions() {
         return serviceDefinitionsMap;
     }
 
     /**
-     * Get the com.zb.kl.kldtcommons.service definition by com.zb.kl.kldtcommons.service name, include the one defined in parent template.
+     * Get the service definition by service name, include the one defined in parent template.
      *
-     * @param serviceName The com.zb.kl.kldtcommons.service name
-     * @return Definition of the com.zb.kl.kldtcommons.service
+     * @param serviceName The service name
+     * @return Definition of the service
      */
     @Override
     public ServiceDefinition getServiceDefinition(String serviceName) {
@@ -750,7 +702,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
     public IServiceHandler getServiceHandler(String serviceName) {
         if (null == serviceHandlerCollection) {
-            throw new RuntimeException("AspectModel[" + getName() + "] com.zb.kl.kldtcommons.service handler not initialize.");
+            throw new RuntimeException("AspectModel[" + getName() + "] service handler not initialize.");
         }
 
         return serviceHandlerCollection.get(serviceName);
@@ -847,14 +799,6 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         serviceImplementationDefinitionMap = serviceImplementationDefinitions.stream().collect(Collectors.toMap(ServiceImplementationDefinition::getName, p -> p));
-    }
-
-    public Map<String, IServiceHandler> getServiceHandlerCollection() {
-        return serviceHandlerCollection;
-    }
-
-    public void setServiceHandlerCollection(Map<String, IServiceHandler> serviceHandlerCollection) {
-        this.serviceHandlerCollection = serviceHandlerCollection;
     }
 
     public AspectDefinition getAspectDefinition() {
