@@ -145,20 +145,20 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         RedisUtil.addHashValue(abilityAndTwinName, hostAddress, DigitalTwinStatus.START.getCode());
     }
 
+    public void stopDigitalTwin() {
+        this.setStatus(DigitalTwinStatus.DISABLE.getCode());
+
+        String abilityAndTwinName = getAbilityAndTwinName();
+
+        RedisUtil.hashDelete(abilityAndTwinName, hostAddress);
+    }
+
     public void offLineDigitalTwin() {
         this.setStatus(DigitalTwinStatus.DISABLE.getCode());
 
         String abilityAndTwinName = getAbilityAndTwinName();
 
         RedisUtil.addHashValue(abilityAndTwinName, getHostAddress(), DigitalTwinStatus.DISABLE.getCode());
-    }
-
-    public void stopDigitalTwin() {
-        this.setStatus(DigitalTwinStatus.STOP.getCode());
-
-        String abilityAndTwinName = getAbilityAndTwinName();
-
-        RedisUtil.addHashValue(abilityAndTwinName, getHostAddress(), DigitalTwinStatus.STOP.getCode());
     }
 
     @Override

@@ -66,7 +66,6 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
       LOGGER.info("Initialize all [{}] Entity finished.", entityType.name());
     }
 
-
     /**********************************API FOR LIFECYCLE*****************************END/
 
      /**
