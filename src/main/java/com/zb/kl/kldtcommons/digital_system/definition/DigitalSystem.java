@@ -1,13 +1,29 @@
 package com.zb.kl.kldtcommons.digital_system.definition;
 
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.date.DateTime;
 import cn.hutool.core.util.StrUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.common.collect.Maps;
+import com.zb.kl.kldtcommons.entity.DtEvent;
+import com.zb.kl.kldtcommons.entity.EventRouter;
+import com.zb.kl.kldtcommons.entity.PublisherReference;
 import com.zb.kl.kldtcommons.enums.DbType;
 import com.zb.kl.kldtcommons.metadata.DigitalSystemDefinition;
+import com.zb.kl.kldtcommons.metadata.EventDefinition;
+import com.zb.kl.kldtcommons.metadata.FieldDefinition;
+import com.zb.kl.kldtcommons.parser.managers.InternalDigitalSystemManager;
 import com.zb.kl.kldtcommons.skeleton.BaseSkeleton;
+import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.ModelType;
 import com.zb.kl.kldtcommons.types.OriginType;
 import lombok.extern.slf4j.Slf4j;
+import com.zb.kl.kldtcommons.service.IEventProvider;
+
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
+import java.util.List;
+import java.util.Map;
 
 /**
  * @author: guo hao
@@ -15,7 +31,7 @@ import lombok.extern.slf4j.Slf4j;
  * @description: digital system
  */
 @Slf4j
-public abstract class DigitalSystem<T extends DigitalSystemConnParam>  extends BaseSkeleton {
+public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends BaseSkeleton implements IEventProvider {
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
@@ -28,6 +44,15 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam>  extends B
      * 连接参数
      */
     private T connParam;
+
+    private final Map<String, EventDefinition> eventDefinitionMap = Maps.newHashMap();
+
+    public Class<T> getTypeClass() {
+        Type superClass = getClass().getGenericSuperclass();
+        ParameterizedType parameterizedType = (ParameterizedType) superClass;
+        Type[] typeArguments = parameterizedType.getActualTypeArguments();
+        return (Class<T>) typeArguments[0];
+    }
 
     /**
      * 初始化数字系统
@@ -77,28 +102,22 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam>  extends B
     }
 
     @Override
-    public void initializeDigitalTwin() {
+    public void cleanupEntity() {
 
     }
 
-    @Override
-    public void startDigitalTwin() {
+    public void setEventDefinitionMap(List<EventDefinition> eventDefinitions) {
+        if (CollUtil.isEmpty(eventDefinitions)) {
+            log.error("DigitalSystem setEventDefinitionMap error ! EventDefinitions cannot be blank !");
 
-    }
+            return;
+        }
 
-    @Override
-    public void offLineDigitalTwin() {
+        for (EventDefinition eventDefinition : eventDefinitions) {
+            String name = eventDefinition.getName();
 
-    }
-
-    @Override
-    public void stopDigitalTwin() {
-
-    }
-
-    @Override
-    public void cleanupDigitalTwin() {
-
+            eventDefinitionMap.put(name, eventDefinition);
+        }
     }
 
     public String getDigitalSystemCode() {
@@ -119,7 +138,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam>  extends B
         String digitalSystemConnectionPath = digitalSystemData.getDigitalSystemConnectionPath();
         String digitalSystemPath = digitalSystemData.getDigitalSystemPath();
 
-        if (StrUtil.isBlank(digitalSystemConnectionPath) || StrUtil.isBlank(digitalSystemPath)){
+        if (StrUtil.isBlank(digitalSystemConnectionPath) || StrUtil.isBlank(digitalSystemPath)) {
             log.error("digitalSystem class or connection class not be blank !");
 
             return null;
@@ -129,12 +148,19 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam>  extends B
             Class<? extends DigitalSystemConnParam> connectionClazz = Class.forName(digitalSystemConnectionPath).asSubclass(DigitalSystemConnParam.class);
             DigitalSystemConnParam digitalSystemConnection = OBJECT_MAPPER.convertValue(definition.getDigitalSystemConnParam(), connectionClazz);
 
-            Class<? extends DigitalSystem> digitalSystemClazz = Class.forName(digitalSystemPath).asSubclass(DigitalSystem.class);
-            DigitalSystem digitalSystem = digitalSystemClazz.newInstance();
+            DigitalSystem digitalSystem = Class.forName(digitalSystemPath).asSubclass(DigitalSystem.class).newInstance();
 
             digitalSystem.setConnParam(digitalSystemConnection);
             digitalSystem.init(digitalSystemConnection);
             digitalSystem.setDigitalSystemCode(digitalSystemData.getDigitalSystemCode());
+            digitalSystem.setId(digitalSystemData.getId());
+
+            InternalDigitalSystemManager internalDigitalSystemManager = InternalDigitalSystemManager.getInstance();
+            DigitalSystemDefinition digitalSystemDefinition = internalDigitalSystemManager.get(digitalSystemData.getDigitalSystemCode());
+
+            if (null != digitalSystemDefinition && CollUtil.isNotEmpty(digitalSystemDefinition.getEvents())){
+                digitalSystem.setEventDefinitionMap(digitalSystemDefinition.getEvents());
+            }
 
             return digitalSystem;
         } catch (ClassNotFoundException e) {
@@ -148,4 +174,41 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam>  extends B
         }
     }
 
+    @Override
+    public void fireEvent(String eventCode, DateTime dateTime, DataSet dataSet) throws Exception {
+        EventDefinition eventDefinition = getEventDefinition(eventCode);
+
+        fireEvent(eventDefinition, dateTime, dataSet);
+    }
+
+    @Override
+    public void fireEvent(EventDefinition eventDefinition, DateTime dateTime, DataSet dataSet) throws Exception {
+        List<FieldDefinition> fields = eventDefinition.getFields();
+
+        DataSet eventData = DataSet.fromFieldDefinitions(fields, dataSet);
+        DtEvent dtEvent = DtEvent.builder()
+                .eventName(eventDefinition.getName())
+                .sourceEntity(digitalSystemCode)
+                .sourceType(getModelType())
+                .eventTime(DateTime.now())
+                .eventData(eventData)
+                .build();
+
+        PublisherReference publisher = new PublisherReference();
+        publisher.setEventProvider(this);
+
+        EventRouter eventRouter = EventRouter.getInstance();
+        eventRouter.sendEvent(publisher, dtEvent);
+    }
+
+    @Override
+    public Map<String, EventDefinition> getEventDefinitions() {
+        return eventDefinitionMap;
+    }
+
+
+    @Override
+    public EventDefinition getEventDefinition(String eventName) {
+        return eventDefinitionMap.get(eventName);
+    }
 }

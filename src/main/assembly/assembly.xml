@@ -22,7 +22,7 @@
         <fileSet>
             <directory>target/classes</directory>
             <outputDirectory>config</outputDirectory>
-            <fileMode>0645</fileMode>
+            <fileMode>0755</fileMode>
             <includes>
                 <include>*.yml</include>
                 <include>*.xml</include>

@@ -38,6 +38,7 @@ public class TwinningDefinition extends BaseModelDefinition {
 //
 //  private Boolean isSystem;
 
+    @Deprecated
     private String displayName;
 
     private String parentId;
@@ -63,13 +64,14 @@ public class TwinningDefinition extends BaseModelDefinition {
 
         // 继承血缘
 //        model.setLineages(base.getLineages() + "->" + this.getName());
-        if (StringUtils.isBlank(parentId) || ModelType.DigitalTwin.name().equals(parentId)) {
+        if (StringUtils.isBlank(parentId)) {
             model.setLineages(this.getName());
         } else {
             model.setLineages(base.getLineages() + "->" + this.getName());
             model.getEntityReferences().getLineages().addAll(base.getEntityReferences().getLineages());
         }
         model.getEntityReferences().getLineages().add(this.getName());
+        model.setParentId(parentId);
 
         if (StringUtils.isBlank(this.getSkeleton())) {
             model.setSkeleton(base.getSkeleton());

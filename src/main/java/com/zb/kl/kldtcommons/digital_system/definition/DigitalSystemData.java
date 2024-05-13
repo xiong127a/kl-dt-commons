@@ -35,4 +35,9 @@ public class DigitalSystemData implements Serializable {
      */
     private String digitalSystemConnectionPath;
 
+    /**
+     * 数字系统 id
+     */
+    private String id;
+
 }

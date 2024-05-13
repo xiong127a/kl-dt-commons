@@ -7,5 +7,14 @@ package com.zb.kl.kldtcommons.types;
  * @since 2024-01-05
  */
 public enum ModelType {
-    Unknown, AspectModel, DigitalTwin, DigitalEntity, DigitalSystem, DataSchema, FunctionLibrary, Resource;
+
+    Unknown,
+    AspectModel,
+    DigitalTwin,
+    DigitalEntity,
+    DigitalSystem,
+    DataSchema,
+    FunctionLibrary,
+    Resource,
+    DigitalThread;
 }

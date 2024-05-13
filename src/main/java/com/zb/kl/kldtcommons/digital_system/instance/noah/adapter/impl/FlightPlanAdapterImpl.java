@@ -1,8 +1,12 @@
 package com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.impl;
 
 import com.zb.kl.kldtcommons.common.utils.HttpClient;
+import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
+import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystem;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystemConnParam;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.FlightPlanAdapter;
+import com.zb.kl.kldtcommons.digital_system.instance.noah.test.FlightPlanAspectModel;
+import com.zb.kl.kldtcommons.types.DataSet;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
@@ -13,16 +17,16 @@ import java.util.Map;
  * @date: 2024/2/26 10:18
  * @description: flight plan adapter impl
  */
-public class FlightPlanAdapterImpl extends BaseAdapter implements FlightPlanAdapter {
+public class FlightPlanAdapterImpl extends BaseAdapter implements FlightPlanAdapter<FlightPlanAspectModel, NoahDigitalSystemConnParam> {
 
     private static final Log logger = LogFactory.getLog(FlightPlanAdapterImpl.class);
 
     private static final String FLIGHT_PLAN_PAGE = "/ds-server/noah-ds-api/kldttest";
 
     private NoahDigitalSystemConnParam connParam;
+    private NoahDigitalSystem noahDigitalSystem;
 
-    public FlightPlanAdapterImpl(NoahDigitalSystemConnParam connParam) {
-        this.connParam = connParam;
+    public FlightPlanAdapterImpl() {
     }
 
     @Override
@@ -31,12 +35,14 @@ public class FlightPlanAdapterImpl extends BaseAdapter implements FlightPlanAdap
     }
 
     @Override
-    public Object listFlightPlanPage(Map<String, Object> param) {
-        logger.info("enter FlightPlanAdapterImpl.listFlightPlanPage() param = " + param);
+    public void init(NoahDigitalSystemConnParam connParam, String abilityId, String digitalTwinId, String propId, DigitalSystem digitalSystem) {
+        this.connParam = connParam;
+        this.noahDigitalSystem = (NoahDigitalSystem) digitalSystem;
+    }
 
-        HttpClient httpclient = this.initHttpClient(connParam);
-
-        String url = connParam.getCustomParams().getUrl() + FLIGHT_PLAN_PAGE;
-        return httpclient.postJSON(url, param);
+    @Override
+    public DataSet listFlightPlanPage(int currentPage, int pageSize) {
+        logger.info("enter FlightPlanAdapterImpl.listFlightPlanPage() param{ current=" + currentPage + ", size=" + pageSize + "}");
+        return noahDigitalSystem.listFlightPlanPage(currentPage, pageSize);
     }
 }

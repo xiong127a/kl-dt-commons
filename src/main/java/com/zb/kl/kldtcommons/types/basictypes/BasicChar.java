@@ -59,6 +59,11 @@ public final class BasicChar implements IBasicType<BasicChar, String>, Cloneable
     }
 
     @Override
+    public void setSerializedValue(String var1) {
+        this.value = var1;
+    }
+
+    @Override
     public String getValue() {
         return this.value;
     }

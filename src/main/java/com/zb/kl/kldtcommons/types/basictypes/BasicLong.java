@@ -39,6 +39,11 @@ public final class BasicLong implements IBasicType<BasicLong, Long>, Cloneable {
     }
 
     @Override
+    public void setSerializedValue(Long var1) {
+        this._value = var1;
+    }
+
+    @Override
     public Long getValue() {
         return this._value;
     }

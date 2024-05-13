@@ -1,91 +1,109 @@
 package com.zb.kl.kldtcommons.types;
 
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjUtil;
+import cn.hutool.core.util.ObjectUtil;
 import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.resource.filters.IFilter;
+import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
 import com.zb.kl.kldtcommons.types.collections.KVCollectionList;
+import com.zb.kl.kldtcommons.common.utils.JSONUtilities;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.util.Collections;
+import java.util.List;
 
 
 public class DataSet implements Cloneable {
 
     private static final Logger LOG = LoggerFactory.getLogger(DataSet.class);
 
-    public static final String ROWS_ELEMENT_NAME = "rows";
+    public static final String SCHEMA_ELEMENT_NAME = "schema";
+    public static final String DATA_ELEMENT_NAME = "data";
 
-    private KVCollectionList rows = new KVCollectionList();
-    private DataSchemaDefinition dataSchema = new DataSchemaDefinition();
+    private KVCollectionList data = new KVCollectionList();
+    private DataSchemaDefinition schema = new DataSchemaDefinition();
 
     public DataSet() {
     }
 
     public DataSet(DataSchemaDefinition fields) {
 
-        dataSchema = fields;
+        schema = fields;
+    }
+
+    public static DataSet fromFieldDefinitions(List<FieldDefinition> fields, DataSet dataSet) {
+        DataSchemaDefinition schemaDefinition = new DataSchemaDefinition();
+        schemaDefinition.setFields(fields);
+        dataSet.setDataSchema(schemaDefinition);
+
+        return dataSet;
     }
 
     public DataSchemaDefinition getDataSchema() {
 
-        return dataSchema;
+        return schema;
     }
 
     public void setDataSchema(DataSchemaDefinition fields) {
 
-        this.dataSchema = fields;
+        this.schema = fields;
     }
 
     public int getFieldCount() {
 
-        return dataSchema.getFields().size();
+        return schema.getFields().size();
     }
 
     public KVCollectionList getRows() {
 
-        return rows;
+        return data;
     }
 
-    public void setRows(KVCollectionList rows) {
+    public void setRows(KVCollectionList data) {
 
-        this.rows = rows;
+        this.data = data;
         this.moveToFirst();
     }
 
     public void setRow(int index, KVCollection row) {
 
-        if (index < rows.size() && index >= 0) {
+        if (index < data.size() && index >= 0) {
 
-            rows.set(index, row);
+            data.set(index, row);
         }
     }
 
     public boolean isEmpty() {
 
-        return dataSchema.getFields().size() == 0;
+        return schema.getFields().size() == 0;
     }
 
     public int addField(FieldDefinition field) {
 
-        dataSchema.addFieldDefinition(field);
+        schema.addFieldDefinition(field);
 
-        return dataSchema.getFields().size();
+        return schema.getFields().size();
     }
 
     public int addRow(KVCollection row) {
 
-        rows.add(row);
+        data.add(row);
 
-        return rows.size();
+        return data.size();
     }
 
     public int addRowBeginning(KVCollection row) {
 
-        rows.add(0, row);
+        data.add(0, row);
 
-        return rows.size();
+        return data.size();
     }
 
     public int addRowsFrom(DataSet table, Boolean clone) {
@@ -94,14 +112,14 @@ public class DataSet implements Cloneable {
 
             if (clone.booleanValue()) {
 
-                rows.add(row.clone());
+                data.add(row.clone());
 
                 continue;
             }
 
-            rows.add(row);
+            data.add(row);
         }
-        return rows.size();
+        return data.size();
     }
 
     public void removeRow(Integer row) throws Exception {
@@ -111,17 +129,17 @@ public class DataSet implements Cloneable {
 
     private void internalRemoveRow(int row) throws Exception {
 
-        rows.remove(row);
+        data.remove(row);
     }
 
     public void removeAllRows() {
 
-        rows = new KVCollectionList();
+        data = new KVCollectionList();
     }
 
     public void removeField(String field) throws Exception {
 
-        dataSchema.getFields().remove(field);
+        schema.getFields().remove(field);
     }
 
     public Integer rowCount() throws Exception {
@@ -131,7 +149,7 @@ public class DataSet implements Cloneable {
 
     public Integer getRowCount() {
 
-        return rows.getRowCount();
+        return data.getRowCount();
     }
 
     public Integer getLength() {
@@ -141,42 +159,42 @@ public class DataSet implements Cloneable {
 
     public Boolean hasField(String name) {
 
-        return dataSchema.hasField(name);
+        return schema.hasField(name);
     }
 
     public FieldDefinition getField(String name) {
 
-        return dataSchema.getFieldDefinition(name);
+        return schema.getFieldDefinition(name);
     }
 
     public KVCollection getRow(int index) {
 
-        return rows.getRow(index);
+        return data.getRow(index);
     }
 
     public KVCollection getLastRow() {
 
-        return rows.getLastRow();
+        return data.getLastRow();
     }
 
     public KVCollection getFirstRow() {
 
-        return rows.getFirstRow();
+        return data.getFirstRow();
     }
 
     public void moveToFirst() {
 
-        rows.moveToFirst();
+        data.moveToFirst();
     }
 
     public KVCollection find(KVCollection values) {
 
-        return rows.find(values);
+        return data.find(values);
     }
 
     public KVCollection find(KVCollection values, String[] columns) {
 
-        return rows.find(values, columns);
+        return data.find(values, columns);
     }
 
     public void topN(int maxItems) {
@@ -184,16 +202,16 @@ public class DataSet implements Cloneable {
         if (maxItems <= getRowCount()) {
 
             KVCollectionList truncatedEntries = new KVCollectionList();
-            truncatedEntries.addAll(rows.subList(0, maxItems));
+            truncatedEntries.addAll(data.subList(0, maxItems));
 
-            rows = truncatedEntries;
+            data = truncatedEntries;
         }
     }
 
     public DataSet clone() {
 
         DataSet table = cloneStructure();
-        for (KVCollection row : rows) {
+        for (KVCollection row : data) {
             table.addRow(row.clone());
         }
         return table;
@@ -202,7 +220,7 @@ public class DataSet implements Cloneable {
     public DataSet cloneStructure() {
 
         DataSet table = new DataSet();
-        table.setDataSchema(dataSchema.clone());
+        table.setDataSchema(schema.clone());
 
         return table;
     }
@@ -218,7 +236,7 @@ public class DataSet implements Cloneable {
 
         for (int i = 0; i < maxItems; ++i) {
 
-            KVCollection row = rows.get(i);
+            KVCollection row = data.get(i);
 
             newTable.addRow(row.clone());
         }
@@ -228,20 +246,20 @@ public class DataSet implements Cloneable {
 
     public void reverse() {
 
-        Collections.reverse(this.rows);
+        Collections.reverse(this.data);
     }
 
     public int hashCode() {
 
         int hash = 1295473;
-        if (this.dataSchema != null) {
+        if (this.schema != null) {
 
-            hash ^= Integer.rotateLeft(this.dataSchema.hashCode(), 4);
+            hash ^= Integer.rotateLeft(this.schema.hashCode(), 4);
         }
 
-        if (this.rows != null) {
+        if (this.data != null) {
 
-            hash ^= Integer.rotateRight(this.rows.hashCode(), 5);
+            hash ^= Integer.rotateRight(this.data.hashCode(), 5);
         }
         return hash;
     }
@@ -251,7 +269,7 @@ public class DataSet implements Cloneable {
         DataSet table = cloneStructure();
 
         filters.resolveFields(table.getDataSchema());
-        for (KVCollection row : rows) {
+        for (KVCollection row : data) {
 
             if (!filters.evaluateFilter(row)) {
 
@@ -264,6 +282,42 @@ public class DataSet implements Cloneable {
         return table;
     }
 
+    public static DataSet fromJSON(JSONObject jsonObj) throws Exception {
 
+
+        DataSet dataset = new DataSet();
+
+        DataSchemaDefinition schema = null;
+        JSONArray jsonSchema = jsonObj.getJSONArray(SCHEMA_ELEMENT_NAME);
+        if (null != jsonSchema) {
+
+            schema = DataSchemaDefinition.fromJSON(jsonSchema);
+            dataset.setDataSchema(schema);
+        }
+
+        JSONArray jsonData = jsonObj.getJSONArray(DATA_ELEMENT_NAME);
+        if (null != jsonData) {
+            dataset.setRows(KVCollectionList.fromJSONTyped(jsonData, schema));
+        }
+
+        return dataset;
+    }
+
+    public JSONObject toJSON() throws Exception {
+
+        JSONObject json = JSONUtilities.createJSON();
+        json.put(SCHEMA_ELEMENT_NAME, schema.toJSON());
+
+        if (getRowCount() > 0) {
+
+            JSONArray jsonData = data.toJSONTyped(schema);
+            json.put(DATA_ELEMENT_NAME, jsonData);
+        } else {
+
+            json.put(DATA_ELEMENT_NAME, new Object[0]);
+        }
+
+        return json;
+    }
 }
 

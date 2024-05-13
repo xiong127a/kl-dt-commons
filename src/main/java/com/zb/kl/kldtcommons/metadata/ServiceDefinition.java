@@ -1,7 +1,7 @@
 package com.zb.kl.kldtcommons.metadata;
 
+import com.zb.kl.kldtcommons.types.BaseObject;
 import com.zb.kl.kldtcommons.types.DataType;
-import com.zb.kl.kldtcommons.types.ModelType;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
@@ -18,7 +18,7 @@ import java.util.Map;
 @Data
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = true)
-public class ServiceDefinition extends BaseDefinition {
+public class ServiceDefinition extends BaseObject {
 
     private String category;
     private Boolean isAllowOverride;
@@ -26,15 +26,11 @@ public class ServiceDefinition extends BaseDefinition {
     private Boolean isLocalOnly;
     private Boolean isAsyncExec;
     private Boolean isPrivately;
-    private FieldDefinition results = new FieldDefinition("result", "result", DataType.NOTHING.name());
+    private FieldDefinition result = new FieldDefinition("result", "result", DataType.NOTHING.name());
     private String resultSchema;
     private List<FieldDefinition> parameters = new ArrayList<>();
     private Map<String, Object> extraInfos;
-
-    @Override
-    public ModelType getModelType() {
-        return ModelType.Unknown;
-    }
+    private long timestamp;
 
     public FieldDefinition getParamDefinition(String paramName) {
         if (null == parameters || parameters.isEmpty() || StringUtils.isBlank(paramName)) {

@@ -2,18 +2,19 @@ package com.zb.kl.kldtcommons.handlers.adapters;
 
 
 import com.zb.kl.kldtcommons.common.utils.JSONUtilities;
-import com.zb.kl.kldtcommons.entity.interfaces.IPropertyProvider;
-import com.zb.kl.kldtcommons.entity.interfaces.IServiceProvider;
+import com.zb.kl.kldtcommons.service.IPropertyProvider;
+import com.zb.kl.kldtcommons.service.IServiceProvider;
 import com.zb.kl.kldtcommons.handlers.DSLConverter;
 import com.zb.kl.kldtcommons.handlers.ValueConverter;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.metadata.ServiceDefinition;
-import com.zb.kl.kldtcommons.skeleton.BaseSkeleton;
+import com.zb.kl.kldtcommons.skeleton.AspectModel;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.basictypes.BasicDataSet;
 import com.zb.kl.kldtcommons.types.basictypes.BasicJSON;
 import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
+import com.zb.kl.kldtcommons.utils.ThreadLocalUtil;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.mozilla.javascript.*;
@@ -22,12 +23,13 @@ import org.slf4j.LoggerFactory;
 
 import java.util.List;
 
-public final class DtEntityAdapter extends NativeJavaObject {
+public final class AspectModelAdapter extends NativeJavaObject {
 
-    private static Logger LOG = LoggerFactory.getLogger(DtEntityAdapter.class);
+    private static Logger LOG = LoggerFactory.getLogger(AspectModelAdapter.class);
+
     private Object[] ids;
 
-    DtEntityAdapter(Scriptable scope, Object javaObject, Class staticType) {
+    AspectModelAdapter(Scriptable scope, Object javaObject, Class staticType) {
 
         super(scope, javaObject, staticType);
         this.ids = null;
@@ -37,41 +39,19 @@ public final class DtEntityAdapter extends NativeJavaObject {
     public void delete(String name) {
     }
 
-    private BaseSkeleton getEntity() {
-
-        return (BaseSkeleton) javaObject;
-    }
-
-    private IPropertyProvider getPropertyProvider() {
-
-        return (IPropertyProvider) javaObject;
-    }
-
-    private IServiceProvider getServiceProvider() {
-
-        return (IServiceProvider) javaObject;
-    }
-
-    private boolean isPropertyProvider() {
-
-        return javaObject instanceof IPropertyProvider;
-    }
-
-    private boolean isServiceProvider() {
-        return javaObject instanceof IServiceProvider;
-    }
-
     @Override
     public Object get(String name, Scriptable start) {
 
-        String entityName = getEntity().getName();
+        String aspectName = getEntity().getName();
         if (LOG.isDebugEnabled()) {
-            LOG.debug("Getting [{}] from entity [{}].", name, entityName);
+            LOG.debug("Getting [{}] from aspect [{}].", name, aspectName);
         }
 
         try {
+            //执行产生孪生体实体初始化脚本时,获取不到当前数字模型关联的孪生体属性值
+            ThreadLocalUtil.getLocalStoreInfo().setDigitalTwinPropertyName(getEntity().getDigitalTwinPropertyName());
 
-            /*Found from service*/
+            /*Found from com.zb.kl.kldtcommons.service*/
             if (isServiceProvider()) {
 
                 ServiceDefinition serviceDefinition = getServiceProvider().getServiceDefinition(name);
@@ -79,7 +59,7 @@ public final class DtEntityAdapter extends NativeJavaObject {
 
                     if (LOG.isDebugEnabled()) {
 
-                        LOG.debug("Found a service [{}] in entity [{}].", name, entityName);
+                        LOG.debug("Found a com.zb.kl.kldtcommons.service [{}] in aspect [{}].", name, aspectName);
                     }
 
                     return new VirtualFunction(getServiceProvider(), name);
@@ -91,7 +71,7 @@ public final class DtEntityAdapter extends NativeJavaObject {
 
                 if (LOG.isDebugEnabled()) {
 
-                    LOG.debug("Found a property [{}] in entity [{}]", name, entityName);
+                    LOG.debug("Found a property [{}] in aspect [{}]", name, aspectName);
                 }
 
                 IBasicType rawValue = getPropertyProvider().getPropertyValue(name);
@@ -99,8 +79,8 @@ public final class DtEntityAdapter extends NativeJavaObject {
 
                     if (LOG.isDebugEnabled()) {
 
-                        LOG.debug("The value for property [{}] in entity was [{}].", name,
-                                entityName, rawValue.getStringValue());
+                        LOG.debug("The value for property [{}] in aspect was [{}].", name,
+                                aspectName, rawValue.getStringValue());
                     }
 
                     Object value = rawValue.getValue();
@@ -112,15 +92,15 @@ public final class DtEntityAdapter extends NativeJavaObject {
 
             if (LOG.isDebugEnabled()) {
 
-                LOG.debug("Getting [{}] in entity [{}] was unsuccessful: the name was not found.",
-                        name, entityName);
+                LOG.debug("Getting [{}] in aspect [{}] was unsuccessful: the name was not found.",
+                        name, aspectName);
             }
 
             return Scriptable.NOT_FOUND;
 
         } catch (Exception e) {
 
-            LOG.error("Get a property [" + name + "] in entity [" + entityName + "] failed.", e);
+            LOG.error("Get a property [" + name + "] in aspect [" + aspectName + "] failed.", e);
             Context.throwAsScriptRuntimeEx(e);
         }
 
@@ -130,7 +110,7 @@ public final class DtEntityAdapter extends NativeJavaObject {
     @Override
     public String getClassName() {
 
-        return "DtThing";
+        return "AspectModel";
     }
 
     @Override
@@ -152,10 +132,10 @@ public final class DtEntityAdapter extends NativeJavaObject {
             return;
         }
 
-        String entityName = getEntity().getName();
+        String aspectName = getEntity().getName();
         if (LOG.isDebugEnabled()) {
 
-            LOG.debug("Putting [{}] on entity [{}].", name, entityName);
+            LOG.debug("Putting [{}] on aspect [{}].", name, aspectName);
         }
 
         try {
@@ -168,8 +148,8 @@ public final class DtEntityAdapter extends NativeJavaObject {
             DataType dataType = getPropertyProvider().getPropertyType(name);
             if (LOG.isDebugEnabled()) {
 
-                LOG.debug("In put [{}] on entity [{}], the field type was [{}].", name,
-                        entityName, dataType.name());
+                LOG.debug("In put [{}] on aspect [{}], the field type was [{}].", name,
+                        aspectName, dataType.name());
             }
 
             /*Process the parameter value is a DataSet */
@@ -177,8 +157,8 @@ public final class DtEntityAdapter extends NativeJavaObject {
 
                 if (LOG.isDebugEnabled()) {
 
-                    LOG.debug("In put [{}] on entity [{}], the value was a dataset.",
-                            name, entityName);
+                    LOG.debug("In put [{}] on aspect [{}], the value was a dataset.",
+                            name, aspectName);
                 }
 
                 DataSet table = (DataSet) value;
@@ -192,8 +172,8 @@ public final class DtEntityAdapter extends NativeJavaObject {
 
                     if (LOG.isDebugEnabled()) {
 
-                        LOG.debug("In put [{}] on entity [{}], the value dataset had no rows",
-                                name, entityName);
+                        LOG.debug("In put [{}] on aspect [{}], the value dataset had no rows",
+                                name, aspectName);
                     }
 
                     return;
@@ -204,8 +184,8 @@ public final class DtEntityAdapter extends NativeJavaObject {
 
                     if (LOG.isDebugEnabled()) {
 
-                        LOG.debug("In put [{}] on entity [{}], the value dataset had no fields.",
-                                name, entityName);
+                        LOG.debug("In put [{}] on aspect [{}], the value dataset had no fields.",
+                                name, aspectName);
                     }
 
                     return;
@@ -217,15 +197,14 @@ public final class DtEntityAdapter extends NativeJavaObject {
                         getPropertyProvider().getPropertyType(name));
 
                 if (LOG.isDebugEnabled()) {
-                    LOG.debug("In put [{}] on entity [{}], the converted value was [{}].",
-                            name, entityName, convertedValue.getStringValue());
+                    LOG.debug("In put [{}] on aspect [{}], the converted value was [{}].",
+                            name, aspectName, convertedValue.getStringValue());
                 }
 
                 getPropertyProvider().setPropertyValue(name, convertedValue);
 
                 return;
             }
-
 
             /*Process the parameter value is JOSN */
             if (dataType == DataType.JSON) {
@@ -235,8 +214,8 @@ public final class DtEntityAdapter extends NativeJavaObject {
                     JSONObject jsonObject = ValueConverter.nativeObjectToJSON((NativeObject) value, start);
                     if (LOG.isDebugEnabled()) {
 
-                        LOG.debug("In put [{}] on entity [{}], the JSONObject value was [{}].",
-                                name, entityName, JSONUtilities.writeJSON(jsonObject));
+                        LOG.debug("In put [{}] on aspect [{}], the JSONObject value was [{}].",
+                                name, aspectName, JSONUtilities.writeJSON(jsonObject));
                     }
 
                     getPropertyProvider().setPropertyValue(name, new BasicJSON(jsonObject));
@@ -248,8 +227,8 @@ public final class DtEntityAdapter extends NativeJavaObject {
                     JSONArray jsonArray = ValueConverter.nativeArrayToJSON((NativeArray) value, start);
                     if (LOG.isDebugEnabled()) {
 
-                        LOG.debug("In put [{}] on entity [{}], the JSONArray value was [{}].",
-                                name, entityName, JSONUtilities.writeJSONArray(jsonArray));
+                        LOG.debug("In put [{}] on aspect [{}], the JSONArray value was [{}].",
+                                name, aspectName, JSONUtilities.writeJSONArray(jsonArray));
                     }
 
                     getPropertyProvider().setPropertyValue(name, new BasicJSON(JSONUtilities.wrapJSONArray(jsonArray)));
@@ -262,8 +241,8 @@ public final class DtEntityAdapter extends NativeJavaObject {
 
                 if (LOG.isDebugEnabled()) {
 
-                    LOG.debug("In put [{}] on entity [{}], the converted value was [{}].",
-                            name, entityName, convertedValue.getStringValue());
+                    LOG.debug("In put [{}] on aspect [{}], the converted value was [{}].",
+                            name, aspectName, convertedValue.getStringValue());
                 }
 
                 getPropertyProvider().setPropertyValue(name, convertedValue);
@@ -274,8 +253,8 @@ public final class DtEntityAdapter extends NativeJavaObject {
             IBasicType convertedValue = DataType.convertToPrimitive(Context.jsToJava(value, ScriptRuntime.ObjectClass), dataType);
 
             if (LOG.isDebugEnabled()) {
-                LOG.debug("In put [{}] on entity [{}], the converted value was [{}].",
-                        name, entityName, (convertedValue == null ? "NULL" : convertedValue.getStringValue()));
+                LOG.debug("In put [{}] on aspect [{}], the converted value was [{}].",
+                        name, aspectName, (convertedValue == null ? "NULL" : convertedValue.getStringValue()));
             }
 
             getPropertyProvider().setPropertyValue(name, convertedValue);
@@ -290,4 +269,27 @@ public final class DtEntityAdapter extends NativeJavaObject {
         return javaObject.toString();
     }
 
+    private AspectModel getEntity() {
+
+        return (AspectModel) javaObject;
+    }
+
+    private IPropertyProvider getPropertyProvider() {
+
+        return (IPropertyProvider) javaObject;
+    }
+
+    private IServiceProvider getServiceProvider() {
+
+        return (IServiceProvider) javaObject;
+    }
+
+    private boolean isPropertyProvider() {
+
+        return javaObject instanceof IPropertyProvider;
+    }
+
+    private boolean isServiceProvider() {
+        return javaObject instanceof IServiceProvider;
+    }
 }

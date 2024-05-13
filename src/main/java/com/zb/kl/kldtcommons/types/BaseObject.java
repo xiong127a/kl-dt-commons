@@ -1,12 +1,13 @@
 
 package com.zb.kl.kldtcommons.types;
 
+import com.zb.kl.kldtcommons.metadata.IdDefinition;
 import com.zb.kl.kldtcommons.types.basictypes.BasicString;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
 
 import java.io.Serializable;
 
-public abstract class BaseObject implements IBaseObject, Serializable {
+public abstract class BaseObject extends IdDefinition implements IBaseObject, Serializable {
 
     private String name;
     private String showName;

@@ -1,6 +1,9 @@
 package com.zb.kl.kldtcommons.common.exceptions;
 
 public enum StatusCode {
+    /**
+     * code码
+     */
     SUCCESS(100000, "Success"),
 
     // the follow code are defined follow the HTTP protocol
@@ -14,13 +17,17 @@ public enum StatusCode {
     E_REQUEST_TIMEOUT(200408, "Request timeout"),
     E_INTERNAL_ERROR(200500, "Generic error on the server"),
     E_NOT_IMPLEMENTED(200501, "Server does not recognize the request method"),
-    E_SERVICE_UNAVAILABLE(200503, "Requested service is not available"),
+    E_SERVICE_UNAVAILABLE(200503, "Requested com.zb.kl.kldtcommons.service is not available"),
 
     // the follow code are defined as extensions
     E_DATA_CONVERT(210001, "Can not convert data to target type"),
-    E_THING_NOT_START(210002, "Thing is not started");
+    E_THING_NOT_START(210002, "Thing is not started"),
 
 
+    E_RESULT_VAR_UNEFINED(300001, "Can not convert data to target type"),
+
+
+    E_UNKNOW_EXCEPTION(-1, "unknow exception.");
     private int code;
     private String msg;
 

@@ -4,6 +4,7 @@ package com.zb.kl.kldtcommons.resource;
 import com.zb.kl.kldtcommons.common.utils.DataSchemaDefinitionFactory;
 import com.zb.kl.kldtcommons.common.utils.DataSetInstanceFactory;
 import com.zb.kl.kldtcommons.handlers.JavaScriptServiceHandler;
+import com.zb.kl.kldtcommons.metadata.annotations.KLResources;
 import com.zb.kl.kldtcommons.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtcommons.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtcommons.metadata.annotations.KLServiceResult;
@@ -17,6 +18,7 @@ import org.mozilla.javascript.EvaluatorException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+@KLResources(name = "ScriptValidate", description = "Script-related services")
 public class ScriptValidateUtils extends ResourceModel {
 
   public static Logger LOG = LoggerFactory.getLogger(ScriptValidateUtils.class);

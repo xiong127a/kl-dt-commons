@@ -1,13 +1,20 @@
 package com.zb.kl.kldtcommons.skeleton;
 
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.metadata.PropertyBindingDefinition;
 import com.zb.kl.kldtcommons.metadata.PropertyDefinition;
+import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.TimeValue;
 import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
+import com.zb.kl.kldtcommons.utils.RedisUtil;
+import com.zb.kl.kldtcommons.utils.ThreadLocalUtil;
+
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.util.Map;
 
 
 /**
@@ -26,12 +33,21 @@ public class DigitalTwinProperty {
 
     private AspectModel aspectModel;
 
+    private DataType dataType;
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
     public DigitalTwinProperty(String entityName, PropertyDefinition definition, PropertyBindingDefinition bindingDocument, AspectModel aspectModel) {
         this.entityName = entityName;
         this.definition = definition;
-        this.bindingDocument = bindingDocument;
-        this.aspectModel = aspectModel;
+
+        this.dataType = DataType.valueOf(definition.getDataType());
+        if (DataType.ASPECT == dataType) {
+            this.bindingDocument = bindingDocument;
+            this.aspectModel = aspectModel;
+        }
     }
+
 
     public PropertyDefinition getPropertyDefinition() {
         return this.definition;
@@ -39,12 +55,29 @@ public class DigitalTwinProperty {
 
     public TimeValue getTimeValue(String aspectPropName) throws Exception {
         TimeValue tmpTimeValue;
-        if (null != aspectModel && StringUtils.isNotBlank(aspectPropName)) {
 
-            tmpTimeValue = aspectModel.getPropertyTimeValue(aspectPropName);
-            if (null != tmpTimeValue) {
+        if (isAspect()) {
+            if (null != aspectModel && StringUtils.isNotBlank(aspectPropName)) {
 
-                return tmpTimeValue;
+                tmpTimeValue = aspectModel.getPropertyTimeValue(aspectPropName);
+                if (null != tmpTimeValue) {
+
+                    return tmpTimeValue;
+                }
+            }
+        } else {
+            String entityId = ThreadLocalUtil.getEntityId();
+            if (StringUtils.isNotBlank(entityId)) {
+
+                //TODO:get value from redis by entityId
+
+                Object value = RedisUtil.getHashValue(entityId, aspectPropName);
+
+                if (null != value) {
+                    return objectMapper.convertValue(value, TimeValue.class);
+                }
+
+                return null;
             }
         }
 
@@ -54,13 +87,38 @@ public class DigitalTwinProperty {
     }
 
     public void setTimeValue(String aspectPropName, IBasicType value, long utcMillis) throws Exception {
-        if (null == aspectModel) {
-            LOG.warn("Set value to digital entity [{}]:[{}] failed, aspect model is null.", entityName, definition.getName());
+        if (isAspect()) {
+            if (null == aspectModel) {
+                LOG.warn("Set value to digital entity [{}]:[{}] failed, aspect model is null.", entityName, definition.getName());
 
-            return;
+                return;
+            }
+
+            aspectModel.setPropertyValue(aspectPropName, value, utcMillis);
+        } else {
+            //TODO:set value to redis by entityId
+            String entityId = ThreadLocalUtil.getEntityId();
+
+            //todo aspectPropName 是name吗
+            RedisUtil.addHashValue(entityId, aspectPropName, objectMapper.writeValueAsString(new TimeValue(System.currentTimeMillis(), value)));
         }
-
-        aspectModel.setPropertyValue(aspectPropName, value, utcMillis);
     }
 
+    public AspectModel getAspectModel() {
+        return aspectModel;
+    }
+
+    public void setAspectModel(AspectModel aspectModel) {
+        this.aspectModel = aspectModel;
+    }
+
+    public DataType getDataType() {
+
+        return dataType;
+    }
+
+    private boolean isAspect() {
+
+        return DataType.ASPECT == dataType;
+    }
 }

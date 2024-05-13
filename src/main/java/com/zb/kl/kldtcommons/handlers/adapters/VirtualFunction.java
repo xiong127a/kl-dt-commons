@@ -1,7 +1,7 @@
 package com.zb.kl.kldtcommons.handlers.adapters;
 
 import com.zb.kl.kldtcommons.common.utils.JSONUtilities;
-import com.zb.kl.kldtcommons.entity.interfaces.IServiceProvider;
+import com.zb.kl.kldtcommons.service.IServiceProvider;
 import com.zb.kl.kldtcommons.handlers.DSLConverter;
 import com.zb.kl.kldtcommons.handlers.ValueConverter;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
@@ -35,7 +35,7 @@ public final class VirtualFunction implements Function {
 
         if (LOG.isDebugEnabled()) {
 
-            LOG.debug("Calling service[{}] on [{}].", name, target.getName());
+            LOG.debug("Calling com.zb.kl.kldtcommons.service[{}] on [{}].", name, target.getName());
         }
 
         try {
@@ -55,7 +55,7 @@ public final class VirtualFunction implements Function {
 
                 if (args.length != 1) {
 
-                    throw new Exception("Too many parameters for service [" + name + "] on [" + target.getName() + "].");
+                    throw new Exception("Too many parameters for com.zb.kl.kldtcommons.service [" + name + "] on [" + target.getName() + "].");
                 }
 
                 Object paramValue = Context.jsToJava(args[0], ScriptRuntime.ObjectClass);
@@ -66,7 +66,7 @@ public final class VirtualFunction implements Function {
                         JSONObject jsonObject = ValueConverter.nativeObjectToJSON((NativeObject) paramValue, scope);
                         if (LOG.isDebugEnabled()) {
 
-                            LOG.debug("Calling service [{}] on [{}]  with data [{}].",
+                            LOG.debug("Calling com.zb.kl.kldtcommons.service [{}] on [{}]  with data [{}].",
                                     name, target.getName(), JSONUtilities.writeJSON(jsonObject));
                         }
 
@@ -78,7 +78,7 @@ public final class VirtualFunction implements Function {
 
                                 if (LOG.isDebugEnabled()) {
 
-                                    LOG.debug("When calling service [{}] on [{}] parameter [{}] had no value assigned.",
+                                    LOG.debug("When calling com.zb.kl.kldtcommons.service [{}] on [{}] parameter [{}] had no value assigned.",
                                             name, target.getName(), paramName);
                                 }
 
@@ -90,7 +90,7 @@ public final class VirtualFunction implements Function {
 
                             if (LOG.isDebugEnabled()) {
 
-                                LOG.debug("When calling service [{}] on [{}] parameter [{}] had a value of [{}]",
+                                LOG.debug("When calling com.zb.kl.kldtcommons.service [{}] on [{}] parameter [{}] had a value of [{}]",
                                         name, target.getName(), paramName, convertedValue.getStringValue());
                             }
 
@@ -101,14 +101,14 @@ public final class VirtualFunction implements Function {
 
                         if (!(paramValue instanceof NativeArray)) {
 
-                            throw new Exception("Invalid parameter type for service : [" + name + "] on " + target.getName());
+                            throw new Exception("Invalid parameter type for com.zb.kl.kldtcommons.service : [" + name + "] on " + target.getName());
                         }
 
                         JSONObject jsonObject = JSONUtilities.wrapJSONArray(ValueConverter.nativeArrayToJSON((NativeArray) paramValue, scope));
 
                         if (LOG.isDebugEnabled()) {
 
-                            LOG.debug("Calling service [{}] on [{}] with data [{}].",
+                            LOG.debug("Calling com.zb.kl.kldtcommons.service [{}] on [{}] with data [{}].",
                                     name, target.getName(), JSONUtilities.writeJSON(jsonObject));
                         }
 
@@ -120,7 +120,7 @@ public final class VirtualFunction implements Function {
 
                                 if (LOG.isDebugEnabled()) {
 
-                                    LOG.debug("When calling service [{}] on [{}] parameter [{}] had no value assigned.",
+                                    LOG.debug("When calling com.zb.kl.kldtcommons.service [{}] on [{}] parameter [{}] had no value assigned.",
                                             name, target.getName(), paramName);
                                 }
 
@@ -131,7 +131,7 @@ public final class VirtualFunction implements Function {
 
                             if (LOG.isDebugEnabled()) {
 
-                                LOG.debug("When calling service [{}] on [{}] parameter [{}] had a value of [{}].",
+                                LOG.debug("When calling com.zb.kl.kldtcommons.service [{}] on [{}] parameter [{}] had a value of [{}].",
                                         name, target.getName(), paramName, convertedValue.getStringValue());
                             }
 
@@ -141,7 +141,7 @@ public final class VirtualFunction implements Function {
                 }
             }
 
-            /*2. execute service*/
+            /*2. execute com.zb.kl.kldtcommons.service*/
             DataSet serviceResult = target.executeService(name, values);
 
       /*if (LOG.isDebugEnabled()) {
@@ -157,7 +157,7 @@ public final class VirtualFunction implements Function {
       }*/
 
             /*3. process the result*/
-            FieldDefinition fd = serviceDefinition.getResults();
+            FieldDefinition fd = serviceDefinition.getResult();
             if (LOG.isDebugEnabled()) {
                 LOG.debug("Service [{}] on [{}] has a return type of [{}]",
                         name, target.getName(), fd.getDataType());
@@ -219,7 +219,7 @@ public final class VirtualFunction implements Function {
             Context.throwAsScriptRuntimeEx(e);
             return null;
 
-            // change to service execution error exception
+            // change to com.zb.kl.kldtcommons.service execution error exception
       /*if (e instanceof ServiceExecutionException) {
         throw (ServiceExecutionException) e;
       } else {

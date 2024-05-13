@@ -1,0 +1,112 @@
+package com.zb.kl.kldtcommons.parser.managers;
+
+import cn.hutool.core.util.StrUtil;
+import com.zb.kl.kldtcommons.metadata.TwinningDefinition;
+import com.zb.kl.kldtcommons.metadata.annotations.KLDigitalTwin;
+import com.zb.kl.kldtcommons.parser.InternalTwinningParser;
+import com.zb.kl.kldtcommons.types.ModelType;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import javax.annotation.PostConstruct;
+import java.util.*;
+
+/**
+ * 内置孪生体模型定义管理
+ */
+@Slf4j
+@Component
+public class InternalTwinningManager extends InternalModelManager<String, TwinningDefinition> {
+
+    private final InternalTwinningParser internalTwinningParser;
+
+    public InternalTwinningManager(InternalTwinningParser internalTwinningParser) {
+        this.internalTwinningParser = internalTwinningParser;
+    }
+
+    private static InternalTwinningManager singleton;
+
+    public static InternalTwinningManager getInstance() {
+        return getInstance(new InternalTwinningParser());
+    }
+
+    public static InternalTwinningManager getInstance(InternalTwinningParser parser) {
+        if (singleton == null) {
+            synchronized (InternalTwinningManager.class) {
+                if (singleton == null) {
+                    singleton = new InternalTwinningManager(parser);
+                    singleton.init();
+                }
+            }
+        }
+        return singleton;
+    }
+
+    @PostConstruct
+    public void init() {
+//        String packagePath = "com.zb.kl";
+//        Reflections reflections = new Reflections(packagePath);
+//        Set<Class<?>> set = reflections.getTypesAnnotatedWith(KLDigitalTwin.class, true);
+//        for (Class<?> clazz : set) {
+//            System.out.println("KLDigitalTwin annotation scanner => " + clazz.getName());
+//            TwinningDefinition internalShape = parser.createInternalShape((Class<DigitalTwin>) clazz);
+//            this.put(internalShape.getName(), internalShape);
+//        }
+        List<TwinningDefinition> internalShapes = internalTwinningParser.createInternalShapes(KLDigitalTwin.class);
+        for (TwinningDefinition def : internalShapes) {
+            this.put(def.getName(), def);
+        }
+        // 内置孪生体模型全部构建并缓存
+        Map<String, TwinningDefinition> postBuildMap = new HashMap<>();
+        postBuildMap.put(ModelType.DigitalTwin.name(), internalCache.get(ModelType.DigitalTwin.name()));
+        initBuild(internalCache, postBuildMap);
+        internalCache = postBuildMap;
+        System.out.println("-----------------------------------123456");
+
+//        Class<DigitalTwin> twinningModel = (Class<DigitalTwin>) forClazz("com.zb.kl.kldtcommons.skeleton.DigitalTwin");
+//        createInternalShape(twinningModel);
+//        Class<DigitalTwin> aspectModel1 = (Class<DigitalTwin>) forClazz("com.zb.kl.kldtcommons.skeleton.DigitalTwin1");
+//        createInternalShape(aspectModel1);
+    }
+
+    public void initBuild(Map<String, TwinningDefinition> notBuildMap, Map<String, TwinningDefinition> postBuildMap) {
+        if (notBuildMap.size() == 0) {
+            return;
+        }
+        Map<String, TwinningDefinition> notBuildMapTemp = new HashMap<>();
+        for (String key : notBuildMap.keySet()) {
+            if (ModelType.DigitalTwin.name().equalsIgnoreCase(key)) {
+                continue;
+            }
+            TwinningDefinition twinningDefinition = notBuildMap.get(key);
+            TwinningDefinition postBuildDefinition = postBuildMap.get(twinningDefinition.getParentId());
+            if (postBuildDefinition == null) {
+                notBuildMapTemp.put(key, twinningDefinition);
+            } else {
+                postBuildMap.put(key, this.builtinBuild(twinningDefinition));
+            }
+        }
+        initBuild(notBuildMapTemp, postBuildMap);
+    }
+
+    /**
+     * 内置孪生体模型构建
+     * @param currentDefinition 当前孪生体模型
+     * @return 构建后的孪生体模型
+     */
+    public TwinningDefinition builtinBuild(TwinningDefinition currentDefinition) {
+        String parentId = currentDefinition.getParentId();
+        if (StrUtil.isEmpty(parentId)) {
+            log.error("内置孪生体模型父id不存在！[" + currentDefinition.getId() + "]");
+            return null;
+        }
+        TwinningDefinition twinningDefinition = this.get(parentId);
+        return currentDefinition.build(twinningDefinition);
+    }
+
+    public Map<String, TwinningDefinition> getCacheMap() {
+        return internalCache;
+    }
+
+
+}

@@ -16,4 +16,16 @@ public class StatusCodeException extends Exception {
     public StatusCode getStatusCode() {
         return statusCode;
     }
+
+    public int getCode() {
+        return statusCode.getCode();
+    }
+
+    public String getStatusCodeMsg() {
+        return statusCode.getMessage();
+    }
+
+    public static StatusCodeException error(StatusCode statusCode,String message){
+        return new StatusCodeException(statusCode,message);
+    }
 }

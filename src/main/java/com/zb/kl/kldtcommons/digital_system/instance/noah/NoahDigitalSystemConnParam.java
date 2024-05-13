@@ -3,17 +3,17 @@ package com.zb.kl.kldtcommons.digital_system.instance.noah;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemConnParam;
-import com.zb.kl.kldtcommons.digital_system.annocation.DigitalSystem;
+import com.zb.kl.kldtcommons.metadata.annotations.KLDigitalSystem;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.util.StringUtils;
+
 
 /**
  * @author: guo hao
  * @date: 2024/2/26 9:57
  * @description: noah digital system connection param
  */
-@DigitalSystem(code = "NOAH", isDigitalSystem = false, isDigitalSystemConnParam = true)
 public class NoahDigitalSystemConnParam extends DigitalSystemConnParam {
 
     private static final long serialVersionUID = -3619390559367652833L;

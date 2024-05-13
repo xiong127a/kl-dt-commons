@@ -1,10 +1,15 @@
 package com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.impl;
 
+import cn.hutool.core.date.DateTime;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.common.collect.Lists;
+import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystemConnParam;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.FlightPathAdapter;
+import com.zb.kl.kldtcommons.digital_system.instance.noah.test.FlightPathAspectModel;
 import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
+import com.zb.kl.kldtcommons.metadata.EventDefinition;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
@@ -19,6 +24,7 @@ import org.springframework.util.StringUtils;
 
 import java.time.Duration;
 import java.util.*;
+import java.util.concurrent.*;
 
 /**
  * @author: guo hao
@@ -26,15 +32,23 @@ import java.util.*;
  * @description: process flight path impl
  */
 @Slf4j
-public class FlightPathAdapterImpl extends BaseAdapter implements FlightPathAdapter {
+public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectModel, NoahDigitalSystemConnParam> {
 
     private static final String FLIGHT_PATH_TOPIC = "test-momo";
 
-    private static final String FLIGHT_PATH_GROUP = "test-group";
+    private String consumeGroupId;
 
-    private final NoahDigitalSystemConnParam connParam;
+    private final ExecutorService executorService = Executors.newSingleThreadExecutor();
+
+    private NoahDigitalSystemConnParam connParam;
+
+    private DigitalSystem digitalSystem;
 
     private Map<FieldDefinition, String> mapping;
+
+    public FlightPathAdapterImpl() {
+
+    }
 
     public FlightPathAdapterImpl(NoahDigitalSystemConnParam connParam) {
         this.connParam = connParam;
@@ -44,6 +58,14 @@ public class FlightPathAdapterImpl extends BaseAdapter implements FlightPathAdap
     public String getAspectModelName() {
         return null;
     }
+
+    @Override
+    public void init(NoahDigitalSystemConnParam connParam, String abilityId, String digitalTwinId, String propId, DigitalSystem digitalSystem) {
+        this.connParam = connParam;
+        this.consumeGroupId = abilityId + "-" + digitalTwinId + "-" + propId;
+        this.digitalSystem = digitalSystem;
+    }
+
 
     @Override
     public void processFlightPath() {
@@ -62,66 +84,113 @@ public class FlightPathAdapterImpl extends BaseAdapter implements FlightPathAdap
         ObjectMapper objectMapper = new ObjectMapper();
 
         try {
-            consumer = this.createConsumer(kafkaUrl, FLIGHT_PATH_TOPIC, FLIGHT_PATH_GROUP);
-            ConsumerRecords<String, String> records;
+            consumer = this.createConsumer(kafkaUrl, FLIGHT_PATH_TOPIC, consumeGroupId);
 
-            while (true) {
-                try {
-                    records = consumer.poll(Duration.ofMillis(1000));
+            KafkaConsumer<String, String> finalConsumer = consumer;
+            executorService.execute(() -> {
+                while (true) {
+                    try {
+                        pollKafkaMsg(finalConsumer, objectMapper);
+                    } catch (InterruptedException e) {
+                        throw new RuntimeException();
+                    } catch (Exception e) {
+                        log.error(e.getMessage());
 
-                    String message;
-                    Map<String, Object> map;
-                    DataSet dataSet = null;
-                    for (ConsumerRecord<String, String> record : records) {
-                        if (!StringUtils.hasText(message = record.value())) {
-                            continue;
-                        }
-
-                        map = objectMapper.readValue(message, new TypeReference<Map<String, Object>>() {});
-                        if (CollectionUtils.isEmpty(map)) {
-                            continue;
-                        }
-
-                        KVCollection kvCollection;
-
-                        FieldDefinition key;
-                        String value;
-                        for (Map.Entry<FieldDefinition, String> entry : mapping.entrySet()) {
-                            if (ObjectUtils.isEmpty(key = entry.getKey()) || !StringUtils.hasText(value = entry.getValue())) {
-                                continue;
-                            }
-
-                            if (!map.containsKey(value)) {
-                                continue;
-                            }
-
-                            if (ObjectUtils.isEmpty(dataSet)) {
-                                dataSet = new DataSet();
-                            }
-
-                            kvCollection = new KVCollection();
-                            kvCollection.setValue(key.getName(), map.get(value), DataType.fromFriendlyName(key.getDataType()));
-
-                            dataSet.addRow(kvCollection);
-                        }
-
-                        this.callback(dataSet);
+                        throw new RuntimeException();
                     }
-
-                } catch (Exception e) {
-                    log.info("Failed to poll flight-path-message!", e);
-                    e.printStackTrace();
-                    break;
                 }
-            }
+            });
+
+            log.info("Binding aspectModelId= [{}], groupId = [{}], topic = [{}],", getAspectModel().getId(), consumeGroupId, FLIGHT_PATH_TOPIC);
+        } catch (RuntimeException runtimeException) {
+            log.info("executorService shutdownNow completed ! e = [{}]", runtimeException.getMessage());
         } catch (Exception e) {
             log.info("Failed to consume flight-path-message!", e);
             e.printStackTrace();
         } finally {
             if (!ObjectUtils.isEmpty(consumer)) {
-                consumer.close();
+                //todo
+//                consumer.close();
             }
         }
+    }
+
+    @Override
+    public String getEntityIdColumnName() {
+        return "flightId";
+    }
+
+    @Override
+    public void destroyExecuteService() {
+        executorService.shutdownNow();
+
+        log.info("executorService shutdownNow completed !");
+    }
+
+    private boolean pollKafkaMsg(KafkaConsumer<String, String> consumer, ObjectMapper objectMapper) throws Exception {
+        ConsumerRecords<String, String> records;
+        try {
+            records = consumer.poll(Duration.ofMillis(1000));
+
+            String message;
+            List<Map<String, Object>> listMap;
+            DataSet dataSet;
+            KVCollection kvCollection;
+            for (ConsumerRecord<String, String> record : records) {
+                dataSet = new DataSet();
+                dataSet.setDataSchema(getDataSchemaDefinition());
+                if (!StringUtils.hasText(message = record.value())) {
+                    continue;
+                }
+
+                listMap = objectMapper.readValue(message, new TypeReference<List<Map<String, Object>>>() {
+                });
+
+                if (CollectionUtils.isEmpty(listMap)) {
+                    continue;
+                }
+
+                for (Map<String, Object> map : listMap) {
+
+                    if (CollectionUtils.isEmpty(map)) {
+                        continue;
+                    }
+
+                    FieldDefinition key;
+                    String value;
+                    kvCollection = new KVCollection();
+                    for (Map.Entry<FieldDefinition, String> entry : mapping.entrySet()) {
+                        if (ObjectUtils.isEmpty(key = entry.getKey()) || !StringUtils.hasText(value = entry.getValue())) {
+                            continue;
+                        }
+
+                        if (!map.containsKey(value)) {
+                            continue;
+                        }
+
+                        kvCollection.setValue(key.getName(), map.get(value), DataType.fromFriendlyName(key.getDataType()));
+                    }
+
+                    dataSet.addRow(kvCollection);
+
+                    this.callback(dataSet);
+
+                    EventDefinition eventDefinition = digitalSystem.getEventDefinition("FlightPathDataEvent");
+                    if (null != eventDefinition) {
+                        digitalSystem.fireEvent(eventDefinition, DateTime.now(), dataSet);
+                    }
+
+                    dataSet.removeAllRows();
+                }
+            }
+        } catch (InterruptedException interruptedException) {
+            log.info("InterruptedException error !", interruptedException);
+            throw interruptedException;
+        } catch (Exception e) {
+            log.info("Failed to poll flight-path-message!", e);
+            throw e;
+        }
+        return false;
     }
 
     /**

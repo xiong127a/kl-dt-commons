@@ -42,6 +42,11 @@ public final class BasicByte implements IBasicType<BasicByte, Short>, Cloneable 
     }
 
     @Override
+    public void setSerializedValue(Short var1) {
+        this.value = var1;
+    }
+
+    @Override
     public Short getValue() {
         return this.value;
     }

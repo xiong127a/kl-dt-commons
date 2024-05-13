@@ -40,7 +40,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.util.CollectionUtils;
 
-import sun.net.www.protocol.https.DefaultHostnameVerifier;
+//import sun.net.www.protocol.https.DefaultHostnameVerifier;
 
 import javax.net.ssl.HostnameVerifier;
 import javax.net.ssl.SSLContext;
@@ -140,7 +140,8 @@ public final class HttpUtilities {
       if (null != sslContext) {
         HostnameVerifier verifier = null;
         if (ignoreSSLErrors) {
-          verifier = new DefaultHostnameVerifier();
+          //verifier = new DefaultHostnameVerifier();
+          verifier = SSLConnectionSocketFactory.getDefaultHostnameVerifier();
         }
         SSLConnectionSocketFactory sslConnectionFactory = new SSLConnectionSocketFactory(sslContext, verifier);
         clientBuilder.setSSLSocketFactory(sslConnectionFactory);

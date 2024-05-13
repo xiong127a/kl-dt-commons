@@ -1,28 +1,43 @@
 package com.zb.kl.kldtcommons.digital_system.instance.noah.test;
 
+import com.zb.kl.kldtcommons.digital_system.definition.AbstractDigitalSystemAdapterProvider;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapter;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapterRequester;
-import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystem;
 import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.FlightPathAdapter;
+import com.zb.kl.kldtcommons.metadata.annotations.KLAspectModel;
+import com.zb.kl.kldtcommons.metadata.annotations.KLPropertyDefinition;
+import com.zb.kl.kldtcommons.metadata.annotations.KLPropertyDefinitions;
 import com.zb.kl.kldtcommons.skeleton.AspectModel;
+import com.zb.kl.kldtcommons.skeleton.DigitalTwin;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
 
-import java.util.Map;
 
 /**
  * @author: guo hao
  * @date: 2024/3/1 17:43
  * @description:
  */
+
+@KLPropertyDefinitions(properties = {
+        @KLPropertyDefinition(name = "flightId", description = "flightId", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
+        @KLPropertyDefinition(name = "longitude", description = "longitude", dataType = "DOUBLE", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
+        @KLPropertyDefinition(name = "latitude", description = "latitude", dataType = "DOUBLE", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
+        @KLPropertyDefinition(name = "height", description = "height", dataType = "DOUBLE", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"})
+})
+@KLAspectModel(name = "FlightPathAspectModel")
+@EqualsAndHashCode(callSuper = true)
+@Data
 @Slf4j
 public class FlightPathAspectModel extends AspectModel implements DigitalSystemAdapterRequester {
-
-    private NoahDigitalSystem provider;
-
     private FlightPathAdapter adapter;
 
-    public void setProvider(NoahDigitalSystem provider) {
+    @Override
+    public void setProvider(AbstractDigitalSystemAdapterProvider provider) {
         this.provider = provider;
+
+        init();
     }
 
     @Override
@@ -33,25 +48,17 @@ public class FlightPathAspectModel extends AspectModel implements DigitalSystemA
     /**
      * 可执行对象服务内容
      */
-    public void test() {
+    public void init() {
         try {
             Class<? extends DigitalSystemAdapter> clazz = this.getNeedAdapterClazz();
 
-            if (!this.provider.isSupportAdapter(clazz)) {
-                log.error("The digital-system does not support this adapter {}", clazz);
-                return;
-            }
+            this.adapter = ((FlightPathAdapter) this.provider.getAdapterInstance(clazz, getDigitalTwin().getAbility(), getDigitalTwin().getId(), this.getDigitalTwinPropertyId(), this.getProvider()));
 
-            if (!this.provider.checkConnected()) {
-                log.error("The digital-system is not connected!");
-                return;
-            }
-
-            this.adapter = ((FlightPathAdapter) this.provider.getAdapterInstance(clazz));
-
+            this.adapter.setAspectModel(this);
             this.adapter.processFlightPath();
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("FlightPathAspectModel init error !");
         }
     }
+
 }

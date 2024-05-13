@@ -4,7 +4,12 @@ import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
+import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
+import com.zb.kl.kldtcommons.common.utils.JSONUtilities;
 
+import org.json.JSONObject;
+
+import java.util.Map;
 import java.util.HashMap;
 
 public class KVCollection extends HashMap<String, IBasicType> implements Cloneable {
@@ -152,5 +157,85 @@ public class KVCollection extends HashMap<String, IBasicType> implements Cloneab
         return dt;
     }
 
+    public static KVCollection fromJSONTyped(JSONObject jsonRow, DataSchemaDefinition type) throws Exception {
+
+      KVCollection values = new KVCollection();
+      for (FieldDefinition field : type.getFields()) {
+
+        Object oValue = jsonRow.opt(field.getName());
+        if (oValue != null && oValue != JSONObject.NULL) {
+
+          IBasicType newValue = null;
+          try {
+
+            newValue = DataType.convertToPrimitive(oValue, field.getDataType());
+            if (newValue == null) {
+
+              continue;
+            }
+            values.put(field.getName(), newValue);
+          } catch (Exception eConvert) {
+
+            if (field.getDefaultValue() == null) {
+              continue;
+            }
+
+            values.put(field.getName(), field.getDefaultValue());
+          }
+          continue;
+        }
+
+        if (null == field.getDefaultValue()) {
+
+          continue;
+        }
+
+        values.put(field.getName(), field.getDefaultValue());
+      }
+
+      return values;
+    }
+
+    public JSONObject toJSONTyped(DataSchemaDefinition dataSchemaDefinition) throws Exception {
+
+      JSONObject row = JSONUtilities.createJSON();
+      for (FieldDefinition field : dataSchemaDefinition.getFields()) {
+
+        String fieldName = field.getName();
+
+        Object value = getSerializedValue(fieldName);
+        if (value == null) {
+
+          continue;
+        }
+
+        row.put(fieldName, value);
+      }
+      return row;
+    }
+
+    public JSONObject toJSON() throws Exception {
+
+      JSONObject row = JSONUtilities.createJSON();
+      for (Map.Entry<String, IBasicType> entry: entrySet()) {
+
+        String fieldName = entry.getKey();
+        IBasicType origValue = entry.getValue();
+        if (null == origValue) {
+
+          continue;
+        }
+
+        Object value = origValue.getSerializedValue();
+        if (value == null) {
+
+          continue;
+        }
+
+        row.put(fieldName, value);
+      }
+
+      return row;
+    }
 }
 

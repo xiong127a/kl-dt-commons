@@ -4,6 +4,7 @@ package com.zb.kl.kldtcommons.resource;
 import cn.hutool.core.codec.Base64Decoder;
 import cn.hutool.core.codec.Base64Encoder;
 import com.zb.kl.kldtcommons.functions.EncryptionUtilsLibrary;
+import com.zb.kl.kldtcommons.metadata.annotations.KLResources;
 import com.zb.kl.kldtcommons.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtcommons.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtcommons.metadata.annotations.KLServiceResult;
@@ -15,6 +16,7 @@ import org.slf4j.LoggerFactory;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
+@KLResources(name = "EncryptionServices", description = "Encryption-related system services")
 public class EncryptionServices extends ResourceModel {
 
   private static final Logger LOG = LoggerFactory.getLogger(EncryptionServices.class);
@@ -60,7 +62,7 @@ public class EncryptionServices extends ResourceModel {
 
   @KLServiceDefinition(name = "decryptWithCustomKey", description = "Returns decrypted data using the Base64 encoded key with valid sizes; 128, 192 or 256 bits")
   @KLServiceResult(name = "result", description = "Decrypted data", dataType = "STRING")
-  public String decryptWithCustomKey(@KLServiceParameter(name = "key", description = "Based64 encoded key with sizes of 128, 192 or 256 bits", dataType = "STRING") final String key, @KLServiceParameter(name = "encryptedData", description = "Data encrypted using Dt EncryptWithCustomKey service", dataType = "STRING") final String encryptedData) throws Exception {
+  public String decryptWithCustomKey(@KLServiceParameter(name = "key", description = "Based64 encoded key with sizes of 128, 192 or 256 bits", dataType = "STRING") final String key, @KLServiceParameter(name = "encryptedData", description = "Data encrypted using Dt EncryptWithCustomKey com.zb.kl.kldtcommons.service", dataType = "STRING") final String encryptedData) throws Exception {
 
     this.validateKeyAndData(key, encryptedData);
     final byte[] keyBytes = this.getKeyBytes(key);

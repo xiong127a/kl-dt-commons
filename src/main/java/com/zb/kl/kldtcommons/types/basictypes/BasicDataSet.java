@@ -3,6 +3,10 @@ package com.zb.kl.kldtcommons.types.basictypes;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
 
+import org.json.JSONObject;
+
+import org.apache.commons.lang3.StringUtils;
+
 public final class BasicDataSet implements IBasicType<BasicDataSet, DataSet>, Cloneable {
 
     private DataSet _dataSet;
@@ -18,6 +22,11 @@ public final class BasicDataSet implements IBasicType<BasicDataSet, DataSet>, Cl
     @Override
     public DataType getDataType() {
         return DataType.DATASET;
+    }
+
+    @Override
+    public void setSerializedValue(DataSet var1) {
+        this._dataSet = var1;
     }
 
     @Override
@@ -52,22 +61,29 @@ public final class BasicDataSet implements IBasicType<BasicDataSet, DataSet>, Cl
     }
 
     public static BasicDataSet convertFromObject(Object data) throws Exception {
-    /*if (data instanceof String) {
-      if (StringUtils.isBlank((String) data)) {
-        return new BasicDataSet();
-      }
-      DataSet table = DataSet.fromJSON(JSONUtilities.readJSON((String) data));
-      return new BasicDataSet(table);
-    }*/
-        if (data instanceof DataSet) {
-            return new BasicDataSet((DataSet) data);
-        }
-    /*if (data instanceof JSONObject) {
-      return new BasicDataSet(DataSet.fromJSON((JSONObject) data));
-    }*/
 
-        DataType.generateConversionException(data, DataType.DATASET);
-        return null;
+      if (data instanceof String) {
+
+        if (StringUtils.isBlank((String) data)) {
+          return new BasicDataSet();
+        }
+
+        //TODO:need fix the DataSet convert from JSON string
+        //DataSet table = DataSet.fromJSON(JSONUtilities.readJSON((String) data));
+        DataSet table = null;
+        return new BasicDataSet(table);
+      }
+      if (data instanceof DataSet) {
+        return new BasicDataSet((DataSet) data);
+      }
+
+      if (data instanceof JSONObject) {
+
+        return new BasicDataSet(DataSet.fromJSON((JSONObject) data));
+      }
+
+      DataType.generateConversionException(data, DataType.DATASET);
+      return null;
     }
 
     public BasicDataSet clone() {

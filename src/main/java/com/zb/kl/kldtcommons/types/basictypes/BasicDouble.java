@@ -40,6 +40,11 @@ public final class BasicDouble implements IBasicType<BasicDouble, Double>, Clone
     }
 
     @Override
+    public void setSerializedValue(Double var1) {
+        this._value = var1;
+    }
+
+    @Override
     public Double getValue() {
         return this._value;
     }
