@@ -1,6 +1,7 @@
 package com.zb.kl.kldtcommons.skeleton;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.google.common.collect.Sets;
@@ -138,11 +139,26 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     public void startDigitalTwin() {
-        this.setStatus(DigitalTwinStatus.START.getCode());
+        //查看孪生体是否存在之前的状态
+        if (RedisUtil.hasHashKey(getAbilityAndTwinName(), hostAddress)) {
+            Object digitalTwinStatus = RedisUtil.getHashValue(getAbilityAndTwinName(), hostAddress);
 
-        String abilityAndTwinName = getAbilityAndTwinName();
+            if (null != digitalTwinStatus) {
+                this.setStatus(Convert.toInt(digitalTwinStatus));
+            }
+        } else {
+            this.setStatus(DigitalTwinStatus.START.getCode());
 
-        RedisUtil.addHashValue(abilityAndTwinName, hostAddress, DigitalTwinStatus.START.getCode());
+            //孪生体服务跨节点调用使用,先删掉原来的状态,再添加新的状态
+            if (RedisUtil.hasHashKey(getAbilityAndTwinName(), hostAddress)) {
+                RedisUtil.hashDelete(getAbilityAndTwinName(), hostAddress);
+            }
+
+            RedisUtil.addHashValue(getAbilityAndTwinName(), hostAddress, DigitalTwinStatus.START.getCode());
+
+            //佳衡恢复时使用该数据进行重建
+            RedisUtil.addHashValue(getAbilityAndProcessCode(), getId(), hostAddress);
+        }
     }
 
     public void stopDigitalTwin() {
@@ -156,9 +172,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public void offLineDigitalTwin() {
         this.setStatus(DigitalTwinStatus.DISABLE.getCode());
 
-        String abilityAndTwinName = getAbilityAndTwinName();
+        if (RedisUtil.hasHashKey(getAbilityAndTwinName(), hostAddress)) {
+            RedisUtil.hashDelete(getAbilityAndTwinName(), hostAddress);
+        }
 
-        RedisUtil.addHashValue(abilityAndTwinName, getHostAddress(), DigitalTwinStatus.DISABLE.getCode());
+        RedisUtil.addHashValue(getAbilityAndTwinName(), getHostAddress(), DigitalTwinStatus.DISABLE.getCode());
     }
 
     @Override
@@ -171,6 +189,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         this.serviceImplementationDefinitionMap = null;
         this.propertyCollection = null;
         this.serviceHandlerCollection = null;
+
+        RedisUtil.hashDelete(getAbilityAndTwinName(), getId());
+        RedisUtil.hashDelete(getAbilityAndProcessCode(), getId());
+        RedisUtil.hashDelete(getUpdateKey(), hostAddress);
     }
 
     public final void initializeHandlers() {
@@ -958,12 +980,20 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     /**
+     * 刘成更新孪生体时使用 update_[能力中心]_[数字线程code]_[孪生体模型名称]
+     * @return
+     */
+    public String getUpdateKey() {
+        return "update_" + getAbility() + "_" + getProcessCode() + "_" + getName();
+    }
+
+    /**
      * 获取孪生体管理器中 能力中心+孪生体名称的值
      * @return ability_digitalTwinId
      */
     public String getAbilityAndTwinName() {
         if (StrUtil.isBlank(getAbility()) || StrUtil.isBlank(getProcessCode()) || StrUtil.isBlank(getName())) {
-            LOG.warn("Lack Necessity Msg eg Entity Ability FlowId Name");
+            LOG.warn("Lack Necessity Msg eg Entity Ability ProcessCode Name");
 
             return null;
         }
@@ -972,12 +1002,26 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     /**
+     * 获取孪生体管理器中 能力中心与processCode的值
+     * @return ability_digitalTwinId
+     */
+    public String getAbilityAndProcessCode() {
+        if (StrUtil.isBlank(getAbility()) || StrUtil.isBlank(getProcessCode())) {
+            LOG.warn("Lack Necessity Msg eg Entity Ability ProcessCode");
+
+            return null;
+        }
+
+        return "gateway:twinIp:" + getAbility() + "_" + getProcessCode();
+    }
+
+    /**
      * 获取孪生体管理器中 流程id+孪生体名称的值
-     * @return flowId_digitalTwinId
+     * @return ProcessCode_digitalTwinId
      */
     public String getProcessCodeAndTwinName() {
         if (StrUtil.isBlank(getProcessCode()) || StrUtil.isBlank(getName())) {
-            LOG.warn("Lack Necessity Msg eg Entity, FlowId, Name");
+            LOG.warn("Lack Necessity Msg eg Entity, ProcessCode, Name");
 
             return null;
         }

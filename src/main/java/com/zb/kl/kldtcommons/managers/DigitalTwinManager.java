@@ -75,12 +75,8 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
 
         String hostAddress = InetAddressUtil.getLocalHostLANAddress().getHostAddress();
         entity.setHostAddress(hostAddress);
-        //孪生体跨节点调用使用
-        RedisUtil.addHashValue(abilityAndTwinName, hostAddress, DigitalTwinStatus.INITIALIZE_DIGITAL.getCode());
 
-        //刘成更新孪生体时使用 update_[能力中心]_[数字线程code]_[孪生体模型名称]
-        String updateKey = "update_" + entity.getAbility() + "_" + entity.getProcessCode() + "_" + entity.getName();
-        RedisUtil.addHashValue(updateKey, hostAddress, DigitalTwinStatus.INITIALIZE_DIGITAL.getCode());
+        RedisUtil.addHashValue(entity.getUpdateKey(), hostAddress, DigitalTwinStatus.INITIALIZE_DIGITAL.getCode());
 
         LOGGER.info("AbilityAndTwinName = [{}], DigitalTwinManagerMap = [{}]", abilityAndTwinName, JSON.toJSONString(getDigitalTwinCollection()));
     }
@@ -199,16 +195,19 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
     public void deleteEntity(DigitalTwin digitalTwin) {
         String abilityAndTwinName = digitalTwin.getAbilityAndTwinName();
         String processCodeAndTwinName = digitalTwin.getProcessCodeAndTwinName();
+        String abilityAndProcessCode = digitalTwin.getAbilityAndProcessCode();
 
-        if (null == abilityAndTwinName || null == processCodeAndTwinName) {
-            LOGGER.warn("Lack Necessity Msg eg Ability, Name");
+        if (null == abilityAndTwinName || null == processCodeAndTwinName || null == abilityAndProcessCode) {
+            LOGGER.warn("Lack Necessity Msg eg Ability, Name, ProcessCode");
 
             return;
         }
 
         getDigitalTwinCollection().remove(abilityAndTwinName);
 
-        RedisUtil.hashDelete(abilityAndTwinName,processCodeAndTwinName);
+        RedisUtil.hashDelete(abilityAndTwinName, processCodeAndTwinName);
+
+        RedisUtil.hashDelete(abilityAndProcessCode, digitalTwin.getId());
     }
 
     @Override
