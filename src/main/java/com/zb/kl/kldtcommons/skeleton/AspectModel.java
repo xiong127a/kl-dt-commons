@@ -185,7 +185,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                 }
 
                 try {
-                    String eventUid = subscript.getEventUid();
+                    String eventUid = subscript.generateEventUid();
 
                     IServiceHandler eventHandler = createEventHandler(subscript, eventProvider, clazz);
 

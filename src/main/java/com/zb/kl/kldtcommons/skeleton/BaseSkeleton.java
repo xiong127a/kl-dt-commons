@@ -200,7 +200,7 @@ public abstract class BaseSkeleton {
         if (null == eventDef) {
 
             throw new Exception("Unable to create event handler in entity[" + sourceType.name()
-                    + ":" + sourceEntity + "] for event[" + subscriptDef.getEventUid()
+                    + ":" + sourceEntity + "] for event[" + subscriptDef.generateEventUid()
                     + "], No event definition found.");
         }
 

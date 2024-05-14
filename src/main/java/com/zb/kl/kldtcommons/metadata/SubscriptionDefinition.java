@@ -1,7 +1,6 @@
 package com.zb.kl.kldtcommons.metadata;
 
 import com.zb.kl.kldtcommons.utils.EventIDUtils;
-import com.zb.kl.kldtcommons.metadata.ServiceImplementationDefinition;
 import com.zb.kl.kldtcommons.types.BaseObject;
 import com.zb.kl.kldtcommons.types.ModelType;
 import com.zb.kl.kldtcommons.types.ProcessType;
@@ -73,7 +72,7 @@ public class SubscriptionDefinition extends BaseObject {
         this.abilityId = abilityId;
     }
         
-    public String getEventUid() throws Exception{
+    public String generateEventUid() throws Exception{
 
       return EventIDUtils.generateEventUid(null, sourceType, sourceEntity, eventName);
     }
