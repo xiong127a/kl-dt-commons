@@ -10,6 +10,7 @@ import com.zb.kl.kldtcommons.types.collections.ExtraInfoCollection;
 import com.zb.kl.kldtcommons.types.constants.ExtraInfos;
 import lombok.Data;
 
+import lombok.ToString;
 import org.json.JSONObject;
 
 import java.util.Iterator;
@@ -23,6 +24,7 @@ import java.util.TreeMap;
  * @since 2019-10-23
  */
 @Data
+@ToString(exclude = {"extraInfoCollection"}, callSuper = true)
 public class FieldDefinition extends BaseObject implements Cloneable {
 
     private String dataType;
