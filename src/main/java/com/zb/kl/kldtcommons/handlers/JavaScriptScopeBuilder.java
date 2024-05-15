@@ -22,7 +22,7 @@ public final class JavaScriptScopeBuilder {
     private static final String LOGGER = "logger";
     private static final String PRINCIPAL = "principal";
     private static final String DIGITAL_TWINS = "DititalTwins";
-    private static final String ASPECT_MODELS = "DigitailModels";
+    private static final String ASPECT_MODELS = "DigitalModels";
     private static final String RESOURCES = "Resources";
 
     private static ScriptableObject expandedScope;

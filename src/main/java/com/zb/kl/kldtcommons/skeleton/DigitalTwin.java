@@ -149,34 +149,41 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         } else {
             this.setStatus(DigitalTwinStatus.START.getCode());
 
-            //孪生体服务跨节点调用使用,先删掉原来的状态,再添加新的状态
-            if (RedisUtil.hasHashKey(getAbilityAndTwinName(), hostAddress)) {
-                RedisUtil.hashDelete(getAbilityAndTwinName(), hostAddress);
-            }
-
             RedisUtil.addHashValue(getAbilityAndTwinName(), hostAddress, DigitalTwinStatus.START.getCode());
 
-            //佳衡恢复时使用该数据进行重建
+            //网关使用该数据查询调用孪生体服务节点ip
+            RedisUtil.addHashValue(getAbilityAndTwinName2(), hostAddress, processCode);
+
+            //网关恢复时使用该数据进行重建
             RedisUtil.addHashValue(getAbilityAndProcessCode(), getId(), hostAddress);
+
+            //孪生体更新时使用
+            RedisUtil.addHashValue(getUpdateKey(), hostAddress, DigitalTwinStatus.START.getCode());
         }
     }
 
     public void stopDigitalTwin() {
         this.setStatus(DigitalTwinStatus.DISABLE.getCode());
 
-        String abilityAndTwinName = getAbilityAndTwinName();
+        RedisUtil.hashDelete(getAbilityAndTwinName(), hostAddress);
+        RedisUtil.hashDelete(getAbilityAndTwinName2(), hostAddress);
+    }
 
-        RedisUtil.hashDelete(abilityAndTwinName, hostAddress);
+    public void onLineDigitalTwin() {
+        this.setStatus(DigitalTwinStatus.START.getCode());
+
+        RedisUtil.addHashValue(getAbilityAndTwinName(), hostAddress, DigitalTwinStatus.START.getCode());
+        RedisUtil.addHashValue(getAbilityAndTwinName2(), hostAddress, processCode);
+        RedisUtil.addHashValue(getUpdateKey(), hostAddress, DigitalTwinStatus.START.getCode());
     }
 
     public void offLineDigitalTwin() {
         this.setStatus(DigitalTwinStatus.DISABLE.getCode());
 
-        if (RedisUtil.hasHashKey(getAbilityAndTwinName(), hostAddress)) {
-            RedisUtil.hashDelete(getAbilityAndTwinName(), hostAddress);
-        }
-
-        RedisUtil.addHashValue(getAbilityAndTwinName(), getHostAddress(), DigitalTwinStatus.DISABLE.getCode());
+        RedisUtil.addHashValue(getAbilityAndTwinName(), hostAddress, DigitalTwinStatus.DISABLE.getCode());
+        RedisUtil.hashDelete(getAbilityAndTwinName2(), hostAddress);
+        //孪生体更新时使用
+        RedisUtil.addHashValue(getUpdateKey(), hostAddress, DigitalTwinStatus.DISABLE.getCode());
     }
 
     @Override
@@ -190,9 +197,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         this.propertyCollection = null;
         this.serviceHandlerCollection = null;
 
-        RedisUtil.hashDelete(getAbilityAndTwinName(), getId());
-        RedisUtil.hashDelete(getAbilityAndProcessCode(), getId());
-        RedisUtil.hashDelete(getUpdateKey(), hostAddress);
+        Long abilityAndTwinNameResult = RedisUtil.hashDelete(getAbilityAndTwinName(), hostAddress);
+        Long abilityAndProcessCodeResult = RedisUtil.hashDelete(getAbilityAndProcessCode(), getId());
+        Long updateKeyResult = RedisUtil.hashDelete(getUpdateKey(), hostAddress);
+
+        LOG.info("getAbilityAndTwinName() =  [{}], hostAddress = [{}], abilityAndTwinNameResult = [{}]", getAbilityAndTwinName(), hostAddress, abilityAndTwinNameResult);
+        LOG.info("getAbilityAndProcessCode() =  [{}], getId() = [{}], abilityAndProcessCodeResult = [{}]", getAbilityAndProcessCode(), getId(), abilityAndProcessCodeResult);
+        LOG.info("getUpdateKey() =  [{}], hostAddress = [{}], updateKeyResult = [{}]", getUpdateKey(), hostAddress, updateKeyResult);
     }
 
     public final void initializeHandlers() {
@@ -980,7 +991,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     /**
-     * 刘成更新孪生体时使用 update_[能力中心]_[数字线程code]_[孪生体模型名称]
+     * 刘成更新孪生体时使用 update_[能力中心]_[数字线程code]_[孪生体模型名称],刘成使用
+     *      eg:update_12771259453344_13287447237761_demo_twin
+     *
      * @return
      */
     public String getUpdateKey() {
@@ -988,7 +1001,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     /**
-     * 获取孪生体管理器中 能力中心+孪生体名称的值
+     * 获取孪生体管理器中 能力中心+孪生体名称的值，孪生体间服务调用使用
+     *      eg:12771259453344_demo_twin
+     *
      * @return ability_digitalTwinId
      */
     public String getAbilityAndTwinName() {
@@ -1002,21 +1017,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     /**
-     * 获取孪生体管理器中 能力中心与processCode的值
-     * @return ability_digitalTwinId
-     */
-    public String getAbilityAndProcessCode() {
-        if (StrUtil.isBlank(getAbility()) || StrUtil.isBlank(getProcessCode())) {
-            LOG.warn("Lack Necessity Msg eg Entity Ability ProcessCode");
-
-            return null;
-        }
-
-        return "gateway:twinIp:" + getAbility() + "_" + getProcessCode();
-    }
-
-    /**
-     * 获取孪生体管理器中 流程id+孪生体名称的值
+     * 获取孪生体管理器中 流程id+孪生体名称的值,孪生体管理器二级key
+     *
      * @return ProcessCode_digitalTwinId
      */
     public String getProcessCodeAndTwinName() {
@@ -1027,5 +1029,31 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         return getProcessCode() + "_" + getName();
+    }
+
+    /**
+     * 获取孪生体管理器中 能力中心+孪生体名称的值，网关使用
+     *      eg:gateway:twinService:12771259453344_1328744723776
+     *
+     * @return ability_digitalTwinId
+     */
+    public String getAbilityAndTwinName2() {
+        return "gateway:twinService:" + getAbilityAndTwinName();
+    }
+
+    /**
+     * 获取孪生体管理器中 能力中心与processCode的值，网关使用
+     *      eg: gateway:twinIp:12771259453344_1328744723776
+     *
+     * @return ability_digitalTwinId
+     */
+    public String getAbilityAndProcessCode() {
+        if (StrUtil.isBlank(getAbility()) || StrUtil.isBlank(getProcessCode())) {
+            LOG.warn("Lack Necessity Msg eg Entity Ability ProcessCode");
+
+            return null;
+        }
+
+        return "gateway:twinIp:" + getAbility() + "_" + getProcessCode();
     }
 }
