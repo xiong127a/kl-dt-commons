@@ -76,8 +76,6 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
         String hostAddress = InetAddressUtil.getLocalHostLANAddress().getHostAddress();
         entity.setHostAddress(hostAddress);
 
-        RedisUtil.addHashValue(entity.getUpdateKey(), hostAddress, DigitalTwinStatus.INITIALIZE_DIGITAL.getCode());
-
         LOGGER.info("AbilityAndTwinName = [{}], DigitalTwinManagerMap = [{}]", abilityAndTwinName, JSON.toJSONString(getDigitalTwinCollection()));
     }
 
@@ -206,7 +204,6 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
         getDigitalTwinCollection().remove(abilityAndTwinName);
 
         RedisUtil.hashDelete(abilityAndTwinName, processCodeAndTwinName);
-
         RedisUtil.hashDelete(abilityAndProcessCode, digitalTwin.getId());
     }
 
