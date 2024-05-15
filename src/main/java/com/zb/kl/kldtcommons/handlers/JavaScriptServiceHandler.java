@@ -77,7 +77,7 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler {
                         map.put(digitalTwinProperty.getKey(), digitalTwinProperty.getValue().getAspectModel());
                     }
 
-                    ScriptableObject.putProperty(scope, "DigitailModels", Context.javaToJS(map, scope));
+                    ScriptableObject.putProperty(scope, "DigitalModels", Context.javaToJS(map, scope));
                 }
 
                 if (LOG.isDebugEnabled()) {
