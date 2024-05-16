@@ -37,6 +37,7 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             }
             D baseModelDocument = createInternalShape(entityClass, false);
             baseModelDocument.setSkeleton(entityClass.getName());
+            baseModelDocument.setClassLoader(entityClass.getClassLoader());
             return baseModelDocument;
         } catch (Exception e) {
             log.error("生成document文件失败" + entityClass.getName(), e);

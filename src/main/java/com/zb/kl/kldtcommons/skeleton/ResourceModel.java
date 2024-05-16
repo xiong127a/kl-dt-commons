@@ -22,7 +22,7 @@ import com.zb.kl.kldtcommons.types.ModelType;
 
 public class ResourceModel extends BaseSkeleton implements IServiceProvider{
 
-    private static final Logger LOG = LoggerFactory.getLogger(ResourceModel.class);
+  private static final Logger LOG = LoggerFactory.getLogger(ResourceModel.class);
 
   private ResourceDefinition definition;
   private Map<String, ServiceDefinition> serviceDefinitionMap;
@@ -110,14 +110,20 @@ public class ResourceModel extends BaseSkeleton implements IServiceProvider{
     return serviceDefinitionMap.get(name);
   }
 
-  public static ResourceModel fromDocument(ResourceDefinition define) throws Exception {
+  public static ResourceModel fromDocument(final ResourceDefinition define) throws Exception {
 
     if (null == define) {
 
       return null;
     }
 
-    ResourceModel model = new ResourceModel();
+    Class<? extends ResourceModel> clazz = getSkeletonClass(define);
+    if (null == clazz) {
+
+        throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Cannot create ResourceModel due to skeleton [" + define.getSkeleton() + "] load failed.");
+    }
+
+    ResourceModel model = clazz.newInstance();
     model.setId(define.getName());
     model.setName(define.getName());
     model.setShowName(define.getShowName());
@@ -168,14 +174,14 @@ public class ResourceModel extends BaseSkeleton implements IServiceProvider{
 
   private static Class<? extends ResourceModel> getSkeletonClass(ResourceDefinition document) throws ClassNotFoundException {
 
-    if (null == document) {
+    if (null == document || null == document.getSkeleton()) {
       return null;
     }
 
-    ClassLoader classLoader = ResourceModel.class.getClassLoader();
+    ClassLoader classLoader = document.getClassLoader();
+    if (null == classLoader) {
 
-    if (null == document.getSkeleton()) {
-      return null;
+      classLoader = ResourceModel.class.getClassLoader();
     }
 
     return Class.forName(document.getSkeleton(), true, classLoader).asSubclass(ResourceModel.class);

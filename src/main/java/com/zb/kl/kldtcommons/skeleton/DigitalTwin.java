@@ -243,14 +243,16 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     private static Class<? extends DigitalTwin> getSkeletonClass(TwinningDefinition document) throws ClassNotFoundException {
-        if (null == document) {
+
+        if (null == document || null == document.getSkeleton()) {
+
             return null;
         }
 
-        ClassLoader classLoader = DigitalTwin.class.getClassLoader();
+        ClassLoader classLoader = document.getClassLoader();
+        if (null == classLoader) {
 
-        if (null == document.getSkeleton()) {
-            return null;
+          classLoader = DigitalTwin.class.getClassLoader();
         }
 
         return Class.forName(document.getSkeleton(), true, classLoader).asSubclass(DigitalTwin.class);
