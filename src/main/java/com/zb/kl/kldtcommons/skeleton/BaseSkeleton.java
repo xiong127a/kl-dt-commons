@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.zb.kl.kldtcommons.handlers.DroolsServiceHandler;
 import com.zb.kl.kldtcommons.service.IServiceProvider;
 import com.zb.kl.kldtcommons.service.IEventProvider;
 import com.zb.kl.kldtcommons.handlers.IServiceHandler;
@@ -178,6 +179,9 @@ public abstract class BaseSkeleton {
             handler = new JavaServiceHandler(reflectionClass);
         } else if (ProcessType.JS.name().equalsIgnoreCase(serviceImplementation.getProcessType())) {
             handler = JavaScriptServiceHandler.class.newInstance();
+        } else if (ProcessType.DROOLS.name().equalsIgnoreCase(serviceImplementation.getProcessType())) {
+            //drools规则处理器
+            handler = DroolsServiceHandler.class.newInstance();
         }
 
         if (handler != null) {

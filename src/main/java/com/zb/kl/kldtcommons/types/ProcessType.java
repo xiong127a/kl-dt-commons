@@ -8,5 +8,5 @@ package com.zb.kl.kldtcommons.types;
  */
 public enum ProcessType {
 
-    UNKNOWN, JS, JAVA, PYTHON, SQL
+    UNKNOWN, JS, JAVA, PYTHON, SQL, DROOLS
 }
