@@ -1,9 +1,8 @@
-package com.zb.kl.kldtcommons.digital_system.instance.noah;
+package com.zb.kl.kldtconnector.noah;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemConnParam;
-import com.zb.kl.kldtcommons.metadata.annotations.KLDigitalSystem;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.util.StringUtils;

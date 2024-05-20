@@ -1,4 +1,4 @@
-package com.zb.kl.kldtcommons.digital_system.instance.noah.adapter;
+package com.zb.kl.kldtconnector.noah.adapter;
 
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapter;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemConnParam;

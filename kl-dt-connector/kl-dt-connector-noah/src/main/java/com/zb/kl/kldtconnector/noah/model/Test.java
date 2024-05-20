@@ -1,8 +1,8 @@
-package com.zb.kl.kldtcommons.digital_system.instance.noah.test;
+package com.zb.kl.kldtconnector.noah.model;
 
-import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystem;
-import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystemConnParam;
 import com.zb.kl.kldtcommons.enums.DbType;
+import com.zb.kl.kldtconnector.noah.NoahDigitalSystem;
+import com.zb.kl.kldtconnector.noah.NoahDigitalSystemConnParam;
 
 import java.util.HashMap;
 import java.util.Map;

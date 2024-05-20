@@ -1,4 +1,4 @@
-package com.zb.kl.kldtcommons.digital_system.instance.noah;
+package com.zb.kl.kldtconnector.noah;
 
 import com.zb.kl.kldtcommons.common.utils.HttpClient;
 import com.zb.kl.kldtcommons.digital_system.checker.DigitalSystemCheckerProvider;
@@ -6,14 +6,14 @@ import com.zb.kl.kldtcommons.digital_system.checker.NoahDigitalSystemChecker;
 import com.zb.kl.kldtcommons.digital_system.definition.AbstractDigitalSystemAdapterProvider;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapter;
-import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.impl.BaseAdapter;
+import com.zb.kl.kldtconnector.noah.adapter.impl.BaseAdapter;
 import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.metadata.annotations.*;
-import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.FlightPathAdapter;
-import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.FlightPlanAdapter;
-import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.impl.FlightPathAdapterImpl;
-import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.impl.FlightPlanAdapterImpl;
+import com.zb.kl.kldtconnector.noah.adapter.FlightPathAdapter;
+import com.zb.kl.kldtconnector.noah.adapter.FlightPlanAdapter;
+import com.zb.kl.kldtconnector.noah.adapter.impl.FlightPathAdapterImpl;
+import com.zb.kl.kldtconnector.noah.adapter.impl.FlightPlanAdapterImpl;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.collections.KVCollectionList;

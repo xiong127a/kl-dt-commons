@@ -1,17 +1,15 @@
-package com.zb.kl.kldtcommons.digital_system.instance.noah.adapter;
+package com.zb.kl.kldtconnector.noah.adapter;
 
 import cn.hutool.core.util.StrUtil;
 import com.zb.kl.kldtcommons.digital_system.definition.ConnectionParam;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapter;
-import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.impl.BaseAdapter;
+import com.zb.kl.kldtconnector.noah.adapter.impl.BaseAdapter;
 import com.zb.kl.kldtcommons.entity.LocalStoreInfo;
 import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.skeleton.AspectModel;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
-import com.zb.kl.kldtcommons.types.collections.KVCollection;
-import com.zb.kl.kldtcommons.types.collections.KVCollectionList;
 import com.zb.kl.kldtcommons.utils.ThreadLocalUtil;
 
 /**

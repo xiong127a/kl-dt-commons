@@ -1,4 +1,4 @@
-package com.zb.kl.kldtcommons.digital_system.instance.noah;
+package com.zb.kl.kldtconnector.noah;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;

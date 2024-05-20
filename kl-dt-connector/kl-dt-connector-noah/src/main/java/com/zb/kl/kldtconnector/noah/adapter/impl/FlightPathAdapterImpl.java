@@ -1,19 +1,18 @@
-package com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.impl;
+package com.zb.kl.kldtconnector.noah.adapter.impl;
 
 import cn.hutool.core.date.DateTime;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.google.common.collect.Lists;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
-import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystemConnParam;
-import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.FlightPathAdapter;
-import com.zb.kl.kldtcommons.digital_system.instance.noah.test.FlightPathAspectModel;
 import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtcommons.metadata.EventDefinition;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
+import com.zb.kl.kldtconnector.noah.NoahDigitalSystemConnParam;
+import com.zb.kl.kldtconnector.noah.adapter.FlightPathAdapter;
+import com.zb.kl.kldtconnector.noah.model.FlightPathAspectModel;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;

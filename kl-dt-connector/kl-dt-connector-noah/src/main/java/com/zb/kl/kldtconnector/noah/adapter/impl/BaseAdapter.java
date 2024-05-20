@@ -1,8 +1,7 @@
-package com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.impl;
+package com.zb.kl.kldtconnector.noah.adapter.impl;
 
 import com.zb.kl.kldtcommons.common.utils.HttpClient;
-import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystemConnParam;
-import com.zb.kl.kldtcommons.skeleton.AspectModel;
+import com.zb.kl.kldtconnector.noah.NoahDigitalSystemConnParam;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.common.serialization.StringDeserializer;

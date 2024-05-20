@@ -1,16 +1,13 @@
-package com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.impl;
+package com.zb.kl.kldtconnector.noah.adapter.impl;
 
-import com.zb.kl.kldtcommons.common.utils.HttpClient;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
-import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystem;
-import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystemConnParam;
-import com.zb.kl.kldtcommons.digital_system.instance.noah.adapter.FlightPlanAdapter;
-import com.zb.kl.kldtcommons.digital_system.instance.noah.test.FlightPlanAspectModel;
 import com.zb.kl.kldtcommons.types.DataSet;
+import com.zb.kl.kldtconnector.noah.NoahDigitalSystem;
+import com.zb.kl.kldtconnector.noah.NoahDigitalSystemConnParam;
+import com.zb.kl.kldtconnector.noah.adapter.FlightPlanAdapter;
+import com.zb.kl.kldtconnector.noah.model.FlightPlanAspectModel;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
-
-import java.util.Map;
 
 /**
  * @author: guo hao

@@ -11,7 +11,6 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.common.utils.EntityUtilities;
 import com.zb.kl.kldtcommons.digital_system.definition.AbstractDigitalSystemAdapterProvider;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
-import com.zb.kl.kldtcommons.digital_system.instance.noah.NoahDigitalSystem;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.managers.BaseManager;
 import com.zb.kl.kldtcommons.service.IPropertyProvider;
@@ -758,13 +757,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
                 String digitalSystemID = bindingDocument.getDigitalSystemID();
                 if (StrUtil.isNotBlank(digitalSystemID)) {
-                    NoahDigitalSystem digitalSystemInputParam = new NoahDigitalSystem();
-                    digitalSystemInputParam.setId(digitalSystemID);
+                    //NoahDigitalSystem digitalSystemInputParam = new NoahDigitalSystem();
+                    //digitalSystemInputParam.setId(digitalSystemID);
 
                     aspectModel.setDigitalTwin(this);
                     aspectModel.setDigitalTwinPropertyId(bindingDocument.getId());
                     aspectModel.setDigitalTwinPropertyName(propertyName);
-                    aspectModel.setProvider((AbstractDigitalSystemAdapterProvider) digitalSystemManager.getEntity(digitalSystemInputParam));
+                    aspectModel.setProvider((AbstractDigitalSystemAdapterProvider) digitalSystemManager.getEntityById(digitalSystemID));
                 }
 
                 aspectModelManager.initializeEntity(aspectModel);

@@ -8,6 +8,7 @@ import com.zb.kl.kldtcommons.common.exceptions.InvalidRequestException;
 import com.zb.kl.kldtcommons.metadata.BaseDefinition;
 import com.zb.kl.kldtcommons.skeleton.BaseSkeleton;
 import com.zb.kl.kldtcommons.types.ModelType;
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -109,6 +110,14 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
         }
 
         return getEntityCollection().get(baseSkeleton.getId());
+    }
+
+    public T getEntityById(String id) {
+        if (StringUtils.isBlank(id)) {
+            return null;
+        }
+
+        return getEntityCollection().get(id);
     }
 
     /**
