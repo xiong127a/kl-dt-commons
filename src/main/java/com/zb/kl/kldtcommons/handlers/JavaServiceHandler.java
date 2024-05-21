@@ -31,7 +31,7 @@ public class JavaServiceHandler extends AbstractServiceHandler {
 
         } catch (Exception e) {
 
-            LOG.error("Java com.zb.kl.kldtcommons.service handler init failed.", e);
+            LOG.error("Java service handler init failed.", e);
         }
     }
 

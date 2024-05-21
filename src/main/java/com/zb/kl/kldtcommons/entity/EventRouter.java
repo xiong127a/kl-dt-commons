@@ -43,14 +43,11 @@ public class EventRouter {
 
     private final IEventChannel iEventChannel = new RedisStreamChannel();
 
-    ThreadPoolExecutor workerPool;
+    ThreadPoolExecutor workerPool = ThreadPoolUtil.createThreadPool();
 
-    PlatformSubscriptionCollection subscriptionCollection;
+    PlatformSubscriptionCollection subscriptionCollection = new PlatformSubscriptionCollection();
 
     public void initialize() {
-        workerPool = ThreadPoolUtil.createThreadPool();
-        subscriptionCollection = new PlatformSubscriptionCollection();
-
         log.warn("EventRouter initialize completed !");
     }
 
@@ -104,7 +101,7 @@ public class EventRouter {
     }
 
     private String getGroupId(AspectModel aspectModel) {
-        return aspectModel.getDigitalTwin().getAbility() + "-" + aspectModel.getDigitalTwin().getId() + "-" + aspectModel.getDigitalTwinPropertyId();
+        return aspectModel.getDigitalTwin().getAbilityCenterCode() + "-" + aspectModel.getDigitalTwin().getId() + "-" + aspectModel.getDigitalTwinPropertyId();
     }
 
     public void subscribe(PublisherReference publisher, SubscriberReference subscriber, String eventUid) {
@@ -112,7 +109,7 @@ public class EventRouter {
 
         String abilityId;
         if (eventObserver instanceof AspectModel) {
-            abilityId = ((AspectModel) eventObserver).getDigitalTwin().getAbility();
+            abilityId = ((AspectModel) eventObserver).getDigitalTwin().getAbilityCenterCode();
         } else {
             log.error("EventRouter subscribe error ! Lack abilityId !");
 
@@ -136,15 +133,15 @@ public class EventRouter {
         IEventObserver eventObserver = subscriber.getEventObserver();
 
         String abilityId;
-        if (eventObserver instanceof AspectModel) {
-            abilityId = ((AspectModel) eventObserver).getDigitalTwin().getAbility();
+        if (eventObserver instanceof AspectModel) {//todo nullpointer
+            abilityId = ((AspectModel) eventObserver).getDigitalTwin().getAbilityCenterCode();
         } else {
             log.error("EventRouter cancelSubBySubscriber error ! Lack abilityId !");
 
             return;
         }
 
-        AbilityCenterSubscriptionCollection abilityCenterSubscriptionCollection = subscriptionCollection.get(Integer.parseInt(abilityId));
+        AbilityCenterSubscriptionCollection abilityCenterSubscriptionCollection = subscriptionCollection.get(Long.parseLong(abilityId));
 
         Collection<SubscriptionCollection> subscriptionCollections = abilityCenterSubscriptionCollection.values();
 

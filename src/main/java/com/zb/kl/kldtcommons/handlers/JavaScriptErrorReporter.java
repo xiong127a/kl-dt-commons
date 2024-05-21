@@ -18,7 +18,7 @@ class JavaScriptErrorReporter implements ErrorReporter {
         String formattedMessage = message;
         if (line > 0) {
             if (sourceName != null) {
-                formattedMessage = String.format("Execution error in com.zb.kl.kldtcommons.service script [%s] :: %s (%s#%s#%s)", sourceName, message, sourceName, line, lineOffset);
+                formattedMessage = String.format("Execution error in service script [%s] :: %s (%s#%s#%s)", sourceName, message, sourceName, line, lineOffset);
             } else {
                 formattedMessage = String.format("%s (Line#%s)", message, line);
             }

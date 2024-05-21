@@ -50,7 +50,7 @@ public final class DigitalTwinAdapter extends NativeJavaObject {
 
     try {
 
-      /*Found from com.zb.kl.kldtcommons.service*/
+      /*Found from service*/
       if (isServiceProvider()) {
 
         ServiceDefinition serviceDefinition = getServiceProvider().getServiceDefinition(name);
@@ -58,7 +58,7 @@ public final class DigitalTwinAdapter extends NativeJavaObject {
 
           if (LOG.isDebugEnabled()) {
 
-            LOG.debug("Found a com.zb.kl.kldtcommons.service [{}] in entity [{}].", name, entityName);
+            LOG.debug("Found a service [{}] in entity [{}].", name, entityName);
           }
 
           return new VirtualFunction(getServiceProvider(), name);

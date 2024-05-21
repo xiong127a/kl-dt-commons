@@ -56,7 +56,7 @@ public class DigitalTwinProperty {
     public TimeValue getTimeValue(String aspectPropName) throws Exception {
         TimeValue tmpTimeValue;
 
-        if (isAspect()) {
+            if (isAspect()) {
             if (null != aspectModel && StringUtils.isNotBlank(aspectPropName)) {
 
                 tmpTimeValue = aspectModel.getPropertyTimeValue(aspectPropName);

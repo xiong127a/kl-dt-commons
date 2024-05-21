@@ -21,4 +21,6 @@ public class LocalStoreInfo {
     private String digitalTwinPropertyName;
 
     private String digitalTwinName;
+
+    private String abilityCenterCode;
 }
