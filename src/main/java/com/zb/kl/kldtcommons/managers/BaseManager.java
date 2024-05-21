@@ -111,6 +111,14 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
         return getEntityCollection().get(baseSkeleton.getId());
     }
 
+    public T getEntityById(String id) {
+        if (null == id) {
+            return null;
+        }
+
+        return getEntityCollection().get(id);
+    }
+
     /**
      * 更新对象
      *

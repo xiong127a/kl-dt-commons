@@ -5,13 +5,14 @@ import com.zb.kl.kldtcommons.metadata.annotations.KLResources;
 import com.zb.kl.kldtcommons.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtcommons.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtcommons.metadata.annotations.KLServiceResult;
+import com.zb.kl.kldtcommons.skeleton.ResourceModel;
 import com.zb.kl.kldtcommons.types.DataSet;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.locationtech.jts.io.ParseException;
 
 @KLResources(name = "JalgServices", description = "Jalg system services")
-public class JalgServices {
+public class JalgServices extends ResourceModel {
 
     /**
      * 接近计算：已知两个运动目标，以及其中一个运动目标的轨迹，计算另一个运动目标与其在轨迹上的会合位置以及时间点
