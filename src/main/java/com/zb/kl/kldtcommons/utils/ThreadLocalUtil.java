@@ -35,6 +35,10 @@ public class ThreadLocalUtil {
         return getLocalStoreInfo().getDigitalTwinName() + ":" + getLocalStoreInfo().getEntityId();
     }
 
+    public static String getAbilityCenterCode(){
+        return getLocalStoreInfo() != null ? getLocalStoreInfo().getAbilityCenterCode() : null;
+    }
+
     public static void clear(){
         THREAD_LOCAL.remove();
     }

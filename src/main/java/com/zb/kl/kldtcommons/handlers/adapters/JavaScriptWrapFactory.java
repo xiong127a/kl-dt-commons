@@ -1,5 +1,6 @@
 package com.zb.kl.kldtcommons.handlers.adapters;
 
+import com.zb.kl.kldtcommons.managers.RemoteDigitalTwin;
 import com.zb.kl.kldtcommons.skeleton.AspectModel;
 import com.zb.kl.kldtcommons.skeleton.BaseSkeleton;
 import com.zb.kl.kldtcommons.skeleton.DigitalTwin;
@@ -45,6 +46,11 @@ public final class JavaScriptWrapFactory extends WrapFactory {
         if (javaObject instanceof JSONArray) {
 
             return new DtJSONArrayAdapter(scope, javaObject, staticType);
+        }
+
+        if (javaObject instanceof RemoteDigitalTwin) {
+
+            return new RemoteDigitalTwinAdapter(scope, javaObject, staticType);
         }
 
         if (javaObject instanceof DigitalTwin) {

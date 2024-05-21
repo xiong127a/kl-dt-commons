@@ -178,7 +178,7 @@ public abstract class BaseSkeleton {
         if (ProcessType.JAVA.name().equalsIgnoreCase(serviceImplementation.getProcessType())) {
             handler = new JavaServiceHandler(reflectionClass);
         } else if (ProcessType.JS.name().equalsIgnoreCase(serviceImplementation.getProcessType())) {
-            handler = JavaScriptServiceHandler.class.newInstance();
+            handler = JavaScriptServiceHandler.class.getDeclaredConstructor().newInstance();
         } else if (ProcessType.DROOLS.name().equalsIgnoreCase(serviceImplementation.getProcessType())) {
             //drools规则处理器
             handler = DroolsServiceHandler.class.newInstance();
