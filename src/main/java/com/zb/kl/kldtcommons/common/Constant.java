@@ -39,4 +39,10 @@ public class Constant {
      * 孪生体实体数据redis前缀
      */
     public static final String DIGITAL_TWIN_ENTITY_PRE = "ENTITY:DATA:";
+
+    /**
+     *服务关联的孪生体、属性面、属性
+     */
+    public static final String RULE_PROPERTY_RELATION = "rule_property_relation_";
+
 }

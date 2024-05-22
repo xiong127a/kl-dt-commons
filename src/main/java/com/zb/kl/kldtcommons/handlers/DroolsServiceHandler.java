@@ -1,13 +1,18 @@
 package com.zb.kl.kldtcommons.handlers;
 
+import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.alibaba.fastjson.JSON;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.common.collect.Lists;
+import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.entity.dto.RuleObject;
 import com.zb.kl.kldtcommons.entity.dto.RuleResult;
+import com.zb.kl.kldtcommons.entity.rule.RuleTextObject;
+import com.zb.kl.kldtcommons.metadata.ServiceDefinition;
 import com.zb.kl.kldtcommons.service.IServiceProvider;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
+import com.zb.kl.kldtcommons.utils.RedisUtil;
 import org.kie.api.definition.KiePackage;
 import org.kie.api.definition.type.FactType;
 import org.kie.api.runtime.KieContainer;
@@ -21,6 +26,7 @@ import org.springframework.stereotype.Component;
 import javax.annotation.Resource;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.kie.api.io.ResourceType.DRL;
@@ -40,8 +46,6 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
 
     @Resource
     private ApplicationContext applicationContext;
-    @Resource
-    private ObjectMapper objectMapper;
 
     @Override
     protected void initializeHandler() {
@@ -129,24 +133,42 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
 
         try {
 
-            /*if (null == serviceProvider) {
-                return null;
+            if (null == serviceProvider) {
                 LOG.info("无serviceProvider");
-            }*/
+                return null;
+            }
+
+            ServiceDefinition serviceDefinition = serviceProvider.getServiceDefinition(serviceImplName);
+            //服务id
+            String serviceId = serviceDefinition.getId();
 
             /* execute drools*/
-            //将入参中的空串替换成null
+            //获取组装规则执行所需数据
             Map<String, Object> paramMap = new HashMap<>();
-            //TODO 获取当前孪生体及关联孪生体中属性值
+            List<Object> propertyStrList = RedisUtil.range(Constant.RULE_PROPERTY_RELATION.concat(String.valueOf(serviceId)), 0, -1);
+            if(CollectionUtil.isNotEmpty(propertyStrList)){
+                List<RuleTextObject> ruleTextConfigList = Lists.newArrayList();
+                for (Object object : propertyStrList) {
+                    //RuleTextObject ruleTextObject = JSON.parseObject(object.toString(), RuleTextObject.class);
+                    RuleTextObject ruleTextObject = JSON.parseObject(object.toString(), RuleTextObject.class);
+                    String twinName = ruleTextObject.getTwinName();
+                    String propertyName = ruleTextObject.getPropertyName();
+                    String aspectPropName = ruleTextObject.getAspectPropName();
+
+                    //TODO 通过孪生体名称、属性面、属性获取值
+
+                }
+            }
+            //将入参中的空串替换成null
             for (Map.Entry<String, Object> entry : paramMap.entrySet()) {
                 if (ObjectUtil.isEmpty(entry.getValue())) {
                     paramMap.replace(entry.getKey(), null);
                 }
             }
             // TODO 测试数据
-            paramMap.put("weiqifeihangban_CTOT", null);
-            paramMap.put("static_last_flight_plan_offTime", null);
-            paramMap.put("weiqifeihangban_ETOT_SOBT", "20230522180030");
+            paramMap.put("ck_0409_aa_weiqifeihangban_CTOT", null);
+            paramMap.put("ck_0409_aa_static_last_flight_plan_offTime", null);
+            paramMap.put("ck_0409_aa_weiqifeihangban_ETOT_SOBT", "20230522180030");
 
             //规则执行参数,com.drools.actuator.model.dto.RuleObject
             RuleObject ruleObject = new RuleObject(paramMap);
