@@ -27,7 +27,7 @@ public class JalgServices extends ResourceModel {
      * @return
      * @throws Exception
      */
-    @KLServiceDefinition(name = "JoinedLocationTime", description = "接近计算：已知两个运动目标，以及其中一个运动目标的轨迹，计算另一个运动目标与其在轨迹上的会合位置以及时间点")
+    @KLServiceDefinition(name = "joinedLocationTime", description = "接近计算：已知两个运动目标，以及其中一个运动目标的轨迹，计算另一个运动目标与其在轨迹上的会合位置以及时间点")
     @KLServiceResult(name = "result", description = "计算两个运动目标在轨迹上的会合位置以及时间点", dataType = "DATASET")
     public DataSet joinedLocationTime(@KLServiceParameter(name = "coords", description = "预测的轨迹点 包含（经纬度，高度，时间戳，等其他属性信息）,如：[{X:横坐标,Y:纵坐标,time:时间,alt:高度}]", dataType = "JSON_ARRAY") final JSONArray coords,
                                       @KLServiceParameter(name = "bStartPt", description = "w方飞行器出发位置点 单位：经纬度,如：{x:横坐标,y:纵坐标}", dataType = "JSON") final JSONObject bStartPt,
@@ -48,7 +48,7 @@ public class JalgServices extends ResourceModel {
      * @param height                  计算高度
      * @return
      */
-    @KLServiceDefinition(name = "RadarBlindSpotInformation", description = "计算不同雷达群扫描漏洞（盲区），并根据推荐雷达设备，给出填补漏洞的建议")
+    @KLServiceDefinition(name = "radarBlindSpotInformation", description = "计算不同雷达群扫描漏洞（盲区），并根据推荐雷达设备，给出填补漏洞的建议")
     @KLServiceResult(name = "result", description = "填补漏洞的建议", dataType = "DATASET")
     public DataSet radarBlindSpotInformation(@KLServiceParameter(name = "radars",
                                                 description = "现有雷达，如：[{name:雷达名称,lon:雷达经度,lat:雷达纬度,radius:雷达探测距离,sightDistanceRadius:雷达视距探测范围}]",
@@ -72,7 +72,7 @@ public class JalgServices extends ResourceModel {
      */
     @KLServiceDefinition(name = "relation", description = "判断目标点是否在目标区域内")
     @KLServiceResult(name = "result", description = "目标点是否在目标区域内", dataType = "BOOLEAN")
-    public Boolean contained(@KLServiceParameter(name = "region", description = "目标区域 单位需要与目标点统一（统一为米或者度）如：POLYGON((20 10, 30 0, 40 10, 30 20, 20 10))", dataType = "STRING") final String region,
+    public Boolean relation(@KLServiceParameter(name = "region", description = "目标区域 单位需要与目标点统一（统一为米或者度）如：POLYGON((20 10, 30 0, 40 10, 30 20, 20 10))", dataType = "STRING") final String region,
                              @KLServiceParameter(name = "destPt", description = "目标点位 单位需要与目标区域统一（统一为米或者度）如：POINT (20.013388 30.715519)", dataType = "STRING") final String destPt) throws ParseException {
 
         return JalgUtilsLibrary.contained(region, destPt);
