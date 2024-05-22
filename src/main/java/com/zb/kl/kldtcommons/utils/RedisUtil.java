@@ -362,4 +362,37 @@ public class RedisUtil {
     public static void addStream(String queueName, Map<String, Object> content) {
         redisTemplate.opsForStream().add(queueName, content);
     }
+
+    /**
+     * 添加list数据
+     * leftPush key-value
+     * return true 成功
+     * return false 失败
+     */
+    public static boolean leftPush(String key, String value) {
+        try {
+            redisTemplate.opsForList().leftPush(key, value);
+            return true;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    /**
+     * range
+     * return true 成功
+     * return false 失败
+     *
+     * @return
+     */
+    public static List<Object> range(String key, long start, long end) {
+        try {
+            return redisTemplate.opsForList().range(key, start, end);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
 }
