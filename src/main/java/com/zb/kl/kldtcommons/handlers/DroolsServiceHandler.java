@@ -46,9 +46,9 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
     @Override
     protected void initializeHandler() {
         /**
-         * drools内容
+         * drools内容，从extraInfos中的code中取
          */
-        //this.droolsContent = (String) getServiceImpl().getExtraInfos().get("code");
+        this.droolsContent = (String) getServiceImpl().getExtraInfos().get("code");
 
         //TODO 测试
         if (ObjectUtil.isEmpty(droolsContent)){
@@ -96,7 +96,7 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
      */
     @Override
     protected DataSet internalProcessService(IServiceProvider serviceProvider, KVCollection params) throws Exception {
-        droolsContent = "package rules\n" +
+        /*droolsContent = "package rules\n" +
                 "\n" +
                 "import java.util.Map\n" +
                 "import java.util.Date\n" +
@@ -125,7 +125,7 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
                 "        p.put(\"code\",\"SUCCESS\");\n" +
                 "\t\tp.put(\"msg\", \"成功\");\n" +
                 "        r.setData(p);\n" +
-                "end";
+                "end";*/
 
         try {
 
@@ -144,8 +144,9 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
                 }
             }
             // TODO 测试数据
-            paramMap.put("param1", "111");
-            paramMap.put("param2", "222");
+            paramMap.put("weiqifeihangban_CTOT", null);
+            paramMap.put("static_last_flight_plan_offTime", null);
+            paramMap.put("weiqifeihangban_ETOT_SOBT", "20230522180030");
 
             //规则执行参数,com.drools.actuator.model.dto.RuleObject
             RuleObject ruleObject = new RuleObject(paramMap);
@@ -205,7 +206,6 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
 
         Collection<FactType> factTypes = kiePackage.getFactTypes();
         for (FactType factType : factTypes) {
-            //Object value = objectMapper.convertValue(ruleObject.paramMap, factType.getFactClass());
             Object value = JSON.parseObject(JSON.toJSONString(ruleObject.paramMap), factType.getFactClass());
             session.insert(value);
         }
