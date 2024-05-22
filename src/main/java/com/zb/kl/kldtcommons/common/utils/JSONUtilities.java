@@ -43,6 +43,10 @@ public final class JSONUtilities {
         return _baseInstance.convertJsonNodeObject(jsonNode);
     }
 
+    public static JsonNode convertJSONArray(JSONArray jsonArray) {
+        return _baseInstance.convertJSONArray(jsonArray);
+    }
+
     public static JSONArray convertJsonNodeArray(String tagName, JsonNode jsonNode) {
         return _baseInstance.convertJsonNodeArray(tagName, jsonNode);
     }

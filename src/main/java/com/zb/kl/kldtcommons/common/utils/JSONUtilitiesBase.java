@@ -73,6 +73,10 @@ public final class JSONUtilitiesBase {
         }
     }
 
+    protected JsonNode convertJSONArray(JSONArray jsonArray) {
+        return this.getObjectMapper().valueToTree(jsonArray);
+    }
+
     protected JSONArray convertJsonNodeArray(String tagName, JsonNode jsonNode) {
         try {
             return this.getObjectMapper().treeToValue((TreeNode) jsonNode, JSONArray.class);

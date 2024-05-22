@@ -12,6 +12,7 @@ public class PropertyDefinition extends FieldDefinition {
     private Boolean isReadOnly = false;
     private Boolean isPersistent = false;
     private Boolean isLogged = false;
+    private Boolean isEntityKey = false;
 
     private String sourceName;
     private String sourceType;

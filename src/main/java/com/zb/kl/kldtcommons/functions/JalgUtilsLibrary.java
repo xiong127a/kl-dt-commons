@@ -41,7 +41,12 @@ public final class JalgUtilsLibrary {
         int i = 0;
         for (Object o : jaCoords) {
             JSONObject jo = (JSONObject) o;
-            coords[i] = new Trajectory(jo.getDouble("X"), jo.getDouble("Y"), jo.getLong("time"), jo.getDouble("alt"));
+            if (jo.has("alt")) {
+                coords[i] = new Trajectory(jo.getDouble("X"), jo.getDouble("Y"), jo.getLong("time"), jo.getDouble("alt"));
+            } else {
+                coords[i] = new Trajectory(jo.getDouble("X"), jo.getDouble("Y"), jo.getLong("time"),0);
+            }
+//            coords[i] = new Trajectory(jo.getDouble("X"), jo.getDouble("Y"), jo.getLong("time"), jo.getDouble("alt"));
             i++;
         }
         Coordinate bStartPt = new Coordinate(joBStartPt.getDouble("x"), joBStartPt.getDouble("y"));

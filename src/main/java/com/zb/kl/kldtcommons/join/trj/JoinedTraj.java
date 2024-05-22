@@ -549,102 +549,101 @@ public class JoinedTraj {
         return Length.ofLine(new CoordinateArraySequence(new Coordinate[]{coordinate1, coordinate2}));
     }
 
-//    public static void main1(String[] args) throws FactoryException, TransformException {
-//        long start = System.currentTimeMillis();
-//        JoinedTraj joinedTraj = new JoinedTraj();
-//        //============================准备敌机参数============================
-//        System.out.println("============================准备敌机参数============================");
-//        GeometryFactory factory = new GeometryFactory();
-//        Point aPoint = (Point)ProjTools.projEquidistantGeometry(factory.createPoint(new Coordinate(130,25)));//统一单位为米，该步骤非常重要
-//
-//        Coordinate aStartPt = new Coordinate(aPoint.getX(), aPoint.getY());
-//        long aTimeStamp = joinedTraj.getTimestamp( 2024, 4, 23, 12, 30, 30);
-//        double aSpeed = 500;
-//        System.out.println("敌机出发位置: " + factory.createPoint(new Coordinate(130,25)).toText() + ", 出发时间: " + joinedTraj.getTime(aTimeStamp) + ", 飞行速度: " + aSpeed + "m/s.");
-//
-//        Coordinate[] coordAry = new Coordinate[4];
-//        coordAry[0] = new Coordinate(130,25);
-//        coordAry[1] = new Coordinate(131,30);
-//        coordAry[2] = new Coordinate(132,33);
-//        coordAry[3] = new Coordinate(127,45);
-//        LineString aLineString = factory.createLineString(coordAry);
-//        System.out.println("敌机预测轨迹: " + aLineString.toText() + ".");
-//
-//        LineString aTraj = (LineString)ProjTools.projEquidistantGeometry(aLineString);//统一单位为米，该步骤非常重要
-//        //============================准备敌机参数============================
-//
-//        //============================准备友机参数============================
-//        System.out.println("============================准备友机参数============================");
-//        Point bPoint = (Point)ProjTools.projEquidistantGeometry(factory.createPoint(new Coordinate(125,25)));//统一单位为米，该步骤非常重要
-//
-//        Coordinate bStartPt = new Coordinate(bPoint.getX(), bPoint.getY());
-//        long bTimeStamp = joinedTraj.getTimestamp( 2024, 4, 23, 12, 31, 5);
-//        double bSpeed = 550;
-//        System.out.println("友机出发位置: " + factory.createPoint(new Coordinate(125,25)).toText() + ", 出发时间: " + joinedTraj.getTime(bTimeStamp) + ", 飞行速度: " + bSpeed + "m/s.");
-//        //============================准备友机参数============================
-//
-//        //============================接敌位置和时间计算============================
-//        System.out.println("============================接敌位置和时间计算============================");
-//        double joinedRadius = 5000;
-//        System.out.println("接敌缓冲区: " + joinedRadius + "m.");
-//        double stepSize = 1000;
-//
-//        CoordinateTime coordinateTime = joinedTraj.joinedLocationTime(aStartPt, aTimeStamp, aSpeed, aTraj, bStartPt, bTimeStamp, bSpeed, stepSize, joinedRadius);
-//        //============================接敌位置和时间计算============================
-//
-//        //============================接敌区域以及单位换算计算============================
-//        System.out.println("============================接敌区域以及单位换算计算============================");
-//        if(coordinateTime == null){
-//            System.out.println("============================根据当前配置的敌我参数,无法在预测轨迹附近接敌.============================");
-//        }else{
-//            //接敌位置
-//            Point retPoint = (Point)ProjTools.projEquidistantRervtGeometry(factory.createPoint(coordinateTime.getCoord()));//还原单位为度
-//            //接敌区域
-//            Geometry joinedRegion = joinedTraj.buildJoinedRegion(coordinateTime.getCoord(), joinedRadius);
-//            System.out.println("接敌位置和时间: " + retPoint.toText() + ", time:" + joinedTraj.getTime(coordinateTime.getTime()) + ";\n接敌区域: " + joinedRegion.toText());
-//        }
-//        //============================接敌区域以及单位换算计算============================
-//        System.out.println("总计计算耗时：" + (System.currentTimeMillis()-start) + "ms");
-//
-//    }
+    public static void main1(String[] args) throws FactoryException, TransformException {
+        long start = System.currentTimeMillis();
+        JoinedTraj joinedTraj = new JoinedTraj();
+        //============================准备敌机参数============================
+        System.out.println("============================准备敌机参数============================");
+        GeometryFactory factory = new GeometryFactory();
+        Point aPoint = (Point)ProjTools.projEquidistantGeometry(factory.createPoint(new Coordinate(130,25)));//统一单位为米，该步骤非常重要
+        Coordinate aStartPt = new Coordinate(aPoint.getX(), aPoint.getY());
+        long aTimeStamp = joinedTraj.getTimestamp( 2024, 4, 23, 12, 30, 30);
+        double aSpeed = 500;
+        System.out.println("敌机出发位置: " + factory.createPoint(new Coordinate(130,25)).toText() + ", 出发时间: " + joinedTraj.getTime(aTimeStamp) + ", 飞行速度: " + aSpeed + "m/s.");
 
-//    public static void main2(String[] args) throws FactoryException, TransformException {
-//        long start = System.currentTimeMillis();
-//        GeometryFactory factory = new GeometryFactory();
-//
-//        JoinedTraj joinedTraj = new JoinedTraj();
-//        //============================准备敌机参数============================
-//        System.out.println("============================准备敌机参数============================");
-//        Trajectory[] coords = new Trajectory[4];
-//        coords[0] = new Trajectory(130,25, joinedTraj.getTimestamp( 2024, 4, 23, 12, 31, 5), 3000);
-//        coords[1] = new Trajectory(131,30, joinedTraj.getTimestamp( 2024, 4, 23, 12, 51, 5), 5000);
-//        coords[2] = new Trajectory(132,33, joinedTraj.getTimestamp( 2024, 4, 23, 13, 31, 5), 7000);
-//        coords[3] = new Trajectory(127,45, joinedTraj.getTimestamp( 2024, 4, 23, 14, 51, 5), 9000);
-//        //============================准备敌机参数============================
-//
-//        //============================准备友机参数============================
-//        System.out.println("============================准备友机参数============================");
-//        Coordinate bStartPt = new Coordinate(130,35);
-//        long bTimeStamp = joinedTraj.getTimestamp( 2024, 4, 23, 12, 41, 5);
-//        double bSpeed = 1000;
-//        System.out.println("友机出发位置: " + factory.createPoint(bStartPt).toText() + ", 出发时间: " + joinedTraj.getTime(bTimeStamp) + ", 飞行速度: " + bSpeed + "m/s.");
-//
-//        //============================准备友机参数============================
-//
-//        //============================接敌位置和时间计算============================
-//        System.out.println("============================接敌位置和时间计算============================");
-//        //Map<String, String> joinedLocationTime(Trajectory[] coords, Coordinate bStartPt, long bTimeStamp, double bSpeed, double stepSize, double joinedRadius)
-//        double joinedRadius = 5000;
-//        System.out.println("接敌缓冲区: " + joinedRadius + "m.");
-//        double stepSize = 1000;
-//        Map<String, String> stringStringMap = joinedTraj.joinedLocationTime(coords, bStartPt, bTimeStamp, bSpeed, stepSize, joinedRadius);
-//        if(stringStringMap.size()>0){
-//            System.out.println("接敌时间：" + joinedTraj.getTime(Long.valueOf(stringStringMap.get("time"))) + ";接敌区域：" + stringStringMap.get("region") + ";接敌高度：" + stringStringMap.get("hei") + ".");
-//        }else{
-//            System.out.println("============================根据当前配置的敌我参数,无法在预测轨迹附近接敌.============================");
-//        }
-//        //============================接敌位置和时间计算============================
-//    }
+        Coordinate[] coordAry = new Coordinate[4];
+        coordAry[0] = new Coordinate(130,25);
+        coordAry[1] = new Coordinate(131,30);
+        coordAry[2] = new Coordinate(132,33);
+        coordAry[3] = new Coordinate(127,45);
+        LineString aLineString = factory.createLineString(coordAry);
+        System.out.println("敌机预测轨迹: " + aLineString.toText() + ".");
+
+        LineString aTraj = (LineString)ProjTools.projEquidistantGeometry(aLineString);//统一单位为米，该步骤非常重要
+        //============================准备敌机参数============================
+
+        //============================准备友机参数============================
+        System.out.println("============================准备友机参数============================");
+        Point bPoint = (Point)ProjTools.projEquidistantGeometry(factory.createPoint(new Coordinate(125,25)));//统一单位为米，该步骤非常重要
+
+        Coordinate bStartPt = new Coordinate(bPoint.getX(), bPoint.getY());
+        long bTimeStamp = joinedTraj.getTimestamp( 2024, 4, 23, 12, 31, 5);
+        double bSpeed = 550;
+        System.out.println("友机出发位置: " + factory.createPoint(new Coordinate(125,25)).toText() + ", 出发时间: " + joinedTraj.getTime(bTimeStamp) + ", 飞行速度: " + bSpeed + "m/s.");
+        //============================准备友机参数============================
+
+        //============================接敌位置和时间计算============================
+        System.out.println("============================接敌位置和时间计算============================");
+        double joinedRadius = 5000;
+        System.out.println("接敌缓冲区: " + joinedRadius + "m.");
+        double stepSize = 1000;
+
+        CoordinateTime coordinateTime = joinedTraj.joinedLocationTime(aStartPt, aTimeStamp, aSpeed, aTraj, bStartPt, bTimeStamp, bSpeed, stepSize, joinedRadius);
+        //============================接敌位置和时间计算============================
+
+        //============================接敌区域以及单位换算计算============================
+        System.out.println("============================接敌区域以及单位换算计算============================");
+        if(coordinateTime == null){
+            System.out.println("============================根据当前配置的敌我参数,无法在预测轨迹附近接敌.============================");
+        }else{
+            //接敌位置
+            Point retPoint = (Point)ProjTools.projEquidistantRervtGeometry(factory.createPoint(coordinateTime.getCoord()));//还原单位为度
+            //接敌区域
+            Geometry joinedRegion = joinedTraj.buildJoinedRegion(coordinateTime.getCoord(), joinedRadius);
+            System.out.println("接敌位置和时间: " + retPoint.toText() + ", time:" + joinedTraj.getTime(coordinateTime.getTime()) + ";\n接敌区域: " + joinedRegion.toText());
+        }
+        //============================接敌区域以及单位换算计算============================
+        System.out.println("总计计算耗时：" + (System.currentTimeMillis()-start) + "ms");
+
+    }
+
+    public static void main2(String[] args) throws FactoryException, TransformException {
+        long start = System.currentTimeMillis();
+        GeometryFactory factory = new GeometryFactory();
+
+        JoinedTraj joinedTraj = new JoinedTraj();
+        //============================准备敌机参数============================
+        System.out.println("============================准备敌机参数============================");
+        Trajectory[] coords = new Trajectory[4];
+        coords[0] = new Trajectory(130,25, joinedTraj.getTimestamp( 2024, 4, 23, 12, 31, 5), 3000);
+        coords[1] = new Trajectory(131,30, joinedTraj.getTimestamp( 2024, 4, 23, 12, 51, 5), 5000);
+        coords[2] = new Trajectory(132,33, joinedTraj.getTimestamp( 2024, 4, 23, 13, 31, 5), 7000);
+        coords[3] = new Trajectory(127,45, joinedTraj.getTimestamp( 2024, 4, 23, 14, 51, 5), 9000);
+        //============================准备敌机参数============================
+
+        //============================准备友机参数============================
+        System.out.println("============================准备友机参数============================");
+        Coordinate bStartPt = new Coordinate(130,35);
+        long bTimeStamp = joinedTraj.getTimestamp( 2024, 4, 23, 12, 41, 5);
+        double bSpeed = 1000;
+        System.out.println("友机出发位置: " + factory.createPoint(bStartPt).toText() + ", 出发时间: " + joinedTraj.getTime(bTimeStamp) + ", 飞行速度: " + bSpeed + "m/s.");
+
+        //============================准备友机参数============================
+
+        //============================接敌位置和时间计算============================
+        System.out.println("============================接敌位置和时间计算============================");
+        //Map<String, String> joinedLocationTime(Trajectory[] coords, Coordinate bStartPt, long bTimeStamp, double bSpeed, double stepSize, double joinedRadius)
+        double joinedRadius = 5000;
+        System.out.println("接敌缓冲区: " + joinedRadius + "m.");
+        double stepSize = 1000;
+        Map<String, String> stringStringMap = joinedTraj.joinedLocationTime(coords, bStartPt, bTimeStamp, bSpeed, stepSize, joinedRadius);
+        if(stringStringMap.size()>0){
+            System.out.println("接敌时间：" + joinedTraj.getTime(Long.valueOf(stringStringMap.get("time"))) + ";接敌区域：" + stringStringMap.get("region") + ";接敌高度：" + stringStringMap.get("hei") + ".");
+        }else{
+            System.out.println("============================根据当前配置的敌我参数,无法在预测轨迹附近接敌.============================");
+        }
+        //============================接敌位置和时间计算============================
+    }
 
 //    public static void main(String[] args) throws FactoryException, TransformException {
 //        JoinedTraj joinedTraj = new JoinedTraj();

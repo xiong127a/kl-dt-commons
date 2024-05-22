@@ -146,9 +146,9 @@ public enum DataType {
         case BIGINTEGER_ARRAY:
           return BasicBigintegerArray.convertFromObject(data);
         case TIMESTAMP_ARRAY:
-          return BasicTimestampArray.convertFromObject(data);
+          return BasicTimestampArray.convertFromObject(data);*/
         case JSON_ARRAY:
-          return BasicJsonArray.convertFromObject(data);*/
+          return BasicJSONArray.convertFromObject(data);
                 default:
                     return BasicString.convertFromObject(data);
             }
