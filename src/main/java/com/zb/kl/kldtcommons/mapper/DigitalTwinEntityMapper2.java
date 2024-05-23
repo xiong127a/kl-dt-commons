@@ -19,6 +19,13 @@ public interface DigitalTwinEntityMapper2 {
     void save(DigitalTwinEntity digitalTwinEntity);
 
     /**
+     * 更新孪生体实体
+     *
+     * @param digitalTwinEntity
+     */
+    void update(DigitalTwinEntity digitalTwinEntity);
+
+    /**
      * 根据孪生体初始化脚本生成的孪生体实体id获取数字系统中源孪生体实体id
      * @param digitalTwinEntityId
      * @return

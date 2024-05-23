@@ -53,7 +53,6 @@ public final class RemoteFunction implements Function {
             }
 
             /*0. transit tracking information */
-            KVCollection values = new KVCollection();
             Map<String, Object> requestParams = Maps.newHashMap();
 
             /*1. parser the arguments*/
@@ -101,8 +100,7 @@ public final class RemoteFunction implements Function {
                                         name, target.getName(), paramName, convertedValue.getStringValue());
                             }
 
-                            values.put(paramName, convertedValue);
-                            requestParams.put(paramName,convertedValue.getValue());
+                            requestParams.put(paramName, convertedValue.getValue());
                         }
 
                     } else {
@@ -143,15 +141,14 @@ public final class RemoteFunction implements Function {
                                         name, target.getName(), paramName, convertedValue.getStringValue());
                             }
 
-                            values.put(paramName, convertedValue);
-                            requestParams.put(paramName,convertedValue.getValue());
+                            requestParams.put(paramName, convertedValue.getValue());
                         }
                     }
                 }
             }
 
-            requestParams.put("entityId","ck_0421_2a");
-            requestParams.put("abilityId",ThreadLocalUtil.getAbilityCenterCode());
+            requestParams.put("entityId", "ck_0421_2a");
+            requestParams.put("abilityId", ThreadLocalUtil.getAbilityCenterCode());
 
             /*2. execute service*/
             String responseStr = HttpUtil.post(target.getHostAddress() + ":7667/kunlun/dt/api/entity/" + target.getName() + "/Services/" + name, objectMapper.writeValueAsString(requestParams));
@@ -160,16 +157,25 @@ public final class RemoteFunction implements Function {
             });
 
             DataSet serviceResult = new DataSet();
-            if (Response.COMMON_SUCCESS == Convert.toInt(responseMap.get("code"))){
+            if (Response.COMMON_SUCCESS == Convert.toInt(responseMap.get("code"))) {
 
-                Map<String,Object> data = (Map<String, Object>) responseMap.get("data");
+                Map<String, Object> data = (Map<String, Object>) responseMap.get("data");
                 JSONObject jsonObject = new JSONObject();
-                jsonObject.put("data",objectMapper.writeValueAsString(data.get("data")));
-                jsonObject.put("schema",objectMapper.writeValueAsString(data.get("schema")));
-
-                JSONArray dataJSONArray = new JSONArray();
 
                 JSONArray schemaJSONArray = new JSONArray();
+                List<Map<String, Object>> schemaMaps = (List<Map<String, Object>>) data.get("schema");
+                for (Map<String, Object> schemaMap : schemaMaps) {
+                    schemaJSONArray.put(schemaMap);
+                }
+                jsonObject.put("schema", schemaJSONArray);
+
+                JSONArray dataJSONArray = new JSONArray();
+                List<Map<String, Object>> dataMaps = (List<Map<String, Object>>) data.get("data");
+                for (Map<String, Object> dataMap : dataMaps) {
+                    dataJSONArray.put(dataMap);
+                }
+                jsonObject.put("data", dataJSONArray);
+
                 serviceResult = DataSet.fromJSON(jsonObject);
             }
 
@@ -243,40 +249,6 @@ public final class RemoteFunction implements Function {
         throw new ServiceExecutionException(e);
       }*/
         }
-    }
-
-    public static void main(String[] args) throws Exception {
-        String example = "{\"code\":100000,\"data\":{\"schema\":[{\"dataType\":\"DOUBLE\",\"name\":\"result\",\"order\":0}],\"data\":[{\"result\":3.0}]},\"message\":\"请求成功\"}";
-
-        ObjectMapper objectMapper = new ObjectMapper();
-//        Response.success(dataSet).toJSON().toMap();
-
-        Map<String, Object> map = objectMapper.readValue(example, new TypeReference<>() {
-        });
-
-        Map<String,Object> data = (Map<String, Object>) map.get("data");
-
-        JSONArray dataJSONArray = new JSONArray();
-        JSONArray schemaJSONArray = new JSONArray();
-
-        List<Map<String,Object>> dataList = (List<Map<String, Object>>) data.get("data");
-        for (Map<String, Object> dataMap : dataList) {
-                dataJSONArray.put(dataMap);
-        }
-
-        List<Map<String,Object>> schemaList = (List<Map<String, Object>>) data.get("data");
-        for (Map<String, Object> schemaMap : schemaList) {
-            schemaJSONArray.put(schemaMap);
-        }
-
-        JSONObject jsonObject = new JSONObject();
-        jsonObject.put("data",dataJSONArray);
-        jsonObject.put("schema",schemaJSONArray);
-        DataSet dataSet = DataSet.fromJSON(jsonObject);
-
-        System.out.println(dataSet);
-
-
     }
 
     @Override

@@ -41,13 +41,14 @@ public class DigitalTwinProperty {
         this.entityName = entityName;
         this.definition = definition;
 
-        this.dataType = DataType.valueOf(definition.getDataType());
-        if (DataType.ASPECT == dataType) {
-            this.bindingDocument = bindingDocument;
-            this.aspectModel = aspectModel;
+        if (null != definition) {
+            this.dataType = DataType.valueOf(definition.getDataType());
+            if (DataType.ASPECT == dataType) {
+                this.bindingDocument = bindingDocument;
+                this.aspectModel = aspectModel;
+            }
         }
     }
-
 
     public PropertyDefinition getPropertyDefinition() {
         return this.definition;
@@ -56,7 +57,7 @@ public class DigitalTwinProperty {
     public TimeValue getTimeValue(String aspectPropName) throws Exception {
         TimeValue tmpTimeValue;
 
-            if (isAspect()) {
+        if (isAspect()) {
             if (null != aspectModel && StringUtils.isNotBlank(aspectPropName)) {
 
                 tmpTimeValue = aspectModel.getPropertyTimeValue(aspectPropName);

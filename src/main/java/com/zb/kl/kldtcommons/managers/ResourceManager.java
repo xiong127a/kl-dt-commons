@@ -19,64 +19,68 @@ import com.zb.kl.kldtcommons.types.ModelType;
  */
 public final class ResourceManager extends BaseManager<ResourceModel, ResourceDefinition> {
 
-  private static final Logger LOG = LoggerFactory.getLogger(ResourceManager.class);
+    private static final Logger LOG = LoggerFactory.getLogger(ResourceManager.class);
 
-  private ResourceManager() {
+    private ResourceManager() {
 
-    entityType = ModelType.Resource;
+        entityType = ModelType.Resource;
 
-    lookupAndInitAllBuiltinResources();
-  }
-
-  private enum Singleton {
-
-    INSTANCE;
-
-    private ResourceManager singleton = new ResourceManager();
-
-    public ResourceManager getInstance() {
-
-      return singleton;
-    }
-  }
-
-  public static ResourceManager getInstance() {
-
-    return Singleton.INSTANCE.getInstance();
-  }
-
-  @Override
-  public ResourceModel fromDocument(ResourceDefinition definition) throws Exception{
-
-    if (null == definition) {
-
-      throw new Exception("Invalid document for create ResourceModel. document can't be null.");
+        lookupAndInitAllBuiltinResources();
     }
 
-    return ResourceModel.fromDocument(definition);
-  }
+    private enum Singleton {
 
-  private void lookupAndInitAllBuiltinResources() {
+        INSTANCE;
 
-    List<ResourceDefinition> builtinResourceDefs = InternalResourceParser.getInstance().createInternalShapes(KLResources.class);
-    if (null == builtinResourceDefs || builtinResourceDefs.isEmpty()) {
+        private ResourceManager singleton = new ResourceManager();
 
-      LOG.warn("None built-in resource loaded.");
-      return;
+        public ResourceManager getInstance() {
+
+            return singleton;
+        }
     }
 
-    for (ResourceDefinition resourceDef : builtinResourceDefs) {
+    public static ResourceManager getInstance() {
 
-      try {
-        ResourceModel resource = fromDocument(resourceDef);
-        //resource.initializeEntity();
-
-        createEntity(resource);
-      } catch (Exception e) {
-
-        LOG.error("Built-in resource[" + resourceDef.getName() + "] init failed.", e);
-      }
+        return Singleton.INSTANCE.getInstance();
     }
-  }
 
+    @Override
+    public ResourceModel fromDocument(ResourceDefinition definition) throws Exception {
+
+        if (null == definition) {
+
+            throw new Exception("Invalid document for create ResourceModel. document can't be null.");
+        }
+
+        return ResourceModel.fromDocument(definition);
+    }
+
+    private void lookupAndInitAllBuiltinResources() {
+
+        List<ResourceDefinition> builtinResourceDefs = InternalResourceParser.getInstance().createInternalShapes(KLResources.class);
+        if (null == builtinResourceDefs || builtinResourceDefs.isEmpty()) {
+
+            LOG.warn("None built-in resource loaded.");
+            return;
+        }
+
+        for (ResourceDefinition resourceDef : builtinResourceDefs) {
+
+            try {
+                ResourceModel resource = fromDocument(resourceDef);
+                //resource.initializeEntity();
+
+                createEntity(resource);
+            } catch (Exception e) {
+
+                LOG.error("Built-in resource[" + resourceDef.getName() + "] init failed.", e);
+            }
+        }
+    }
+
+    @Override
+    public ResourceModel getEntity(ResourceModel baseSkeleton) {
+        return getEntityCollection().get(baseSkeleton.getName());
+    }
 }
