@@ -45,4 +45,8 @@ public class Constant {
      */
     public static final String RULE_PROPERTY_RELATION = "rule_property_relation_";
 
+    /**
+     * 孪生体关联实体信息前缀
+     */
+    public static final String RELATION_ENTITY_PRE = "ENTITY:RELATION:";
 }

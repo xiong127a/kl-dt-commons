@@ -1,6 +1,9 @@
 package com.zb.kl.kldtcommons.managers;
 
+import com.zb.kl.kldtcommons.handlers.RemoteServiceHandler;
 import com.zb.kl.kldtcommons.skeleton.DigitalTwin;
+import com.zb.kl.kldtcommons.types.DataSet;
+import com.zb.kl.kldtcommons.types.collections.KVCollection;
 import lombok.EqualsAndHashCode;
 
 /**
@@ -11,4 +14,14 @@ import lombok.EqualsAndHashCode;
  **/
 @EqualsAndHashCode(callSuper = true)
 public class RemoteDigitalTwin extends DigitalTwin {
+    private final RemoteServiceHandler remoteServiceHandler = new RemoteServiceHandler();
+
+    @Override
+    public DataSet executeService(String serviceName, KVCollection params) throws Exception {
+        remoteServiceHandler.setServiceName(serviceName);
+
+        params = getKvCollection(serviceName, params);
+
+        return remoteServiceHandler.processService(this, params);
+    }
 }
