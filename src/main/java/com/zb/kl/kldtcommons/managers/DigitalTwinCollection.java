@@ -33,7 +33,7 @@ public class DigitalTwinCollection extends ConcurrentHashMap<String, DigitalTwin
 
         String abilityCenterCode = ThreadLocalUtil.getAbilityCenterCode();
 
-        if (null != abilityCenterCode && !abilityCenterCode.contains(abilityTwinCodeStr)) {
+        if (null != abilityCenterCode && !abilityTwinCodeStr.contains(abilityCenterCode)) {
             abilityTwinCodeStr = abilityCenterCode + "-" + abilityTwinCodeStr + "-";
         }
 
