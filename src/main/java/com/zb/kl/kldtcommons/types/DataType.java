@@ -128,29 +128,29 @@ public enum DataType {
                 case JSON:
                     return BasicJSON.convertFromObject(data);
                 case STRING_ARRAY:
-                    return BasicArray.convertFromObject(data, STRING_ARRAY, String.class);
+                    return BasicArray.convertFromObject(data, STRING, String.class);
                 case BOOLEAN_ARRAY:
-                    return BasicArray.convertFromObject(data, BOOLEAN_ARRAY, Boolean.class);
+                    return BasicArray.convertFromObject(data, BOOLEAN, Boolean.class);
                 case CHAR_ARRAY:
-                    return BasicArray.convertFromObject(data, CHAR_ARRAY, String.class);
+                    return BasicArray.convertFromObject(data, CHAR, String.class);
                 case BYTE_ARRAY:
-                    return BasicArray.convertFromObject(data, BYTE_ARRAY, Byte.class);
+                    return BasicArray.convertFromObject(data, BYTE, Byte.class);
                 case SHORT_ARRAY:
-                    return BasicArray.convertFromObject(data, SHORT_ARRAY, Short.class);
+                    return BasicArray.convertFromObject(data, SHORT, Short.class);
                 case INT_ARRAY:
-                    return BasicArray.convertFromObject(data, INT_ARRAY, Integer.class);
+                    return BasicArray.convertFromObject(data, INT, Integer.class);
                 case LONG_ARRAY:
-                    return BasicArray.convertFromObject(data, LONG_ARRAY, Long.class);
+                    return BasicArray.convertFromObject(data, LONG, Long.class);
                 case FLOAT_ARRAY:
-                    return BasicArray.convertFromObject(data, FLOAT_ARRAY, Float.class);
+                    return BasicArray.convertFromObject(data, FLOAT, Float.class);
                 case DOUBLE_ARRAY:
-                    return BasicArray.convertFromObject(data, DOUBLE_ARRAY, Double.class);
+                    return BasicArray.convertFromObject(data, DOUBLE, Double.class);
                 case BIGINTEGER_ARRAY:
-                    return BasicArray.convertFromObject(data, BIGINTEGER_ARRAY, BigInteger.class);
+                    return BasicArray.convertFromObject(data, BIGINTEGER, BigInteger.class);
                 case TIMESTAMP_ARRAY:
-                    return BasicArray.convertFromObject(data, TIMESTAMP_ARRAY, Long.class);
+                    return BasicArray.convertFromObject(data, TIMESTAMP, Long.class);
                 case JSON_ARRAY:
-                    return BasicArray.convertFromObject(data, JSON_ARRAY, JSONObject.class);
+                    return BasicArray.convertFromObject(data, JSON, JSONObject.class);
                     //return BasicJSONArray.convertFromObject(data);
                 default:
                     return BasicString.convertFromObject(data);

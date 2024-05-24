@@ -25,6 +25,7 @@ import org.opengis.referencing.operation.TransformException;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -33,14 +34,14 @@ import java.util.Set;
 public final class JalgUtilsLibrary {
 
 
-    public static DataSet joinedLocationTime(JSONArray jaCoords, JSONObject joBStartPt, long bTimeStamp, double bSpeed, double stepSize, double joinedRadius) throws FactoryException, TransformException {
+    public static DataSet joinedLocationTime(List<JSONObject> jaCoords, JSONObject joBStartPt, long bTimeStamp, double bSpeed, double stepSize, double joinedRadius) throws FactoryException, TransformException {
         DataSet result = new DataSet();
         KVCollection row = new KVCollection();
 
-        Trajectory[] coords = new Trajectory[jaCoords.length()];
+        Trajectory[] coords = new Trajectory[jaCoords.size()];
         int i = 0;
-        for (Object o : jaCoords) {
-            JSONObject jo = (JSONObject) o;
+        for (JSONObject jo : jaCoords) {
+//            JSONObject jo = (JSONObject) o;
             if (jo.has("alt")) {
                 coords[i] = new Trajectory(jo.getDouble("X"), jo.getDouble("Y"), jo.getLong("time"), jo.getDouble("alt"));
             } else {

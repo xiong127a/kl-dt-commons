@@ -13,6 +13,8 @@ import org.locationtech.jts.io.ParseException;
 import org.opengis.referencing.FactoryException;
 import org.opengis.referencing.operation.TransformException;
 
+import java.util.List;
+
 @KLResources(name = "JalgServices", description = "Jalg system services")
 public class JalgServices extends ResourceModel {
 
@@ -33,7 +35,7 @@ public class JalgServices extends ResourceModel {
     @KLServiceResult(name = "result", description = "计算两个运动目标在轨迹上的会合位置以及时间点", dataType = "DATASET")
     public DataSet joinedLocationTime(
             @KLServiceParameter(name = "coords", description = "预测的轨迹点 包含（经纬度，高度，时间戳，等其他属性信息）,如：[{X:横坐标,Y:纵坐标,time:时间,alt:高度},{...}]",
-                    dataType = "JSON_ARRAY", extraInfos = {"isRequired:true"}) final JSONArray coords,
+                    dataType = "JSON_ARRAY", extraInfos = {"isRequired:true"}) final List<JSONObject> coords,
             @KLServiceParameter(name = "bStartPt", description = "w方飞行器出发位置点 单位：经纬度,如：{x:横坐标,y:纵坐标}",
                     dataType = "JSON", extraInfos = {"isRequired:true"}) final JSONObject bStartPt,
             @KLServiceParameter(name = "bTimeStamp", description = "w方飞行器出发时间 单位：秒级时间戳,如：12333333",
