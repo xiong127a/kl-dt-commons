@@ -100,14 +100,6 @@ public final class BasicTimestamp implements IBasicType<BasicTimestamp, Long>, C
         return this._value != null ? this._value.toString() : null;
     }
 
-  /*public static BasicTimestamp convertFromXML(Element content, SerializationOptions options) throws Exception {
-    return new BasicTimestamp(Long.parseLong(XMLUtilities.getNodeValue(content)));
-  }
-
-  public static BasicTimestamp readFromStream(EnhancedDataInputStream dis, SerializationOptions options) throws Exception {
-    return new BasicTimestamp(dis.readLong());
-  }*/
-
     @Override
     public boolean equals(Object obj) {
         if (this == obj) {
@@ -129,30 +121,5 @@ public final class BasicTimestamp implements IBasicType<BasicTimestamp, Long>, C
         return lo ^ Integer.reverse(hi);
     }
 
-  /*@Override
-  public Object toJSON(SerializationOptions options) throws Exception {
-    ArgumentValidator.validateNotNull(options, "Argument [options] can not be null.");
-    return this.getSerializedValue();
   }
-
-  @Override
-  public Node toXML(Element element, SerializationOptions options) throws Exception {
-    ArgumentValidator.validateNotNull(element, "Argument [element] can not be null.");
-    ArgumentValidator.validateNotNull(options, "Argument [options] can not be null.");
-    return element.getOwnerDocument().createTextNode(this.getStringValue());
-  }*/
-
- /* public void writeToStream(EnhancedDataOutputStream dos, SerializationOptions options) throws Exception {
-    ArgumentValidator.validateNotNull(dos, "Argument [dos] can not be null.");
-    ArgumentValidator.validateNotNull(options, "Argument [options] can not be null.");
-    dos.writeLong(this.getValue());
-  }
-
-  @Override
-  public void writeToGenerator(JsonGenerator generator, SerializationOptions options) throws Exception {
-    ArgumentValidator.validateNotNull(generator, "Argument [generator] can not be null.");
-    ArgumentValidator.validateNotNull(options, "Argument [options] can not be null.");
-    generator.writeNumber(this.getValue().longValue());
-  }*/
-}
 

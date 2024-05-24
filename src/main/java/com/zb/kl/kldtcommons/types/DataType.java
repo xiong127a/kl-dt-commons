@@ -1,8 +1,12 @@
 package com.zb.kl.kldtcommons.types;
 
+import java.math.BigInteger;
+
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.types.basictypes.*;
+
+import org.json.JSONObject;
 
 public enum DataType {
     NOTHING(-1, "Nothing"),
@@ -36,8 +40,7 @@ public enum DataType {
     BIGINTEGER_ARRAY(27, "BigInteger_Array"),
     TIMESTAMP_ARRAY(28, "Timestamp_Array"),
     JSON_ARRAY(29, "Json_Array"),
-    THINGNAME_ARRAY(30, "ThingName_Array"),
-    ARRAY(31, "Array");
+    ARRAY(30, "Array");
 
     private int _code;
     private String _friendlyName;
@@ -112,8 +115,8 @@ public enum DataType {
                     return BasicFloat.convertFromObject(data);
                 case DOUBLE:
                     return BasicDouble.convertFromObject(data);
-        /*case BIGINTEGER:
-          return BasicBiginteger.convertFromObject(data);*/
+                case BIGINTEGER:
+                    return BasicBiginteger.convertFromObject(data);
                 case TIMESTAMP:
                     return BasicTimestamp.convertFromObject(data);
        /* case DATETIME :
@@ -124,31 +127,31 @@ public enum DataType {
           return BasicVariant.convertFromObject(data);*/
                 case JSON:
                     return BasicJSON.convertFromObject(data);
-        /*case THINGNAME_ARRAY:
-        case STRING_ARRAY:
-          return BasicStringArray.convertFromObject(data);
-        case BOOLEAN_ARRAY:
-          return BasicBooleanArray.convertFromObject(data);
-        case CHAR_ARRAY:
-          return BasicCharArray.convertFromObject(data);
-        case BYTE_ARRAY:
-          return BasicByteArray.convertFromObject(data);
-        case SHORT_ARRAY:
-          return BasicShortArray.convertFromObject(data);
-        case INT_ARRAY:
-          return BasicIntegerArray.convertFromObject(data);
-        case LONG_ARRAY:
-          return BasicLongArray.convertFromObject(data);
-        case FLOAT_ARRAY:
-          return BasicFloatArray.convertFromObject(data);
-        case DOUBLE_ARRAY:
-          return BasicDoubleArray.convertFromObject(data);
-        case BIGINTEGER_ARRAY:
-          return BasicBigintegerArray.convertFromObject(data);
-        case TIMESTAMP_ARRAY:
-          return BasicTimestampArray.convertFromObject(data);*/
-        case JSON_ARRAY:
-          return BasicJSONArray.convertFromObject(data);
+                case STRING_ARRAY:
+                    return BasicArray.convertFromObject(data, STRING_ARRAY, String.class);
+                case BOOLEAN_ARRAY:
+                    return BasicArray.convertFromObject(data, BOOLEAN_ARRAY, Boolean.class);
+                case CHAR_ARRAY:
+                    return BasicArray.convertFromObject(data, CHAR_ARRAY, String.class);
+                case BYTE_ARRAY:
+                    return BasicArray.convertFromObject(data, BYTE_ARRAY, Byte.class);
+                case SHORT_ARRAY:
+                    return BasicArray.convertFromObject(data, SHORT_ARRAY, Short.class);
+                case INT_ARRAY:
+                    return BasicArray.convertFromObject(data, INT_ARRAY, Integer.class);
+                case LONG_ARRAY:
+                    return BasicArray.convertFromObject(data, LONG_ARRAY, Long.class);
+                case FLOAT_ARRAY:
+                    return BasicArray.convertFromObject(data, FLOAT_ARRAY, Float.class);
+                case DOUBLE_ARRAY:
+                    return BasicArray.convertFromObject(data, DOUBLE_ARRAY, Double.class);
+                case BIGINTEGER_ARRAY:
+                    return BasicArray.convertFromObject(data, BIGINTEGER_ARRAY, BigInteger.class);
+                case TIMESTAMP_ARRAY:
+                    return BasicArray.convertFromObject(data, TIMESTAMP_ARRAY, Long.class);
+                case JSON_ARRAY:
+                    return BasicArray.convertFromObject(data, JSON_ARRAY, JSONObject.class);
+                    //return BasicJSONArray.convertFromObject(data);
                 default:
                     return BasicString.convertFromObject(data);
             }
@@ -186,7 +189,6 @@ public enum DataType {
             case BIGINTEGER_ARRAY:
             case TIMESTAMP_ARRAY:
             case JSON_ARRAY:
-            case THINGNAME_ARRAY:
                 return false;
             default:
                 return true;
