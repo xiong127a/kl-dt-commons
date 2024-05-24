@@ -19,6 +19,7 @@ import com.zb.kl.kldtcommons.types.ModelType;
 import com.zb.kl.kldtcommons.types.OriginType;
 import lombok.extern.slf4j.Slf4j;
 import com.zb.kl.kldtcommons.service.IEventProvider;
+import org.springframework.util.ObjectUtils;
 
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
@@ -210,5 +211,26 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
     @Override
     public EventDefinition getEventDefinition(String eventName) {
         return eventDefinitionMap.get(eventName);
+    }
+
+    /**
+     * check params
+     * @param params
+     * @return
+     */
+    public boolean checkParams(Object... params) {
+        if (ObjectUtils.isEmpty(params)) {
+            return false;
+        }
+
+        for (Object param : params) {
+            if (!ObjectUtils.isEmpty(param)) {
+                continue;
+            }
+
+            return false;
+        }
+
+        return true;
     }
 }

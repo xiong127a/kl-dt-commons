@@ -1,7 +1,6 @@
 package com.zb.kl.kldtconnector.mysql;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 
 import java.io.Serializable;
 
@@ -11,8 +10,10 @@ import java.io.Serializable;
  * @author qianyue
  * @since 2024-05-20
  */
-@Setter
-@Getter
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class MysqlCustomParam implements Serializable {
 
     private String user;

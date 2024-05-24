@@ -32,7 +32,7 @@ public class MysqlDigitalSystemConnParam extends DigitalSystemConnParam {
         }
     }
 
-    public MysqlCustomParam getMysqlCustomParam() {
+    public MysqlCustomParam getCustomParam() {
         return customParam;
     }
 }
