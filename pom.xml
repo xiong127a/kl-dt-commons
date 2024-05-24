@@ -17,6 +17,7 @@
         <!--<drools.version>7.6.0.Final</drools.version>-->
         <drools.version>8.44.0.Final</drools.version>
         <geotools.version>24.0</geotools.version>
+<!--        <geotools.version>24-SNAPSHOT</geotools.version>-->
     </properties>
 
     <dependencies>
