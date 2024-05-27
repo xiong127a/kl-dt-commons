@@ -1,5 +1,7 @@
 package com.zb.kl.kldtcommons.handlers;
 
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.alibaba.fastjson.JSON;
@@ -8,11 +10,18 @@ import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.entity.dto.RuleObject;
 import com.zb.kl.kldtcommons.entity.dto.RuleResult;
 import com.zb.kl.kldtcommons.entity.rule.RuleTextObject;
+import com.zb.kl.kldtcommons.managers.DigitalTwinManager;
 import com.zb.kl.kldtcommons.metadata.ServiceDefinition;
 import com.zb.kl.kldtcommons.service.IServiceProvider;
+import com.zb.kl.kldtcommons.skeleton.DigitalTwin;
 import com.zb.kl.kldtcommons.types.DataSet;
+import com.zb.kl.kldtcommons.types.basictypes.BasicInteger;
+import com.zb.kl.kldtcommons.types.basictypes.BasicString;
+import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
 import com.zb.kl.kldtcommons.utils.RedisUtil;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import org.kie.api.definition.KiePackage;
 import org.kie.api.definition.type.FactType;
 import org.kie.api.runtime.KieContainer;
@@ -24,10 +33,8 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.stream.Collectors;
 
 import static org.kie.api.io.ResourceType.DRL;
 
@@ -41,8 +48,18 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
     private static final Logger LOG = LoggerFactory.getLogger(DroolsServiceHandler.class);
 
     private String droolsContent;
+    //规则用到的属性
+    private Map<String, Map<String, Object>> ruleTextObjectMap;
+    //条件项里用到的孪生体属性
+    private List<RuleTextObject> whenTextObjectList = new ArrayList<>();
+    //结果项里用到的孪生体属性
+    private Map<String, RuleTextObject> thenTextObjectMap = new HashMap<>();
+    private List<RuleTextObject> thenTextObjectList = new ArrayList<>();
+
 
     private String serviceImplName;
+
+    DigitalTwinManager digitalTwinManager = DigitalTwinManager.getInstance();
 
     @Resource
     private ApplicationContext applicationContext;
@@ -53,6 +70,21 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
          * drools内容，从extraInfos中的code中取
          */
         this.droolsContent = (String) getServiceImpl().getExtraInfos().get("code");
+        this.ruleTextObjectMap = (Map<String, Map<String, Object>>) getServiceImpl().getExtraInfos().get("drools_rule_text_obj");
+        if (CollUtil.isNotEmpty(ruleTextObjectMap)){
+            for (Map.Entry<String, Map<String, Object>> entry : ruleTextObjectMap.entrySet()) {
+                String key = entry.getKey();
+                Map<String, Object> valueMap = entry.getValue();
+                RuleTextObject ruleTextObject = BeanUtil.mapToBean(valueMap, RuleTextObject.class, true);
+                if ("when".equals(ruleTextObject.getItemRange())) {
+                    whenTextObjectList.add(ruleTextObject);
+                }else{
+                    thenTextObjectMap.put(key, ruleTextObject);
+                }
+            }
+        }
+        LOG.info("条件项用到的属性whenTextObjectList={}", JSON.toJSON(whenTextObjectList));
+        LOG.info("结果项用到的属性thenTextObjectMap={}", JSON.toJSON(thenTextObjectMap));
 
         //TODO 测试
         if (ObjectUtil.isEmpty(droolsContent)){
@@ -67,8 +99,7 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
                     "import com.zb.kl.kldtcommons.utils.DroolsUtil\n" +
                     "\n" +
                     "declare Param\n" +
-                    "    param1: String \n" +
-                    "\tparam2: String\n" +
+                    "    demo_twin_flightPath_height: String \n" +
                     "\t\n" +
                     "end\n" +
                     "\n" +
@@ -76,13 +107,12 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
                     "    when\n" +
                     "        p: Map()\n" +
                     "        obj: RuleObject()\n" +
-                    "        param: Param(obj.params(\"param1\")  == \"111\" && obj.params(\"param2\")  == \"222\")\n" +
+                    "        param: Param(DroolsUtil.parseDouble(obj.params(\"demo_twin_flightPath_height\"))  >  100 )\n" +
                     "        log: Logger()\n" +
                     "        r: RuleResult()\n" +
                     "    then\n" +
                     "        p.clear();\n" +
-                    "        p.put(\"code\",\"SUCCESS\");\n" +
-                    "\t\tp.put(\"msg\", \"成功\");\n" +
+                    "        p.put(\"demo_twin_flightPath_latitude\",8888);p.put(\"demo_twin_flightPath_longitude\",9999);\n" +
                     "        r.setData(p);\n" +
                     "end";
         }
@@ -143,20 +173,50 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
             String serviceId = serviceDefinition.getId();
 
             /* execute drools*/
-            //获取组装规则执行所需数据
+            //获取组装规则执行所需入参
             Map<String, Object> paramMap = new HashMap<>();
-            List<Object> propertyStrList = RedisUtil.range(Constant.RULE_PROPERTY_RELATION.concat(String.valueOf(serviceId)), 0, -1);
-            if(CollectionUtil.isNotEmpty(propertyStrList)){
-                List<RuleTextObject> ruleTextConfigList = Lists.newArrayList();
-                for (Object object : propertyStrList) {
-                    //RuleTextObject ruleTextObject = JSON.parseObject(object.toString(), RuleTextObject.class);
-                    RuleTextObject ruleTextObject = JSON.parseObject(object.toString(), RuleTextObject.class);
+            //List<Object> propertyStrList = RedisUtil.range(Constant.RULE_PROPERTY_RELATION.concat(String.valueOf(serviceId)), 0, -1);
+            if(CollectionUtil.isNotEmpty(whenTextObjectList)){
+                for (RuleTextObject ruleTextObject : whenTextObjectList) {
+                    DigitalTwin digitalTwin = (DigitalTwin)serviceProvider;
+                    String abilityId = digitalTwin.getAbilityCenterCode();
                     String twinName = ruleTextObject.getTwinName();
                     String propertyName = ruleTextObject.getPropertyName();
                     String aspectPropName = ruleTextObject.getAspectPropName();
+                    //规则的key：【孪生体名称】_【属性面】_【属性】
+                    String nodeCode = twinName + "_" + propertyName + "_" + aspectPropName;
+                    //TODO 调用当前孪生体时使用下面方法
+                    //serviceProvider.executeService("")
+
+                    //测试数据
+                    /*twinName = "demo_twin";
+                    propertyName = "flightPath";
+                    aspectPropName = "height";*/
+
+                    DigitalTwin digitalTwinParam = new DigitalTwin();
+                    digitalTwinParam.setAbilityCenterCode(abilityId);
+                    digitalTwinParam.setName(twinName);
 
                     //TODO 通过孪生体名称、属性面、属性获取值
-
+                    DigitalTwin twin = digitalTwinManager.getEntity(digitalTwinParam);
+                    KVCollection kvCollection = new KVCollection();
+                    kvCollection.put("entityId", new BasicString("demo_twin202405101016"));
+                    kvCollection.put("propertyName", new BasicString(propertyName));
+                    kvCollection.put("aspectPropertyNames", new BasicString(aspectPropName));
+                    DataSet dataSet = twin.executeService("getAspectValues", kvCollection);
+                    //出参结构：{"schema":[{"dataType":"DOUBLE","name":"height","description":"height","order":0}],"data":[{"height":8848}]}
+                    LOG.info(dataSet.toJSON().toString());
+                    if (dataSet != null){
+                        JSONObject twinResultJsonObj = dataSet.toJSON();
+                        if (twinResultJsonObj != null){
+                            //1.dataset结构
+                            JSONArray datasetArr = twinResultJsonObj.getJSONArray("data");
+                            JSONObject obj = datasetArr.getJSONObject(0);
+                            String value = String.valueOf(obj.get(aspectPropName));
+                            //组装规则执行入参
+                            paramMap.put(nodeCode, value);
+                        }
+                    }
                 }
             }
             //将入参中的空串替换成null
@@ -166,9 +226,9 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
                 }
             }
             // TODO 测试数据
-            paramMap.put("ck_0409_aa_weiqifeihangban_CTOT", null);
+            /*paramMap.put("ck_0409_aa_weiqifeihangban_CTOT", null);
             paramMap.put("ck_0409_aa_static_last_flight_plan_offTime", null);
-            paramMap.put("ck_0409_aa_weiqifeihangban_ETOT_SOBT", "20230522180030");
+            paramMap.put("ck_0409_aa_weiqifeihangban_ETOT_SOBT", "20230522180030");*/
 
             //规则执行参数,com.drools.actuator.model.dto.RuleObject
             RuleObject ruleObject = new RuleObject(paramMap);
@@ -202,13 +262,54 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
             if (ruleResult.getData() == null){
                 return null;
             }
-            // TODO 规则执行出结果时对其属性赋值
+            //规则执行结果
+            Map<String, Object> resultDataMap = (Map<String, Object>)ruleResult.getData();
+            for (Map.Entry<String, Object> entry : resultDataMap.entrySet()) {
+                String key = entry.getKey();
+                String value = (String) entry.getValue();
+                //如果是孪生体属性的话，需要动态赋值
+                if (thenTextObjectMap.containsKey(key)){
+                    RuleTextObject ruleTextObject = thenTextObjectMap.get(key);
+                    /**
+                     * 给孪生体属性赋值
+                     */
+                    setValue(ruleTextObject);
+                }
+            }
+
+
 
         } catch (Exception e) {
             LOG.error("drools执行异常,e={}", e);
             //throw e;
         }
         return null;
+    }
+
+    /**
+     * 给孪生体属性赋值
+     * @param ruleTextObject
+     * @throws Exception
+     */
+    private void setValue(RuleTextObject ruleTextObject) throws Exception {
+        //测试数据
+        /*String twinName = "demo_twin";
+        propertyName = "flightPath";
+        aspectPropName = "height";*/
+        //TODO 通过孪生体名称、属性面、属性获取值
+        DigitalTwin digitalTwinParam = new DigitalTwin();
+        DigitalTwin twin = digitalTwinManager.getEntity(digitalTwinParam);
+        String abilityId = twin.getAbilityCenterCode();
+        digitalTwinParam.setAbilityCenterCode(abilityId);
+        digitalTwinParam.setName(ruleTextObject.getTwinName());
+        KVCollection kvCollection = new KVCollection();
+        kvCollection.put("entityId", new BasicString("demo_twin202405101016"));
+        kvCollection.put("propertyName", new BasicString(ruleTextObject.getPropertyName()));
+        kvCollection.put("aspectPropName", new BasicString(ruleTextObject.getAspectPropName()));
+        kvCollection.put("value", new BasicInteger(8848));
+        DataSet dataSet = twin.executeService("SetPropertyValue", kvCollection);
+        //{"dataSchema":{"description":"","fields":[{"dataType":"STRING","description":"AspectModel show name","extraInfos":{},"isEntityKey":false,"isLocalOnly":false,"isLogged":false,"isPersistent":false,"isPrivate":false,"isReadOnly":false,"name":"showName","order":0,"sourceName":"AspectModel","sourceType":"AspectModel"},{"dataType":"DOUBLE","description":"latitude","extraInfos":{},"isEntityKey":false,"isLocalOnly":false,"isLogged":false,"isPersistent":false,"isPrivate":false,"isReadOnly":false,"name":"latitude","order":0,"sourceName":"FlightPathAspectModel","sourceType":"AspectModel"},{"dataType":"STRING","description":"AspectModel name","extraInfos":{},"isEntityKey":false,"isLocalOnly":false,"isLogged":false,"isPersistent":false,"isPrivate":false,"isReadOnly":false,"name":"name","order":0,"sourceName":"AspectModel","sourceType":"AspectModel"},{"dataType":"STRING","description":"flightId","extraInfos":{},"isEntityKey":false,"isLocalOnly":false,"isLogged":false,"isPersistent":false,"isPrivate":false,"isReadOnly":false,"name":"flightId","order":0,"sourceName":"FlightPathAspectModel","sourceType":"AspectModel"},{"dataType":"STRING","description":"AspectModel description","extraInfos":{},"isEntityKey":false,"isLocalOnly":false,"isLogged":false,"isPersistent":false,"isPrivate":false,"isReadOnly":false,"name":"description","order":0,"sourceName":"AspectModel","sourceType":"AspectModel"},{"dataType":"DOUBLE","description":"longitude","extraInfos":{},"isEntityKey":false,"isLocalOnly":false,"isLogged":false,"isPersistent":false,"isPrivate":false,"isReadOnly":false,"name":"longitude","order":0,"sourceName":"FlightPathAspectModel","sourceType":"AspectModel"},{"dataType":"DOUBLE","description":"height","extraInfos":{},"isEntityKey":false,"isLocalOnly":false,"isLogged":false,"isPersistent":false,"isPrivate":false,"isReadOnly":false,"name":"height","order":0,"sourceName":"FlightPathAspectModel","sourceType":"AspectModel"}],"lastModifiedTimestamp":0,"modelType":"DataSchema","name":""},"empty":false,"fieldCount":7,"firstRow":{"latitude":{"serializedValue":3.0,"value":3.0},"flightId":{"serializedValue":"d","value":"d"},"longitude":{"serializedValue":3.0,"value":3.0},"height":{"serializedValue":3.0,"value":3.0}},"lastRow":{"$ref":"$.firstRow"},"length":1,"rowCount":1,"rows":[{"$ref":"$.firstRow"}]}
+        LOG.info("给孪生体赋值-结果={}", dataSet.toJSON().toString());
     }
 
     /**

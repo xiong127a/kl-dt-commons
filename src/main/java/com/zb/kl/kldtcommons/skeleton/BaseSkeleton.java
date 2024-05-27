@@ -216,6 +216,8 @@ public abstract class BaseSkeleton {
             handler = new JavaServiceHandler(reflectionClass);
         } else if (ProcessType.JS.name().equalsIgnoreCase(serviceImpl.getProcessType())) {
             handler = JavaScriptServiceHandler.class.newInstance();
+        } else if (ProcessType.DROOLS.name().equalsIgnoreCase(serviceImpl.getProcessType())) {
+            handler = DroolsServiceHandler.class.newInstance();
         }
 
         ServiceDefinition serviceDef = createServiceDefinition(eventDef, subscriptDef);

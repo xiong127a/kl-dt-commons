@@ -49,4 +49,8 @@ public class Constant {
      * 孪生体关联实体信息前缀
      */
     public static final String RELATION_ENTITY_PRE = "ENTITY:RELATION:";
+
+    //kl-dt-engine成功状态为100000，不是0
+    public static final Integer ENGINE_SUCCESS_CODE = 100000;
+
 }

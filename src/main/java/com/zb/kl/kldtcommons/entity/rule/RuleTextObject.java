@@ -82,4 +82,9 @@ public class RuleTextObject implements Serializable {
      * 日期展示格式化标准
      */
     private String dateShowFormat;
+
+    /**
+     * 条件、结果项:条件-LHS,结果-RHS
+     */
+    private String itemRange;
 }
