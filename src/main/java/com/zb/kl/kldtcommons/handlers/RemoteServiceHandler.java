@@ -54,7 +54,7 @@ public class RemoteServiceHandler extends AbstractServiceHandler {
             requestParams.put(entry.getKey(), entry.getValue().getValue());
         }
 
-        requestParams.put("entityId", "ck_0421_2a");
+        requestParams.put("entityId", ThreadLocalUtil.getEntityId());
         requestParams.put("abilityId", ThreadLocalUtil.getAbilityCenterCode());
 
         String url = remoteDigitalTwin.getHostAddress() + ":7667/kunlun/dt/api/entity/" + remoteDigitalTwin.getName() + "/Services/" + serviceName;

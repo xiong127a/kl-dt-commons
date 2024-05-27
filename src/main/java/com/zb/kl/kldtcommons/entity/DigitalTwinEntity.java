@@ -15,64 +15,52 @@ import lombok.Data;
 
 @Data
 @Builder
-@TableName("digital_twin_entity")
-//@ApiModel(value = "孪生体实体", description = "孪生体实体")
+@TableName("digital_twin_entity_bak")
 public class DigitalTwinEntity {
-
-    /**
-     * 主键id
-     */
-//    @ApiModelProperty("主键id")
-    @TableId("id")
-    private String id;
-
-    /**
-     * 孪生体id
-     */
-//    @ApiModelProperty("孪生体id")
-    @TableField("digital_twin_id")
-    private String digitalTwinId;
-
-    /**
-     * 流程id
-     */
-//    @ApiModelProperty("流程id")
-    @TableField("process_code")
-    private String processCode;
-
-
-    /**
-     * 孪生体名称
-     */
-//    @ApiModelProperty("孪生体名称")
-    @TableField("digital_twin_name")
-    private String digitalTwinName;
-
 
     /**
      * 孪生体实体id
      */
-//    @ApiModelProperty("孪生体实体id")
-    @TableField("digital_twin_entity_id")
-    private String digitalTwinEntityId;
+    @TableId("id")
+    private String id;
 
-
+    /**
+     * 孪生体实体code
+     */
+    @TableField("entity_code")
+    private String entityCode;
     /**
      * 孪生体实体名称
      */
-//    @ApiModelProperty("孪生体实体名称")
-    @TableField("digital_twin_entity_name")
-    private String digitalTwinEntityName;
+    @TableField("entity_name")
+    private String entityName;
 
     /**
-     * 孪生体实体显示名称
+     * 孪生体id
      */
-//    @ApiModelProperty("孪生体实体显示名称")
-    @TableField("digital_twin_entity_show_name")
-    private String digitalTwinEntityShowName;
+    @TableField("twin_id")
+    private String twinId;
 
     /**
-     * 数字系统孪生体实体id
+     * 孪生体code
+     */
+    @TableField("twin_code")
+    private String twinCode;
+
+    /**
+     * 孪生体名称
+     */
+    @TableField("twin_name")
+    private String twinName;
+
+    /**
+     * 流程code
+     */
+    @TableField("process_code")
+    private String processCode;
+
+    /**
+     * 数字系统孪生体实体id,实体唯一标识
      */
     @TableField("digital_system_entity_id")
     private String digitalSystemEntityId;
@@ -86,27 +74,36 @@ public class DigitalTwinEntity {
     /**
      * 孪生体属性名称(数字模型在孪生体上属性名称)
      */
-    @TableField("digital_twin_prop_name")
-    private String digitalTwinPropName;
+    @TableField("twin_prop_name")
+    private String twinPropName;
 
     /**
-     * 孪生体能力中心id
+     * 孪生体能力中心code
      */
-//    @ApiModelProperty("孪生体能力中心id")
-    @TableField("capacity_center_id")
-    private String capacityCenterId;
+    @TableField("capacity_center_code")
+    private String capacityCenterCode;
+
+    /**
+     * 描述
+     */
+    @TableField("description")
+    private String description;
+
+    /**
+     * 生成方式:1-数据驱动生成;2-用户页面添加;
+     */
+    @TableField("generate_type")
+    private Integer generateType;
 
     /**
      * 创建时间
      */
-//    @ApiModelProperty("创建时间")
     @TableField("create_time")
     private String createTime;
 
     /**
      * 更新时间
      */
-//    @ApiModelProperty("更新时间")
     @TableField("update_time")
     private String updateTime;
 }
