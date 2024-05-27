@@ -306,6 +306,18 @@ public class RedisUtil {
         return keys;
     }
 
+    public static boolean setDelete(String key,Object... values) {
+        try {
+            redisTemplate.opsForSet().remove(key,values);
+
+            return true;
+        } catch (Exception e) {
+            log.error("delete key from redis error!");
+
+            return false;
+        }
+    }
+
     /**
      * 从指定的消息队中读取消息
      *

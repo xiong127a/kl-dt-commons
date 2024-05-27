@@ -947,7 +947,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "Set twin relationship error !");
         }
     }
-
+    //todo digitalSystemEntityId cannot be same to db one
     @KLServiceDefinition(name = "addTwinEntity", description = "给孪生体添加孪生体实体")
     @KLServiceResult(name = "result", description = "template", dataType = "BOOLEAN")
     public Boolean addTwinEntity(@KLServiceParameter(name = "entityCode", description = "实体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode,
