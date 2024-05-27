@@ -1,4 +1,4 @@
-package com.zb.kl.kldtcommons.entity.rule;
+package com.zb.kl.kldtcommons.rule;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
@@ -12,12 +12,12 @@ import java.io.Serializable;
 import java.util.Date;
 
 /**
- * 规则文本信息
- * @TableName rule_text
+ * 规则文本数据项
+ * @TableName rule_text_object
  */
-@TableName(value ="rule_text")
+@TableName(value ="rule_text_object")
 @Data
-public class RuleText implements Serializable {
+public class RuleTextObject implements Serializable {
     /**
      * 主键
      */
@@ -41,40 +41,50 @@ public class RuleText implements Serializable {
     private String operator;
 
     /**
-     * 规则id
+     * 规则id,rule表主键id
      */
     private String serviceId;
 
     /**
-     * 左侧表达式,如:(a<加>b<加>c)<乘>10
+     * 规则条目id,rule_text表主键id
      */
-    private String leftExpression;
+    private Long ruleTextId;
 
     /**
-     * 表达式连接符,如:=、>、<、>=、<= 等
+     * 孪生体名字
      */
-    private String conditionType;
+    private String twinName;
 
     /**
-     * 右侧表达式,如:(d<加>e)<乘>c
+     * 属性面
      */
-    private String rightExpression;
+    private String propertyName;
 
     /**
-     * 表达式顺序,1、2、3
+     * 属性
      */
-    private Integer expressionOrder;
+    private String aspectPropName;
 
     /**
-     * 表达式关联关系:0-且;1-或
+     * 对象类型,String、Double、Date等
      */
-    private String relation;
+    private String objectType;
+
+    @TableField(exist = false)
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 生效状态:0-失效;1-生效
+     */
+    private Integer status;
+
+    /**
+     * 日期展示格式化标准
+     */
+    private String dateShowFormat;
 
     /**
      * 条件、结果项:条件-LHS,结果-RHS
      */
     private String itemRange;
-
-    @TableField(exist = false)
-    private static final long serialVersionUID = 1L;
 }
