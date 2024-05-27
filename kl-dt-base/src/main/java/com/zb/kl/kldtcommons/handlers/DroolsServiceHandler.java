@@ -5,21 +5,16 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.alibaba.fastjson.JSON;
-import com.google.common.collect.Lists;
-import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.entity.dto.RuleObject;
 import com.zb.kl.kldtcommons.entity.dto.RuleResult;
-import com.zb.kl.kldtcommons.entity.rule.RuleTextObject;
 import com.zb.kl.kldtcommons.managers.DigitalTwinManager;
 import com.zb.kl.kldtcommons.metadata.ServiceDefinition;
+import com.zb.kl.kldtcommons.rule.RuleTextObject;
 import com.zb.kl.kldtcommons.service.IServiceProvider;
 import com.zb.kl.kldtcommons.skeleton.DigitalTwin;
 import com.zb.kl.kldtcommons.types.DataSet;
-import com.zb.kl.kldtcommons.types.basictypes.BasicInteger;
 import com.zb.kl.kldtcommons.types.basictypes.BasicString;
-import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
-import com.zb.kl.kldtcommons.utils.RedisUtil;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.kie.api.definition.KiePackage;
@@ -34,7 +29,6 @@ import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
 import java.util.*;
-import java.util.stream.Collectors;
 
 import static org.kie.api.io.ResourceType.DRL;
 
@@ -275,7 +269,7 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
                     /**
                      * 给孪生体属性赋值
                      */
-                    setValue(ruleTextObject, value);
+                    setValue(serviceProvider, ruleTextObject, value);
                 }
             }
 
@@ -293,18 +287,19 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
      * @param ruleTextObject
      * @throws Exception
      */
-    private void setValue(RuleTextObject ruleTextObject, String value) throws Exception {
+    private void setValue(IServiceProvider serviceProvider, RuleTextObject ruleTextObject, String value) throws Exception {
         //测试数据
         /*String twinName = "demo_twin";
         propertyName = "flightPath";
         aspectPropName = "height";*/
         //TODO 通过孪生体名称、属性面、属性获取值
         DigitalTwin digitalTwinParam = new DigitalTwin();
-        DigitalTwin twin = digitalTwinManager.getEntity(digitalTwinParam);
-        String abilityId = twin.getAbilityCenterCode();
+        DigitalTwin digitalTwin = (DigitalTwin)serviceProvider;
+        String abilityId = digitalTwin.getAbilityCenterCode();
         digitalTwinParam.setAbilityCenterCode(abilityId);
         digitalTwinParam.setName(ruleTextObject.getTwinName());
-        KVCollection kvCollection = new KVCollection
+        DigitalTwin twin = digitalTwinManager.getEntity(digitalTwinParam);
+        KVCollection kvCollection = new KVCollection();
         kvCollection.put("value", new BasicString(value));
         DataSet dataSet = twin.executeService("SetPropertyValue", kvCollection);
         //{"dataSchema":{"description":"","fields":[{"dataType":"STRING","description":"AspectModel show name","extraInfos":{},"isEntityKey":false,"isLocalOnly":false,"isLogged":false,"isPersistent":false,"isPrivate":false,"isReadOnly":false,"name":"showName","order":0,"sourceName":"AspectModel","sourceType":"AspectModel"},{"dataType":"DOUBLE","description":"latitude","extraInfos":{},"isEntityKey":false,"isLocalOnly":false,"isLogged":false,"isPersistent":false,"isPrivate":false,"isReadOnly":false,"name":"latitude","order":0,"sourceName":"FlightPathAspectModel","sourceType":"AspectModel"},{"dataType":"STRING","description":"AspectModel name","extraInfos":{},"isEntityKey":false,"isLocalOnly":false,"isLogged":false,"isPersistent":false,"isPrivate":false,"isReadOnly":false,"name":"name","order":0,"sourceName":"AspectModel","sourceType":"AspectModel"},{"dataType":"STRING","description":"flightId","extraInfos":{},"isEntityKey":false,"isLocalOnly":false,"isLogged":false,"isPersistent":false,"isPrivate":false,"isReadOnly":false,"name":"flightId","order":0,"sourceName":"FlightPathAspectModel","sourceType":"AspectModel"},{"dataType":"STRING","description":"AspectModel description","extraInfos":{},"isEntityKey":false,"isLocalOnly":false,"isLogged":false,"isPersistent":false,"isPrivate":false,"isReadOnly":false,"name":"description","order":0,"sourceName":"AspectModel","sourceType":"AspectModel"},{"dataType":"DOUBLE","description":"longitude","extraInfos":{},"isEntityKey":false,"isLocalOnly":false,"isLogged":false,"isPersistent":false,"isPrivate":false,"isReadOnly":false,"name":"longitude","order":0,"sourceName":"FlightPathAspectModel","sourceType":"AspectModel"},{"dataType":"DOUBLE","description":"height","extraInfos":{},"isEntityKey":false,"isLocalOnly":false,"isLogged":false,"isPersistent":false,"isPrivate":false,"isReadOnly":false,"name":"height","order":0,"sourceName":"FlightPathAspectModel","sourceType":"AspectModel"}],"lastModifiedTimestamp":0,"modelType":"DataSchema","name":""},"empty":false,"fieldCount":7,"firstRow":{"latitude":{"serializedValue":3.0,"value":3.0},"flightId":{"serializedValue":"d","value":"d"},"longitude":{"serializedValue":3.0,"value":3.0},"height":{"serializedValue":3.0,"value":3.0}},"lastRow":{"$ref":"$.firstRow"},"length":1,"rowCount":1,"rows":[{"$ref":"$.firstRow"}]}
