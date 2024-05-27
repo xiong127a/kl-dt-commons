@@ -41,7 +41,7 @@ public class InternalDigitalSystemParser extends AnnotationParser<DigitalSystem,
     }
 
     public List<DigitalSystemDefinition> createInternalShapes(Class<KLDigitalSystem> annotationClass) {
-        return createInternalShapes(annotationClass, "com.zb.kl.kldtcommons");
+        return createInternalShapes(annotationClass, "com.zb.kl.kldtconnector");
     }
 
     @Override

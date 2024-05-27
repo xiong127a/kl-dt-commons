@@ -9,7 +9,6 @@
         <version>0.0.1-SNAPSHOT</version>
     </parent>
 
-    <groupId>com.zb.kl.kldtconnector.mysql</groupId>
     <artifactId>kl-dt-connector-mysql</artifactId>
 
     <properties>

@@ -269,7 +269,7 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
                     /**
                      * 给孪生体属性赋值
                      */
-                    setValue(serviceProvider, ruleTextObject, value);
+                    setValue(ruleTextObject, value);
                 }
             }
 
@@ -287,18 +287,17 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
      * @param ruleTextObject
      * @throws Exception
      */
-    private void setValue(IServiceProvider serviceProvider, RuleTextObject ruleTextObject, String value) throws Exception {
+    private void setValue(RuleTextObject ruleTextObject, String value) throws Exception {
         //测试数据
         /*String twinName = "demo_twin";
         propertyName = "flightPath";
         aspectPropName = "height";*/
         //TODO 通过孪生体名称、属性面、属性获取值
         DigitalTwin digitalTwinParam = new DigitalTwin();
-        DigitalTwin digitalTwin = (DigitalTwin)serviceProvider;
-        String abilityId = digitalTwin.getAbilityCenterCode();
+        DigitalTwin twin = digitalTwinManager.getEntity(digitalTwinParam);
+        String abilityId = twin.getAbilityCenterCode();
         digitalTwinParam.setAbilityCenterCode(abilityId);
         digitalTwinParam.setName(ruleTextObject.getTwinName());
-        DigitalTwin twin = digitalTwinManager.getEntity(digitalTwinParam);
         KVCollection kvCollection = new KVCollection();
         kvCollection.put("value", new BasicString(value));
         DataSet dataSet = twin.executeService("SetPropertyValue", kvCollection);
