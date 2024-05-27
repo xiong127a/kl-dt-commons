@@ -15,8 +15,15 @@ import lombok.Data;
 
 @Data
 @Builder
-@TableName("digital_twin_entity_bak")
+@TableName("digital_twin_entity")
 public class DigitalTwinEntity {
+
+    /**
+     * 孪生体id
+     */
+//    @ApiModelProperty("孪生体id")
+    @TableField("digital_twin_id")
+    private String digitalTwinId;
 
     /**
      * 孪生体实体id
@@ -60,6 +67,13 @@ public class DigitalTwinEntity {
     private String processCode;
 
     /**
+     * 孪生体实体显示名称
+     */
+//    @ApiModelProperty("孪生体实体显示名称")
+    @TableField("digital_twin_entity_show_name")
+    private String digitalTwinEntityShowName;
+
+    /**
      * 数字系统孪生体实体id,实体唯一标识
      */
     @TableField("digital_system_entity_id")
@@ -94,6 +108,13 @@ public class DigitalTwinEntity {
      */
     @TableField("generate_type")
     private Integer generateType;
+
+    /**
+     * 孪生体能力中心id
+     */
+//    @ApiModelProperty("孪生体能力中心id")
+    @TableField("capacity_center_id")
+    private String capacityCenterId;
 
     /**
      * 创建时间
