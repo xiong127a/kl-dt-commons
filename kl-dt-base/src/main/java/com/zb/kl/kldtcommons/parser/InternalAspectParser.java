@@ -50,7 +50,7 @@ public class InternalAspectParser extends AnnotationParser<AspectModel, AspectDe
     }
 
     public List<AspectDefinition> createInternalShapes(Class<KLAspectModel> annotationClass) {
-        return createInternalShapes(annotationClass, "com.zb.kl.kldtcommons");
+        return createInternalShapes(annotationClass, "com.zb.kl");
     }
 
     @Override
