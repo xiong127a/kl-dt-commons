@@ -1,6 +1,6 @@
 package com.zb.kl.kldtconnector.mysql;
 
-import com.zb.kl.kldtcommons.digital_system.database.AbstractDatabaseServer;
+import com.zb.kl.kldtcommons.digital_system.digital_system.database.AbstractDatabaseServer;
 import com.zb.kl.kldtcommons.digital_system.enums.StringEnum;
 import com.zb.kl.kldtcommons.types.DataSet;
 import org.apache.commons.logging.Log;
@@ -21,8 +21,9 @@ public class MysqlDatabaseServer extends AbstractDatabaseServer {
 
     private static final Log logger = LogFactory.getLog(MysqlDatabaseServer.class);
 
-    public MysqlDatabaseServer(String database, String jdbcUrl, String username, String password, String driverClassName) {
-        super(database, jdbcUrl, username, password, driverClassName);
+    public MysqlDatabaseServer(MysqlCustomParam customParam) {
+        super(customParam.getDatabase(), customParam.getJdbcUrl(), customParam.getUser(), customParam.getPassword(),
+                customParam.getDriverClassName());
     }
 
     @Override

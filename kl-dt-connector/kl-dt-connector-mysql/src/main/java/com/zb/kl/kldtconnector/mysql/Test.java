@@ -2,6 +2,7 @@ package com.zb.kl.kldtconnector.mysql;
 
 import com.zb.kl.kldtcommons.enums.DbType;
 import com.zb.kl.kldtcommons.types.DataSet;
+import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -15,7 +16,7 @@ import java.util.Map;
  */
 public class Test {
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
 
         MysqlDigitalSystem digitalSystem = new MysqlDigitalSystem();
 
@@ -33,15 +34,15 @@ public class Test {
 
         System.out.println(digitalSystem.checkConnected());
 
-        List<Map<String, Object>> condition = new ArrayList<>();
-        Map<String, Object> nameCondition = new HashMap<>();
+        List<JSONObject> condition = new ArrayList<>();
+        JSONObject nameCondition = new JSONObject();
         nameCondition.put("column", "name");
         nameCondition.put("value", "%ck%");
         nameCondition.put("type", 1);
         nameCondition.put("condition", "like");
         condition.add(nameCondition);
 
-        Map<String, Object> createCondition = new HashMap<>();
+        JSONObject createCondition = new JSONObject();
         createCondition.put("column", "create_time");
         createCondition.put("value", "2024-05-09 11:11:11,2024-05-09 23:59:59");
         createCondition.put("type", 3);

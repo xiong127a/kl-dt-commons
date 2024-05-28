@@ -7,6 +7,7 @@ import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.util.StringUtils;
 
+import java.io.Serial;
 
 /**
  * @author: guo hao
@@ -15,6 +16,7 @@ import org.springframework.util.StringUtils;
  */
 public class NoahDigitalSystemConnParam extends DigitalSystemConnParam {
 
+    @Serial
     private static final long serialVersionUID = -3619390559367652833L;
 
     private static final Log logger = LogFactory.getLog(NoahDigitalSystemConnParam.class);

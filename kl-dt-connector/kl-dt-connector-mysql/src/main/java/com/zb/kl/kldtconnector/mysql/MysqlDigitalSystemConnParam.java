@@ -6,6 +6,8 @@ import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemConnParam;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.StringUtils;
 
+import java.io.Serial;
+
 /**
  * Mysql数字系统连接信息
  *
@@ -14,6 +16,9 @@ import org.springframework.util.StringUtils;
  */
 @Slf4j
 public class MysqlDigitalSystemConnParam extends DigitalSystemConnParam {
+
+    @Serial
+    private static final long serialVersionUID = -4590514814950301041L;
 
     private MysqlCustomParam customParam;
 

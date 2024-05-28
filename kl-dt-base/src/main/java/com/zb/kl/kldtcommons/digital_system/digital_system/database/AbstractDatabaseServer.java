@@ -1,4 +1,4 @@
-package com.zb.kl.kldtcommons.digital_system.database;
+package com.zb.kl.kldtcommons.digital_system.digital_system.database;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.digital_system.enums.IntegerEnum;

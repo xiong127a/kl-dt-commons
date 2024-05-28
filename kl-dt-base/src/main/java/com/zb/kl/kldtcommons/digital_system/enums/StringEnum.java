@@ -66,7 +66,21 @@ public enum StringEnum {
     DATABASE("database", "database"),
     JDBC_URL("jdbcUrl", "jdbcUrl"),
     DRIVER_CLASS_NAME("driverClassName", "driverClassName"),
-    VALIDATION_QUERY("validationQuery", "validationQuery")
+    VALIDATION_QUERY("validationQuery", "validationQuery"),
+
+    /**
+     * message queue key
+     */
+    ACTIVE_MQ("active_mq", "active_mq"),
+    RABBIT_MQ("rabbit_mq", "rabbit_mq"),
+    ROCKET_MQ("rocket_mq", "rocket_mq"),
+    KAFKA("kafka", "kafka"),
+
+
+    /**
+     * kafka connection key
+     */
+    SERVER("server", "server")
 
     ;
 
