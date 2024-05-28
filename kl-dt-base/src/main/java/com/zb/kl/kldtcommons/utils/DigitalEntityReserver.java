@@ -26,12 +26,12 @@ public class DigitalEntityReserver implements Closeable {
         String digitalTwinName = origin.getDigitalTwinName();
 
         String newTwinName;
-        if (!digitalTwinName.equals(newTwinName = newStoreInfo.getDigitalTwinName())){
+        if (!digitalTwinName.equals(newTwinName = newStoreInfo.getDigitalTwinName())) {
             try {
                 DataSet dataSet = digitalTwin.getRelationEntityCode(newTwinName);
 
                 KVCollection firstRow = dataSet.getFirstRow();
-                if (null != firstRow){
+                if (null != firstRow) {
                     String entityCode = firstRow.getStringValue("entityCode");
 
                     newStoreInfo.setEntityId(entityCode);
@@ -39,9 +39,9 @@ public class DigitalEntityReserver implements Closeable {
                     ThreadLocalUtil.setLocalStoreInfo(newStoreInfo);
                 }
             } catch (Exception e) {
-                log.error("Get twinCode [{}] relation entity code error !",newTwinName, e);
+                log.error("Get twinCode [{}] relation entity code error ! Please set relate entity code first.", newTwinName, e);
 
-                //todo error msg need expose
+                throw new RuntimeException(String.format("Get twinCode [%s] relation entity code error ! Please set relate entity code first.", newTwinName), e);
             }
         }
     }

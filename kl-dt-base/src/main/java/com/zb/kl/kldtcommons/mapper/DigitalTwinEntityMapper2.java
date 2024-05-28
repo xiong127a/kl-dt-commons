@@ -36,5 +36,5 @@ public interface DigitalTwinEntityMapper2 {
      * 检索所有孪生体实体
      * @return
      */
-    List<DigitalTwinEntity> listDigitalSystemEntityIds();
+    List<DigitalTwinEntity> listDigitalSystemEntitys();
 }

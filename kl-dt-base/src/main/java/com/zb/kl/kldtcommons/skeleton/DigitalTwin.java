@@ -564,7 +564,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 .digitalTwinName(getName())
                 .build();
 
-        try(DigitalEntityReserver reserver = new DigitalEntityReserver(localStoreInfo,this)){
+        try (DigitalEntityReserver reserver = new DigitalEntityReserver(localStoreInfo, this)) {
             params = getKvCollection(serviceName, params);
 
             IServiceHandler handler = serviceHandlerCollection.get(serviceName);
@@ -947,32 +947,52 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "Set twin relationship error !");
         }
     }
-    //todo digitalSystemEntityId cannot be same to db one
-    @KLServiceDefinition(name = "addTwinEntity", description = "给孪生体添加孪生体实体")
+
+    @KLServiceDefinition(name = "addTwinEntity", description = "孪生体生成实体(手动)")
     @KLServiceResult(name = "result", description = "template", dataType = "BOOLEAN")
     public Boolean addTwinEntity(@KLServiceParameter(name = "entityCode", description = "实体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode,
                                  @KLServiceParameter(name = "description", description = "描述", dataType = "STRING", extraInfos = {"isRequired:true"}) String description,
                                  @KLServiceParameter(name = "digitalSystemEntityId", description = "实体唯一标识", dataType = "STRING", extraInfos = {"isRequired:true"}) String digitalSystemEntityId,
                                  @KLServiceParameter(name = "entityName", description = "实体名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityName) throws Exception {
         if (RedisUtil.isMember(Constant.DIGITAL_TWIN_ENTITY_ID, entityCode)) {
-            LOG.warn("DigitalTwinEntityCode [{}] already exist in Redis !",entityCode);
+            LOG.warn("EntityCode [{}] already exist in Redis !", entityCode);
 
-            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "DigitalTwinEntityCode already exist in Redis !");
+            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "EntityCode already exist in Redis !");
         }
 
-        //保存当前实体
-        String originEntityCode = ThreadLocalUtil.getLocalStoreInfo().getEntityId();
+        if (null == digitalTwinEntityMapper) {
+            digitalTwinEntityMapper = (DigitalTwinEntityMapper2) Class.forName("com.zb.kl.mapper.DigitalTwinEntityMapperImpl").getDeclaredConstructor().newInstance();
+        }
+
+        List<String> existDigitalSystemEntityId = digitalTwinEntityMapper.listDigitalSystemEntitys().stream().map(DigitalTwinEntity::getDigitalSystemEntityId).collect(Collectors.toList());
+
+        if (existDigitalSystemEntityId.contains(digitalSystemEntityId)) {
+            LOG.error("DigitalSystemEntityId [{}] already exist in db ! Please change digitalSystemEntityId !", digitalSystemEntityId);
+
+            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("DigitalSystemEntityId [%s] already exist in db ! Please change digitalSystemEntityId !", digitalSystemEntityId));
+        }
+
+        //保存旧实体
+        String originDigitalSystemEntityId = ThreadLocalUtil.getLocalStoreInfo().getEntityId();
 
         Set<Map.Entry<String, DigitalTwinProperty>> entries = propertyCollection.entrySet();
         for (Map.Entry<String, DigitalTwinProperty> entry : entries) {
             String propertyName = entry.getKey();
             DigitalTwinProperty twinProperty = entry.getValue();
 
+            if (StrUtil.isBlank(originDigitalSystemEntityId)) {
+                //Set basic info only.
+                ThreadLocalUtil.getLocalStoreInfo().setEntityId(digitalSystemEntityId);
+                twinProperty.getAspectModel().setPropertyValue(new DataSet());
+
+                break;
+            }
+            //切换成旧实体去获取值
+            ThreadLocalUtil.getLocalStoreInfo().setEntityId(originDigitalSystemEntityId);
             DataSet dataSet = getAspectValue(propertyName);
 
-            //切换成新实体
+            //切换成新实体去设置值
             ThreadLocalUtil.getLocalStoreInfo().setEntityId(digitalSystemEntityId);
-
             twinProperty.getAspectModel().setPropertyValue(dataSet);
         }
 
@@ -995,16 +1015,16 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         RedisUtil.addSetValues(Constant.DIGITAL_TWIN_ENTITY_ID, entityCode);
 
-        if (null == digitalTwinEntityMapper) {
-            digitalTwinEntityMapper = (DigitalTwinEntityMapper2) Class.forName("com.zb.kl.mapper.DigitalTwinEntityMapperImpl").getDeclaredConstructor().newInstance();
-        }
-
         digitalTwinEntityMapper.save(digitalTwinEntity);
 
         LOG.info("DigitalTwinEntityId persistence to DB completed ! digitalTwinEntity = [{}]", JSON.toJSONString(digitalTwinEntity));
 
-        //切换回之前实体
-        ThreadLocalUtil.getLocalStoreInfo().setEntityId(originEntityCode);
+        //切换回旧实体
+        if (StrUtil.isBlank(originDigitalSystemEntityId)) {
+            ThreadLocalUtil.getLocalStoreInfo().setEntityId(null);
+        } else {
+            ThreadLocalUtil.getLocalStoreInfo().setEntityId(originDigitalSystemEntityId);
+        }
 
         return Boolean.TRUE;
     }
