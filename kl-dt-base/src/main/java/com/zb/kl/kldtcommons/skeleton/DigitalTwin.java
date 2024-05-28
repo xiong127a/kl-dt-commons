@@ -953,29 +953,28 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public Boolean addTwinEntity(@KLServiceParameter(name = "entityCode", description = "实体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode,
                                  @KLServiceParameter(name = "description", description = "描述", dataType = "STRING", extraInfos = {"isRequired:true"}) String description,
                                  @KLServiceParameter(name = "digitalSystemEntityId", description = "实体唯一标识", dataType = "STRING", extraInfos = {"isRequired:true"}) String digitalSystemEntityId,
-                                 @KLServiceParameter(name = "propertyName", description = "绑定到孪生体属性面", dataType = "STRING", extraInfos = {"isRequired:true"}) String propertyName,
                                  @KLServiceParameter(name = "entityName", description = "实体名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityName) throws Exception {
-        DigitalTwinProperty property = propertyCollection.get(propertyName);
-
-        if (null == property) {
-            LOG.error("Digital twin no exist [{}] propertyName !", propertyName);
-
-            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Digital twin no exist %s propertyName !", propertyName));
-        }
-
         if (RedisUtil.isMember(Constant.DIGITAL_TWIN_ENTITY_ID, entityCode)) {
             LOG.warn("DigitalTwinEntityCode [{}] already exist in Redis !",entityCode);
 
             throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "DigitalTwinEntityCode already exist in Redis !");
         }
 
-        DataSet dataSet = getAspectValue(propertyName);
-
-        //切换实体
+        //保存当前实体
         String originEntityCode = ThreadLocalUtil.getLocalStoreInfo().getEntityId();
-        ThreadLocalUtil.getLocalStoreInfo().setEntityId(digitalSystemEntityId);
 
-        property.getAspectModel().setPropertyValue(dataSet);
+        Set<Map.Entry<String, DigitalTwinProperty>> entries = propertyCollection.entrySet();
+        for (Map.Entry<String, DigitalTwinProperty> entry : entries) {
+            String propertyName = entry.getKey();
+            DigitalTwinProperty twinProperty = entry.getValue();
+
+            DataSet dataSet = getAspectValue(propertyName);
+
+            //切换成新实体
+            ThreadLocalUtil.getLocalStoreInfo().setEntityId(digitalSystemEntityId);
+
+            twinProperty.getAspectModel().setPropertyValue(dataSet);
+        }
 
         //脚本生成的实体id - 数字系统实体id
         RedisUtil.addValue(entityCode, digitalSystemEntityId, Duration.ofDays(1));
@@ -990,7 +989,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 .capacityCenterCode(abilityCenterCode)
                 .processCode(processCode)
                 .digitalSystemEntityId(digitalSystemEntityId)
-                .twinPropName(propertyName)
                 .generateType(1)
                 .description(description)
                 .build();
@@ -1005,7 +1003,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         LOG.info("DigitalTwinEntityId persistence to DB completed ! digitalTwinEntity = [{}]", JSON.toJSONString(digitalTwinEntity));
 
-        //切换实体
+        //切换回之前实体
         ThreadLocalUtil.getLocalStoreInfo().setEntityId(originEntityCode);
 
         return Boolean.TRUE;
