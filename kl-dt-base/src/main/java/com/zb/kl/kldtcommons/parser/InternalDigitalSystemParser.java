@@ -25,7 +25,9 @@ public class InternalDigitalSystemParser extends AnnotationParser<DigitalSystem,
         if (annotation == null) {
             return null;
         }
-        return super.createInternalShape(entityClass);
+        DigitalSystemDefinition definition = super.createInternalShape(entityClass);
+        definition.setCode(definition.getId());
+        return definition;
     }
 
     public List<DigitalSystemDefinition> createInternalShapes(Class<KLDigitalSystem> annotationClass, String packagePath) {
