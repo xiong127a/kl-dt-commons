@@ -1,5 +1,7 @@
 package com.zb.kl.kldtcommons.metadata;
 
+import com.alibaba.fastjson.annotation.JSONField;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.zb.kl.kldtcommons.metadata.annotations.KLUnvalid;
 import com.zb.kl.kldtcommons.types.BaseObject;
 import com.zb.kl.kldtcommons.types.ModelType;
@@ -24,6 +26,8 @@ public abstract class BaseDefinition extends BaseObject implements Cloneable {
 
     private long lastModifiedTimestamp;
 
+    @JsonIgnore
+    @JSONField(serialize=false, deserialize=false)
     private ClassLoader classLoader;
 
     public abstract ModelType getModelType();
