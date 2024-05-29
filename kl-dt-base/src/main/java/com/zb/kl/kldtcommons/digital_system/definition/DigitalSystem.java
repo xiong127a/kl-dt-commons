@@ -23,6 +23,7 @@ import org.json.JSONObject;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.ObjectUtils;
 
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
@@ -103,7 +104,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
 
     @Override
     public void initializeEntity() {
-
+        init(connParam);
     }
 
     @Override
@@ -153,10 +154,10 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
             Class<? extends DigitalSystemConnParam> connectionClazz = Class.forName(digitalSystemConnectionPath).asSubclass(DigitalSystemConnParam.class);
             DigitalSystemConnParam digitalSystemConnection = OBJECT_MAPPER.convertValue(definition.getDigitalSystemConnParam(), connectionClazz);
 
-            DigitalSystem digitalSystem = Class.forName(digitalSystemPath).asSubclass(DigitalSystem.class).newInstance();
+            DigitalSystem digitalSystem = Class.forName(digitalSystemPath).asSubclass(DigitalSystem.class).getDeclaredConstructor().newInstance();
 
             digitalSystem.setConnParam(digitalSystemConnection);
-            digitalSystem.init(digitalSystemConnection);
+//            digitalSystem.init(digitalSystemConnection);
             digitalSystem.setDigitalSystemCode(digitalSystemData.getDigitalSystemCode());
             digitalSystem.setId(digitalSystemData.getId());
 
@@ -169,14 +170,12 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
 
             return digitalSystem;
         } catch (ClassNotFoundException e) {
-            log.error("Class forName error !", e);
-
-            return null;
-        } catch (InstantiationException | IllegalAccessException e) {
+            log.error("ClassNotFoundException error !", e);
+        } catch (InstantiationException | IllegalAccessException | InvocationTargetException | NoSuchMethodException e) {
             log.error("Class new instance error !", e);
-
-            return null;
         }
+
+        return null;
     }
 
     @Override

@@ -23,8 +23,16 @@ public class ThreadLocalUtil {
         return THREAD_LOCAL.get().getEntityId();
     }
 
+    public static void setEntityId(String entityId){
+        getLocalStoreInfo().setEntityId(entityId);
+    }
+
     public static String getDigitalTwinPropertyName(){
-        return THREAD_LOCAL.get().getDigitalTwinPropertyName();
+        return getLocalStoreInfo().getDigitalTwinPropertyName();
+    }
+
+    public static void setDigitalTwinPropertyName(String digitalTwinPropertyName){
+        getLocalStoreInfo().setDigitalTwinPropertyName(digitalTwinPropertyName);
     }
 
     public static String getDigitalName(){
@@ -39,6 +47,9 @@ public class ThreadLocalUtil {
         return getLocalStoreInfo() != null ? getLocalStoreInfo().getAbilityCenterCode() : null;
     }
 
+    public static void setAbilityCenterCode(String abilityCenterCode){
+        getLocalStoreInfo().setAbilityCenterCode(abilityCenterCode);
+    }
     public static void clear(){
         THREAD_LOCAL.remove();
     }

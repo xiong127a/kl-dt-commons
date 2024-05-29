@@ -133,7 +133,7 @@ public class EventRouter {
         IEventObserver eventObserver = subscriber.getEventObserver();
 
         String abilityId;
-        if (eventObserver instanceof AspectModel) {//todo nullpointer
+        if (eventObserver instanceof AspectModel) {//todo nullpointer ((AspectModel) eventObserver).getDigitalTwin() is null
             abilityId = ((AspectModel) eventObserver).getDigitalTwin().getAbilityCenterCode();
         } else {
             log.error("EventRouter cancelSubBySubscriber error ! Lack abilityId !");

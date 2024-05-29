@@ -335,7 +335,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         return Constant.DIGITAL_TWIN_ENTITY_PRE + ThreadLocalUtil.getDigitalNameAndEntityId();
     }
 
-    private void initBuildInProperties() {
+    //todo
+    public void initBuildInProperties() {
         Map<String, PropertyDefinition> propertyDefinitions = getPropertyDefinitionMap();
 
         if (!RedisUtil.hasHashKey(getEntityKey(), "name")) {

@@ -71,7 +71,9 @@ public abstract class FlightPathAdapter<T extends AspectModel, E extends Connect
                 .build());
 
         try {
-            aspectModel.callBack(dataSet, getEntityIdColumnName());
+            if (null != aspectModel){
+                aspectModel.callBack(dataSet, getEntityIdColumnName());
+            }
         } finally {
             ThreadLocalUtil.clear();
         }

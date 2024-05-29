@@ -792,7 +792,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     aspectModel.setDigitalTwin(this);
                     aspectModel.setDigitalTwinPropertyId(bindingDocument.getId());
                     aspectModel.setDigitalTwinPropertyName(propertyName);
-                    aspectModel.setProvider((AbstractDigitalSystemAdapterProvider) digitalSystemManager.getEntityById(digitalSystemID));
+
+                    DigitalSystem digitalSystem = digitalSystemManager.getEntityById(digitalSystemID);
+                    if (digitalSystem instanceof AbstractDigitalSystemAdapterProvider){
+                        aspectModel.setProvider((AbstractDigitalSystemAdapterProvider) digitalSystemManager.getEntityById(digitalSystemID));
+                    }
                 }
 
                 aspectModelManager.initializeEntity(aspectModel);
@@ -972,27 +976,29 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("DigitalSystemEntityId [%s] already exist in db ! Please change digitalSystemEntityId !", digitalSystemEntityId));
         }
 
-        //保存旧实体
-        String originDigitalSystemEntityId = ThreadLocalUtil.getLocalStoreInfo().getEntityId();
+        //保存旧信息
+        LocalStoreInfo originStoreInfo = ThreadLocalUtil.getLocalStoreInfo();
 
         Set<Map.Entry<String, DigitalTwinProperty>> entries = propertyCollection.entrySet();
         for (Map.Entry<String, DigitalTwinProperty> entry : entries) {
             String propertyName = entry.getKey();
             DigitalTwinProperty twinProperty = entry.getValue();
 
-            if (StrUtil.isBlank(originDigitalSystemEntityId)) {
+            ThreadLocalUtil.setDigitalTwinPropertyName(propertyName);
+            if (StrUtil.isBlank(originStoreInfo.getEntityId())) {
                 //Set basic info only.
-                ThreadLocalUtil.getLocalStoreInfo().setEntityId(digitalSystemEntityId);
-                twinProperty.getAspectModel().setPropertyValue(new DataSet());
+                ThreadLocalUtil.setEntityId(digitalSystemEntityId);
+
+                twinProperty.getAspectModel().initBuildInProperties();
 
                 break;
             }
             //切换成旧实体去获取值
-            ThreadLocalUtil.getLocalStoreInfo().setEntityId(originDigitalSystemEntityId);
+            ThreadLocalUtil.setEntityId(originStoreInfo.getEntityId());
             DataSet dataSet = getAspectValue(propertyName);
 
             //切换成新实体去设置值
-            ThreadLocalUtil.getLocalStoreInfo().setEntityId(digitalSystemEntityId);
+            ThreadLocalUtil.setEntityId(digitalSystemEntityId);
             twinProperty.getAspectModel().setPropertyValue(dataSet);
         }
 
@@ -1020,11 +1026,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         LOG.info("DigitalTwinEntityId persistence to DB completed ! digitalTwinEntity = [{}]", JSON.toJSONString(digitalTwinEntity));
 
         //切换回旧实体
-        if (StrUtil.isBlank(originDigitalSystemEntityId)) {
-            ThreadLocalUtil.getLocalStoreInfo().setEntityId(null);
-        } else {
-            ThreadLocalUtil.getLocalStoreInfo().setEntityId(originDigitalSystemEntityId);
-        }
+        ThreadLocalUtil.setLocalStoreInfo(originStoreInfo);
 
         return Boolean.TRUE;
     }
