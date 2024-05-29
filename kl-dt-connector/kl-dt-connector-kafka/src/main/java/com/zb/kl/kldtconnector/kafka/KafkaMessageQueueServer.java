@@ -44,7 +44,7 @@ public class KafkaMessageQueueServer<K, V> extends AbstractMessageQueueServer {
 
         super(customParam.getKafkaUrl());
 
-        if (!StringUtils.hasText(customParam.getAuthType())) {
+        if (!StringUtils.hasText(customParam.getTopicName())) {
             throw new RuntimeException("The topic cannot be empty!");
         }
 
