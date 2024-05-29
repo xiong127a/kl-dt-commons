@@ -1,13 +1,12 @@
 package com.zb.kl.kldtconnector.mysql;
 
+import com.zb.kl.kldtcommons.digital_system.digital_system.database.DatabaseDigitalSystemConnParam;
 import com.zb.kl.kldtcommons.enums.DbType;
 import com.zb.kl.kldtcommons.types.DataSet;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * @author: guo hao
@@ -20,7 +19,7 @@ public class Test {
 
         MysqlDigitalSystem digitalSystem = new MysqlDigitalSystem();
 
-        MysqlDigitalSystemConnParam connParam = new MysqlDigitalSystemConnParam();
+        DatabaseDigitalSystemConnParam connParam = new DatabaseDigitalSystemConnParam();
         connParam.setDbType(DbType.MYSQL);
         connParam.setHost("192.168.5.163");
         connParam.setPort(3306);
@@ -49,7 +48,7 @@ public class Test {
         condition.add(createCondition);
 
         DataSet dataSet = digitalSystem.select("kl_dt_models", "digital_thread_definition", condition);
-        System.out.println(dataSet.toString());
+        System.out.println(dataSet.getRows());
 
     }
 

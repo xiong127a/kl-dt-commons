@@ -16,7 +16,9 @@ public interface TableServer {
      * @return
      * @throws Exception
      */
-    DataSet getTableDDL(String database, String tableName) throws Exception;
+    default DataSet getTableDDL(String database, String tableName) throws Exception {
+        return null;
+    }
 
     /**
      * 创建数据表
@@ -24,7 +26,7 @@ public interface TableServer {
      * @param ddl
      * @throws Exception
      */
-    void createTable(String database, String ddl) throws Exception;
+    default void createTable(String database, String ddl) throws Exception {}
 
     /**
      * 删除数据表
@@ -32,7 +34,7 @@ public interface TableServer {
      * @param tableName
      * @throws Exception
      */
-    void deleteTable(String database, String tableName) throws Exception;
+    default void deleteTable(String database, String tableName) throws Exception {}
 
     /**
      * 修改数据表
@@ -40,5 +42,5 @@ public interface TableServer {
      * @param ddl
      * @throws Exception
      */
-    void updateTable(String database, String ddl) throws Exception;
+    default void updateTable(String database, String ddl) throws Exception {}
 }

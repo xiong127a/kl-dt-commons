@@ -1,16 +1,13 @@
 package com.zb.kl.kldtconnector.kafka;
 
-import cn.hutool.core.util.ObjectUtil;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemConnParam;
-import com.zb.kl.kldtcommons.digital_system.enums.StringEnum;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.util.StringUtils;
 
 import java.io.Serial;
-import java.util.Map;
 
 /**
  * @author: guo hao
@@ -27,7 +24,7 @@ public class KafkaDigitalSystemConnParam extends DigitalSystemConnParam {
     private KafkaCustomParam customParam;
 
     @Override
-    protected void init() {
+    public void init() {
         logger.info("init kafka digital-system-connection-param");
 
         String connectionParams;

@@ -1,7 +1,5 @@
 package com.zb.kl.kldtcommons.digital_system.digital_system.database;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.zb.kl.kldtcommons.digital_system.enums.IntegerEnum;
 import com.zb.kl.kldtcommons.digital_system.enums.JdbcType;
 import com.zb.kl.kldtcommons.digital_system.enums.StringEnum;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
@@ -11,7 +9,6 @@ import com.zb.kl.kldtcommons.types.basictypes.*;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
-import org.springframework.util.CollectionUtils;
 import org.springframework.util.ObjectUtils;
 import org.springframework.util.StringUtils;
 
@@ -24,19 +21,116 @@ import java.util.Map;
  * @date: 2024/5/22 14:43
  * @description: abstract database server
  */
-public abstract class AbstractDatabaseServer implements TableServer, SelectServer {
+public abstract class AbstractDatabaseServer implements DatabaseServer {
 
     private static final Log logger = LogFactory.getLog(AbstractDatabaseServer.class);
 
     private final DatabaseConnectionPoolManager connectionPoolManager;
 
-    private final ObjectMapper objectMapper;
+    protected final DatabaseDigitalSystemConnParam customParam;
 
-    public AbstractDatabaseServer(String database, String jdbcUrl, String username, String password, String driverClassName) {
+    public AbstractDatabaseServer(DatabaseDigitalSystemConnParam customParam) {
+        this.customParam = customParam;
         this.connectionPoolManager = DatabaseConnectionPoolManager.getInstance();
-        this.connectionPoolManager.initConnectionPool(database, jdbcUrl, username, password, driverClassName);
-        this.objectMapper = new ObjectMapper();
+        this.connectionPoolManager.initConnectionPool(customParam.getDatabase(), this.buildJdbcUrl(), customParam.getUser(),
+                customParam.getPassword(), customParam.getDriverClassName());
     }
+
+    @Override
+    public DataSet select(String database, String tableName, List<Map<String, Object>> condition) throws Exception {
+        if (!this.checkParams(database, tableName)) {
+            throw new Exception("Parameter database or tableName cannot be empty!");
+        }
+
+        return this.selectSpecialColumn(database, tableName, StringEnum.SIGN_0.getCode(), condition);
+    }
+
+    @Override
+    public DataSet selectPage(String database, String tableName, long currentPage, long pageSize, List<Map<String, Object>> condition) throws Exception {
+        if (!this.checkParams(database, tableName)) {
+            throw new Exception("Parameter database or tableName cannot be empty!");
+        }
+
+        return this.selectPageSpecialColumn(database, tableName, StringEnum.SIGN_0.getCode(), currentPage, pageSize, condition);
+    }
+
+    @Override
+    public DataSet selectSpecialColumn(String database, String tableName, String columns, List<Map<String, Object>> condition) throws Exception {
+        if (!this.checkParams(database, tableName, columns)) {
+            throw new Exception("Parameter database or tableName or columns cannot be empty!");
+        }
+
+        String sql = this.buildSql(tableName, columns, condition);
+
+        return this.selectBySql(database, sql);
+    }
+
+    @Override
+    public DataSet selectPageSpecialColumn(String database, String tableName, String columns, long currentPage, long pageSize,
+                                           List<Map<String, Object>> condition) throws Exception {
+        if (!this.checkParams(database, tableName, columns)) {
+            throw new Exception("Parameter database or tableName or columns cannot be empty!");
+        }
+
+        String sql = this.buildSql(tableName, columns, condition);
+
+        return this.selectPageBySql(database, sql, currentPage, pageSize);
+    }
+
+    @Override
+    public DataSet selectBySql(String database, String sql) throws Exception {
+        if (!this.checkParams(database, sql)) {
+            throw new Exception("Parameter database or sql cannot be empty!");
+        }
+
+        logger.info("sql = " + sql);
+
+        try (Connection connection = this.getConnection(database);
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            ResultSet resultSet = statement.executeQuery();
+
+            return this.convert(resultSet);
+        }
+    }
+
+    @Override
+    public DataSet selectPageBySql(String database, String sql, long currentPage, long pageSize) throws Exception {
+        if (!this.checkParams(database, sql)) {
+            throw new Exception("Parameter database or sql cannot be empty!");
+        }
+
+        long count = this.selectCount(database, sql);
+
+        if (currentPage >= 0 && pageSize >= 0) {
+            sql = this.buildLimitSql(sql, currentPage, pageSize);
+        }
+
+        logger.info("sql = " + sql);
+
+        try (Connection connection = this.getConnection(database);
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            ResultSet resultSet = statement.executeQuery();
+
+            return this.buildResult(currentPage, pageSize, count, this.totalPage(count, pageSize), this.convert(resultSet));
+        }
+    }
+
+    /**
+     * build jdbc url
+     * @return
+     */
+    protected abstract String buildJdbcUrl();
+
+    /**
+     * build sql
+     * @param tableName
+     * @param columns
+     * @param conditions
+     * @return
+     */
+    protected abstract String buildSql(String tableName, String columns, List<Map<String, Object>> conditions);
 
     /**
      * obtain database connection
@@ -105,107 +199,6 @@ public abstract class AbstractDatabaseServer implements TableServer, SelectServe
 
             return 0;
         }
-    }
-
-    /**
-     * build sql
-     * @param tableName
-     * @param columns
-     * @param conditions
-     * @return
-     */
-    public String buildSql(String tableName, String columns, List<Map<String, Object>> conditions) {
-        StringBuilder sql = new StringBuilder(StringEnum.SELECT.getCode());
-        sql.append(columns)
-                .append(StringEnum.FROM.getCode())
-                .append(tableName)
-                .append(StringEnum.WHERE.getCode())
-                .append(StringEnum.DEFAULT_CONDITION.getCode());
-
-        Object column, value, type, condition;
-        for (Map<String, Object> map : conditions) {
-            if (CollectionUtils.isEmpty(map)) {
-                continue;
-            }
-
-            if (ObjectUtils.isEmpty(column = map.get(StringEnum.CONDITION_COLUMN.getCode()))
-                    || ObjectUtils.isEmpty(type = map.get(StringEnum.CONDITION_TYPE.getCode()))) {
-                continue;
-            }
-
-            if (IntegerEnum.CONDITION_TYPE_1.getCode() == type
-                    && !ObjectUtils.isEmpty(value = map.get(StringEnum.CONDITION_VALUE.getCode()))
-                    && !ObjectUtils.isEmpty(condition = map.get(StringEnum.CONDITION_CONDITION.getCode()))) {
-                sql.append(StringEnum.AND.getCode())
-                        .append(column)
-                        .append(StringEnum.SIGN_7.getCode())
-                        .append(condition)
-                        .append(StringEnum.SIGN_3.getCode())
-                        .append(value)
-                        .append(StringEnum.SIGN_4.getCode());
-            }
-
-            if (IntegerEnum.CONDITION_TYPE_2.getCode() == type
-                    && !ObjectUtils.isEmpty(value = map.get(StringEnum.CONDITION_VALUE.getCode()))
-                    && !ObjectUtils.isEmpty(condition = map.get(StringEnum.CONDITION_CONDITION.getCode()))) {
-
-                StringBuilder tempCondition = new StringBuilder();
-
-                String[] values = value.toString().split(StringEnum.SIGN_2.getName());
-                for (String s : values) {
-                    if (!StringUtils.hasText(s)) {
-                        continue;
-                    }
-
-                    tempCondition.append(StringEnum.SIGN_3.getCode())
-                            .append(s)
-                            .append(StringEnum.SIGN_4.getCode())
-                            .append(StringEnum.SIGN_2.getCode());
-                }
-
-                if (tempCondition.length() > 0) {
-                    sql.append(StringEnum.AND.getCode())
-                            .append(column)
-                            .append(condition)
-                            .append(StringEnum.SIGN_5.getCode())
-                            .append(tempCondition)
-                            .append(StringEnum.SIGN_6);
-                }
-            }
-
-            if (IntegerEnum.CONDITION_TYPE_3.getCode() == type
-                    && !ObjectUtils.isEmpty(value = map.get(StringEnum.CONDITION_VALUE.getCode()))) {
-
-                String[] values = value.toString().split(StringEnum.SIGN_2.getName());
-                if (values.length != 2) {
-                    continue;
-                }
-
-                if (!StringUtils.hasText(values[0]) || !StringUtils.hasText(values[1])) {
-                    continue;
-                }
-
-                sql.append(StringEnum.AND.getCode())
-                        .append(column)
-                        .append(StringEnum.BETWEEN.getCode())
-                        .append(StringEnum.SIGN_3.getCode())
-                        .append(values[0])
-                        .append(StringEnum.SIGN_4.getCode())
-                        .append(StringEnum.AND.getCode())
-                        .append(StringEnum.SIGN_3.getCode())
-                        .append(values[1])
-                        .append(StringEnum.SIGN_4.getCode());
-            }
-
-            if (IntegerEnum.CONDITION_TYPE_4.getCode() == type
-                    && !ObjectUtils.isEmpty(condition = map.get(StringEnum.CONDITION_CONDITION.getCode()))) {
-                sql.append(StringEnum.AND.getCode())
-                        .append(column)
-                        .append(condition);
-            }
-        }
-
-        return sql.toString();
     }
 
     /**

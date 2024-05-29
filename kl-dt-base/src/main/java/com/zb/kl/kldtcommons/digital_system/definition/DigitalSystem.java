@@ -20,11 +20,13 @@ import com.zb.kl.kldtcommons.types.OriginType;
 import lombok.extern.slf4j.Slf4j;
 import com.zb.kl.kldtcommons.service.IEventProvider;
 import org.json.JSONObject;
+import org.springframework.util.CollectionUtils;
 import org.springframework.util.ObjectUtils;
 
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -242,6 +244,10 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
      * @return
      */
     public List<Map<String, Object>> jsonArrayToListMap(List<JSONObject> list) {
+        if (CollectionUtils.isEmpty(list)) {
+            return Collections.emptyList();
+        }
+
         Map<String, Object> map;
         List<Map<String, Object>> result = new ArrayList<>(list.size());
         for (JSONObject object : list) {

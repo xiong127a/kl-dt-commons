@@ -3,18 +3,18 @@ package com.zb.kl.kldtconnector.mysql;
 import com.zb.kl.kldtcommons.digital_system.checker.DigitalSystemCheckerProvider;
 import com.zb.kl.kldtcommons.digital_system.checker.MysqlDigitalSystemChecker;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
+import com.zb.kl.kldtcommons.digital_system.digital_system.database.DatabaseDigitalSystemConnParam;
+import com.zb.kl.kldtcommons.digital_system.digital_system.database.DatabaseServer;
 import com.zb.kl.kldtcommons.metadata.annotations.KLDigitalSystem;
 import com.zb.kl.kldtcommons.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtcommons.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtcommons.metadata.annotations.KLServiceResult;
 import com.zb.kl.kldtcommons.types.DataSet;
-import com.zb.kl.kldtcommons.types.basictypes.BasicArray;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.json.JSONObject;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * Mysql数字系统
@@ -23,20 +23,20 @@ import java.util.Map;
  * @since 2024-05-20
  */
 @KLDigitalSystem(name = "MYSQL")
-public class MysqlDigitalSystem extends DigitalSystem<MysqlDigitalSystemConnParam> {
+public class MysqlDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnParam> {
 
     private static final Log logger = LogFactory.getLog(MysqlDigitalSystem.class);
 
-    private MysqlDatabaseServer mysqlDatabaseServer;
+    private DatabaseServer databaseServer;
 
     @Override
-    public void init(MysqlDigitalSystemConnParam connParam) {
+    public void init(DatabaseDigitalSystemConnParam connParam) {
 
         this.setConnParam(connParam);
 
         connParam.init();
 
-        this.mysqlDatabaseServer = new MysqlDatabaseServer(this.getConnParam().getCustomParam());
+        this.databaseServer = new MysqlDatabaseServer(connParam);
     }
 
     @Override
@@ -57,7 +57,7 @@ public class MysqlDigitalSystem extends DigitalSystem<MysqlDigitalSystemConnPara
             throw new RuntimeException("Parameter database or tableName cannot be empty!");
         }
 
-        return this.mysqlDatabaseServer.select(database, tableName, this.jsonArrayToListMap(condition));
+        return this.databaseServer.select(database, tableName, this.jsonArrayToListMap(condition));
     }
 
     @KLServiceDefinition(name = "selectPage", description = "分页查询数据列表")
@@ -74,7 +74,7 @@ public class MysqlDigitalSystem extends DigitalSystem<MysqlDigitalSystemConnPara
             throw new RuntimeException("Parameter database or tableName cannot be empty!");
         }
 
-        return this.mysqlDatabaseServer.selectPage(database, tableName, currentPage, pageSize, this.jsonArrayToListMap(condition));
+        return this.databaseServer.selectPage(database, tableName, currentPage, pageSize, this.jsonArrayToListMap(condition));
     }
 
     @KLServiceDefinition(name = "selectSpecialColumn", description = "查询数据列表 指定列")
@@ -90,7 +90,7 @@ public class MysqlDigitalSystem extends DigitalSystem<MysqlDigitalSystemConnPara
             throw new RuntimeException("Parameter database or tableName or columns cannot be empty!");
         }
 
-        return this.mysqlDatabaseServer.selectSpecialColumn(database, tableName, columns, this.jsonArrayToListMap(condition));
+        return this.databaseServer.selectSpecialColumn(database, tableName, columns, this.jsonArrayToListMap(condition));
     }
 
     @KLServiceDefinition(name = "selectPageSpecialColumn", description = "分页查询数据列表 指定列")
@@ -108,7 +108,7 @@ public class MysqlDigitalSystem extends DigitalSystem<MysqlDigitalSystemConnPara
             throw new RuntimeException("Parameter database or tableName or columns cannot be empty!");
         }
 
-        return this.mysqlDatabaseServer.selectPageSpecialColumn(database, tableName, columns, currentPage, pageSize,
+        return this.databaseServer.selectPageSpecialColumn(database, tableName, columns, currentPage, pageSize,
                 this.jsonArrayToListMap(condition));
     }
 
@@ -121,7 +121,7 @@ public class MysqlDigitalSystem extends DigitalSystem<MysqlDigitalSystemConnPara
             throw new RuntimeException("Parameter database or sql cannot be empty!");
         }
 
-        return this.mysqlDatabaseServer.selectBySql(database, sql);
+        return this.databaseServer.selectBySql(database, sql);
     }
 
     @KLServiceDefinition(name = "selectPageBySql", description = "分页查询数据列表 根据 sql")
@@ -135,6 +135,6 @@ public class MysqlDigitalSystem extends DigitalSystem<MysqlDigitalSystemConnPara
             throw new RuntimeException("Parameter database or sql cannot be empty!");
         }
 
-        return this.mysqlDatabaseServer.selectPageBySql(database, sql, currentPage, pageSize);
+        return this.databaseServer.selectPageBySql(database, sql, currentPage, pageSize);
     }
 }

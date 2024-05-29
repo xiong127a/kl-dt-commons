@@ -2,11 +2,9 @@ package com.zb.kl.kldtcommons.digital_system.definition;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.zb.kl.kldtcommons.enums.DbType;
-import lombok.AllArgsConstructor;
 import lombok.Data;
-import lombok.NoArgsConstructor;
-import lombok.experimental.SuperBuilder;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.Map;
 
@@ -16,11 +14,9 @@ import java.util.Map;
  * @description: connection param
  */
 @Data
-@SuperBuilder
-@NoArgsConstructor
-@AllArgsConstructor
 public class ConnectionParam implements Serializable {
 
+    @Serial
     private static final long serialVersionUID = 3070189195445011718L;
 
     /**
