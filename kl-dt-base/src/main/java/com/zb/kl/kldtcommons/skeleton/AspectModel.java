@@ -752,7 +752,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         ClassLoader classLoader = AspectModel.class.getClassLoader();
 
         if (null == document.getSkeleton()) {
-            return null;
+            //use the aspectModel info if not transfer skeleton info
+            return Class.forName(AspectModel.class.getName()).asSubclass(AspectModel.class);
         }
 
         return Class.forName(document.getSkeleton(), true, classLoader).asSubclass(AspectModel.class);

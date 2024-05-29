@@ -17,7 +17,8 @@ public enum StatusCode {
     E_REQUEST_TIMEOUT(200408, "Request timeout"),
     E_INTERNAL_ERROR(200500, "Generic error on the server"),
     E_NOT_IMPLEMENTED(200501, "Server does not recognize the request method"),
-    E_SERVICE_UNAVAILABLE(200503, "Requested com.zb.kl.kldtcommons.service is not available"),
+    E_SERVICE_UNAVAILABLE(200503, "Requested service is not available"),
+    E_LACK_PARAMS(200503, "Requested lack necessary params"),
 
     // the follow code are defined as extensions
     E_DATA_CONVERT(210001, "Can not convert data to target type"),
