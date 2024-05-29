@@ -16,6 +16,7 @@ public enum StringEnum {
     SIGN_6(" ) ", "右括号"),
     SIGN_7(" ", "空格"),
     SIGN_8("/", "斜杠"),
+    SIGN_9("_", "下划线"),
     SIGN_20(";", ";"),
 
     /**

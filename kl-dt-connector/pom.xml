@@ -15,6 +15,7 @@
         <module>kl-dt-connector-noah</module>
         <module>kl-dt-connector-mysql</module>
         <module>kl-dt-connector-kafka</module>
+        <module>kl-dt-connector-dameng</module>
     </modules>
 
     <properties>

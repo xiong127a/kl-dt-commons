@@ -2,6 +2,7 @@ package com.zb.kl.kldtconnector.kafka;
 
 import cn.hutool.core.date.DateTime;
 import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
+import com.zb.kl.kldtcommons.digital_system.enums.StringEnum;
 import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtcommons.metadata.EventDefinition;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
@@ -53,7 +54,8 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
 
         connParam.init();
 
-        this.kafkaMessageQueueServer = new KafkaMessageQueueServer<>(this.getName(), this.getConnParam().getCustomParam());
+        this.kafkaMessageQueueServer = new KafkaMessageQueueServer<>(this.getId(), this.getDbType().name(),
+                this.getConnParam().getCustomParam());
 
         this.pullAndEvent();
     }

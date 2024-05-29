@@ -32,13 +32,15 @@ public class KafkaMessageQueueServer<K, V> extends AbstractMessageQueueServer {
 
     private static final Log logger = LogFactory.getLog(KafkaMessageQueueServer.class);
 
-    private final String name;
+    private final String id;
+
+    private final String dbType;
 
     private final KafkaCustomParam customParam;
 
     private Producer<K, V> producer;
 
-    public KafkaMessageQueueServer(String name, KafkaCustomParam customParam) {
+    public KafkaMessageQueueServer(String id, String dbType, KafkaCustomParam customParam) {
 
         super(customParam.getKafkaUrl());
 
@@ -46,7 +48,8 @@ public class KafkaMessageQueueServer<K, V> extends AbstractMessageQueueServer {
             throw new RuntimeException("The topic cannot be empty!");
         }
 
-        this.name = name;
+        this.id = id;
+        this.dbType = dbType;
         this.customParam = customParam;
 
         this.checkAndCreateTopic();
@@ -216,7 +219,8 @@ public class KafkaMessageQueueServer<K, V> extends AbstractMessageQueueServer {
         properties.put(ConsumerConfig.MAX_POLL_RECORDS_CONFIG, 500);
         properties.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
         properties.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
-        properties.put(ConsumerConfig.GROUP_ID_CONFIG, this.name);
+        properties.put(ConsumerConfig.GROUP_ID_CONFIG, this.dbType + StringEnum.SIGN_9.getCode() +
+                this.customParam.getTopicName() + StringEnum.SIGN_9.getCode() + this.id);
 
         return properties;
     }
