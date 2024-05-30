@@ -24,7 +24,7 @@ public class NoahDigitalSystemConnParam extends DigitalSystemConnParam {
     private NoahCustomParams customParams;
 
     @Override
-    protected void init() {
+    public void init() {
         logger.info("init noah digital-system-connection-param");
 
         String connectionParams;
