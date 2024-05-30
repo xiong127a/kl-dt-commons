@@ -34,18 +34,28 @@ public final class JSONUtilitiesBase {
 
     protected JSONUtilitiesBase(JsonFactory factory) {
         this._factory = factory;
+        this._factory.enable(JsonParser.Feature.ALLOW_SINGLE_QUOTES);
+        this._factory.enable(JsonParser.Feature.ALLOW_TRAILING_COMMA);
         this._mapper = new ObjectMapper(this._factory);
+        this._mapper.configure(JsonParser.Feature.ALLOW_SINGLE_QUOTES, true);
+        this._mapper.configure(JsonParser.Feature.ALLOW_TRAILING_COMMA, true);
+        this._mapper.configure(JsonParser.Feature.ALLOW_UNQUOTED_FIELD_NAMES, true);
         this._mapper.configure(SerializationFeature.FAIL_ON_EMPTY_BEANS, false);
         this._mapper.configure(SerializationFeature.FLUSH_AFTER_WRITE_VALUE, true);
-        //this._mapper.registerModule(new JsonOrgModule());
+        this._mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        this._mapper.registerModule(new JsonOrgModule());
         this._mapper.configure(JsonGenerator.Feature.AUTO_CLOSE_TARGET, false);
         this._jsonObjectReader = this._mapper.readerFor(JSONObject.class);
         this._jsonArrayReader = this._mapper.readerFor(JSONArray.class);
         this._jsonWriter = this._mapper.writer();
         this._sortedMapper = new ObjectMapper(this._factory);
         this._sortedMapper.configure(SerializationFeature.FAIL_ON_EMPTY_BEANS, false);
+        this._sortedMapper.configure(JsonParser.Feature.ALLOW_SINGLE_QUOTES, true);
+        this._sortedMapper.configure(JsonParser.Feature.ALLOW_TRAILING_COMMA, true);
         this._sortedMapper.configure(SerializationFeature.FLUSH_AFTER_WRITE_VALUE, true);
         this._sortedMapper.configure(JsonGenerator.Feature.AUTO_CLOSE_TARGET, false);
+        this._sortedMapper.registerModule(new JsonOrgModule());
+        this._sortedMapper.registerModule(new DtJsonModule());
         this._sortedJsonWriter = this._sortedMapper.writer();
     }
 
@@ -235,6 +245,13 @@ public final class JSONUtilitiesBase {
         }
     }
 
+    protected String writeJSONSorted(SortedJSONObject sortedJsonObject) {
+      try {
+        return this._sortedJsonWriter.writeValueAsString(sortedJsonObject);
+      } catch (Exception e) {
+        throw new JSONException(e.getMessage(), e);
+      }
+    }
     protected void writeJSON(JSONObject jsonObject, JsonGenerator generator) throws Exception {
         this.getDefaultWriter().writeValue(generator, jsonObject);
     }

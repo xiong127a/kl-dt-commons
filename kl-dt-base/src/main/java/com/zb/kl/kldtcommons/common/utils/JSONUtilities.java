@@ -90,6 +90,10 @@ public final class JSONUtilities {
   /*public static String writeJSONFormatted(JSONObject jsonObject) {
     return _baseInstance.writeJSONFormatted(jsonObject);
   }*/
+    public static String writeJSONSorted(JSONObject jsonObject) {
+      SortedJSONObject sortedJson = new SortedJSONObject(jsonObject);
+      return _baseInstance.writeJSONSorted(sortedJson);
+    }
 
     public static String writeJSON(JSONObject jsonObject) {
         return _baseInstance.writeJSON(jsonObject);
