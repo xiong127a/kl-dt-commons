@@ -449,7 +449,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         DigitalTwinProperty prop = propertyCollection.get(propertyName);
         if (null != prop) {
-            return DataType.valueOf(prop.getPropertyDefinition().getDataType());
+            return DataType.lookup(prop.getPropertyDefinition().getDataType());
         }
 
         return DataType.NOTHING;
@@ -529,7 +529,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         if (null != value) {
 
-            defValue = DataType.convertToPrimitive(value, DataType.valueOf(definition.getDataType()));
+            defValue = DataType.convertToPrimitive(value, DataType.lookup(definition.getDataType()));
         }
 
         ThreadLocalUtil.getLocalStoreInfo().setDigitalTwinPropertyName(propertyName);

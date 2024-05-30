@@ -78,7 +78,7 @@ public class FieldDefinition extends BaseObject implements Cloneable {
         synchronized (this) {
             if (null == extraInfoCollection) {
                 try {
-                    extraInfoCollection = convertExtraInfoCollection(DataType.valueOf(dataType), extraInfos);
+                    extraInfoCollection = convertExtraInfoCollection(DataType.lookup(dataType), extraInfos);
                 } catch (Exception e) {
                     throw new RuntimeException("Parser extra info failed.", e);
                 }
