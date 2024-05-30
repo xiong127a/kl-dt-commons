@@ -335,7 +335,7 @@ public final class JSONUtilitiesBase {
       IBasicType oValue = rawValues.get(field.getName());
       if (oValue != null) {
         IBasicType newValue = null;
-        if (oValue.getDataType() == DataType.valueOf(field.getDataType())) {
+        if (oValue.getDataType() == DataType.lookup(field.getDataType())) {
           values.put(field.getName(), oValue);
           continue;
         }

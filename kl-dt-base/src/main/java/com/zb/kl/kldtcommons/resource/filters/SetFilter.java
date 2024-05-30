@@ -57,7 +57,7 @@ public final class SetFilter implements IFilter {
     if (field == null) {
       return;
     }
-    DataType type = DataType.valueOf(field.getDataType());
+    DataType type = DataType.lookup(field.getDataType());
     if (type == null) {
       return;
     }

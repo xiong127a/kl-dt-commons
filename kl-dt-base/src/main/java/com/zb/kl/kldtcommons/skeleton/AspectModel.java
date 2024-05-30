@@ -471,7 +471,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         if (null != aspectPropertyJson) {
             AspectProperty prop = JSON.parseObject(JSON.toJSONString(aspectPropertyJson), AspectProperty.class);
 
-            return DataType.valueOf(prop.getPropertyDefinition().getDataType());
+            return DataType.lookup(prop.getPropertyDefinition().getDataType());
         }
 
         return DataType.NOTHING;
@@ -521,7 +521,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         IBasicType defValue = null;
 
         if (null != value) {
-            defValue = DataType.convertToPrimitive(value, DataType.valueOf(definition.getDataType()));
+            defValue = DataType.convertToPrimitive(value, DataType.lookup(definition.getDataType()));
         }
 
         setPropertyValue(propertyName, defValue, currentTime);
@@ -586,7 +586,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         //TODO:set value to redis by entityId
         PropertyDefinition definition = property.getPropertyDefinition();
         String propertyName = definition.getName();
-        DataType defDataType = DataType.valueOf(definition.getDataType());
+        DataType defDataType = DataType.lookup(definition.getDataType());
 
         if (LOG.isDebugEnabled()) {
             LOG.debug("Set property. {}#{} = {}", getName(), propertyName,

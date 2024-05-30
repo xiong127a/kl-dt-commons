@@ -105,7 +105,7 @@ public final class RangeFilter implements IFilter {
     if (field == null) {
       return value;
     }
-    DataType type = DataType.valueOf(field.getDataType());
+    DataType type = DataType.lookup(field.getDataType());
     if (type == null) {
       return value;
     }

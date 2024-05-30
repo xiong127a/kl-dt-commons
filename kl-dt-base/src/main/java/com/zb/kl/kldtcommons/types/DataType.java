@@ -52,6 +52,22 @@ public enum DataType {
         this._friendlyName = friendlyName;
     }
 
+    /**
+     * 忽略大小写
+     *
+     * @param name
+     * @return
+     */
+    public static DataType lookup(String name) {
+        for (DataType dataType : values()) {
+            if (name.equalsIgnoreCase(dataType.name())) {
+                return dataType;
+            }
+        }
+
+        throw new IllegalArgumentException(String.format("No enum constant %s", name));
+    }
+
     public int code() {
         return this._code;
     }
@@ -152,7 +168,7 @@ public enum DataType {
                     return BasicArray.convertFromObject(data, TIMESTAMP, Long.class);
                 case JSON_ARRAY:
                     return BasicArray.convertFromObject(data, JSON, JSONObject.class);
-                    //return BasicJSONArray.convertFromObject(data);
+                //return BasicJSONArray.convertFromObject(data);
                 default:
                     return BasicString.convertFromObject(data);
             }

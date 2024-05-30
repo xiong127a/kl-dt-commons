@@ -1,9 +1,6 @@
 package com.zb.kl.kldtcommons.handlers;
 
-import com.zb.kl.kldtcommons.managers.AspectModelManager;
-import com.zb.kl.kldtcommons.managers.DigitalTwinManager;
-import com.zb.kl.kldtcommons.managers.ResourceManager;
-import com.zb.kl.kldtcommons.managers.ScriptFunctionLibraryManager;
+import com.zb.kl.kldtcommons.managers.*;
 import com.zb.kl.kldtcommons.skeleton.ScriptFunctionLibrary;
 
 import org.mozilla.javascript.Context;
@@ -23,6 +20,7 @@ public final class JavaScriptScopeBuilder {
     private static final String PRINCIPAL = "principal";
     private static final String DIGITAL_TWINS = "DititalTwins";
     private static final String ASPECT_MODELS = "DigitalModels";
+    private static final String DIGITAL_SYSTEMS = "DigitalSystems";
     private static final String RESOURCES = "Resources";
 
     private static ScriptableObject expandedScope;
@@ -63,6 +61,9 @@ public final class JavaScriptScopeBuilder {
 
         ScriptableObject.putProperty(expandedScope, ASPECT_MODELS,
                 Context.javaToJS(AspectModelManager.getInstance().getEntityCollection(), expandedScope));
+
+        ScriptableObject.putProperty(expandedScope, DIGITAL_SYSTEMS,
+                Context.javaToJS(DigitalSystemManager.getInstance().getEntityCollection(), expandedScope));
 
         ScriptableObject.putProperty(expandedScope, RESOURCES,
             Context.javaToJS(ResourceManager.getInstance().getEntityCollection(), expandedScope));

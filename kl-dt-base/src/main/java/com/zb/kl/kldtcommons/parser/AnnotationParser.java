@@ -193,9 +193,9 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
                     if (annotation instanceof KLServiceParameter) {
                         KLServiceParameter paramAnnotation = (KLServiceParameter) annotation;
 
-                        FieldDefinition field = new FieldDefinition(paramAnnotation.name(), paramAnnotation.description(), DataType.valueOf(paramAnnotation.dataType()));
+                        FieldDefinition field = new FieldDefinition(paramAnnotation.name(), paramAnnotation.description(), DataType.lookup(paramAnnotation.dataType()));
                         try {
-                            ExtraInfoCollection extraInfoCollection = ExtraInfoCollection.fromArray(paramAnnotation.extraInfos(), DataType.valueOf(field.getDataType()));
+                            ExtraInfoCollection extraInfoCollection = ExtraInfoCollection.fromArray(paramAnnotation.extraInfos(), DataType.lookup(field.getDataType()));
                             Map<String, Object> extraInfos = new HashMap<>();
                             for (String key : extraInfoCollection.keySet()) {
                                 IBasicType iBasicType = extraInfoCollection.get(key);

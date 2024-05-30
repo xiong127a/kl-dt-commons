@@ -42,7 +42,7 @@ public class DigitalTwinProperty {
         this.definition = definition;
 
         if (null != definition) {
-            this.dataType = DataType.valueOf(definition.getDataType());
+            this.dataType = DataType.lookup(definition.getDataType());
             if (DataType.ASPECT == dataType) {
                 this.bindingDocument = bindingDocument;
                 this.aspectModel = aspectModel;
