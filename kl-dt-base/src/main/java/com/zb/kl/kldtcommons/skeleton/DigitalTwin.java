@@ -31,6 +31,7 @@ import com.zb.kl.kldtcommons.metadata.annotations.*;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.ModelType;
+import com.zb.kl.kldtcommons.types.TimeValue;
 import com.zb.kl.kldtcommons.types.basictypes.*;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
 import com.zb.kl.kldtcommons.types.collections.KVCollectionList;
@@ -46,6 +47,8 @@ import org.redisson.config.Config;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import org.json.JSONObject;
+
 import java.net.UnknownHostException;
 import java.time.Duration;
 import java.util.*;
@@ -60,6 +63,15 @@ import java.util.stream.Collectors;
 @KLDigitalTwin(name = "DigitalTwin")
 public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IPropertyProvider {
     private static final Logger LOG = LoggerFactory.getLogger(DigitalTwin.class);
+
+
+  private static final String SET_ASPECT_PROP_VALUES_DESC = "Aspect property values in JSON format:\n"
+      + "{\n"
+      + "  \"<propertyName1>\": <value1>,\n"
+      + "  \"<propertyName2>\": <value2>\n"
+      + "  ...\n"
+      + "}";
+
 
     private static final Set<String> INNER_PROPERTIES;
 
@@ -495,6 +507,70 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         return new DataSet();
     }
+
+  @KLServiceDefinition(name = "setPropertyValues", description = "Set values for properties of aspect.")
+    public void setPropertyValues(
+        @KLServiceParameter(name = "propertyName", description = "Property name", dataType = "STRING", extraInfos = {"isRequired:true"}) String propertyName,
+        @KLServiceParameter(name = "aspectPropValues", description = SET_ASPECT_PROP_VALUES_DESC, dataType = "JSON", extraInfos = {"isRequired:true"}) JSONObject values
+        ) throws Exception {
+
+      rawSetPropertyByJSON(propertyName, values, (jsonObject, aspectPropName, dataType, currentTime) -> {
+        
+        Object jsonValue = jsonObject.get(aspectPropName);
+        if (jsonValue == null) {
+          throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Property [" + aspectPropName + "] in [" + getName() + "." + propertyName + "] can not set to null");
+        }
+
+        IBasicType localValue = DataType.convertToPrimitive(jsonValue, dataType);
+        return new TimeValue(currentTime, localValue);
+      });
+  }
+
+  private void rawSetPropertyByJSON(String propName, JSONObject values, JSONPropertyValueParser<JSONObject, String, DataType, Long, TimeValue> parser) throws Exception {
+
+    if (values == null) {
+
+      throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "The parameter [values] is empty");
+    }
+
+    Iterator<String> aspectPropNames = values.keys();
+    if (aspectPropNames == null || !aspectPropNames.hasNext()) {
+      throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Parse [values] error, check the format please.");
+    }
+
+    AspectModel aspectModel = getAspectModel(propName);
+    if (null == aspectModel) {
+
+      throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Property [" + propName + "] not founded in [" + getName() + "]");
+    }
+
+    Map<String, PropertyDefinition> aspectPropDefMap = aspectModel.getPropertyDefinitions();
+
+    long currentTime = System.currentTimeMillis();
+    Map<String, TimeValue> localProperties = new HashMap<>();
+    while (aspectPropNames.hasNext()) {
+
+      String aspectPropName = aspectPropNames.next();
+      PropertyDefinition aspectPropDef = aspectPropDefMap.get(aspectPropName);
+
+      DataType dataType = DataType.valueOf(aspectPropDef.getDataType());
+
+      TimeValue timeValue = parser.apply(values, aspectPropName, dataType, currentTime);
+      localProperties.put(aspectPropName, timeValue);
+    }
+
+    for (Map.Entry<String, TimeValue> entry : localProperties.entrySet()) {
+
+      TimeValue timeValue = entry.getValue();
+
+      setPropertyValue(propName, entry.getKey(), timeValue.getValue(), timeValue.getTimestamp());
+    }
+  }
+
+  private interface JSONPropertyValueParser<T1, T2, T3, T4, R> {
+    R apply(T1 t1, T2 t2, T3 t3, T4 t4) throws Exception;
+  }
+
 
     /**
      * Set value and timestamp for a property. The value of any data type can be set through string value.
