@@ -54,9 +54,6 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
 
     DigitalTwinManager digitalTwinManager = DigitalTwinManager.getInstance();
 
-    @Resource
-    private ApplicationContext applicationContext;
-
     @Override
     protected void initializeHandler() {
         /**
@@ -105,13 +102,14 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
             ServiceDefinition serviceDefinition = serviceProvider.getServiceDefinition(serviceImplName);
             //服务id
             String serviceId = serviceDefinition.getId();
+            //孪生体
+            DigitalTwin digitalTwin = (DigitalTwin)serviceProvider;
 
             /* execute drools*/
             //获取组装规则执行所需入参
             Map<String, Object> paramMap = new HashMap<>();
             if(CollectionUtil.isNotEmpty(allTextObjectList)){
                 for (RuleTextObject ruleTextObject : allTextObjectList) {
-                    DigitalTwin digitalTwin = (DigitalTwin)serviceProvider;
                     String abilityId = digitalTwin.getAbilityCenterCode();
                     String twinName = ruleTextObject.getTwinName();
                     String propertyName = ruleTextObject.getPropertyName();
@@ -142,7 +140,8 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
                             LOG.info("孪生体【{}】的属性面【{}】的属性【{}】没有值", twinName, propertyName,aspectPropName);
                         }
                         //出参结构：{"schema":[{"dataType":"DOUBLE","name":"height","description":"height","order":0}],"data":[{"height":8848}]}
-                        LOG.info("调用twin.executeService的getAspectValues取值,入参kvCollection={},结果={}", JSON.toJSON(kvCollection), JSON.toJSON(dataSet));
+                        LOG.info("调用twin.executeService的getAspectValues从孪生体【{}】-【{}】-【{}】取值,入参kvCollection={},结果={}",
+                                twinName, propertyName, aspectPropName, JSON.toJSON(kvCollection), JSON.toJSON(dataSet));
                         if (dataSet != null){
                             JSONObject twinResultJsonObj = dataSet.toJSON();
                             if (twinResultJsonObj != null){
@@ -249,7 +248,8 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
             kvCollection.put("value", new BasicString(value));
             DataSet dataSet = twin.executeService("SetPropertyValue", kvCollection);
             //{"dataSchema":{"description":"","fields":[{"dataType":"STRING","description":"AspectModel show name","extraInfos":{},"isEntityKey":false,"isLocalOnly":false,"isLogged":false,"isPersistent":false,"isPrivate":false,"isReadOnly":false,"name":"showName","order":0,"sourceName":"AspectModel","sourceType":"AspectModel"},{"dataType":"DOUBLE","description":"latitude","extraInfos":{},"isEntityKey":false,"isLocalOnly":false,"isLogged":false,"isPersistent":false,"isPrivate":false,"isReadOnly":false,"name":"latitude","order":0,"sourceName":"FlightPathAspectModel","sourceType":"AspectModel"},{"dataType":"STRING","description":"AspectModel name","extraInfos":{},"isEntityKey":false,"isLocalOnly":false,"isLogged":false,"isPersistent":false,"isPrivate":false,"isReadOnly":false,"name":"name","order":0,"sourceName":"AspectModel","sourceType":"AspectModel"},{"dataType":"STRING","description":"flightId","extraInfos":{},"isEntityKey":false,"isLocalOnly":false,"isLogged":false,"isPersistent":false,"isPrivate":false,"isReadOnly":false,"name":"flightId","order":0,"sourceName":"FlightPathAspectModel","sourceType":"AspectModel"},{"dataType":"STRING","description":"AspectModel description","extraInfos":{},"isEntityKey":false,"isLocalOnly":false,"isLogged":false,"isPersistent":false,"isPrivate":false,"isReadOnly":false,"name":"description","order":0,"sourceName":"AspectModel","sourceType":"AspectModel"},{"dataType":"DOUBLE","description":"longitude","extraInfos":{},"isEntityKey":false,"isLocalOnly":false,"isLogged":false,"isPersistent":false,"isPrivate":false,"isReadOnly":false,"name":"longitude","order":0,"sourceName":"FlightPathAspectModel","sourceType":"AspectModel"},{"dataType":"DOUBLE","description":"height","extraInfos":{},"isEntityKey":false,"isLocalOnly":false,"isLogged":false,"isPersistent":false,"isPrivate":false,"isReadOnly":false,"name":"height","order":0,"sourceName":"FlightPathAspectModel","sourceType":"AspectModel"}],"lastModifiedTimestamp":0,"modelType":"DataSchema","name":""},"empty":false,"fieldCount":7,"firstRow":{"latitude":{"serializedValue":3.0,"value":3.0},"flightId":{"serializedValue":"d","value":"d"},"longitude":{"serializedValue":3.0,"value":3.0},"height":{"serializedValue":3.0,"value":3.0}},"lastRow":{"$ref":"$.firstRow"},"length":1,"rowCount":1,"rows":[{"$ref":"$.firstRow"}]}
-            LOG.info("调用twin.executeService的SetPropertyValue赋值,入参kvCollection={},结果={}", JSON.toJSON(kvCollection), JSON.toJSON(dataSet));
+            LOG.info("调用twin.executeService的SetPropertyValue给孪生体【{}】-【{}】-【{}】赋值,入参kvCollection={},结果={}", ruleTextObject.getTwinName(),
+                    ruleTextObject.getPropertyName(), ruleTextObject.getAspectPropName(), JSON.toJSON(kvCollection), JSON.toJSON(dataSet));
         } catch (Exception e) {
             LOG.error("setValue异常,e={}", e);
         }
