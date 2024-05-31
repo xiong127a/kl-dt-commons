@@ -32,4 +32,11 @@ public class DigitalSystemManager extends BaseManager<DigitalSystem, DigitalSyst
         return DigitalSystem.fromDocument(definition);
     }
 
+    @Override
+    public void createEntity(DigitalSystem entity) throws Exception {
+        //todo 将code放入管理器中
+        entityCollections.put(entity.getId(),entity);
+        entityCollections.put(entity.getDigitalSystemCode(),entity);
+
+    }
 }
