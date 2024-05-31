@@ -5,6 +5,7 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.dto.RuleObject;
 import com.zb.kl.kldtcommons.entity.dto.RuleResult;
 import com.zb.kl.kldtcommons.managers.DigitalTwinManager;
@@ -44,12 +45,10 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
     private String droolsContent;
     //规则用到的属性
     private Map<String, Map<String, Object>> ruleTextObjectMap;
-    //条件项里用到的孪生体属性
-    private List<RuleTextObject> whenTextObjectList = new ArrayList<>();
+    //条件、结果项里用到的孪生体属性
+    private List<RuleTextObject> allTextObjectList = new ArrayList<>();
     //结果项里用到的孪生体属性
     private Map<String, RuleTextObject> thenTextObjectMap = new HashMap<>();
-    private List<RuleTextObject> thenTextObjectList = new ArrayList<>();
-
 
     private String serviceImplName;
 
@@ -68,52 +67,20 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
         this.droolsContent = (String) getServiceImpl().getExtraInfos().get("code");
         String droolsRuleTextObjStr = (String) getServiceImpl().getExtraInfos().get("drools_rule_text_obj");
         //List<Object> propertyStrList = RedisUtil.range(Constant.RULE_PROPERTY_RELATION.concat(String.valueOf(serviceId)), 0, -1);
-        if (StrUtil.isNotEmpty(droolsRuleTextObjStr)){
+        if (!"null".equalsIgnoreCase(droolsRuleTextObjStr) && StrUtil.isNotEmpty(droolsRuleTextObjStr)){
             this.ruleTextObjectMap = JSON.parseObject(droolsRuleTextObjStr, Map.class);
             for (Map.Entry<String, Map<String, Object>> entry : ruleTextObjectMap.entrySet()) {
                 String key = entry.getKey();
                 Map<String, Object> valueMap = entry.getValue();
                 RuleTextObject ruleTextObject = BeanUtil.mapToBean(valueMap, RuleTextObject.class, true);
-                if ("when".equals(ruleTextObject.getItemRange())) {
-                    whenTextObjectList.add(ruleTextObject);
-                }else{
+                if ("then".equals(ruleTextObject.getItemRange())) {
                     thenTextObjectMap.put(key, ruleTextObject);
                 }
+                allTextObjectList.add(ruleTextObject);
             }
         }
-        LOG.info("条件项用到的属性whenTextObjectList={}", JSON.toJSON(whenTextObjectList));
+        LOG.info("条件项用到的属性whenTextObjectList={}", JSON.toJSON(allTextObjectList));
         LOG.info("结果项用到的属性thenTextObjectMap={}", JSON.toJSON(thenTextObjectMap));
-
-        //TODO 测试
-        if (ObjectUtil.isEmpty(droolsContent)){
-            droolsContent = "package rules\n" +
-                    "\n" +
-                    "import java.util.Map\n" +
-                    "import java.util.Date\n" +
-                    "import org.slf4j.Logger\n" +
-                    "import org.slf4j.LoggerFactory\n" +
-                    "import com.zb.kl.kldtcommons.entity.dto.RuleObject\n" +
-                    "import com.zb.kl.kldtcommons.entity.dto.RuleResult\n" +
-                    "import com.zb.kl.kldtcommons.utils.DroolsUtil\n" +
-                    "\n" +
-                    "declare Param\n" +
-                    "    demo_twin_flightPath_height: String \n" +
-                    "\t\n" +
-                    "end\n" +
-                    "\n" +
-                    "rule rule_name\n" +
-                    "    when\n" +
-                    "        p: Map()\n" +
-                    "        obj: RuleObject()\n" +
-                    "        param: Param(DroolsUtil.parseDouble(obj.params(\"demo_twin_flightPath_height\"))  >  100 )\n" +
-                    "        log: Logger()\n" +
-                    "        r: RuleResult()\n" +
-                    "    then\n" +
-                    "        p.clear();\n" +
-                    "        p.put(\"demo_twin_flightPath_latitude\",8888);p.put(\"demo_twin_flightPath_longitude\",9999);\n" +
-                    "        r.setData(p);\n" +
-                    "end";
-        }
 
         this.serviceImplName = getServiceImpl().getName();
 
@@ -128,37 +95,6 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
      */
     @Override
     protected DataSet internalProcessService(IServiceProvider serviceProvider, KVCollection params) throws Exception {
-        /*droolsContent = "package rules\n" +
-                "\n" +
-                "import java.util.Map\n" +
-                "import java.util.Date\n" +
-                "import org.slf4j.Logger\n" +
-                "import org.slf4j.LoggerFactory\n" +
-                "import com.zb.kl.kldtcommons.entity.dto.RuleObject\n" +
-                "import com.zb.kl.kldtcommons.entity.dto.RuleResult\n" +
-                "import com.zb.kl.kldtcommons.utils.DroolsUtil\n" +
-                "\n" +
-                "declare Param\n" +
-                "    param1: String \n" +
-                "\tparam2: String\n" +
-                "\t\n" +
-                "end\n" +
-                "\n" +
-                "rule rule_name\n" +
-                "    when\n" +
-                "        p: Map()\n" +
-                "        obj: RuleObject()\n" +
-                "        param: Param(obj.params(\"param1\")  == \"111\" && obj.params(\"param2\")  == \"222\")\n" +
-                //"        param: Param(param1 == \"111\" && param2 == \"222\")\n" +
-                "        log: Logger()\n" +
-                "        r: RuleResult()\n" +
-                "    then\n" +
-                "        p.clear();\n" +
-                "        p.put(\"code\",\"SUCCESS\");\n" +
-                "\t\tp.put(\"msg\", \"成功\");\n" +
-                "        r.setData(p);\n" +
-                "end";*/
-
         try {
 
             if (null == serviceProvider) {
@@ -173,8 +109,8 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
             /* execute drools*/
             //获取组装规则执行所需入参
             Map<String, Object> paramMap = new HashMap<>();
-            if(CollectionUtil.isNotEmpty(whenTextObjectList)){
-                for (RuleTextObject ruleTextObject : whenTextObjectList) {
+            if(CollectionUtil.isNotEmpty(allTextObjectList)){
+                for (RuleTextObject ruleTextObject : allTextObjectList) {
                     DigitalTwin digitalTwin = (DigitalTwin)serviceProvider;
                     String abilityId = digitalTwin.getAbilityCenterCode();
                     String twinName = ruleTextObject.getTwinName();
@@ -199,7 +135,12 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
                         KVCollection kvCollection = new KVCollection();
                         kvCollection.put("propertyName", new BasicString(propertyName));
                         kvCollection.put("aspectPropertyNames", new BasicString(aspectPropName));
-                        DataSet dataSet = twin.executeService("getAspectValues", kvCollection);
+                        DataSet dataSet = null;
+                        try {
+                            dataSet = twin.executeService("getAspectValues", kvCollection);
+                        } catch (StatusCodeException e) {
+                            LOG.info("孪生体【{}】的属性面【{}】的属性【{}】没有值", twinName, propertyName,aspectPropName);
+                        }
                         //出参结构：{"schema":[{"dataType":"DOUBLE","name":"height","description":"height","order":0}],"data":[{"height":8848}]}
                         LOG.info("调用twin.executeService的getAspectValues取值,入参kvCollection={},结果={}", JSON.toJSON(kvCollection), JSON.toJSON(dataSet));
                         if (dataSet != null){
@@ -208,7 +149,6 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
                                 //1.dataset结构
                                 JSONArray datasetArr = twinResultJsonObj.getJSONArray("data");
                                 JSONObject obj = datasetArr.getJSONObject(0);
-                                String value = String.valueOf(obj.get(aspectPropName));
                                 //组装规则执行入参
                                 paramMap.put(nodeCode, obj.get(aspectPropName));
                             }
@@ -225,8 +165,8 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
                 }
             }
             // TODO 测试数据
-            /*paramMap.put("demo_twin_flightPath_longitude", 1000);
-            paramMap.put("demo_twin_flightPath_latitude", 2000);
+            /*paramMap.put("demo_twin_flightPath_longitude", 100.0d);
+            paramMap.put("demo_twin_flightPath_latitude", 200.0d);
             paramMap.put("ck_0421_2_ck_0421_1_prop1_height", 7777);*/
 
             //规则执行参数,com.drools.actuator.model.dto.RuleObject

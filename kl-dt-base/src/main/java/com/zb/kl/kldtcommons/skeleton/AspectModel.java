@@ -316,6 +316,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
         initBuildInProperties();
 
+        //TODO 属性赋值时，redis中有的带digitalTwinPropertyName，有的不带digitalTwinPropertyName，先带上digitalTwinPropertyName取，取不到再直接用propertyName取
         Object aspectPropertyJson = RedisUtil.getHashValue(getEntityKey(), ThreadLocalUtil.getDigitalTwinPropertyName() + "_" + propertyName);
 
         if (null == aspectPropertyJson) {
