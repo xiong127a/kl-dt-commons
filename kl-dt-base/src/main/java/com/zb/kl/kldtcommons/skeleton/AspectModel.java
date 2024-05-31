@@ -445,11 +445,20 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      */
     @Override
     public boolean hasProperty(String propertyName) {
+        //todo propertyName need special handle
+        String originPropertyName = ThreadLocalUtil.getDigitalTwinPropertyName();
+
+        ThreadLocalUtil.setDigitalTwinPropertyName(propertyName);
+
         if (INNER_PROPERTIES.contains(propertyName)) {
             return true;
         }
 
-        return RedisUtil.hasHashKey(getEntityKey(), ThreadLocalUtil.getDigitalTwinPropertyName() + "_" + propertyName);
+        boolean result = RedisUtil.hasHashKey(getEntityKey(), ThreadLocalUtil.getDigitalTwinPropertyName() + "_" + propertyName);
+
+        ThreadLocalUtil.setDigitalTwinPropertyName(originPropertyName);
+
+        return result;
 
         /*if (null == getProperties()) {
             return false;

@@ -147,6 +147,7 @@ public final class RemoteFunction implements Function {
                 }
             }
 
+            //todo param need handle
             requestParams.put("entityId", "ck_0421_2a");
             requestParams.put("abilityId", ThreadLocalUtil.getAbilityCenterCode());
 
@@ -230,10 +231,10 @@ public final class RemoteFunction implements Function {
                         name, target.getName(), returnValuePrimitives.getStringValue());
             }
 
-            if (DataType.fromFriendlyName(fd.getDataType()) == DataType.JSON) {
+            /*if (DataType.fromFriendlyName(fd.getDataType()) == DataType.JSON) {
 
                 return new JsonParser(cx, scope).parseValue(returnValuePrimitives.getStringValue());
-            }
+            }*/
 
             return cx.getWrapFactory().wrap(cx, scope, returnValuePrimitives.getValue(), null);
         } catch (Exception e) {
