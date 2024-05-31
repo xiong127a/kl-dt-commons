@@ -1033,6 +1033,24 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
     }
 
+
+    @KLServiceDefinition(name = "hasTwinEntity", description = "孪生体实体是否已存在")
+    @KLServiceResult(name = "result", description = "return true when entity exists.", dataType = "BOOLEAN")
+    public Boolean hasTwinEntity(@KLServiceParameter(name = "entityCode", description = "实体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode) {
+
+      if (null == entityCode || StringUtils.isBlank(entityCode)) {
+
+        return false;
+      }
+
+      if (RedisUtil.isMember(Constant.DIGITAL_TWIN_ENTITY_ID, entityCode)) {
+
+        return true;
+      }
+
+      return false;
+    }
+
     @KLServiceDefinition(name = "addTwinEntity", description = "孪生体生成实体(手动)")
     @KLServiceResult(name = "result", description = "template", dataType = "BOOLEAN")
     public Boolean addTwinEntity(@KLServiceParameter(name = "entityCode", description = "实体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode,
