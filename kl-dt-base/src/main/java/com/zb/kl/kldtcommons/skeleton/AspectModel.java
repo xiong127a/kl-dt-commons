@@ -448,7 +448,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         //todo propertyName need special handle
         String originPropertyName = ThreadLocalUtil.getDigitalTwinPropertyName();
 
-        ThreadLocalUtil.setDigitalTwinPropertyName(propertyName);
+        ThreadLocalUtil.setDigitalTwinPropertyName(getDigitalTwinPropertyName());
 
         if (INNER_PROPERTIES.contains(propertyName)) {
             return true;
