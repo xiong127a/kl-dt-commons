@@ -181,7 +181,11 @@ public abstract class BaseSkeleton {
             handler = JavaScriptServiceHandler.class.getDeclaredConstructor().newInstance();
         } else if (ProcessType.DROOLS.name().equalsIgnoreCase(serviceImplementation.getProcessType())) {
             //drools规则处理器
-            handler = DroolsServiceHandler.class.newInstance();
+            handler = DroolsServiceHandler.class.getDeclaredConstructor().newInstance();
+        }else {
+
+            //todo handle custom definition lack processType info
+            handler = JavaScriptServiceHandler.class.getDeclaredConstructor().newInstance();
         }
 
         if (handler != null) {
