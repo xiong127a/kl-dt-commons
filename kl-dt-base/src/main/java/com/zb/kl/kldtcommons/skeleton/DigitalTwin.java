@@ -555,6 +555,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             String aspectPropName = aspectPropNames.next();
             PropertyDefinition aspectPropDef = aspectPropDefMap.get(aspectPropName);
+            if (null == aspectPropDef) {
+
+              throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Property [" + propName + "<" + aspectModel.getName() + ">] not founded in [" + getName() + "]");
+            }
 
             DataType dataType = DataType.lookup(aspectPropDef.getDataType());
 
