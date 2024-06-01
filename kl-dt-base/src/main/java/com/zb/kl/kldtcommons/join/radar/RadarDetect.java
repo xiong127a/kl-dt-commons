@@ -1,8 +1,8 @@
 package com.zb.kl.kldtcommons.join.radar;
 
 import cn.hutool.core.util.ArrayUtil;
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
@@ -28,7 +28,7 @@ public class RadarDetect {
      * @param height                  计算高度
      * @return
      */
-    public static Map<String, Object> getRadarBlindSpotInformation(ArrayList<Radar> radars, JSONArray ldzbListByZbbhJsonArray, BigDecimal height) {
+    public static Map<String, Object> getRadarBlindSpotInformation(ArrayList<Radar> radars, List<JSONObject> ldzbListByZbbhJsonArray, BigDecimal height) {
 
         // 根据关系集对雷达进行分群(组)，在指定高度相连接（通过雷达扫描半径或者目视距离判断）的一组雷达为一组
         List<Set<Integer>> groupingTheoretical = groupingByType(radars, true);
@@ -37,8 +37,8 @@ public class RadarDetect {
 
         //封装可以填补指定高度雷达扫描漏洞的可能推荐雷达对象
         List<SpareRadar> spareRadars = new ArrayList<>();
-        for (Object o : ldzbListByZbbhJsonArray) {
-            JSONObject jsonObject = JSONObject.parseObject(o.toString());
+        for (JSONObject jsonObject : ldzbListByZbbhJsonArray) {
+            //JSONObject jsonObject = JSONObject.parseObject(o.toString());
             BigDecimal radarDetectionDepthByAltitude;
             if ("机载雷达".equals(jsonObject.getString("LDPTLX"))) {//雷达型号，分地面雷达和机载雷达
                 radarDetectionDepthByAltitude = RadarDetect.getAirRadarDetectionDepthByAltitude(jsonObject.getDouble("YJFW"),//仰角范围

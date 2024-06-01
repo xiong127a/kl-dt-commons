@@ -67,10 +67,10 @@ public class JalgServices extends ResourceModel {
     public DataSet radarBlindSpotInformation(
             @KLServiceParameter(name = "radars",
                     description = "现有雷达，如：[{name:雷达名称,lon:雷达经度,lat:雷达纬度,radius:雷达探测距离,sightDistanceRadius:雷达视距探测范围}]",
-                    dataType = "JSON_ARRAY") final JSONArray radars,
+                    dataType = "JSON_ARRAY") final List<JSONObject> radars,
             @KLServiceParameter(name = "ldzbListByZbbhJsonArray",
                     description = "推荐雷达装备列表，如：[{LDPTLX:雷达型号，分地面雷达和机载雷达，FJFW：俯角范围，GC：高程，DKZDZYJL：探测纵深 ，雷达扫描半径，MC：雷达名称}]",
-                    dataType = "JSON_ARRAY") final JSONArray ldzbListByZbbhJsonArray,
+                    dataType = "JSON_ARRAY") final List<JSONObject> ldzbListByZbbhJsonArray,
             @KLServiceParameter(name = "joinedRadius", description = "计算高度,如：123.655", dataType = "STRING") final String height
     ) {
 

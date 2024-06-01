@@ -73,21 +73,20 @@ public final class JalgUtilsLibrary {
 
     }
 
-    public static DataSet getRadarBlindSpotInformation(JSONArray jaRadars, JSONArray ldzbListByZbbhJa, String heightStr) {
+    public static DataSet getRadarBlindSpotInformation(List<JSONObject> jaRadars, List<JSONObject> ldzbListByZbbhJa, String heightStr) {
         DataSet result = new DataSet();
         KVCollection row = new KVCollection();
 
         BigDecimal height = new BigDecimal(heightStr);
         ArrayList<Radar> radars = new ArrayList<>();
-        for (Object o : jaRadars) {
-            JSONObject jo = (JSONObject) o;
+        for (JSONObject jo : jaRadars) {
             radars.add(new Radar(jo.getDouble("lon"), jo.getDouble("lat"), jo.getDouble("radius"), jo.getString("name"), jo.getDouble("sightDistanceRadius")));
         }
-        com.alibaba.fastjson.JSONArray ldzbListByZbbhJsonArray = com.alibaba.fastjson.JSONArray.parseArray(ldzbListByZbbhJa.toString());
+        /*com.alibaba.fastjson.JSONArray ldzbListByZbbhJsonArray = com.alibaba.fastjson.JSONArray.parseArray(ldzbListByZbbhJa.toString());
         for (Object o : ldzbListByZbbhJa) {
             ldzbListByZbbhJsonArray.add(o);
-        }
-        Map<String, Object> map = RadarDetect.getRadarBlindSpotInformation(radars, ldzbListByZbbhJsonArray, height);
+        }*/
+        Map<String, Object> map = RadarDetect.getRadarBlindSpotInformation(radars, ldzbListByZbbhJa, height);
         Set<String> keys = map.keySet();
         for (String key : keys) {
             result.addField(new FieldDefinition(key, DataType.STRING));
