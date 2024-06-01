@@ -556,7 +556,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             String aspectPropName = aspectPropNames.next();
             PropertyDefinition aspectPropDef = aspectPropDefMap.get(aspectPropName);
 
-            DataType dataType = DataType.valueOf(aspectPropDef.getDataType());
+            DataType dataType = DataType.lookup(aspectPropDef.getDataType());
 
             TimeValue timeValue = parser.apply(values, aspectPropName, dataType, currentTime);
             localProperties.put(aspectPropName, timeValue);
