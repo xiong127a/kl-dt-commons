@@ -116,60 +116,12 @@ public final class JSONUtilitiesBase {
     }
 
     protected boolean isJSONArray(String content) {
-        return StringUtils.isNotBlank(content) && content.indexOf(91) == 0;
-    }
-
-    protected boolean isJSONArray(InputStream stream) {
-        if (stream.markSupported()) {
-            try {
-                stream.mark(1);
-                int firstChar = stream.read();
-                stream.reset();
-                if (firstChar == 91) {
-                    return true;
-                }
-            } catch (IOException firstChar) {
-                // empty catch block
-            }
-        }
-        return false;
-    }
-
-    protected boolean isJSONArray(Reader reader) {
-        if (reader.markSupported()) {
-            try {
-                reader.mark(1);
-                int firstChar = reader.read();
-                reader.reset();
-                if (firstChar == 91) {
-                    return true;
-                }
-            } catch (IOException firstChar) {
-                // empty catch block
-            }
-        }
-        return false;
+        return StringUtils.isNotBlank(content) && content.indexOf('[') == 0;
     }
 
     protected JSONArray readJSONArray(String content) {
         try {
             return this.getArrayReader().readValue(content);
-        } catch (Exception e) {
-            return this.createJSONArray();
-        }
-    }
-
-    protected JSONArray readJSONArray(InputStream input) {
-        try {
-            return this.getArrayReader().readValue(input);
-        } catch (Exception e) {
-            return this.createJSONArray();
-        }
-    }
-
-    protected JSONArray readJSONArray(Reader reader) {
-        try {
-            return this.getArrayReader().readValue(reader);
         } catch (Exception e) {
             return this.createJSONArray();
         }
@@ -182,52 +134,28 @@ public final class JSONUtilitiesBase {
     }
 
     protected JSONObject readJSON(String content) {
-        block4:
-        {
-            try {
-                if (content != null) {
-                    if (this.isJSONArray(content)) {
-                        JSONArray jsonArray = this.getArrayReader().readValue(content);
-                        JSONObject jsonContainer = this.createJSON();
-                        jsonContainer.put(ARRAY_PROPERTY, jsonArray);
-                        return jsonContainer;
-                    }
-                    return this.getReader().readValue(content);
-                }
-            } catch (Exception e) {
-                if (!this._logger.isDebugEnabled()) {
-                    break block4;
-                }
-                this._logger.debug("Error reading JSON: {}", e.getMessage());
-            }
+
+      try {
+
+        if (StringUtils.isNotBlank(content)) {
+
+          if (this.isJSONArray(content)) {
+
+            JSONArray jsonArray = this.getArrayReader().readValue(content);
+            JSONObject jsonContainer = this.createJSON();
+            jsonContainer.put(ARRAY_PROPERTY, jsonArray);
+            
+            return jsonContainer;
+          }
+
+          return this.getReader().readValue(content);
         }
+      } catch (Exception e) {
+
+        throw new JSONException(e);
+      }
+
         return this.createJSON();
-    }
-
-    protected JSONObject readJSON(InputStream stream) {
-        try {
-            BufferedInputStream bis = new BufferedInputStream(stream);
-            if (this.isJSONArray(bis)) {
-                return this.wrapJSONArray(this.getArrayReader().readValue(bis));
-            }
-            return this.getReader().readValue(bis);
-        } catch (Exception e) {
-            return this.createJSON();
-        }
-    }
-
-    protected JSONObject readJSON(Reader reader) {
-        try {
-            if (this.isJSONArray(reader)) {
-                JSONArray jsonArray = this.getArrayReader().readValue(reader);
-                JSONObject jsonContainer = this.createJSON();
-                jsonContainer.put(ARRAY_PROPERTY, jsonArray);
-                return jsonContainer;
-            }
-            return this.getReader().readValue(reader);
-        } catch (Exception e) {
-            return this.createJSON();
-        }
     }
 
     private ObjectWriter getWriterWithPrettyPrint() {
