@@ -144,8 +144,11 @@ public final class AspectModelAdapter extends NativeJavaObject {
 
                 throw new Exception("Property : [" + name + "] not found on " + getPropertyProvider().getName());
             }
-
+            //todo need special handle
+            String originPropertyName = ThreadLocalUtil.getDigitalTwinPropertyName();
+            ThreadLocalUtil.setDigitalTwinPropertyName(getEntity().getDigitalTwinPropertyName());
             DataType dataType = getPropertyProvider().getPropertyType(name);
+            ThreadLocalUtil.setDigitalTwinPropertyName(originPropertyName);
             if (LOG.isDebugEnabled()) {
 
                 LOG.debug("In put [{}] on aspect [{}], the field type was [{}].", name,

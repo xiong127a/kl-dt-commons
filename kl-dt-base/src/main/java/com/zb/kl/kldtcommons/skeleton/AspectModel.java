@@ -134,7 +134,9 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
         subscriptionDefinitionMap = null;
         eventHandlerCollection = null;
-        EVENT_ROUTER.cancelSubBySubscriber(new SubscriberReference(this));
+
+        //todo
+//        EVENT_ROUTER.cancelSubBySubscriber(new SubscriberReference(this));
     }
 
     private void initializeServiceHandlers() {
@@ -388,6 +390,11 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             AspectProperty aspectProperty = JSON.parseObject(JSON.toJSONString(aspectPropertyJson), AspectProperty.class);
 
             try {
+                //Don't need handle if no had value
+                if (null == aspectProperty.getTimeValue()){
+                    return aspectProperty;
+                }
+
                 IBasicType originValue = aspectProperty.getTimeValue().getValue();
                 IBasicType originIBasicType = DataType.convertToPrimitive(originValue.getValue(), aspectProperty.getPropertyDefinition().getDataType());
 

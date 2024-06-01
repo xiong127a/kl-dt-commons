@@ -5,6 +5,8 @@ import com.zb.kl.kldtcommons.common.exceptions.GenericHTTPException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.common.utils.DataSetInstanceFactory;
+import com.zb.kl.kldtcommons.managers.DigitalSystemManager;
+import com.zb.kl.kldtcommons.managers.ResourceManager;
 import com.zb.kl.kldtcommons.service.IServiceProvider;
 import com.zb.kl.kldtcommons.handlers.adapters.DtDataSetAdapter;
 import com.zb.kl.kldtcommons.handlers.adapters.JavaScriptWrapFactory;
@@ -54,6 +56,9 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler {
         prepare();
     }
 
+    private static final String DIGITAL_SYSTEMS = "DigitalSystems";
+    private static final String RESOURCES = "Resources";
+
     @Override
     protected DataSet internalProcessService(IServiceProvider serviceProvider, KVCollection params) throws Exception {
         try {
@@ -68,6 +73,14 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler {
 
             if (null != serviceProvider) {
                 ScriptableObject.putProperty(scope, "thiz", Context.javaToJS(serviceProvider, scope));
+
+                //todo 先将各种资源放到里面,之后再换方式实现
+                ScriptableObject.putProperty(scope, DIGITAL_SYSTEMS,
+                        Context.javaToJS(DigitalSystemManager.getInstance().getEntityCollection(), scope));
+
+                ScriptableObject.putProperty(scope, RESOURCES,
+                        Context.javaToJS(ResourceManager.getInstance().getEntityCollection(), scope));
+
 
                 if (serviceProvider instanceof DigitalTwin) {
                     DigitalTwin digitalTwin = (DigitalTwin) serviceProvider;

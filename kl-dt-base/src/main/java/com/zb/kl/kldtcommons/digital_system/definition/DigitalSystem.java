@@ -1,22 +1,26 @@
 package com.zb.kl.kldtcommons.digital_system.definition;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.convert.Convert;
 import cn.hutool.core.date.DateTime;
-import cn.hutool.core.util.StrUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Maps;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DtEvent;
 import com.zb.kl.kldtcommons.entity.EventRouter;
 import com.zb.kl.kldtcommons.entity.PublisherReference;
 import com.zb.kl.kldtcommons.enums.DbType;
-import com.zb.kl.kldtcommons.metadata.DigitalSystemDefinition;
-import com.zb.kl.kldtcommons.metadata.EventDefinition;
-import com.zb.kl.kldtcommons.metadata.FieldDefinition;
-import com.zb.kl.kldtcommons.parser.managers.InternalDigitalSystemManager;
+import com.zb.kl.kldtcommons.handlers.IServiceHandler;
+import com.zb.kl.kldtcommons.metadata.*;
+import com.zb.kl.kldtcommons.service.IServiceProvider;
 import com.zb.kl.kldtcommons.skeleton.BaseSkeleton;
+import com.zb.kl.kldtcommons.skeleton.DigitalTwin;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.ModelType;
 import com.zb.kl.kldtcommons.types.OriginType;
+import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
+import com.zb.kl.kldtcommons.types.collections.KVCollection;
 import lombok.extern.slf4j.Slf4j;
 import com.zb.kl.kldtcommons.service.IEventProvider;
 import org.json.JSONObject;
@@ -26,10 +30,8 @@ import org.springframework.util.ObjectUtils;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * @author: guo hao
@@ -37,7 +39,7 @@ import java.util.Map;
  * @description: digital system
  */
 @Slf4j
-public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends BaseSkeleton implements IEventProvider {
+public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends BaseSkeleton implements IEventProvider, IServiceProvider {
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
@@ -46,10 +48,19 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
      */
     private String digitalSystemCode;
 
+    private DigitalSystemDefinition definition;
+
     /**
      * 连接参数
      */
     private T connParam;
+
+    private Map<String, ServiceDefinition> serviceDefinitionMap;
+
+    private Map<String, ServiceImplementationDefinition> serviceImplementationDefinitionMap;
+
+    /*Handler collection*/
+    private Map<String, IServiceHandler> serviceHandlerCollection;
 
     private final Map<String, EventDefinition> eventDefinitionMap = Maps.newHashMap();
 
@@ -105,6 +116,92 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
     @Override
     public void initializeEntity() {
         init(connParam);
+        initializeHandlers();
+    }
+
+    public final void initializeHandlers() {
+        try {
+            Class<? extends DigitalSystem> clazz = getSkeletonClass(definition);
+
+            /* 1.initialize handler*/
+            if (null != serviceHandlerCollection) {
+                log.warn("DigitalTwin [{}] [{}] handler already initialized.", getName(), serviceHandlerCollection.size());
+            } else {
+                serviceHandlerCollection = initializeHandlers(this, clazz, serviceImplementationDefinitionMap);
+            }
+
+        } catch (Exception ex) {
+            log.error("DigitalTwin [{}] initialize failed.", getName());
+
+            throw new RuntimeException(ex);
+        }
+    }
+
+    private static Class<? extends DigitalSystem> getSkeletonClass(DigitalSystemDefinition document) throws ClassNotFoundException {
+
+        if (null == document || null == document.getSkeleton()) {
+
+            return null;
+        }
+
+        ClassLoader classLoader = document.getClassLoader();
+        if (null == classLoader) {
+
+            classLoader = DigitalTwin.class.getClassLoader();
+        }
+
+        return Class.forName(document.getSkeleton(), true, classLoader).asSubclass(DigitalSystem.class);
+    }
+
+    protected KVCollection getKvCollection(String serviceName, KVCollection params) throws StatusCodeException {
+        ServiceDefinition serviceDefinition = getServiceDefinition(serviceName);
+
+        if (log.isDebugEnabled()) {
+            StringBuilder sb = new StringBuilder();
+            if (params != null) {
+
+                Set<String> paramSet = params.keySet();
+                for (String param : paramSet) {
+                    sb.append(param).append("=").append(params.getStringValue(param)).append("; ");
+                }
+            }
+
+            log.debug("[{}] Process start: {}({})", getName(), serviceName, params == null ? "NULL..." : sb.toString());
+        }
+
+        if (null == serviceDefinition) {
+            throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED,
+                    "DigitalTwin [" + getName() + "] does not implement [" + serviceName + "]");
+        }
+
+        if (params == null) {
+            params = new KVCollection();
+        }
+
+        for (FieldDefinition parameter : serviceDefinition.getParameters()) {
+            if (!params.containsKey(parameter.getName())) {
+                IBasicType<?, ?> defaultValue = parameter.getDefaultValue();
+
+                if (defaultValue != null) {
+                    params.put(parameter.getName(), defaultValue);
+                }
+            }
+        }
+        return params;
+    }
+
+    @Override
+    public DataSet executeService(String serviceName, KVCollection params) throws Exception {
+        params = getKvCollection(serviceName, params);
+
+        IServiceHandler handler = serviceHandlerCollection.get(serviceName);
+
+        if (handler != null) {
+            return handler.processService(this, params);
+        }
+
+        throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED, "No handler defined for "
+                + serviceName + "] on thing [" + getName() + "]");
     }
 
     @Override
@@ -140,33 +237,20 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
     }
 
     public static DigitalSystem<DigitalSystemConnParam> fromDocument(DigitalSystemDefinition definition) {
-        DigitalSystemData digitalSystemData = definition.getDigitalSystemData();
-        String digitalSystemConnectionPath = digitalSystemData.getDigitalSystemConnectionPath();
-        String digitalSystemPath = digitalSystemData.getDigitalSystemPath();
-
-        if (StrUtil.isBlank(digitalSystemConnectionPath) || StrUtil.isBlank(digitalSystemPath)) {
-            log.error("digitalSystem class or connection class not be blank !");
-
-            return null;
-        }
-
         try {
-            Class<? extends DigitalSystemConnParam> connectionClazz = Class.forName(digitalSystemConnectionPath).asSubclass(DigitalSystemConnParam.class);
+            DigitalSystem digitalSystem = getSkeletonClass(definition).asSubclass(DigitalSystem.class).getDeclaredConstructor().newInstance();
+
+            Class<? extends DigitalSystemConnParam> connectionClazz = Class.forName(digitalSystem.getTypeClass().getName()).asSubclass(DigitalSystemConnParam.class);
             DigitalSystemConnParam digitalSystemConnection = OBJECT_MAPPER.convertValue(definition.getDigitalSystemConnParam(), connectionClazz);
 
-            DigitalSystem digitalSystem = Class.forName(digitalSystemPath).asSubclass(DigitalSystem.class).getDeclaredConstructor().newInstance();
-
             digitalSystem.setConnParam(digitalSystemConnection);
-//            digitalSystem.init(digitalSystemConnection);
-            digitalSystem.setDigitalSystemCode(digitalSystemData.getDigitalSystemCode());
-            digitalSystem.setId(digitalSystemData.getId());
-
-            InternalDigitalSystemManager internalDigitalSystemManager = InternalDigitalSystemManager.getInstance();
-            DigitalSystemDefinition digitalSystemDefinition = internalDigitalSystemManager.get(digitalSystemData.getDigitalSystemCode());
-
-            if (null != digitalSystemDefinition && CollUtil.isNotEmpty(digitalSystemDefinition.getEvents())){
-                digitalSystem.setEventDefinitionMap(digitalSystemDefinition.getEvents());
-            }
+            digitalSystem.setDigitalSystemCode(definition.getCode());
+            //todo 数字系统管理器中使用code作为键,定义中也使用code作为键
+            digitalSystem.setId(Convert.toStr(definition.getDigitalSystemConnParam().get("id")));
+            digitalSystem.setDefinition(definition);
+            digitalSystem.setServiceDefinitionMap(definition.getServices());
+            digitalSystem.setServiceImplementationDefinitionMap(definition.getServiceImplementations());
+            digitalSystem.setEventDefinitionMap(definition.getEvents());
 
             return digitalSystem;
         } catch (ClassNotFoundException e) {
@@ -176,6 +260,10 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
         }
 
         return null;
+    }
+
+    private void setDefinition(DigitalSystemDefinition definition) {
+        this.definition = definition;
     }
 
     @Override
@@ -254,5 +342,35 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
             result.add(map);
         }
         return result;
+    }
+
+
+    public void setServiceDefinitionMap(List<ServiceDefinition> serviceDefinitions) {
+        if (null == serviceDefinitions || serviceDefinitions.isEmpty()) {
+            return;
+        }
+
+        this.serviceDefinitionMap = serviceDefinitions.stream().collect(Collectors.toMap(ServiceDefinition::getName, p -> p));
+    }
+
+    public void setServiceImplementationDefinitionMap(List<ServiceImplementationDefinition> serviceImplementationDefinitions) {
+        if (null == serviceImplementationDefinitions || serviceImplementationDefinitions.isEmpty()) {
+            return;
+        }
+
+        this.serviceImplementationDefinitionMap = serviceImplementationDefinitions.stream().collect(Collectors.toMap(ServiceImplementationDefinition::getName, p -> p));
+    }
+
+    public void setServiceDefinitionMap(Map<String, ServiceDefinition> serviceDefinitionMap) {
+        this.serviceDefinitionMap = serviceDefinitionMap;
+    }
+
+    public void setServiceImplementationDefinitionMap(Map<String, ServiceImplementationDefinition> serviceImplementationDefinitionMap) {
+        this.serviceImplementationDefinitionMap = serviceImplementationDefinitionMap;
+    }
+
+    @Override
+    public ServiceDefinition getServiceDefinition(String name) {
+        return serviceDefinitionMap.get(name);
     }
 }
