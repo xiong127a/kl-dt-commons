@@ -3,6 +3,7 @@ package com.zb.kl.kldtcommons.functions;
 
 import com.zb.kl.kldtcommons.join.radar.Radar;
 import com.zb.kl.kldtcommons.join.radar.RadarDetect;
+import com.zb.kl.kldtcommons.join.radar.Suggest;
 import com.zb.kl.kldtcommons.join.relation.WarnContained;
 import com.zb.kl.kldtcommons.join.trj.JoinedTraj;
 import com.zb.kl.kldtcommons.join.trj.Trajectory;
@@ -30,7 +31,7 @@ import java.util.Map;
 import java.util.Set;
 
 
-@KLScriptFunctionLibrary(name = "JalgUtils", description = "Jalg utils library.")
+//@KLScriptFunctionLibrary(name = "JalgUtils", description = "Jalg utils library.")
 public final class JalgUtilsLibrary {
 
 
@@ -86,7 +87,7 @@ public final class JalgUtilsLibrary {
         for (Object o : ldzbListByZbbhJa) {
             ldzbListByZbbhJsonArray.add(o);
         }*/
-        Map<String, Object> map = RadarDetect.getRadarBlindSpotInformation(radars, ldzbListByZbbhJa, height);
+        Map<String, List<Suggest>> map = RadarDetect.getRadarBlindSpotInformation(radars, ldzbListByZbbhJa, height);
         Set<String> keys = map.keySet();
         for (String key : keys) {
             result.addField(new FieldDefinition(key, DataType.STRING));

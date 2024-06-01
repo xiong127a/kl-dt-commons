@@ -28,7 +28,7 @@ public class RadarDetect {
      * @param height                  计算高度
      * @return
      */
-    public static Map<String, Object> getRadarBlindSpotInformation(ArrayList<Radar> radars, List<JSONObject> ldzbListByZbbhJsonArray, BigDecimal height) {
+    public static Map<String, List<Suggest>> getRadarBlindSpotInformation(ArrayList<Radar> radars, List<JSONObject> ldzbListByZbbhJsonArray, BigDecimal height) {
 
         // 根据关系集对雷达进行分群(组)，在指定高度相连接（通过雷达扫描半径或者目视距离判断）的一组雷达为一组
         List<Set<Integer>> groupingTheoretical = groupingByType(radars, true);
@@ -60,7 +60,7 @@ public class RadarDetect {
         List<Suggest> suggestResultSightDistance = nearestDistance(groupingSightDistance, radars, spareRadars, false, height);
         // 对实际扫描的雷达列表进行分组（相连则为一组）计算每组之间最近距离作为推荐填补漏洞的雷达对象参考值，并生成漏洞填补建议
 
-        Map<String, Object> resultMap = new HashMap<>(2);
+        Map<String, List<Suggest>> resultMap = new HashMap<>(2);
         resultMap.put("suggestTheoretical", suggestResultTheoretical);
         resultMap.put("suggestSightDistance", suggestResultSightDistance);
 //        RadarVo resultMap = new RadarVo();
