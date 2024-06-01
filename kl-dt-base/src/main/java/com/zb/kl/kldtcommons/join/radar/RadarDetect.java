@@ -1,6 +1,7 @@
 package com.zb.kl.kldtcommons.join.radar;
 
 import cn.hutool.core.util.ArrayUtil;
+import com.alibaba.fastjson.JSON;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -28,7 +29,7 @@ public class RadarDetect {
      * @param height                  计算高度
      * @return
      */
-    public static Map<String, List<Suggest>> getRadarBlindSpotInformation(ArrayList<Radar> radars, List<JSONObject> ldzbListByZbbhJsonArray, BigDecimal height) {
+    public static Map<String, String> getRadarBlindSpotInformation(ArrayList<Radar> radars, List<JSONObject> ldzbListByZbbhJsonArray, BigDecimal height) {
 
         // 根据关系集对雷达进行分群(组)，在指定高度相连接（通过雷达扫描半径或者目视距离判断）的一组雷达为一组
         List<Set<Integer>> groupingTheoretical = groupingByType(radars, true);
@@ -57,12 +58,14 @@ public class RadarDetect {
 
         // 对实际扫描的雷达列表进行分组（相连则为一组）计算每组之间最近距离作为推荐填补漏洞的雷达对象参考值，并生成漏洞填补建议
         List<Suggest> suggestResultTheoretical = nearestDistance(groupingTheoretical, radars, spareRadars, true, height);
+        String suggestResultTheoreticalStr = JSON.toJSONString(suggestResultTheoretical);
         List<Suggest> suggestResultSightDistance = nearestDistance(groupingSightDistance, radars, spareRadars, false, height);
+        String suggestResultSightDistanceStr = JSON.toJSONString(suggestResultSightDistance);
         // 对实际扫描的雷达列表进行分组（相连则为一组）计算每组之间最近距离作为推荐填补漏洞的雷达对象参考值，并生成漏洞填补建议
 
-        Map<String, List<Suggest>> resultMap = new HashMap<>(2);
-        resultMap.put("suggestTheoretical", suggestResultTheoretical);
-        resultMap.put("suggestSightDistance", suggestResultSightDistance);
+        Map<String, String> resultMap = new HashMap<>(2);
+        resultMap.put("suggestTheoretical", suggestResultTheoreticalStr);
+        resultMap.put("suggestSightDistance", suggestResultSightDistanceStr);
 //        RadarVo resultMap = new RadarVo();
 //        resultMap.setSuggestResultTheoretical(suggestResultTheoretical);
 //        resultMap.setSuggestResultSightDistance(suggestResultSightDistance);

@@ -87,13 +87,13 @@ public final class JalgUtilsLibrary {
         for (Object o : ldzbListByZbbhJa) {
             ldzbListByZbbhJsonArray.add(o);
         }*/
-        Map<String, List<Suggest>> map = RadarDetect.getRadarBlindSpotInformation(radars, ldzbListByZbbhJa, height);
+        Map<String, String> map = RadarDetect.getRadarBlindSpotInformation(radars, ldzbListByZbbhJa, height);
         Set<String> keys = map.keySet();
         for (String key : keys) {
             result.addField(new FieldDefinition(key, DataType.STRING));
         }
         for (String key : keys) {
-            row.put(key, new BasicString(map.get(key).toString()));
+            row.put(key, new BasicString(map.get(key)));
         }
         result.addRow(row);
 
