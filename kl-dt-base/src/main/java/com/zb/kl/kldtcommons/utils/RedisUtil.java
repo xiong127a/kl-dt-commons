@@ -3,8 +3,10 @@ package com.zb.kl.kldtcommons.utils;
 import cn.hutool.core.collection.CollUtil;
 import com.google.common.collect.Lists;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.connection.ReactiveRedisConnectionFactory;
 import org.springframework.data.redis.connection.stream.*;
 import org.springframework.data.redis.core.*;
+import org.springframework.data.redis.stream.StreamReceiver;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -22,10 +24,21 @@ import java.util.function.Predicate;
 @Component
 @Slf4j
 public class RedisUtil {
+
+    private static StreamReceiver.StreamReceiverOptions receiverOptions =
+            StreamReceiver.StreamReceiverOptions.builder()
+            .pollTimeout(Duration.ofMillis(100)).build();
+
     private static RedisTemplate<String, Object> redisTemplate;
+    private static StreamReceiver<String, MapRecord<String, Object, Object>> streamReceiver;
 
     public RedisUtil(RedisTemplate<String, Object> redisTemplate) {
         RedisUtil.redisTemplate = redisTemplate;
+        RedisUtil.streamReceiver = StreamReceiver.create((ReactiveRedisConnectionFactory) redisTemplate.getConnectionFactory(), receiverOptions);
+    }
+
+    public static RedisTemplate<String, Object> getRedisTemplate() {
+        return redisTemplate;
     }
 
     /***************************************String********************************************start**/
@@ -44,6 +57,11 @@ public class RedisUtil {
             log.error("Failed to add value to redis!", e);
             return false;
         }
+    }
+
+    public static StreamReceiver getStreamReceiver() {
+
+        return streamReceiver;
     }
 
     /**

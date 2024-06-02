@@ -182,10 +182,6 @@ public abstract class BaseSkeleton {
         } else if (ProcessType.DROOLS.name().equalsIgnoreCase(serviceImplementation.getProcessType())) {
             //drools规则处理器
             handler = DroolsServiceHandler.class.getDeclaredConstructor().newInstance();
-        }else {
-
-            //todo handle custom definition lack processType info
-            handler = JavaScriptServiceHandler.class.getDeclaredConstructor().newInstance();
         }
 
         if (handler != null) {
@@ -202,8 +198,7 @@ public abstract class BaseSkeleton {
                                                  IEventProvider eventProvider, Class reflectionClass) throws Exception {
         String sourceEntity = subscriptDef.getSourceEntity();
         ModelType sourceType = subscriptDef.getSourceType();
-        EventDefinition eventDef = eventProvider.getEventDefinition(
-                subscriptDef.getEventName());
+        EventDefinition eventDef = eventProvider.getEventDefinition(subscriptDef.getEventName());
 
         if (null == eventDef) {
 
@@ -219,9 +214,9 @@ public abstract class BaseSkeleton {
         if (ProcessType.JAVA.name().equalsIgnoreCase(serviceImpl.getProcessType())) {
             handler = new JavaServiceHandler(reflectionClass);
         } else if (ProcessType.JS.name().equalsIgnoreCase(serviceImpl.getProcessType())) {
-            handler = JavaScriptServiceHandler.class.newInstance();
+            handler = JavaScriptServiceHandler.class.getDeclaredConstructor().newInstance();
         } else if (ProcessType.DROOLS.name().equalsIgnoreCase(serviceImpl.getProcessType())) {
-            handler = DroolsServiceHandler.class.newInstance();
+            handler = DroolsServiceHandler.class.getDeclaredConstructor().newInstance();
         }
 
         ServiceDefinition serviceDef = createServiceDefinition(eventDef, subscriptDef);

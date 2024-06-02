@@ -66,8 +66,7 @@ public abstract class FlightPathAdapter<T extends AspectModel, E extends Connect
 
         ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
                 .entityId(entityId)
-                .digitalTwinName(aspectModel.getDigitalTwin().getName())
-                .digitalTwinPropertyName(aspectModel.getDigitalTwinPropertyName())
+                .twinCode(aspectModel.getDigitalTwin().getName())
                 .build());
 
         try {

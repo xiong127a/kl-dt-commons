@@ -115,8 +115,18 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
 
     @Override
     public void initializeEntity() {
-        init(connParam);
-        initializeHandlers();
+        try {
+            Class<? extends DigitalSystemConnParam> connectionClazz = Class.forName(getTypeClass().getName()).asSubclass(DigitalSystemConnParam.class);
+            DigitalSystemConnParam digitalSystemConnection = OBJECT_MAPPER.convertValue(definition.getDigitalSystemConnParam(), connectionClazz);
+
+            //todo 数字系统管理器中使用code作为键,定义中也使用code作为键
+            setConnParam((T) digitalSystemConnection);
+            setId(Convert.toStr(definition.getDigitalSystemConnParam().get("id")));
+            init(connParam);
+            initializeHandlers();
+        } catch (Exception e) {
+            throw new RuntimeException("Digital system init error !");
+        }
     }
 
     public final void initializeHandlers() {
@@ -240,13 +250,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
         try {
             DigitalSystem digitalSystem = getSkeletonClass(definition).asSubclass(DigitalSystem.class).getDeclaredConstructor().newInstance();
 
-            Class<? extends DigitalSystemConnParam> connectionClazz = Class.forName(digitalSystem.getTypeClass().getName()).asSubclass(DigitalSystemConnParam.class);
-            DigitalSystemConnParam digitalSystemConnection = OBJECT_MAPPER.convertValue(definition.getDigitalSystemConnParam(), connectionClazz);
-
-            digitalSystem.setConnParam(digitalSystemConnection);
             digitalSystem.setDigitalSystemCode(definition.getCode());
-            //todo 数字系统管理器中使用code作为键,定义中也使用code作为键
-            digitalSystem.setId(Convert.toStr(definition.getDigitalSystemConnParam().get("id")));
             digitalSystem.setDefinition(definition);
             digitalSystem.setServiceDefinitionMap(definition.getServices());
             digitalSystem.setServiceImplementationDefinitionMap(definition.getServiceImplementations());

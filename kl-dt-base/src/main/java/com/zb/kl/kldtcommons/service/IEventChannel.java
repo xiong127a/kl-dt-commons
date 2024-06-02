@@ -2,7 +2,7 @@ package com.zb.kl.kldtcommons.service;
 
 import com.zb.kl.kldtcommons.entity.DtEvent;
 
-import java.util.List;
+import java.util.Map;
 
 /**
  * @date 2024/4/18 16:14
@@ -11,6 +11,12 @@ import java.util.List;
  * @description
  **/
 public interface IEventChannel {
+
+
+    public interface EventConsumer<T1, T2, T3> {
+        void apply(T1 t1, T2 t2, T3 t3);
+    }
+
     /**
      * 发送事件到消息通道中
      *
@@ -24,7 +30,7 @@ public interface IEventChannel {
      *
      * @param eventUid
      * @param groupId
-     * @return
+     * @param consumer
      */
-    List<DtEvent> receiveEvent(String eventUid, String groupId);
+    void subscribeEvent(String eventUid, String groupId, EventConsumer<String, String, Map<Object, Object>> consumer);
 }

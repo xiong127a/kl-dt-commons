@@ -11,46 +11,39 @@ import com.zb.kl.kldtcommons.entity.LocalStoreInfo;
 public class ThreadLocalUtil {
     private static final ThreadLocal<LocalStoreInfo> THREAD_LOCAL = new ThreadLocal<>();
 
-    public static void setLocalStoreInfo(LocalStoreInfo localStoreInfo){
+    public static void setLocalStoreInfo(LocalStoreInfo localStoreInfo) {
         THREAD_LOCAL.set(localStoreInfo);
     }
 
-    public static LocalStoreInfo getLocalStoreInfo(){
+    public static LocalStoreInfo getLocalStoreInfo() {
         return THREAD_LOCAL.get();
     }
 
-    public static String getEntityId(){
+    public static String getEntityId() {
         return THREAD_LOCAL.get().getEntityId();
     }
 
-    public static void setEntityId(String entityId){
+    public static void setEntityId(String entityId) {
         getLocalStoreInfo().setEntityId(entityId);
     }
 
-    public static String getDigitalTwinPropertyName(){
-        return getLocalStoreInfo().getDigitalTwinPropertyName();
+    public static String getTwinCode() {
+        return THREAD_LOCAL.get().getTwinCode();
     }
 
-    public static void setDigitalTwinPropertyName(String digitalTwinPropertyName){
-        getLocalStoreInfo().setDigitalTwinPropertyName(digitalTwinPropertyName);
+    public static void setTwinCode(String twinCode) {
+        getLocalStoreInfo().setTwinCode(twinCode);
     }
 
-    public static String getDigitalName(){
-        return getLocalStoreInfo().getDigitalTwinName();
-    }
-
-    public static String getDigitalNameAndEntityId(){
-        return getLocalStoreInfo().getDigitalTwinName() + ":" + getLocalStoreInfo().getEntityId();
-    }
-
-    public static String getAbilityCenterCode(){
+    public static String getAbilityCenterCode() {
         return getLocalStoreInfo() != null ? getLocalStoreInfo().getAbilityCenterCode() : null;
     }
 
-    public static void setAbilityCenterCode(String abilityCenterCode){
+    public static void setAbilityCenterCode(String abilityCenterCode) {
         getLocalStoreInfo().setAbilityCenterCode(abilityCenterCode);
     }
-    public static void clear(){
+
+    public static void clear() {
         THREAD_LOCAL.remove();
     }
 }

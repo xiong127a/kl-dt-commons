@@ -18,9 +18,7 @@ import lombok.NoArgsConstructor;
 public class LocalStoreInfo {
     private String entityId;
 
-    private String digitalTwinPropertyName;
-
-    private String digitalTwinName;
+    private String twinCode;
 
     private String abilityCenterCode;
 }

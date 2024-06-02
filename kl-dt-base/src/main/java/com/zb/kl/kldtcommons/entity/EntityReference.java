@@ -1,7 +1,9 @@
 package com.zb.kl.kldtcommons.entity;
 
 import com.zb.kl.kldtcommons.types.ModelType;
+import lombok.EqualsAndHashCode;
 
+@EqualsAndHashCode
 public class EntityReference {
     private ModelType entityType;
     private String entityName;

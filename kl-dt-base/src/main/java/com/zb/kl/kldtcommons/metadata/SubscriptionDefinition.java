@@ -153,7 +153,8 @@ public class SubscriptionDefinition extends BaseObject {
 
       ServiceImplementationDefinition definition = new ServiceImplementationDefinition();
       definition.setName(getName());
-      definition.setProcessType(getProcessType().name());
+
+        definition.setProcessType(getProcessType().name());
       /*Map<String, Object> map = new HashMap<>();
       map.put("code", service.getCode());
       definition.setExtraInfos(map);*/

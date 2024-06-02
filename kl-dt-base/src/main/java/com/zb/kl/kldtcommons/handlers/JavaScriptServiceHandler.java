@@ -1,18 +1,13 @@
 package com.zb.kl.kldtcommons.handlers;
 
-import com.google.common.collect.Maps;
 import com.zb.kl.kldtcommons.common.exceptions.GenericHTTPException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.common.utils.DataSetInstanceFactory;
-import com.zb.kl.kldtcommons.managers.DigitalSystemManager;
-import com.zb.kl.kldtcommons.managers.ResourceManager;
 import com.zb.kl.kldtcommons.service.IServiceProvider;
 import com.zb.kl.kldtcommons.handlers.adapters.DtDataSetAdapter;
 import com.zb.kl.kldtcommons.handlers.adapters.JavaScriptWrapFactory;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
-import com.zb.kl.kldtcommons.skeleton.DigitalTwin;
-import com.zb.kl.kldtcommons.skeleton.DigitalTwinProperty;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.basictypes.BasicDataSet;
@@ -23,7 +18,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
-import java.util.Map;
 
 
 /**
@@ -73,25 +67,6 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler {
 
             if (null != serviceProvider) {
                 ScriptableObject.putProperty(scope, "thiz", Context.javaToJS(serviceProvider, scope));
-
-                //todo 先将各种资源放到里面,之后再换方式实现
-                ScriptableObject.putProperty(scope, DIGITAL_SYSTEMS,
-                        Context.javaToJS(DigitalSystemManager.getInstance().getEntityCollection(), scope));
-
-                ScriptableObject.putProperty(scope, RESOURCES,
-                        Context.javaToJS(ResourceManager.getInstance().getEntityCollection(), scope));
-
-
-                if (serviceProvider instanceof DigitalTwin) {
-                    DigitalTwin digitalTwin = (DigitalTwin) serviceProvider;
-
-                    Map<String, Object> map = Maps.newHashMap();
-                    for (Map.Entry<String, DigitalTwinProperty> digitalTwinProperty : digitalTwin.getPropertyCollection().entrySet()) {
-                        map.put(digitalTwinProperty.getKey(), digitalTwinProperty.getValue().getAspectModel());
-                    }
-
-                    ScriptableObject.putProperty(scope, "DigitalModels", Context.javaToJS(map, scope));
-                }
 
                 if (LOG.isDebugEnabled()) {
 

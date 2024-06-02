@@ -23,10 +23,10 @@ public class DigitalEntityReserver implements Closeable {
     public DigitalEntityReserver(LocalStoreInfo newStoreInfo, DigitalTwin digitalTwin) {
         this.origin = ThreadLocalUtil.getLocalStoreInfo();
 
-        String digitalTwinName = origin.getDigitalTwinName();
+        String originTwinCode = origin.getTwinCode();
 
         String newTwinName;
-        if (!digitalTwinName.equals(newTwinName = newStoreInfo.getDigitalTwinName())) {
+        if (!originTwinCode.equals(newTwinName = newStoreInfo.getTwinCode())) {
             try {
                 DataSet dataSet = digitalTwin.getRelationEntityCode(newTwinName);
 

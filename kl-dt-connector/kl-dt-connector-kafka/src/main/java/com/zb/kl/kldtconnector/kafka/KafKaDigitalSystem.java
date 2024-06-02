@@ -56,9 +56,10 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
         this.kafkaMessageQueueServer = new KafkaMessageQueueServer<>(this.getId(), this.getDbType().name(),
                 this.getConnParam().getCustomParam());
 
-        if (this.getConnParam().getCustomParam().isSendMsgReceiveEventFlag()) {
+        //todo
+//        if (this.getConnParam().getCustomParam().isSendMsgReceiveEventFlag()) {
             this.pullAndEvent();
-        }
+//        }
     }
 
     @Override

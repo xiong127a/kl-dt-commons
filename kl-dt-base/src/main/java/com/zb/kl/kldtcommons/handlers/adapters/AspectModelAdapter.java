@@ -48,10 +48,7 @@ public final class AspectModelAdapter extends NativeJavaObject {
         }
 
         try {
-            //执行产生孪生体实体初始化脚本时,获取不到当前数字模型关联的孪生体属性值
-            ThreadLocalUtil.getLocalStoreInfo().setDigitalTwinPropertyName(getEntity().getDigitalTwinPropertyName());
-
-            /*Found from com.zb.kl.kldtcommons.service*/
+            /*Found from service*/
             if (isServiceProvider()) {
 
                 ServiceDefinition serviceDefinition = getServiceProvider().getServiceDefinition(name);
@@ -144,11 +141,8 @@ public final class AspectModelAdapter extends NativeJavaObject {
 
                 throw new Exception("Property : [" + name + "] not found on " + getPropertyProvider().getName());
             }
-            //todo need special handle
-            String originPropertyName = ThreadLocalUtil.getDigitalTwinPropertyName();
-            ThreadLocalUtil.setDigitalTwinPropertyName(getEntity().getDigitalTwinPropertyName());
+
             DataType dataType = getPropertyProvider().getPropertyType(name);
-            ThreadLocalUtil.setDigitalTwinPropertyName(originPropertyName);
             if (LOG.isDebugEnabled()) {
 
                 LOG.debug("In put [{}] on aspect [{}], the field type was [{}].", name,
@@ -194,7 +188,7 @@ public final class AspectModelAdapter extends NativeJavaObject {
                     return;
                 }
 
-                Object rawValue = table.getRow(0).getValue((String) fieldNames.get(0).getName());
+                Object rawValue = table.getRow(0).getValue(fieldNames.get(0).getName());
                 rawValue = DSLConverter.convert(rawValue, start);
                 IBasicType convertedValue = DataType.convertToPrimitive(rawValue,
                         getPropertyProvider().getPropertyType(name));

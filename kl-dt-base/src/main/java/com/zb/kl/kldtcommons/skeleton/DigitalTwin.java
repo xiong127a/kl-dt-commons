@@ -317,7 +317,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      * @throws Exception when the given propertyName is not exists
      */
     public IBasicType getPropertyValue(String propertyName, String aspectPropName) throws Exception {
-        ThreadLocalUtil.getLocalStoreInfo().setDigitalTwinPropertyName(propertyName);
 
         return getProperty(propertyName).getTimeValue(aspectPropName).getValue();
     }
@@ -497,7 +496,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     @Override
     public DataSet getAspectValue(String propertyName, String... aspectPropNames) throws Exception {
-        ThreadLocalUtil.getLocalStoreInfo().setDigitalTwinPropertyName(propertyName);
 
         AspectModel aspectModel = getAspectModel(propertyName);
 
@@ -513,7 +511,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(name = "propertyName", description = "Property name", dataType = "STRING", extraInfos = {"isRequired:true"}) String propertyName,
             @KLServiceParameter(name = "aspectPropValues", description = SET_ASPECT_PROP_VALUES_DESC, dataType = "JSON", extraInfos = {"isRequired:true"}) JSONObject values
     ) throws Exception {
-        ThreadLocalUtil.getLocalStoreInfo().setDigitalTwinPropertyName(propertyName);
 
         rawSetPropertyByJSON(propertyName, values, (jsonObject, aspectPropName, dataType, currentTime) -> {
 
@@ -525,8 +522,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             IBasicType localValue = DataType.convertToPrimitive(jsonValue, dataType);
             return new TimeValue(currentTime, localValue);
         });
-
-        ThreadLocalUtil.getLocalStoreInfo().setDigitalTwinPropertyName(null);
     }
 
     private void rawSetPropertyByJSON(String propName, JSONObject values, JSONPropertyValueParser<JSONObject, String, DataType, Long, TimeValue> parser) throws Exception {
@@ -616,11 +611,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             defValue = DataType.convertToPrimitive(value, DataType.lookup(definition.getDataType()));
         }
 
-        ThreadLocalUtil.getLocalStoreInfo().setDigitalTwinPropertyName(propertyName);
-
         setPropertyValue(propertyName, aspectPropName, defValue, currentTime);
-
-        ThreadLocalUtil.getLocalStoreInfo().setDigitalTwinPropertyName(null);
     }
 
     protected void internalSetProperty(DigitalTwinProperty property, String aspectPropName, IBasicType value, long utcMillis) throws Exception {
@@ -646,8 +637,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @Override
     public DataSet executeService(String serviceName, KVCollection params) throws Exception {
         LocalStoreInfo localStoreInfo = LocalStoreInfo.builder()
+                .twinCode(getName())
                 .abilityCenterCode(abilityCenterCode)
-                .digitalTwinName(getName())
                 .build();
 
         try (DigitalEntityReserver reserver = new DigitalEntityReserver(localStoreInfo, this)) {
@@ -870,19 +861,18 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             try {
                 aspectModel = aspectModelManager.fromDocument(aspectModelSourceDefinition.getAspectDefinition());
 
+                aspectModel.setDigitalTwin(this);
+                aspectModel.setDigitalTwinPropertyId(bindingDocument.getId());
+                aspectModel.setDigitalTwinPropertyName(propertyName);
+
                 String digitalSystemID = bindingDocument.getDigitalSystemID();
                 if (StrUtil.isNotBlank(digitalSystemID)) {
-                    //NoahDigitalSystem digitalSystemInputParam = new NoahDigitalSystem();
-                    //digitalSystemInputParam.setId(digitalSystemID);
-
-                    aspectModel.setDigitalTwin(this);
-                    aspectModel.setDigitalTwinPropertyId(bindingDocument.getId());
-                    aspectModel.setDigitalTwinPropertyName(propertyName);
 
                     DigitalSystem digitalSystem = digitalSystemManager.getEntityById(digitalSystemID);
                     if (digitalSystem instanceof AbstractDigitalSystemAdapterProvider) {
                         aspectModel.setProvider((AbstractDigitalSystemAdapterProvider) digitalSystemManager.getEntityById(digitalSystemID));
                     }
+
                 }
 
                 aspectModelManager.initializeEntity(aspectModel);
@@ -1043,17 +1033,17 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceResult(name = "result", description = "return true when entity exists.", dataType = "BOOLEAN")
     public Boolean hasTwinEntity(@KLServiceParameter(name = "entityCode", description = "实体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode) {
 
-      if (null == entityCode || StringUtils.isBlank(entityCode)) {
+        if (null == entityCode || StringUtils.isBlank(entityCode)) {
+
+            return false;
+        }
+
+        if (RedisUtil.isMember(Constant.DIGITAL_TWIN_ENTITY_ID, entityCode)) {
+
+            return true;
+        }
 
         return false;
-      }
-
-      if (RedisUtil.isMember(Constant.DIGITAL_TWIN_ENTITY_ID, entityCode)) {
-
-        return true;
-      }
-
-      return false;
     }
 
     @KLServiceDefinition(name = "addTwinEntity", description = "孪生体生成实体(手动)")
@@ -1088,7 +1078,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             String propertyName = entry.getKey();
             DigitalTwinProperty twinProperty = entry.getValue();
 
-            ThreadLocalUtil.setDigitalTwinPropertyName(propertyName);
             if (StrUtil.isBlank(originStoreInfo.getEntityId())) {
                 //Set basic info only.
                 ThreadLocalUtil.setEntityId(digitalSystemEntityId);
@@ -1205,8 +1194,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Property [" + propertyName + "] is not a DigitalModel in DigitalTwin[" + getName() + "]");
         }
 
-        ThreadLocalUtil.getLocalStoreInfo().setDigitalTwinPropertyName(propertyName);
-
         return twinProperty.getAspectModel().getMultiPropertyValue(aspectPropertyNames);
     }
 
@@ -1320,7 +1307,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      * @return
      */
     private String getEntityKey() {
-        return Constant.DIGITAL_TWIN_ENTITY_PRE + ThreadLocalUtil.getDigitalNameAndEntityId();
+        return Constant.DIGITAL_TWIN_ENTITY_PRE + getName() + ":" + ThreadLocalUtil.getEntityId();
     }
 
     //todo 待验证

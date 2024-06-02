@@ -32,7 +32,6 @@ public class RemoteDigitalTwin extends DigitalTwin {
     public DataSet executeService(String serviceName, KVCollection params) throws Exception {
         LocalStoreInfo newStoreInfo = LocalStoreInfo.builder()
                 .abilityCenterCode(getAbilityCenterCode())
-                .digitalTwinName(getName())
                 .build();
 
         try(DigitalEntityReserver reserver = new DigitalEntityReserver(newStoreInfo,this)){
