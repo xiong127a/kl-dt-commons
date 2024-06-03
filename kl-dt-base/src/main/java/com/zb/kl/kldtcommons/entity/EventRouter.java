@@ -110,8 +110,8 @@ public class EventRouter {
         return new StringBuilder(eventUID)
                 .append("#")
                 .append(DigestUtils.md5Hex(aspectModel.getDigitalTwin().getAbilityCenterCode()
-                        + "-" + aspectModel.getDigitalTwin().getId()
-                        + "-" + aspectModel.getDigitalTwinPropertyId()))
+                        + "-" + aspectModel.getDigitalTwin().getName()
+                        + "-" + aspectModel.getDigitalTwinPropertyName()))
                 .toString();
     }
 

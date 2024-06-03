@@ -1,7 +1,9 @@
 package com.zb.kl.kldtcommons.entity;
 
+import cn.hutool.core.bean.BeanUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.TypeReference;
+import com.zb.kl.kldtcommons.common.utils.JSONUtilities;
 import com.zb.kl.kldtcommons.service.IEventChannel;
 import com.zb.kl.kldtcommons.utils.RedisUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -21,20 +23,12 @@ import java.util.Map;
 public class RedisStreamChannel implements IEventChannel {
     @Override
     public void sendEventToChannel(DtEvent dtEvent) throws Exception {
-        String dtEventJson = dtEvent.serialize();
+        Map eventData = BeanUtil.copyProperties(dtEvent, Map.class, "eventData");
+        if (null != dtEvent.getEventData()) {
+            eventData.put("eventData", JSONUtilities.writeJSON(dtEvent.getEventData().toJSON()));
+        }
 
-        Map<String, Object> map = JSON.parseObject(dtEventJson, new TypeReference<>() {
-        });
-
-//        Map<String, Object> map = new HashMap<>();
-//        map.put("abilityId", dtEvent.getAbilityId());
-//        map.put("eventName", dtEvent.getEventName());
-//        map.put("sourceEntity", dtEvent.getSourceEntity());
-//        map.put("sourceType", dtEvent.getSourceType().name());
-//        map.put("eventTime", dtEvent.getEventTime());
-//        map.put("eventData", dtEvent.getEventData().toJSON());
-
-        RedisUtil.addStream(dtEvent.getEventUid(false), map);
+        RedisUtil.addStream(dtEvent.getEventUid(false), eventData);
     }
 
     @Override
@@ -49,11 +43,6 @@ public class RedisStreamChannel implements IEventChannel {
         recordFlux.subscribe(message -> {
 
             consumer.apply(eventUid, groupId, message.getValue());
-
-//            consumer.apply(message.);
-            /*message.forEach(entry -> {
-
-            });*/
 
         });
 

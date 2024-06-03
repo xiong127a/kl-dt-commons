@@ -1,11 +1,14 @@
 package com.zb.kl.kldtcommons.utils;
 
 import cn.hutool.core.collection.CollUtil;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Lists;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.connection.ReactiveRedisConnectionFactory;
 import org.springframework.data.redis.connection.stream.*;
 import org.springframework.data.redis.core.*;
+import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer;
+import org.springframework.data.redis.serializer.RedisSerializationContext;
 import org.springframework.data.redis.stream.StreamReceiver;
 import org.springframework.stereotype.Component;
 
@@ -25,8 +28,10 @@ import java.util.function.Predicate;
 @Slf4j
 public class RedisUtil {
 
-    private static StreamReceiver.StreamReceiverOptions receiverOptions =
+    private static final StreamReceiver.StreamReceiverOptions<String,MapRecord<String,Object,Object>> receiverOptions =
             StreamReceiver.StreamReceiverOptions.builder()
+                    .hashValueSerializer(RedisSerializationContext.SerializationPair.fromSerializer(new GenericJackson2JsonRedisSerializer(new ObjectMapper())))
+                    .pollTimeout(Duration.ofSeconds(10))
             .pollTimeout(Duration.ofMillis(100)).build();
 
     private static RedisTemplate<String, Object> redisTemplate;
@@ -59,7 +64,7 @@ public class RedisUtil {
         }
     }
 
-    public static StreamReceiver getStreamReceiver() {
+    public static StreamReceiver<String,MapRecord<String,Object,Object>> getStreamReceiver() {
 
         return streamReceiver;
     }

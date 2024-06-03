@@ -38,31 +38,7 @@ public class RedisTemplateConfig {
 
         GenericJackson2JsonRedisSerializer jackson2JsonRedisSerializer = new GenericJackson2JsonRedisSerializer(objectMapper);
         redisTemplate.setHashKeySerializer(stringRedisSerializer);
-//        redisTemplate.setHashValueSerializer(jackson2JsonRedisSerializer);
-        redisTemplate.setHashValueSerializer(new RedisSerializer<>() {
-            private final ObjectMapper objectMapper = new ObjectMapper();
-
-            @Override
-            public byte[] serialize(Object o) throws SerializationException {
-                try {
-                    return objectMapper.writeValueAsBytes(o);
-                } catch (JsonProcessingException e) {
-                    throw new SerializationException("Failed to serialize object", e);
-                }
-            }
-
-            @Override
-            public Object deserialize(byte[] bytes) throws SerializationException {
-                if (bytes == null) {
-                    return null;
-                }
-                try {
-                    return objectMapper.readValue(bytes, Object.class);
-                } catch (IOException e) {
-                    throw new SerializationException("Failed to deserialize object", e);
-                }
-            }
-        });
+        redisTemplate.setHashValueSerializer(jackson2JsonRedisSerializer);
 
         return redisTemplate;
     }
