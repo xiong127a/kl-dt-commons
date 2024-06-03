@@ -18,6 +18,8 @@ import lombok.NoArgsConstructor;
 public class LocalStoreInfo {
     private String entityId;
 
+    private String entityDataId;
+
     private String twinCode;
 
     private String abilityCenterCode;

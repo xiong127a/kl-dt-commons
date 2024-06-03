@@ -58,14 +58,14 @@ public abstract class FlightPathAdapter<T extends AspectModel, E extends Connect
      * @param dataSet
      */
     public void callback(DataSet dataSet) {
-        String entityId = dataSet.getFirstRow().getStringValue(getEntityIdColumnName());
+        String entityDataId = dataSet.getFirstRow().getStringValue(getEntityIdColumnName());
 
-        if (StrUtil.isBlank(entityId)) {
+        if (StrUtil.isBlank(entityDataId)) {
             return;
         }
 
         ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
-                .entityId(entityId)
+                .entityDataId(entityDataId)
                 .twinCode(aspectModel.getDigitalTwin().getName())
                 .build());
 

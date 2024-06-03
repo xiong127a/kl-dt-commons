@@ -23,6 +23,14 @@ public class ThreadLocalUtil {
         return THREAD_LOCAL.get().getEntityId();
     }
 
+    public static String getEntityDataId() {
+        return THREAD_LOCAL.get().getEntityDataId();
+    }
+
+    public static void setEntityDataId(String entityDataId) {
+        getLocalStoreInfo().setEntityDataId(entityDataId);
+    }
+
     public static void setEntityId(String entityId) {
         getLocalStoreInfo().setEntityId(entityId);
     }

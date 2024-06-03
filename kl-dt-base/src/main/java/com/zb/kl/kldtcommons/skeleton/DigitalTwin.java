@@ -552,8 +552,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             PropertyDefinition aspectPropDef = aspectPropDefMap.get(aspectPropName);
             if (null == aspectPropDef) {
 
-              LOG.warn("Aspect property [" + aspectPropName + "] not founded in " + getName() +"[" + propName + "], set value will be ignore.");
-              continue;
+                LOG.warn("Aspect property [" + aspectPropName + "] not founded in " + getName() + "[" + propName + "], set value will be ignore.");
+                continue;
             }
 
             DataType dataType = DataType.lookup(aspectPropDef.getDataType());
@@ -1096,7 +1096,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         //脚本生成的实体id - 数字系统实体id
-        RedisUtil.addValue(entityCode, digitalSystemEntityId, Duration.ofDays(1));
+        RedisUtil.addValue(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode, digitalSystemEntityId);
+        RedisUtil.addSetValues(Constant.DIGITAL_TWIN_ENTITY_ID, entityCode);
 
         DigitalTwinEntity digitalTwinEntity = DigitalTwinEntity.builder()
                 .id(UUID.randomUUID().toString())
@@ -1111,8 +1112,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 .generateType(1)
                 .description(description)
                 .build();
-
-        RedisUtil.addSetValues(Constant.DIGITAL_TWIN_ENTITY_ID, entityCode);
 
         digitalTwinEntityMapper.save(digitalTwinEntity);
 
@@ -1222,7 +1221,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     public void setPropertyValue(String propertyName, DataSet dataSet, String entityIdColumnName) {
         String entityCode;
-        String digitalSystemEntityId = ThreadLocalUtil.getEntityId();
+        String entityDataId = ThreadLocalUtil.getEntityDataId();
+
         try {
             entityCode = initScriptHandler.generateDigitalEntityID(this);
             if (StrUtil.isBlank(entityCode)) {
@@ -1231,10 +1231,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 return;
             }
 
+            ThreadLocalUtil.setEntityId(entityCode);
             LOG.info("Get entityId completed, the entityId = [{}]", entityCode);
 
             if (RedisUtil.isMember(Constant.DIGITAL_TWIN_ENTITY_ID, entityCode)) {
-                LOG.warn("DigitalTwinEntityId already exist in Redis! digitalSystemEntityId = [{}]", entityCode);
+                LOG.warn("DigitalTwinEntityId already exist in Redis! entityDataId = [{}]", entityCode);
 
                 return;
             }
@@ -1252,13 +1253,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 //            }
             //2.double check
             if (RedisUtil.isMember(Constant.DIGITAL_TWIN_ENTITY_ID, entityCode)) {
-                LOG.warn("DigitalTwinEntityId already exist in Redis! digitalSystemEntityId = [{}]", entityCode);
+                LOG.warn("DigitalTwinEntityId already exist in Redis! entityDataId = [{}]", entityCode);
 
                 return;
             }
 
             //脚本生成的实体id - 数字系统实体id
-            RedisUtil.addValue(entityCode, digitalSystemEntityId, Duration.ofDays(1));
+            RedisUtil.addValue(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode, entityDataId);
+            RedisUtil.addSetValues(Constant.DIGITAL_TWIN_ENTITY_ID, entityCode);
 
             DigitalTwinEntity digitalTwinEntity = DigitalTwinEntity.builder()
                     .id(UUID.randomUUID().toString())
@@ -1268,13 +1270,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     .twinName(getShowName())
                     .capacityCenterCode(abilityCenterCode)
                     .processCode(processCode)
-                    .digitalSystemEntityId(digitalSystemEntityId)
+                    .digitalSystemEntityId(entityDataId)
                     .digitalSystemEntityColumnName(entityIdColumnName)
                     .generateType(0)
                     .twinPropName(propertyName)
                     .build();
-
-            RedisUtil.addSetValues(Constant.DIGITAL_TWIN_ENTITY_ID, entityCode);
 
             if (null == digitalTwinEntityMapper) {
                 digitalTwinEntityMapper = (DigitalTwinEntityMapper2) Class.forName("com.zb.kl.mapper.DigitalTwinEntityMapperImpl").getDeclaredConstructor().newInstance();

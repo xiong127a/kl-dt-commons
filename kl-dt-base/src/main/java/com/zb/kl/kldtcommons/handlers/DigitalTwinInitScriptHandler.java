@@ -53,13 +53,6 @@ public class DigitalTwinInitScriptHandler {
 
             ScriptableObject.putProperty(scope, "thiz", Context.javaToJS(twin, scope));
 
-            Map<String, Object> map = Maps.newHashMap();
-            for (Map.Entry<String, DigitalTwinProperty> digitalTwinProperty : twin.getPropertyCollection().entrySet()) {
-                map.put(digitalTwinProperty.getKey(), digitalTwinProperty.getValue().getAspectModel());
-            }
-
-            ScriptableObject.putProperty(scope, "DigitailModels", Context.javaToJS(map, scope));
-
             /* execute script*/
             Object result = compiledScript.exec(context, scope);
             Object resultVar = scope.get("result", scope);
