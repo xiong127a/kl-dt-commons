@@ -1,4 +1,4 @@
-package com.zb.kl.kldtcommons.resource.filters;
+package com.zb.kl.kldtcommons.types.data.filters;
 
 import org.json.JSONException;
 import org.json.JSONObject;

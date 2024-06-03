@@ -2,15 +2,21 @@ package com.zb.kl.kldtcommons.types;
 
 import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
-import com.zb.kl.kldtcommons.resource.filters.IFilter;
+import com.zb.kl.kldtcommons.types.data.filters.IFilter;
+import com.zb.kl.kldtcommons.types.data.filters.RangeFilter;
+import com.zb.kl.kldtcommons.types.data.filters.AndFilterCollection;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
 import com.zb.kl.kldtcommons.types.collections.KVCollectionList;
+import com.zb.kl.kldtcommons.types.data.sorters.ISort;
+import com.zb.kl.kldtcommons.types.data.sorters.GenericSorter;
+import com.zb.kl.kldtcommons.types.data.sorters.SortCollection;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -92,6 +98,34 @@ public class DataSet implements Cloneable {
         data.add(row);
 
         return data.size();
+    }
+
+    public void addField(JSONObject jsonObject) throws Exception {
+
+      FieldDefinition field = new FieldDefinition();
+      try {
+
+        field = FieldDefinition.fromJSON(jsonObject);
+      } catch (Exception e) {
+
+        throw new Exception("Unable To Convert To Field Definition: " + e.getMessage());
+      }
+
+      schema.addFieldDefinition(field);
+    }
+
+    public void addRow(JSONObject jsonObject) throws Exception {
+
+      KVCollection row = new KVCollection();
+      try {
+
+        row = KVCollection.fromJSONTyped(jsonObject, schema);
+      } catch (Exception e) {
+
+        throw new Exception("Unable To Convert To KV Collection: " + e.getMessage());
+      }
+
+      data.add(row);
     }
 
     public int addRowBeginning(KVCollection row) {
@@ -181,6 +215,20 @@ public class DataSet implements Cloneable {
 
         data.moveToFirst();
     }
+
+    public KVCollection find(JSONObject jsonObject) throws Exception {
+
+    KVCollection values = new KVCollection();
+    try {
+
+      values = KVCollection.fromJSONTyped(jsonObject, schema);
+
+      return find(values);
+    } catch (Exception e) {
+
+      throw new Exception("Unable To Convert To KV Collection: " + e.getMessage());
+    }
+  }
 
     public KVCollection find(KVCollection values) {
 
@@ -277,8 +325,145 @@ public class DataSet implements Cloneable {
         return table;
     }
 
-    public static DataSet fromJSON(JSONObject jsonObj) throws Exception {
+    public DataSet filterToNewDataSet(JSONObject jsonObject) throws Exception {
 
+    KVCollection values = new KVCollection();
+    try {
+
+      values = KVCollection.fromJSONTyped(jsonObject, schema);
+
+      AndFilterCollection filter = new AndFilterCollection();
+      for (FieldDefinition field : schema.getFields()) {
+
+        if (values.getPrimitive(field.getName()) == null) {
+
+          continue;
+        }
+
+        filter.addFilter(new RangeFilter(field.getName(), RangeFilter.Type.EQ, values.getValue(field.getName())));
+      }
+
+      return filterRowsToNewTable(filter);
+    } catch (Exception e) {
+
+      throw new Exception("Unable To Convert To KV Collection: " + e.getMessage());
+    }
+  }
+
+  public void filter(JSONObject jsonObject) throws Exception {
+
+    KVCollection values = new KVCollection();
+    try {
+
+      values = KVCollection.fromJSONTyped(jsonObject, schema);
+
+      filter(values);
+      
+    } catch (Exception e) {
+      throw new Exception("Unable To Convert To KV Collection: " + e.getMessage());
+    }
+  }
+
+  public void filter(KVCollection values) {
+
+    AndFilterCollection filter = new AndFilterCollection();
+    for (FieldDefinition field : schema.getFields()) {
+
+      if (null == values.getPrimitive(field.getName())) {
+
+        continue;
+      }
+
+      filter.addFilter(new RangeFilter(field.getName(), RangeFilter.Type.EQ, values.getValue(field.getName())));
+    }
+
+    filterRows(filter);
+  }
+
+  public void filterRows(IFilter filters) {
+
+    filters.resolveFields(schema);
+
+    KVCollectionList newRows = new KVCollectionList();
+    for (KVCollection row : data) {
+
+      if (!filters.evaluateFilter(row)) {
+
+        continue;
+      }
+
+      newRows.add(row);
+    }
+
+    data = newRows;
+  }
+
+  public int delete(KVCollection values) {
+
+    AndFilterCollection filter = new AndFilterCollection();
+    for (FieldDefinition field : schema.getFields()) {
+
+      if (null == values.getPrimitive(field.getName())) {
+        continue;
+      }
+
+      filter.addFilter(new RangeFilter(field.getName(), RangeFilter.Type.EQ, values.getValue(field.getName())));
+    }
+
+    return delete(filter);
+  }
+
+  public int delete(IFilter filter) {
+
+    ArrayList<KVCollection> rowsToDelete = new ArrayList<KVCollection>();
+    filter.resolveFields(schema);
+
+    for (KVCollection row : data) {
+
+      if (!filter.evaluateFilter(row)) {
+
+        continue;
+      }
+
+      rowsToDelete.add(row);
+    }
+
+    for (KVCollection rowToDelete : rowsToDelete) {
+
+      data.remove(rowToDelete);
+    }
+
+    return rowsToDelete.size();
+  }
+
+  public Integer delete(JSONObject jsonObject) throws Exception {
+
+    KVCollection values = new KVCollection();
+    try {
+
+      values = KVCollection.fromJSONTyped(jsonObject, schema);
+
+      return delete(values);
+    } catch (Exception e) {
+
+      throw new Exception("Unable To Convert To KV Collection: " + e.getMessage());
+    }
+  }
+
+  public void sort(JSONObject jsonObject) throws Exception {
+
+    SortCollection sorts = new SortCollection();
+    sorts.addSort(new GenericSorter(jsonObject.getString("name"), jsonObject.optBoolean("ascending", true)));
+
+    sortRows(sorts);
+  }
+
+  public void sortRows(ISort sorters) {
+
+    sorters.resolveFields(schema);
+    Collections.sort(data, sorters);
+  }
+  public static DataSet fromJSON(JSONObject jsonObj) throws Exception {
 
         DataSet dataset = new DataSet();
 
