@@ -124,14 +124,14 @@ public class DtEvent {
                 JSONObject eventData = OBJECT_MAPPER.convertValue(eventContent.get("eventData"), JSONObject.class);
 
                 DataSet dataSet = DataSet.fromJSON(eventData);
-                return eventBuilder.eventData(dataSet).build();
+                eventBuilder.eventData(dataSet);
             }
 
         } catch (Exception e) {
             log.error("DataSet fromJSON error !", e);
         }
 
-        return null;
+        return eventBuilder.build();
     }
 
 }
