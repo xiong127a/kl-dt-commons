@@ -4,6 +4,7 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.date.DateTime;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.utils.EventIDUtils;
+import com.zb.kl.kldtcommons.common.utils.JSONUtilities;
 
 import com.zb.kl.kldtcommons.types.basictypes.BasicString;
 import com.zb.kl.kldtcommons.types.basictypes.BasicDataSet;
@@ -121,7 +122,7 @@ public class DtEvent {
         try {
             if (eventContent.containsKey("eventData")) {
 
-                JSONObject eventData = OBJECT_MAPPER.convertValue(eventContent.get("eventData"), JSONObject.class);
+                JSONObject eventData = JSONUtilities.readJSON((String) eventContent.get("eventData"));
 
                 DataSet dataSet = DataSet.fromJSON(eventData);
                 eventBuilder.eventData(dataSet);
