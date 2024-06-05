@@ -1,11 +1,9 @@
 package com.zb.kl.kldtcommons.managers;
 
-import com.zb.kl.kldtcommons.entity.LocalStoreInfo;
 import com.zb.kl.kldtcommons.handlers.RemoteServiceHandler;
 import com.zb.kl.kldtcommons.skeleton.DigitalTwin;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
-import com.zb.kl.kldtcommons.utils.DigitalEntityReserver;
 import lombok.EqualsAndHashCode;
 
 /**
@@ -16,6 +14,7 @@ import lombok.EqualsAndHashCode;
  **/
 @EqualsAndHashCode(callSuper = true)
 public class RemoteDigitalTwin extends DigitalTwin {
+    static final String ADD_TWIN_ENTITY_SERVICE = "addTwinEntity";
     private final RemoteServiceHandler remoteServiceHandler = new RemoteServiceHandler();
 
     private String entityCode;
@@ -30,16 +29,31 @@ public class RemoteDigitalTwin extends DigitalTwin {
 
     @Override
     public DataSet executeService(String serviceName, KVCollection params) throws Exception {
-        LocalStoreInfo newStoreInfo = LocalStoreInfo.builder()
+
+        //check environment
+        /*boolean isAddEntityReq = StringUtils.equals(ADD_TWIN_ENTITY_SERVICE, serviceName);
+        if (!isAddEntityReq) {
+            if (!ThreadLocalUtil.isDigitalTwinInfoIntact()) {
+
+                throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Execute base environment is not intact[" + ThreadLocalUtil.print() + "]");
+            }
+
+        } else {
+
+            if (!ThreadLocalUtil.isIntact()) {
+                throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Execute environment is not intact[" + ThreadLocalUtil.print() + "]");
+            }
+        }*/
+       /* LocalStoreInfo newStoreInfo = LocalStoreInfo.builder()
                 .abilityCenterCode(getAbilityCenterCode())
-                .build();
+                .build();*/
 
-        try(DigitalEntityReserver reserver = new DigitalEntityReserver(newStoreInfo,this)){
-            remoteServiceHandler.setServiceName(serviceName);
+        //try(DigitalEntityReserver reserver = new DigitalEntityReserver(newStoreInfo,this)){
+        remoteServiceHandler.setServiceName(serviceName);
 
-            params = getKvCollection(serviceName, params);
+        params = getKvCollection(serviceName, params);
 
-            return remoteServiceHandler.processService(this, params);
-        }
+        return remoteServiceHandler.processService(this, params);
+        //}
     }
 }

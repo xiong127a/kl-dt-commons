@@ -6,13 +6,14 @@ import com.zb.kl.kldtcommons.handlers.DSLConverter;
 import com.zb.kl.kldtcommons.handlers.ValueConverter;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.metadata.ServiceDefinition;
+import com.zb.kl.kldtcommons.skeleton.DigitalTwin;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
+import com.zb.kl.kldtcommons.utils.DigitalEntityReserver;
 import org.json.JSONObject;
 import org.mozilla.javascript.*;
-import org.mozilla.javascript.json.JsonParser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -128,7 +129,6 @@ public final class VirtualFunction implements Function {
                             }
 
                             IBasicType convertedValue = DataType.convertToPrimitive(oValue, DataType.fromFriendlyName(parameter.getDataType()));
-
                             if (LOG.isDebugEnabled()) {
 
                                 LOG.debug("When calling service [{}] on [{}] parameter [{}] had a value of [{}].",
@@ -142,19 +142,19 @@ public final class VirtualFunction implements Function {
             }
 
             /*2. execute service*/
-            DataSet serviceResult = target.executeService(name, values);
+            DataSet serviceResult;
+            if (target instanceof DigitalTwin) {
 
-      /*if (LOG.isDebugEnabled()) {
-        if (null == serviceResult) {
+                try (DigitalEntityReserver reserver = new DigitalEntityReserver((DigitalTwin) target)) {
 
-          LOG.debug("Service [{}] on [{}] had a null raw result value.", name, target.getName());
-        } else {
+                    serviceResult = target.executeService(name, values);
+                }
+            } else {
 
-          JSONObject jsonObject = serviceResult.toJSON();
+                serviceResult = target.executeService(name, values);
+            }
 
-          LOG.debug("Service [{}] on [{}] had a raw result value of [{}].", name, target.getName(), JSONUtilities.writeJSON(jsonObject));
-        }
-      }*/
+
 
             /*3. process the result*/
             FieldDefinition fd = serviceDefinition.getResult();

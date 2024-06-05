@@ -1,8 +1,10 @@
 package com.zb.kl.kldtcommons.skeleton;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.convert.Convert;
+import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
-import com.alibaba.fastjson.JSON;
+import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
@@ -266,6 +268,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             }
 
             //todo need special handle, because everyone digital twin has this value
+            default_test_properties.put(propName, prop);
 
         }
         propertyCollection.put("default_test_properties", default_test_properties);
@@ -332,14 +335,10 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
         initBuildInProperties();
 
-        //TODO 属性赋值时，redis中有的带digitalTwinPropertyName，有的不带digitalTwinPropertyName，先带上digitalTwinPropertyName取，取不到再直接用propertyName取
-        Object aspectPropertyJson = RedisUtil.getHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName);
-
-        if (null == aspectPropertyJson) {
-            throw new StatusCodeException(StatusCode.E_NOT_FOUND, "Property [" + propertyName + "] not found in [" + getName() + "]");
+        AspectProperty property = propertyCollection.get(ThreadLocalUtil.getEntityId()).get(propertyName);
+        if (null == property) {
+            throw new StatusCodeException(StatusCode.E_NOT_FOUND, "Property [" + propertyName + "] not found in AspectModel[" + getName() + "]");
         }
-
-        AspectProperty property = JSON.parseObject(JSON.toJSONString(aspectPropertyJson), AspectProperty.class);
 
         internalSetProperty(property, propertyValue, utcMillis);
     }
@@ -352,11 +351,12 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         return Constant.DIGITAL_TWIN_ENTITY_PRE + getDigitalTwin().getAbilityCenterCode() + ":" + getDigitalTwin().getName() + ":" + ThreadLocalUtil.getEntityDataId();
     }
 
-    //todo
     public void initBuildInProperties() {
         Map<String, PropertyDefinition> propertyDefinitions = getPropertyDefinitionMap();
 
         if (!RedisUtil.hasHashKey(getEntityDataKey(), digitalTwinPropertyName + INIT_PROP_FLAG)) {
+
+            LinkedHashMap<String, AspectProperty> propertyLinkedHashMap = propertyCollection.computeIfAbsent(ThreadLocalUtil.getEntityId(), k -> Maps.newLinkedHashMap());
             String hashKey;
             //初始化数字模型内置属性
             for (PropertyDefinition propertyDefinition : propertyDefinitions.values()) {
@@ -384,45 +384,41 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                     prop.setTimeValue(tv);
 
                     hashKey = propName;
+                } else if (propertyDefinition.getIsEntityKey()) {
+                    hashKey = digitalTwinPropertyName + "_" + propName;
+
+                    TimeValue tv = new TimeValue(null, new BasicString(ThreadLocalUtil.getEntityDataId()));
+                    prop.setTimeValue(tv);
                 } else {
                     hashKey = digitalTwinPropertyName + "_" + propName;
                 }
 
-                RedisUtil.addHashValue(getEntityDataKey(), hashKey, prop);
+                propertyLinkedHashMap.put(propName, prop);
+
+                if (null != prop.getTimeValue()) {
+                    RedisUtil.addHashValue(getEntityDataKey(), hashKey, prop.getTimeValue().serialize());
+                }
             }
 
             RedisUtil.addHashValue(getEntityDataKey(), digitalTwinPropertyName + INIT_PROP_FLAG, INIT_PROP_FLAG);
         }
-
-        //TODO:get value from redis and reset the prop value
     }
 
-    private AspectProperty internalGetProperty(String propertyName) {
+    private AspectProperty internalGetProperty(String propertyName) throws Exception {
         initBuildInProperties();
 
-        Object aspectPropertyJson = RedisUtil.getHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName);
+        AspectProperty aspectProperty = propertyCollection.get(ThreadLocalUtil.getEntityId()).get(propertyName);
 
-        if (null != aspectPropertyJson) {
-            AspectProperty aspectProperty = JSON.parseObject(JSON.toJSONString(aspectPropertyJson), AspectProperty.class);
+        Object propValJsonStr = RedisUtil.getHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName);
 
-            try {
-                //Don't need handler if no had values
-                if (null == aspectProperty.getTimeValue().getValue()) {
-                    return aspectProperty;
-                }
+        if (ObjectUtil.isNotEmpty(propValJsonStr)) {
 
-                IBasicType originValue = aspectProperty.getTimeValue().getValue();
-                IBasicType originIBasicType = DataType.convertToPrimitive(originValue.getValue(), aspectProperty.getPropertyDefinition().getDataType());
+            TimeValue val = TimeValue.deserialize(Convert.toStr(propValJsonStr), aspectProperty.getPropertyDefinition().getDataType());
 
-                aspectProperty.setTimeValue(new TimeValue(aspectProperty.getTimeValue().getTimestamp(), originIBasicType));
-
-                return aspectProperty;
-            } catch (Exception e) {
-                LOG.error("DataType convertToPrimitive error !", e);
-            }
+            aspectProperty.setTimeValue(val);
         }
 
-        return null;
+        return aspectProperty;
     }
 
     private Object getPropertyValue(String propertyName, DataType type) throws Exception {
@@ -490,15 +486,9 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      */
     @Override
     public DataType getPropertyType(String propertyName) {
-        Object aspectPropertyJson = RedisUtil.getHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName);
+        AspectProperty aspectProperty = propertyCollection.get(ThreadLocalUtil.getEntityId()).get(propertyName);
 
-        if (null != aspectPropertyJson) {
-            AspectProperty prop = JSON.parseObject(JSON.toJSONString(aspectPropertyJson), AspectProperty.class);
-
-            return DataType.lookup(prop.getPropertyDefinition().getDataType());
-        }
-
-        return DataType.NOTHING;
+        return DataType.lookup(aspectProperty.getPropertyDefinition().getDataType());
     }
 
     /**
@@ -596,13 +586,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                 }
 
                 result.addField(propertyDefinition);
-
-                Object propJson = RedisUtil.getHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyDefinition.getName());
-                if (null != propJson) {
-                    IBasicType value = JSON.parseObject(JSON.toJSONString(propJson), AspectProperty.class).getTimeValue().getValue();
-
-                    values.put(propertyDefinition.getName(), value);
-                }
+                values.put(propertyDefinition.getName(), internalGetProperty(propertyDefinition.getName()).getTimeValue().getValue());
             }
         }
 
@@ -612,11 +596,17 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     protected void internalSetProperty(AspectProperty property, IBasicType value, long utcMillis) throws Exception {
+
         //TODO:set value to redis by entityId
         PropertyDefinition definition = property.getPropertyDefinition();
         String propertyName = definition.getName();
-        DataType defDataType = DataType.lookup(definition.getDataType());
 
+        if (definition.getIsEntityKey()) {
+
+            LOG.warn("Aspect property [" + propertyName + "] is entity data key in " + getDigitalTwin().getName() + "[" + getDigitalTwinPropertyName() + "], set value will be ignore.");
+            return;
+        }
+        DataType defDataType = DataType.lookup(definition.getDataType());
         if (LOG.isDebugEnabled()) {
             LOG.debug("Set property. {}#{} = {}", getName(), propertyName,
                     value == null || value.getValue() == null ? "null" : value.getValue());
@@ -631,8 +621,6 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
         // Set value if it is timestamp is same or new
         TimeValue newTimeValue = new TimeValue(utcMillis, newValue);
-        Map<String, TimeValue> timeValueMap = new LinkedHashMap<>();
-        timeValueMap.put(propertyName, newTimeValue);
 
         TimeValue oldTimeValue = property.getTimeValue();
         long oldTimestamp = oldTimeValue == null || oldTimeValue.getTimestamp() == null ? 0 : oldTimeValue.getTimestamp();
@@ -640,7 +628,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         if (utcMillis >= oldTimestamp) {
             property.setTimeValue(newTimeValue);
 
-            RedisUtil.addHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName, property);
+            RedisUtil.addHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName, newTimeValue.serialize());
         } else {
             String oldStrValue = oldTimeValue == null || oldTimeValue.getValue() == null ? "NULL" : oldTimeValue.getStringValue();
             String newStrValue = value == null || value.getValue() == null ? "null" : value.getStringValue();
@@ -964,6 +952,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         KVCollection payLoad = dtEvent.getPayload();
+
         for (IServiceHandler handler : eventHandlers) {
             DataSet dataSet = handler.processService(this, payLoad);
 

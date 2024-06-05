@@ -1,5 +1,6 @@
 package com.zb.kl.kldtcommons.types.basictypes;
 
+import com.zb.kl.kldtcommons.common.utils.JSONUtilities;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
 
@@ -68,9 +69,7 @@ public final class BasicDataSet implements IBasicType<BasicDataSet, DataSet>, Cl
           return new BasicDataSet();
         }
 
-        //TODO:need fix the DataSet convert from JSON string
-        //DataSet table = DataSet.fromJSON(JSONUtilities.readJSON((String) data));
-        DataSet table = null;
+        DataSet table = DataSet.fromJSON(JSONUtilities.readJSON((String) data));
         return new BasicDataSet(table);
       }
       if (data instanceof DataSet) {
@@ -95,8 +94,7 @@ public final class BasicDataSet implements IBasicType<BasicDataSet, DataSet>, Cl
     public String getStringValue() {
 
         try {
-            //return this._dataSet != null ? JSONUtilities.writeJSON(this._dataSet.toJSON()) : "";
-            return "";
+            return this._dataSet != null ? JSONUtilities.writeJSON(this._dataSet.toJSON()) : "";
         } catch (Exception e) {
             return "";
         }

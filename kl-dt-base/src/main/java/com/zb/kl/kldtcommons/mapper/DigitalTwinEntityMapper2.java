@@ -33,6 +33,13 @@ public interface DigitalTwinEntityMapper2 {
     String getDigitalSystemEntityId(String digitalTwinEntityId);
 
     /**
+     * 根据实体code获取实体对象定义
+     * @param entityCode
+     * @return
+     */
+    DigitalTwinEntity queryEntityByCode(String entityCode);
+
+    /**
      * 检索所有孪生体实体
      * @return
      */

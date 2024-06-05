@@ -19,6 +19,24 @@ public class ThreadLocalUtil {
         return THREAD_LOCAL.get();
     }
 
+    public static boolean isIntact() {
+
+        if (null == THREAD_LOCAL.get()) {
+            return false;
+        }
+
+        return getLocalStoreInfo().isIntact();
+    }
+
+    public static boolean isDigitalTwinInfoIntact() {
+
+        if (null == THREAD_LOCAL.get()) {
+            return false;
+        }
+
+        return getLocalStoreInfo().isDigitalTwinInfoIntact();
+    }
+
     public static String getEntityId() {
         return THREAD_LOCAL.get().getEntityId();
     }
@@ -53,5 +71,13 @@ public class ThreadLocalUtil {
 
     public static void clear() {
         THREAD_LOCAL.remove();
+    }
+
+    public static String print() {
+        if (null == getLocalStoreInfo()) {
+            return "";
+        }
+
+        return getLocalStoreInfo().toString();
     }
 }

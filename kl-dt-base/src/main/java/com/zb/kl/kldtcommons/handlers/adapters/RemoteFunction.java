@@ -12,10 +12,12 @@ import com.zb.kl.kldtcommons.handlers.ValueConverter;
 import com.zb.kl.kldtcommons.managers.RemoteDigitalTwin;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.metadata.ServiceDefinition;
+import com.zb.kl.kldtcommons.skeleton.DigitalTwin;
 import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.DataType;
 import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
+import com.zb.kl.kldtcommons.utils.DigitalEntityReserver;
 import com.zb.kl.kldtcommons.utils.ThreadLocalUtil;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -147,12 +149,15 @@ public final class RemoteFunction implements Function {
                 }
             }
 
-            //todo param need handle
-            requestParams.put("entityId", "ck_0421_2a");
-            requestParams.put("abilityId", ThreadLocalUtil.getAbilityCenterCode());
+            String responseStr;
+            try (DigitalEntityReserver reserver = new DigitalEntityReserver(target)) {
 
-            /*2. execute service*/
-            String responseStr = HttpUtil.post(target.getHostAddress() + ":7667/kunlun/dt/api/entity/" + target.getName() + "/Services/" + name, objectMapper.writeValueAsString(requestParams));
+                requestParams.put("entityId", ThreadLocalUtil.getEntityId());
+                requestParams.put("abilityId", ThreadLocalUtil.getAbilityCenterCode());
+
+                /*2. execute service*/
+                responseStr = HttpUtil.post(target.getHostAddress() + ":7667/kunlun/dt/api/entity/" + target.getName() + "/Services/" + name, objectMapper.writeValueAsString(requestParams));
+            }
 
             Map<String, Object> responseMap = objectMapper.readValue(responseStr, new TypeReference<>() {
             });

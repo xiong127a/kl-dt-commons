@@ -50,9 +50,6 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler {
         prepare();
     }
 
-    private static final String DIGITAL_SYSTEMS = "DigitalSystems";
-    private static final String RESOURCES = "Resources";
-
     @Override
     protected DataSet internalProcessService(IServiceProvider serviceProvider, KVCollection params) throws Exception {
         try {

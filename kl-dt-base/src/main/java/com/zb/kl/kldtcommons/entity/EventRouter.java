@@ -5,6 +5,7 @@ import com.google.common.collect.Sets;
 import com.zb.kl.kldtcommons.service.IEventChannel;
 import com.zb.kl.kldtcommons.service.IEventObserver;
 import com.zb.kl.kldtcommons.skeleton.AspectModel;
+import com.zb.kl.kldtcommons.utils.ThreadLocalUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.digest.DigestUtils;
 import java.util.*;
@@ -120,7 +121,7 @@ public class EventRouter {
         IEventObserver eventObserver = subscriber.getEventObserver();
 
         String abilityId;
-        if (eventObserver instanceof AspectModel) {
+        if (eventObserver instanceof AspectModel aspect) {
             abilityId = ((AspectModel) eventObserver).getDigitalTwin().getAbilityCenterCode();
         } else {
             log.error("EventRouter subscribe error ! Lack abilityId !");
@@ -135,11 +136,15 @@ public class EventRouter {
         Set<SubscriberReference> subscriberReferences = subscriptionCollection.computeIfAbsent(eventUid, s -> Sets.newHashSet());
         subscriberReferences.add(subscriber);
 
-        String groupId = getGroupId((AspectModel) eventObserver, eventUid);
+        String groupId = getGroupId(aspect, eventUid);
+
         if (GROUP_SET.add(groupId)) {
 
             iEventChannel.subscribeEvent(eventUid, groupId, (eventID, groupID, msg) -> {
 
+                ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
+                        .abilityCenterCode(aspect.getDigitalTwin().getAbilityCenterCode())
+                        .twinCode(aspect.getDigitalTwin().getName()).build());
                 try {
                     DtEvent event = DtEvent.deserialize(msg);
                     eventObserver.processEvent(event);
