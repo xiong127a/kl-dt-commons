@@ -206,6 +206,9 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
             for (Map.Entry<String, Object> entry : resultDataMap.entrySet()) {
                 String key = entry.getKey();
                 Object value = entry.getValue();
+                if (value == null){
+                    continue;
+                }
                 //如果是孪生体属性的话，需要动态赋值
                 if (thenTextObjectMap.containsKey(key)){
                     RuleTextObject ruleTextObject = thenTextObjectMap.get(key);
