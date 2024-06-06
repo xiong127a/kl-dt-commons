@@ -1,5 +1,6 @@
 package com.zb.kl.kldtcommons.types;
 
+import com.zb.kl.kldtcommons.common.utils.JSONUtilities;
 import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.types.data.filters.IFilter;
@@ -463,41 +464,54 @@ public class DataSet implements Cloneable {
     sorters.resolveFields(schema);
     Collections.sort(data, sorters);
   }
+
   public static DataSet fromJSON(JSONObject jsonObj) throws Exception {
 
-        DataSet dataset = new DataSet();
+    DataSet dataset = new DataSet();
 
-        DataSchemaDefinition schema = null;
-        JSONArray jsonSchema = jsonObj.getJSONArray(SCHEMA_ELEMENT_NAME);
-        if (null != jsonSchema) {
+    DataSchemaDefinition schema = null;
+    JSONArray jsonSchema = jsonObj.getJSONArray(SCHEMA_ELEMENT_NAME);
+    if (null != jsonSchema) {
 
-            schema = DataSchemaDefinition.fromJSON(jsonSchema);
-            dataset.setDataSchema(schema);
-        }
-
-        JSONArray jsonData = jsonObj.getJSONArray(DATA_ELEMENT_NAME);
-        if (null != jsonData) {
-            dataset.setRows(KVCollectionList.fromJSONTyped(jsonData, schema));
-        }
-
-        return dataset;
+      schema = DataSchemaDefinition.fromJSON(jsonSchema);
+      dataset.setDataSchema(schema);
     }
 
-    public JSONObject toJSON() throws Exception {
-
-        JSONObject json = new JSONObject();
-        json.put(SCHEMA_ELEMENT_NAME, schema.toJSON());
-
-        if (getRowCount() > 0) {
-
-            JSONArray jsonData = data.toJSONTyped(schema);
-            json.put(DATA_ELEMENT_NAME, jsonData);
-        } else {
-
-            json.put(DATA_ELEMENT_NAME, new Object[0]);
-        }
-
-        return json;
+    JSONArray jsonData = jsonObj.getJSONArray(DATA_ELEMENT_NAME);
+    if (null != jsonData) {
+      dataset.setRows(KVCollectionList.fromJSONTyped(jsonData, schema));
     }
+
+    return dataset;
+  }
+
+  public JSONObject toJSON() throws Exception {
+
+    JSONObject json = new JSONObject();
+    json.put(SCHEMA_ELEMENT_NAME, schema.toJSON());
+
+    if (getRowCount() > 0) {
+
+      JSONArray jsonData = data.toJSONTyped(schema);
+      json.put(DATA_ELEMENT_NAME, jsonData);
+    } else {
+
+      json.put(DATA_ELEMENT_NAME, new Object[0]);
+    }
+
+    return json;
+  }
+
+  @Override
+  public String toString() {
+
+    try {
+      return JSONUtilities.writeJSON(toJSON());
+    } catch (Exception e) {
+
+      return "";
+    }
+
+  }
 }
 

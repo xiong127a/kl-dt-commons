@@ -57,6 +57,7 @@ public final class BasicString implements IBasicType<BasicString, String>, Clone
         if (data instanceof String) {
             return new BasicString((String) data);
         }
+
         return new BasicString(data.toString());
     }
 
