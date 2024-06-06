@@ -1312,7 +1312,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         try {
             entityCode = initScriptHandler.generateDigitalEntityID(this);
             if (StrUtil.isBlank(entityCode)) {
-                LOG.warn("Not acquire entityId ! dataSet = [{}]", JSON.toJSONString(dataSet));
+                LOG.warn("Not acquire entityId ! dataSet = [{}]", dataSet.toJSON());
 
                 return;
             }

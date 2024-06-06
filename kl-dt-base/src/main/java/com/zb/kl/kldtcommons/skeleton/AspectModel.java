@@ -354,7 +354,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
     public void initBuildInProperties() {
         Map<String, PropertyDefinition> propertyDefinitions = getPropertyDefinitionMap();
-
+        //todo restart need handle
         LinkedHashMap<String, AspectProperty> propertyLinkedHashMap = propertyCollection.computeIfAbsent(ThreadLocalUtil.getEntityId(), k -> Maps.newLinkedHashMap());
 
         if (propertyDefinitions.size() != propertyLinkedHashMap.size()) {
@@ -510,36 +510,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceDefinition(name = "GetStringPropertyValue", description = "Get STRING value for the specified property")
     @KLServiceResult(name = "result", description = "Property value", dataType = "STRING")
     public String GetStringPropertyValue(
-        @KLServiceParameter(name = "propertyName", description = "Property name", dataType = "STRING", extraInfos = {"isRequired:true"}) String propertyName,
-        @KLServiceParameter(name = "entityDataId", description = "Entity data id", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityDataId) throws Exception {
-
-      if (!hasProperty(propertyName)) {
-
-            LOG.warn("Property [{}] doesn't exist in aspect[{}]!", propertyName, getName());
-
-            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "Property[" + propertyName + "] doesn't exist in Aspect[" + getName() + "]!");
-        }
-
-        boolean chgToOtherDataGroup = StringUtils.isNotBlank(entityDataId);
-        if (chgToOtherDataGroup) {
-
-            LocalStoreInfo newStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
-            newStoreInfo.setEntityDataId(entityDataId);
-
-            try (DigitalEntityReserver reserver = new DigitalEntityReserver(newStoreInfo)) {
-
-              return (String) getPropertyValue(propertyName, DataType.STRING);
-            }
-        }
-
-        return (String) getPropertyValue(propertyName, DataType.STRING);
-    }
-
-    @KLServiceDefinition(name = "hasPropertyValue", description = "判断指定实体（数据唯一标识）属性面的指定属性是否有值.")
-    @KLServiceResult(name = "result", description = "Property value", dataType = "BOOLEAN")
-    public Boolean hasPropertyValue(
-        @KLServiceParameter(name = "propertyName", description = "Property name", dataType = "STRING", extraInfos = {"isRequired:true"}) String propertyName,
-        @KLServiceParameter(name = "entityDataId", description = "Entity data id", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityDataId) throws Exception {
+            @KLServiceParameter(name = "propertyName", description = "Property name", dataType = "STRING", extraInfos = {"isRequired:true"}) String propertyName,
+            @KLServiceParameter(name = "entityDataId", description = "Entity data id", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityDataId) throws Exception {
 
         if (!hasProperty(propertyName)) {
 
@@ -556,7 +528,35 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
             try (DigitalEntityReserver reserver = new DigitalEntityReserver(newStoreInfo)) {
 
-              return null == getPropertyValue(propertyName, DataType.STRING);
+                return (String) getPropertyValue(propertyName, DataType.STRING);
+            }
+        }
+
+        return (String) getPropertyValue(propertyName, DataType.STRING);
+    }
+
+    @KLServiceDefinition(name = "hasPropertyValue", description = "判断指定实体（数据唯一标识）属性面的指定属性是否有值.")
+    @KLServiceResult(name = "result", description = "Property value", dataType = "BOOLEAN")
+    public Boolean hasPropertyValue(
+            @KLServiceParameter(name = "propertyName", description = "Property name", dataType = "STRING", extraInfos = {"isRequired:true"}) String propertyName,
+            @KLServiceParameter(name = "entityDataId", description = "Entity data id", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityDataId) throws Exception {
+
+        if (!hasProperty(propertyName)) {
+
+            LOG.warn("Property [{}] doesn't exist in aspect[{}]!", propertyName, getName());
+
+            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "Property[" + propertyName + "] doesn't exist in Aspect[" + getName() + "]!");
+        }
+
+        boolean chgToOtherDataGroup = StringUtils.isNotBlank(entityDataId);
+        if (chgToOtherDataGroup) {
+
+            LocalStoreInfo newStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
+            newStoreInfo.setEntityDataId(entityDataId);
+
+            try (DigitalEntityReserver reserver = new DigitalEntityReserver(newStoreInfo)) {
+
+                return null == getPropertyValue(propertyName, DataType.STRING);
             }
         }
 
@@ -574,7 +574,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(name = "propertyName", description = "Property name", dataType = "STRING", extraInfos = {"isRequired:true"}) String propertyName,
             @KLServiceParameter(name = "timestamp", description = "Timestamp in milliseconds that defaults to the current time of the server", dataType = "LONG") Long timestamp,
             @KLServiceParameter(name = "value", description = "Property value", dataType = "STRING", extraInfos = {"isRequired:true"}) String value,
-        @KLServiceParameter(name = "entityDataId", description = "Entity data id", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityDataId) throws Exception {
+            @KLServiceParameter(name = "entityDataId", description = "Entity data id", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityDataId) throws Exception {
 
         if (StringUtils.isBlank(propertyName)) {
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Parameter \"propertyName\" + must be set.");
@@ -608,8 +608,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
             try (DigitalEntityReserver reserver = new DigitalEntityReserver(newStoreInfo)) {
 
-              setPropertyValue(propertyName, defValue, currentTime);
-              return;
+                setPropertyValue(propertyName, defValue, currentTime);
+                return;
             }
         }
 
@@ -986,7 +986,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             try {
                 setPropertyValue(name, firstRow.get(name));
             } catch (Exception e) {
-                LOG.error("SetPropertyValue error ! name = [{}], value = [{}]", name, firstRow.get(name));
+                LOG.error("SetPropertyValue error ! name = [{}], value = [{}]", name, firstRow.get(name), e);
             }
         }
     }
@@ -1027,8 +1027,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
-            .abilityCenterCode(getDigitalTwin().getAbilityCenterCode())
-            .twinCode(getDigitalTwin().getName()).build());
+                .abilityCenterCode(getDigitalTwin().getAbilityCenterCode())
+                .twinCode(getDigitalTwin().getName()).build());
 
         KVCollection payLoad = dtEvent.getPayload();
 
