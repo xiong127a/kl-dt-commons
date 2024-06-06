@@ -148,8 +148,10 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
                                 //1.dataset结构
                                 JSONArray datasetArr = twinResultJsonObj.getJSONArray("data");
                                 JSONObject obj = datasetArr.getJSONObject(0);
-                                //组装规则执行入参
-                                paramMap.put(nodeCode, obj.get(aspectPropName));
+                                if(obj.has(aspectPropName) && obj.get(aspectPropName) != null){
+                                    //组装规则执行入参
+                                    paramMap.put(nodeCode, obj.get(aspectPropName));
+                                }
                             }
                         }
                     } catch (Exception e) {
