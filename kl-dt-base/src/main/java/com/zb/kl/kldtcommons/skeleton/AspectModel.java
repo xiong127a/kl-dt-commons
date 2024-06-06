@@ -316,6 +316,35 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      */
     @Override
     public void setPropertyValue(String propertyName, IBasicType propertyValue) throws Exception {
+
+        if (null == ThreadLocalUtil.getEntityId()) { //从事件中获取的推送数据，无法判定当前实体，因此只需在redis中按entityDataId做分组存储即可
+
+            PropertyDefinition definition = propertyDefinitionMap.get(propertyName);
+
+            if (null == definition || definition.getIsEntityKey()) {
+
+                LOG.warn("Aspect property [" + propertyName + "] is entity data key in " + getDigitalTwin().getName() + "[" + getDigitalTwinPropertyName() + "], set value will be ignore.");
+                return;
+            }
+            DataType defDataType = DataType.lookup(definition.getDataType());
+            if (LOG.isDebugEnabled()) {
+                LOG.debug("Set property. {}#{} = {}", getName(), propertyName,
+                        propertyValue == null || propertyValue.getValue() == null ? "null" : propertyValue.getValue());
+            }
+
+            IBasicType newValue;
+            if (propertyValue != null && propertyValue.getDataType() != defDataType) {
+                newValue = DataType.convertToPrimitive(propertyValue.getValue(), defDataType);
+            } else {
+                newValue = propertyValue;
+            }
+
+            TimeValue newTimeValue = new TimeValue(System.currentTimeMillis(), newValue);
+            RedisUtil.addHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName, newTimeValue.serialize());
+
+            return;
+        }
+
         setPropertyValue(propertyName, propertyValue, System.currentTimeMillis());
     }
 
