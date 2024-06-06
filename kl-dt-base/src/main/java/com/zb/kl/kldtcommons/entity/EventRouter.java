@@ -142,9 +142,9 @@ public class EventRouter {
 
             iEventChannel.subscribeEvent(eventUid, groupId, (eventID, groupID, msg) -> {
 
-                ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
+                /*ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
                         .abilityCenterCode(aspect.getDigitalTwin().getAbilityCenterCode())
-                        .twinCode(aspect.getDigitalTwin().getName()).build());
+                        .twinCode(aspect.getDigitalTwin().getName()).build());*/
                 try {
                     DtEvent event = DtEvent.deserialize(msg);
                     eventObserver.processEvent(event);
