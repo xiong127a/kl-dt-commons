@@ -12,8 +12,13 @@ import java.util.Map;
  **/
 public interface IEventChannel {
 
-
-    public interface EventConsumer<T1, T2, T3> {
+    /**
+     *
+     * @param <T1>
+     * @param <T2>
+     * @param <T3>
+     */
+    interface EventConsumer<T1, T2, T3> {
         void apply(T1 t1, T2 t2, T3 t3);
     }
 
