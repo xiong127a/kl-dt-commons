@@ -52,7 +52,7 @@ public class DigitalTwinInitScriptHandler {
             scope.setParentScope(null);
 
             ScriptableObject.putProperty(scope, "thiz", Context.javaToJS(twin, scope));
-            ScriptableObject.putProperty(scope, "Aspects", Context.javaToJS(twin.getPropertyCollection(), scope));
+            ScriptableObject.putProperty(scope, "Aspects", Context.javaToJS(twin.getPropName2AspectCollection(), scope));
 
             /* execute script*/
             Object result = compiledScript.exec(context, scope);

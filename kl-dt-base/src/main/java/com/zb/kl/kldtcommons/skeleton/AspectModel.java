@@ -60,7 +60,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
     private Map<String, PropertyDefinition> propertyDefinitionMap;
 
-    private Map<String, ServiceDefinition> serviceDefinitionsMap;
+    private Map<String, ServiceDefinition> serviceDefinitionsMap = new HashMap<>();
 
     private Map<String, ServiceImplementationDefinition> serviceImplementationDefinitionMap;
 
@@ -292,6 +292,28 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             return new BasicString(getShowName());
         }
 
+        PropertyDefinition definition = propertyDefinitionMap.get(propertyName);
+
+        if (null == definition) {
+
+            LOG.warn("Aspect property [" + propertyName + "] not found in " + getDigitalTwin().getName() + "[" + getDigitalTwinPropertyName() + "].");
+            return null;
+        }
+
+        if (null == ThreadLocalUtil.getEntityId()) {
+
+            Object propValJsonStr = RedisUtil.getHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName);
+            if (ObjectUtil.isNotEmpty(propValJsonStr)) {
+
+                DataType defDataType = DataType.lookup(definition.getDataType());
+                TimeValue val = TimeValue.deserialize(Convert.toStr(propValJsonStr), defDataType);
+
+                return val.getValue();
+            }
+
+            return null;
+        }
+
         return getPropertyTimeValue(propertyName).getValue();
     }
 
@@ -317,15 +339,16 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     @Override
     public void setPropertyValue(String propertyName, IBasicType propertyValue) throws Exception {
 
+        PropertyDefinition definition = propertyDefinitionMap.get(propertyName);
+
+        if (null == definition) {
+
+            LOG.warn("Aspect property [" + propertyName + "] not found in " + getDigitalTwin().getName() + "[" + getDigitalTwinPropertyName() + "].");
+            return;
+        }
+
         if (null == ThreadLocalUtil.getEntityId()) { //从事件中获取的推送数据，无法判定当前实体，因此只需在redis中按entityDataId做分组存储即可
 
-            PropertyDefinition definition = propertyDefinitionMap.get(propertyName);
-
-            if (null == definition || definition.getIsEntityKey()) {
-
-                LOG.warn("Aspect property [" + propertyName + "] is entity data key in " + getDigitalTwin().getName() + "[" + getDigitalTwinPropertyName() + "], set value will be ignore.");
-                return;
-            }
             DataType defDataType = DataType.lookup(definition.getDataType());
             if (LOG.isDebugEnabled()) {
                 LOG.debug("Set property. {}#{} = {}", getName(), propertyName,
@@ -342,6 +365,9 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             TimeValue newTimeValue = new TimeValue(System.currentTimeMillis(), newValue);
             RedisUtil.addHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName, newTimeValue.serialize());
 
+            return;
+        } else if (definition.getIsEntityKey()) {
+            LOG.warn("Aspect property [" + propertyName + "] is entity data key in " + getDigitalTwin().getName() + "[" + getDigitalTwinPropertyName() + "], set value will be ignore.");
             return;
         }
 
@@ -585,11 +611,11 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
             try (DigitalEntityReserver reserver = new DigitalEntityReserver(newStoreInfo)) {
 
-                return null == getPropertyValue(propertyName, DataType.STRING);
+                return null != getPropertyValue(propertyName, DataType.STRING);
             }
         }
 
-        return null == getPropertyValue(propertyName, DataType.STRING);
+        return null != getPropertyValue(propertyName, DataType.STRING);
     }
 
 
@@ -637,12 +663,12 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
             try (DigitalEntityReserver reserver = new DigitalEntityReserver(newStoreInfo)) {
 
-                setPropertyValue(propertyName, defValue, currentTime);
-                return;
+                RedisUtil.addHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName,
+                        new TimeValue(System.currentTimeMillis(), defValue).serialize());
             }
+        }else {
+            setPropertyValue(propertyName, defValue, currentTime);
         }
-
-        setPropertyValue(propertyName, defValue, currentTime);
     }
 
     /**
@@ -904,7 +930,6 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
     public void setServiceDefinitionsMap(List<ServiceDefinition> serviceDefinitions) {
         if (null == serviceDefinitions || serviceDefinitions.isEmpty()) {
-            this.serviceDefinitionsMap = null;
             return;
         }
 
@@ -917,7 +942,6 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
     public void setServiceImplementationDefinitionMap(List<ServiceImplementationDefinition> serviceImplementationDefinitions) {
         if (null == serviceImplementationDefinitions || serviceImplementationDefinitions.isEmpty()) {
-            this.serviceImplementationDefinitionMap = null;
             return;
         }
 

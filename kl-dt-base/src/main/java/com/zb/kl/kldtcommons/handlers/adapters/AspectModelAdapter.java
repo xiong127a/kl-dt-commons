@@ -56,7 +56,7 @@ public final class AspectModelAdapter extends NativeJavaObject {
 
                     if (LOG.isDebugEnabled()) {
 
-                        LOG.debug("Found a com.zb.kl.kldtcommons.service [{}] in aspect [{}].", name, aspectName);
+                        LOG.debug("Found a service [{}] in aspect [{}].", name, aspectName);
                     }
 
                     return new VirtualFunction(getServiceProvider(), name);
@@ -76,7 +76,7 @@ public final class AspectModelAdapter extends NativeJavaObject {
 
                     if (LOG.isDebugEnabled()) {
 
-                        LOG.debug("The value for property [{}] in aspect was [{}].", name,
+                        LOG.debug("The value for property [{}] in aspect was [{}] value was [{}].", name,
                                 aspectName, rawValue.getStringValue());
                     }
 

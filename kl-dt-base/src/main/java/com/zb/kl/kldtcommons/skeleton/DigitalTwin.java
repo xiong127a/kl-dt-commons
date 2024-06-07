@@ -113,6 +113,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     /*DigitalTwin properties*/
     private LinkedHashMap<String, DigitalTwinProperty> propertyCollection;
 
+    private Map<String, AspectModel> propName2AspectCollection = new HashMap<>();
+
     /*Handler collection*/
     private Map<String, IServiceHandler> serviceHandlerCollection;
 
@@ -934,6 +936,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             DigitalTwinProperty prop = new DigitalTwinProperty(getName(), propertyDefinitions.get(propertyName), bindingDocument, aspectModel);
             propertyCollection.put(propertyName, prop);
+            propName2AspectCollection.put(propertyName, aspectModel);
         });
     }
 
@@ -1351,6 +1354,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             DigitalTwinEntity digitalTwinEntity = DigitalTwinEntity.builder()
                     .id(UUID.randomUUID().toString())
                     .entityCode(entityCode)
+                    .entityName(entityCode)
                     .twinId(getId())
                     .twinCode(getName())
                     .twinName(getShowName())
@@ -1523,5 +1527,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     public void setDigitalTwinEntityMapper(DigitalTwinEntityMapper2 digitalTwinEntityMapper) {
         this.digitalTwinEntityMapper = digitalTwinEntityMapper;
+    }
+
+    public Map<String, AspectModel> getPropName2AspectCollection() {
+        return propName2AspectCollection;
     }
 }
