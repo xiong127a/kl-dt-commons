@@ -41,6 +41,7 @@ import com.zb.kl.kldtcommons.utils.RedisUtil;
 import com.zb.kl.kldtcommons.utils.ThreadLocalUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.redisson.Redisson;
+import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
 import org.redisson.config.ClusterServersConfig;
 import org.redisson.config.Config;
@@ -50,7 +51,6 @@ import org.slf4j.LoggerFactory;
 import org.json.JSONObject;
 
 import java.net.UnknownHostException;
-import java.time.Duration;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -128,7 +128,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     private static final ObjectMapper objectMapper = new ObjectMapper();
 
-//    private static final RedissonClient redissonClient = getRedissonClient();
+    private static final RedissonClient redissonClient = getRedissonClient();
 
     private String abilityCenterCode;
 
@@ -1335,11 +1335,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         //1.获取分布式时锁
-//        RLock lock = redissonClient.getLock(twinningDefinition.getCentre() + "_" + getName());
+        RLock lock = redissonClient.getLock(twinningDefinition.getCentre() + "_" + getName());
         try {
-//            if (null != lock) {
-//                lock.lock();
-//            }
+            if (null != lock) {
+                lock.lock();
+            }
             //2.double check
             if (RedisUtil.isMember(Constant.DIGITAL_TWIN_ENTITY_ID, entityCode)) {
                 LOG.warn("DigitalTwinEntityId already exist in Redis! entityDataId = [{}]", entityCode);
@@ -1376,9 +1376,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         } catch (Exception e) {
             LOG.error("NewInstance digitalTwinEntityMapper error !", e);
         } finally {
-//            if (null != lock) {
-//                lock.unlock();
-//            }
+            if (null != lock) {
+                lock.unlock();
+            }
         }
     }
 

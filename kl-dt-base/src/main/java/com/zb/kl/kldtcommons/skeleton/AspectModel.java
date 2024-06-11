@@ -457,7 +457,9 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                 //todo 基本属性设置
                 if (!RedisUtil.hasHashKey(getEntityDataKey(), digitalTwinPropertyName + INIT_PROP_FLAG) && null != prop.getTimeValue()) {
 
-                    RedisUtil.addHashValue(getEntityDataKey(), hashKey, prop.getTimeValue().serialize());
+                    if (null == RedisUtil.getHashValue(getEntityDataKey(), hashKey)) {
+                        RedisUtil.addHashValue(getEntityDataKey(), hashKey, prop.getTimeValue().serialize());
+                    }
                 }
             }
 
@@ -666,7 +668,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                 RedisUtil.addHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName,
                         new TimeValue(System.currentTimeMillis(), defValue).serialize());
             }
-        }else {
+        } else {
             setPropertyValue(propertyName, defValue, currentTime);
         }
     }
