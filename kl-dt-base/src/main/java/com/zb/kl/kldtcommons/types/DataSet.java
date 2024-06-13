@@ -487,7 +487,7 @@ public class DataSet implements Cloneable {
 
   public JSONObject toJSON() throws Exception {
 
-    JSONObject json = new JSONObject();
+    JSONObject json = JSONUtilities.createJSON();
     json.put(SCHEMA_ELEMENT_NAME, schema.toJSON());
 
     if (getRowCount() > 0) {

@@ -13,6 +13,7 @@ import org.mozilla.javascript.Context;
 import org.mozilla.javascript.NativeJavaObject;
 import org.mozilla.javascript.Scriptable;
 import org.mozilla.javascript.WrapFactory;
+import org.mozilla.javascript.NativeJSON;
 import org.w3c.dom.Document;
 
 import java.util.List;
@@ -40,12 +41,14 @@ public final class JavaScriptWrapFactory extends WrapFactory {
 
         if (javaObject instanceof JSONObject) {
 
-            return new DtJSONObjectAdapter(scope, javaObject, staticType);
+            return (Scriptable) NativeJSON.parse(cx, scope, ((JSONObject) javaObject).toString(), null);
+            //return new DtJSONObjectAdapter(scope, javaObject, staticType);
         }
 
         if (javaObject instanceof JSONArray) {
 
-            return new DtJSONArrayAdapter(scope, javaObject, staticType);
+            return (Scriptable) NativeJSON.parse(cx, scope, ((JSONArray) javaObject).toString(), null);
+            //return new DtJSONArrayAdapter(scope, javaObject, staticType);
         }
 
         if (javaObject instanceof RemoteDigitalTwin) {
