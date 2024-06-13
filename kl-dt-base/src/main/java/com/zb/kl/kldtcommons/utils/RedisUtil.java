@@ -39,7 +39,7 @@ public class RedisUtil {
 
     public RedisUtil(RedisTemplate<String, Object> redisTemplate) {
         RedisUtil.redisTemplate = redisTemplate;
-        RedisUtil.streamReceiver = StreamReceiver.create((ReactiveRedisConnectionFactory) redisTemplate.getConnectionFactory(), receiverOptions);
+        RedisUtil.streamReceiver = StreamReceiver.create((ReactiveRedisConnectionFactory) Objects.requireNonNull(redisTemplate.getConnectionFactory()), receiverOptions);
     }
 
     public static RedisTemplate<String, Object> getRedisTemplate() {

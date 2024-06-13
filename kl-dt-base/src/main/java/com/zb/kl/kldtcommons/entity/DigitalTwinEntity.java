@@ -3,8 +3,10 @@ package com.zb.kl.kldtcommons.entity;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 /**
  * @date 2024/3/14 15:37
@@ -13,6 +15,8 @@ import lombok.Data;
  * @description
  **/
 
+@AllArgsConstructor
+@NoArgsConstructor
 @Data
 @Builder
 @TableName("digital_twin_entity")

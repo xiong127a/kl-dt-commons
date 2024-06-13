@@ -38,12 +38,14 @@ public class RedisStreamChannel implements IEventChannel {
         }
 
         Flux<MapRecord<String, Object, Object>> recordFlux = RedisUtil.getStreamReceiver()
-                .receiveAutoAck(Consumer.from(groupId, "consumer"), StreamOffset.create(eventUid, ReadOffset.lastConsumed()));
+                .receiveAutoAck(Consumer.from(groupId, "consumer"), StreamOffset.create(eventUid, ReadOffset.latest()));
 
         recordFlux.subscribe(message -> {
 
             consumer.apply(eventUid, groupId, message.getValue());
 
+        }, error -> {
+            log.error("Subscribe message from redis stream occur error.", error);
         });
 
     }

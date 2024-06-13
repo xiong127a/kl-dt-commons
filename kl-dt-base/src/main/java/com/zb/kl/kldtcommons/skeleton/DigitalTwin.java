@@ -18,6 +18,7 @@ import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.LocalStoreInfo;
 import com.zb.kl.kldtcommons.managers.BaseManager;
+import com.zb.kl.kldtcommons.managers.DigitalTwinManager;
 import com.zb.kl.kldtcommons.service.IPropertyProvider;
 import com.zb.kl.kldtcommons.service.IServiceProvider;
 import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
@@ -35,16 +36,9 @@ import com.zb.kl.kldtcommons.types.TimeValue;
 import com.zb.kl.kldtcommons.types.basictypes.*;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
 import com.zb.kl.kldtcommons.types.collections.KVCollectionList;
-import com.zb.kl.kldtcommons.utils.DigitalEntityReserver;
-import com.zb.kl.kldtcommons.utils.InetAddressUtil;
-import com.zb.kl.kldtcommons.utils.RedisUtil;
-import com.zb.kl.kldtcommons.utils.ThreadLocalUtil;
+import com.zb.kl.kldtcommons.utils.*;
 import org.apache.commons.lang3.StringUtils;
-import org.redisson.Redisson;
 import org.redisson.api.RLock;
-import org.redisson.api.RedissonClient;
-import org.redisson.config.ClusterServersConfig;
-import org.redisson.config.Config;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -113,7 +107,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     /*DigitalTwin properties*/
     private LinkedHashMap<String, DigitalTwinProperty> propertyCollection;
 
-    private Map<String, AspectModel> propName2AspectCollection = new HashMap<>();
+    private final Map<String, AspectModel> propName2AspectCollection = new HashMap<>();
 
     /*Handler collection*/
     private Map<String, IServiceHandler> serviceHandlerCollection;
@@ -124,11 +118,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     private final BaseManager<DigitalSystem, DigitalSystemDefinition> digitalSystemManager = DigitalSystemManager.getInstance();
 
+    private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
+
     private DigitalTwinEntityMapper2 digitalTwinEntityMapper;
 
     private static final ObjectMapper objectMapper = new ObjectMapper();
-
-    private static final RedissonClient redissonClient = getRedissonClient();
 
     private String abilityCenterCode;
 
@@ -668,6 +662,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         property.setTimeValue(aspectPropName, value, utcMillis);
     }
 
+    public DataSet executeRelationTwinService(String relationTwinCode, String serviceName, KVCollection params) {
+        return null;
+
+    }
+
     /**
      * Execute by name and parameters.
      *
@@ -693,7 +692,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Execute environment is not intact[" + ThreadLocalUtil.print() + "]");
             }
         }
-
 
         params = getKvCollection(serviceName, params);
 
@@ -1335,7 +1333,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         //1.获取分布式时锁
-        RLock lock = redissonClient.getLock(twinningDefinition.getCentre() + "_" + getName());
+        RLock lock = RedissonUtil.getRedissonClient().getLock(twinningDefinition.getCentre() + "_" + getName());
         try {
             if (null != lock) {
                 lock.lock();
@@ -1398,16 +1396,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      */
     private String getEntityKey() {
         return Constant.DIGITAL_TWIN_ENTITY_PRE + getName() + ":" + ThreadLocalUtil.getEntityId();
-    }
-
-    //todo 待验证
-    public static RedissonClient getRedissonClient() {
-        Config config = new Config();
-        ClusterServersConfig clusterServersConfig = config.useClusterServers();
-        clusterServersConfig.addNodeAddress("redis://192.168.5.160:6379", "redis://192.168.5.161:6379", "redis://192.168.5.162:6379", "redis://192.168.5.160:6380", "redis://192.168.5.161:6380", "redis://192.168.5.162:6380");
-        clusterServersConfig.setPassword("zb@123");
-
-        return Redisson.create(config);
     }
 
     /**
