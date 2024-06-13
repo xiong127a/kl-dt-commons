@@ -41,14 +41,14 @@ public final class JavaScriptWrapFactory extends WrapFactory {
 
         if (javaObject instanceof JSONObject) {
 
-            return (Scriptable) NativeJSON.parse(cx, scope, ((JSONObject) javaObject).toString(), null);
-            //return new DtJSONObjectAdapter(scope, javaObject, staticType);
+            //return (Scriptable) NativeJSON.parse(cx, scope, ((JSONObject) javaObject).toString(), null);
+            return new DtJSONObjectAdapter(scope, javaObject, staticType);
         }
 
         if (javaObject instanceof JSONArray) {
 
-            return (Scriptable) NativeJSON.parse(cx, scope, ((JSONArray) javaObject).toString(), null);
-            //return new DtJSONArrayAdapter(scope, javaObject, staticType);
+            //return (Scriptable) NativeJSON.parse(cx, scope, ((JSONArray) javaObject).toString(), null);
+            return new DtJSONArrayAdapter(scope, javaObject, staticType);
         }
 
         if (javaObject instanceof RemoteDigitalTwin) {

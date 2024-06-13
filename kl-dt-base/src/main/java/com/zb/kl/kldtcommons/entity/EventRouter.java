@@ -5,7 +5,6 @@ import com.google.common.collect.Sets;
 import com.zb.kl.kldtcommons.service.IEventChannel;
 import com.zb.kl.kldtcommons.service.IEventObserver;
 import com.zb.kl.kldtcommons.skeleton.AspectModel;
-import com.zb.kl.kldtcommons.utils.ThreadLocalUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.digest.DigestUtils;
 import java.util.*;

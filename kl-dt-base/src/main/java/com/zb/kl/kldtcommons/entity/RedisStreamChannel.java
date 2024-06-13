@@ -1,11 +1,10 @@
 package com.zb.kl.kldtcommons.entity;
 
 import cn.hutool.core.bean.BeanUtil;
-import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.TypeReference;
 import com.zb.kl.kldtcommons.common.utils.JSONUtilities;
 import com.zb.kl.kldtcommons.service.IEventChannel;
 import com.zb.kl.kldtcommons.utils.RedisUtil;
+import com.zb.kl.kldtcommons.utils.ThreadPoolUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.connection.stream.*;
 import reactor.core.publisher.Flux;
@@ -21,6 +20,16 @@ import java.util.Map;
 
 @Slf4j
 public class RedisStreamChannel implements IEventChannel {
+
+    //BlockingQueue<RedisStreamDto> queue = new ArrayBlockingQueue<>(10000);
+
+    //@Resource
+    ThreadPoolUtil threadPoolUtil;
+
+    public RedisStreamChannel() {
+        this.threadPoolUtil = new ThreadPoolUtil();
+    }
+
     @Override
     public void sendEventToChannel(DtEvent dtEvent) throws Exception {
         Map eventData = BeanUtil.copyProperties(dtEvent, Map.class, "eventData");
@@ -38,32 +47,22 @@ public class RedisStreamChannel implements IEventChannel {
         }
 
         Flux<MapRecord<String, Object, Object>> recordFlux = RedisUtil.getStreamReceiver()
-                .receiveAutoAck(Consumer.from(groupId, "consumer"), StreamOffset.create(eventUid, ReadOffset.latest()));
+                .receiveAutoAck(Consumer.from(groupId, "consumer"), StreamOffset.create(eventUid, ReadOffset.from(">")));
 
         recordFlux.subscribe(message -> {
-
-            consumer.apply(eventUid, groupId, message.getValue());
+            threadPoolUtil.myThreadPoll().execute(()->{
+                try {
+                    consumer.apply(eventUid, groupId, message.getValue());
+                } catch (Exception e) {
+                    log.error("consumer.apply异常,e={}", e);
+                }
+            });
 
         }, error -> {
             log.error("Subscribe message from redis stream occur error.", error);
         });
 
     }
-
-   /* @Override
-    public List<DtEvent> receiveEvent(String eventUid, String groupId) {
-        List<MapRecord<String, Object, Object>> mapRecords = RedisUtil.getStream(eventUid, groupId);
-
-        if (CollUtil.isNotEmpty(mapRecords)) {
-            return mapRecords.stream().map(entries -> {
-                JSONObject jsonObject = new JSONObject(entries.getValue());
-
-                return DtEvent.deserialize(jsonObject.toString());
-            }).collect(Collectors.toList());
-        }
-
-        return null;
-    }*/
 
     private boolean checkConsumerGroupExists(String streamKey, String groupName) {
         // 使用 RedisTemplate 来检查消费者组是否存在

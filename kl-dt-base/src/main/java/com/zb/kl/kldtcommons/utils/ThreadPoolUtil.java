@@ -39,7 +39,7 @@ public class ThreadPoolUtil {
      */
     private static final BlockingQueue<Runnable> POOL_WORK_QUEUE = new LinkedBlockingQueue<>(128);
 
-    @Bean
+    @Bean("myThreadPoll")
     public ThreadPoolTaskExecutor myThreadPoll() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
 
