@@ -69,8 +69,10 @@ public class TwinningDefinition extends BaseModelDefinition {
         } else {
             model.setLineages(base.getLineages() + "->" + this.getName());
             model.getEntityReferences().getLineages().addAll(base.getEntityReferences().getLineages());
+            // TODO 父孪生体模型关系是否继承
         }
         model.getEntityReferences().getLineages().add(this.getName());
+        model.getEntityReferences().getReferences().addAll(this.getEntityReferences().getReferences());
         model.setParentId(parentId);
 
         if (StringUtils.isBlank(this.getSkeleton())) {
