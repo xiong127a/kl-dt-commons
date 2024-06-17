@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.zb.kl.kldtcommons.common.RESTAPIConstants;
+import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.InvalidRequestException;
 import com.zb.kl.kldtcommons.metadata.BaseDefinition;
 import com.zb.kl.kldtcommons.skeleton.BaseSkeleton;
@@ -44,6 +45,8 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
             entity.cleanupEntity();
         } catch (Throwable e) {
             LOGGER.error("Unable To cleanup Entity {} in {}", entity.getName(), getModelType().name(), e);
+
+            throw CommonException.error(String.format("Unable To cleanup Entity [%s] in [%s], Failed reason is [%s]",entity.getName(),getModelType().name(),e.getMessage()));
         }
     }
 

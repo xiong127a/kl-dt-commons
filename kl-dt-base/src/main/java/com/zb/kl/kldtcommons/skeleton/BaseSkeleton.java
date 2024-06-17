@@ -93,8 +93,9 @@ public abstract class BaseSkeleton {
 
     /**
      * 清理entity
+     * @throws Exception
      */
-    public abstract void cleanupEntity();
+    public abstract void cleanupEntity() throws Exception;
 
     /**
      * todo 初始化对象，目前是设置服务处理器集合

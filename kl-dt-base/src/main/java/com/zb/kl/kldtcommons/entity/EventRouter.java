@@ -155,10 +155,12 @@ public class EventRouter {
         }
     }
 
+    //Need implement this method
     public void cancelSubByPublisher(PublisherReference publisher) {
 
     }
 
+    //Need implement this method
     public void cancelSubBySubscriber(SubscriberReference subscriber) {
         IEventObserver eventObserver = subscriber.getEventObserver();
 

@@ -55,6 +55,11 @@ public class Constant {
      */
     public static final String RELATION_ENTITY_MAPPING_PRE = "ENTITY:DATA:MAPPING:";
 
+    /**
+     * 孪生体 定义
+     */
+    public static final String DEFINITION_CODE = "DEFINITION:CODE:";
+
     //kl-dt-engine成功状态为100000，不是0
     public static final Integer ENGINE_SUCCESS_CODE = 100000;
 

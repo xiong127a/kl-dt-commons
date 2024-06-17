@@ -107,7 +107,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     /*DigitalTwin properties*/
     private LinkedHashMap<String, DigitalTwinProperty> propertyCollection;
 
-    private final Map<String, AspectModel> propName2AspectCollection = new HashMap<>();
+    private Map<String, AspectModel> propName2AspectCollection;
 
     /*Handler collection*/
     private Map<String, IServiceHandler> serviceHandlerCollection;
@@ -195,7 +195,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         RedisUtil.addHashValue(getAbilityTwinProcessCode(), hostAddress, DigitalTwinStatus.START.getCode());
         RedisUtil.addHashValue(getAbilityAndTwinName(), hostAddress, processCode);
-        RedisUtil.addHashValue(getUpdateKey(), hostAddress, DigitalTwinStatus.START.getCode());
+//        RedisUtil.addHashValue(getUpdateKey(), hostAddress, DigitalTwinStatus.START.getCode());
     }
 
     public void offLineDigitalTwin() {
@@ -204,11 +204,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         RedisUtil.addHashValue(getAbilityTwinProcessCode(), hostAddress, DigitalTwinStatus.DISABLE.getCode());
         RedisUtil.hashDelete(getAbilityAndTwinName(), hostAddress);
         //孪生体更新时使用
-        RedisUtil.addHashValue(getUpdateKey(), hostAddress, DigitalTwinStatus.DISABLE.getCode());
+//        RedisUtil.addHashValue(getUpdateKey(), hostAddress, DigitalTwinStatus.DISABLE.getCode());
     }
 
     @Override
-    public void cleanupEntity() {
+    public void cleanupEntity() throws Exception {
         this.parentName = null;
         this.twinningDefinition = null;
         this.propertyDefinitionMap = null;
@@ -222,9 +222,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         Long abilityAndProcessCodeResult = RedisUtil.hashDelete(getAbilityAndProcessCode(), getId());
         Long updateKeyResult = RedisUtil.hashDelete(getUpdateKey(), hostAddress);
 
-        LOG.info("getAbilityAndTwinName() =  [{}], hostAddress = [{}], abilityAndTwinNameResult = [{}]", getAbilityAndTwinName(), hostAddress, abilityAndTwinNameResult);
-        LOG.info("getAbilityAndProcessCode() =  [{}], getId() = [{}], abilityAndProcessCodeResult = [{}]", getAbilityAndProcessCode(), getId(), abilityAndProcessCodeResult);
-        LOG.info("getUpdateKey() =  [{}], hostAddress = [{}], updateKeyResult = [{}]", getUpdateKey(), hostAddress, updateKeyResult);
+        LOG.warn("Remove Gateway execute service information for use. Key = [{}] hashKey = [{}] execute result = [{}]", getAbilityAndTwinName(), hostAddress, abilityAndTwinNameResult);
+        LOG.warn("Remove Gateway create digital twin information for use. Key = [{}] hashKey = [{}] execute result = [{}]", getAbilityAndProcessCode(), getId(), abilityAndProcessCodeResult);
+        LOG.warn("Remove Builder project update digital twin information for use. Key = [{}] hashKey = [{}] execute result = [{}]", getUpdateKey(), hostAddress, updateKeyResult);
     }
 
     public final void initializeHandlers() {
@@ -662,9 +662,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         property.setTimeValue(aspectPropName, value, utcMillis);
     }
 
-    public DataSet executeRelationTwinService(String relationTwinCode, String serviceName, KVCollection params) {
-        return null;
+    public DataSet executeRelationTwinService(String relationTwinCode, String serviceName, KVCollection params) throws Exception {
+        DigitalTwin targetTwin = new DigitalTwin();
+        targetTwin.setName(relationTwinCode);
+        targetTwin.setAbilityCenterCode(abilityCenterCode);
 
+        try (DigitalEntityReserver reserver = new DigitalEntityReserver(targetTwin)) {
+            return digitalTwinManager.getEntity(targetTwin).executeService(serviceName, params);
+        }
     }
 
     /**
@@ -901,6 +906,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         propertyCollection = new LinkedHashMap<>(propertyDefinitions.size());
+        propName2AspectCollection = new HashMap<>();
 
         propertyBindingDefinitionMap.forEach((propertyName, bindingDocument) -> {
             AspectModel aspectModelInputParam = new AspectModel();
@@ -1138,19 +1144,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "EntityCode already exist!");
         }
 
-        /*if (null == digitalTwinEntityMapper) {
-
-            digitalTwinEntityMapper = (DigitalTwinEntityMapper2) Class.forName("com.zb.kl.mapper.DigitalTwinEntityMapperImpl").getDeclaredConstructor().newInstance();
-        }
-
-        List<String> existDigitalSystemEntityId = digitalTwinEntityMapper.listDigitalSystemEntitys().stream().map(DigitalTwinEntity::getDigitalSystemEntityId).collect(Collectors.toList());
-        if (existDigitalSystemEntityId.contains(digitalSystemEntityId)) {
-            LOG.error("DigitalSystemEntityId [{}] already exist in db ! Please change digitalSystemEntityId !", digitalSystemEntityId);
-
-            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("DigitalSystemEntityId [%s] already exist in db ! Please change digitalSystemEntityId !", digitalSystemEntityId));
-        }*/
-
-        //保存旧信息
         LocalStoreInfo newStoreInfo = LocalStoreInfo.builder()
                 .abilityCenterCode(abilityCenterCode)
                 .twinCode(getName())
@@ -1162,26 +1155,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             Set<Map.Entry<String, DigitalTwinProperty>> entries = propertyCollection.entrySet();
             for (Map.Entry<String, DigitalTwinProperty> entry : entries) {
-                String propertyName = entry.getKey();
                 DigitalTwinProperty twinProperty = entry.getValue();
 
                 twinProperty.getAspectModel().initBuildInProperties();
-
-                /*if (StrUtil.isBlank(originStoreInfo.getEntityId())) {
-                    //Set basic info only.
-                    ThreadLocalUtil.setEntityId(digitalSystemEntityId);
-
-                    twinProperty.getAspectModel().initBuildInProperties();
-
-                    break;
-                }*/
-                //切换成旧实体去获取值
-               /* ThreadLocalUtil.setEntityId(originStoreInfo.getEntityId());
-                DataSet dataSet = getAspectValue(propertyName);
-
-                //切换成新实体去设置值
-                ThreadLocalUtil.setEntityId(digitalSystemEntityId);
-                twinProperty.getAspectModel().setPropertyValue(dataSet);*/
             }
 
             //脚本生成的实体id - 数字系统实体id

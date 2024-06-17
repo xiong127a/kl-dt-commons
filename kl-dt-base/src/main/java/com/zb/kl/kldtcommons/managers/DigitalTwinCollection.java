@@ -66,7 +66,8 @@ public class DigitalTwinCollection extends ConcurrentHashMap<String, DigitalTwin
         if (CollUtil.isNotEmpty(entries)) {
 
             for (Object host : entries.keySet()) {
-                String value = RedisUtil.getValue("DEFINITION:CODE:" + abilityTwinCode);
+                //12771259453344-ck_0421_2- 12771259453344:ck_0421_2
+                String value = RedisUtil.getValue("DEFINITION:CODE:" + abilityTwinCodeStr.replaceFirst("-",":").replace("-",""));
 
                 if (null != value) {
                     try {

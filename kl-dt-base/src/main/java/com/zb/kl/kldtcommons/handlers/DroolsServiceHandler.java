@@ -64,7 +64,7 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
         this.droolsContent = (String) getServiceImpl().getExtraInfos().get("code");
         String droolsRuleTextObjStr = (String) getServiceImpl().getExtraInfos().get("drools_rule_text_obj");
         //List<Object> propertyStrList = RedisUtil.range(Constant.RULE_PROPERTY_RELATION.concat(String.valueOf(serviceId)), 0, -1);
-        if (!"null".equalsIgnoreCase(droolsRuleTextObjStr) && StrUtil.isNotEmpty(droolsRuleTextObjStr)){
+        if (!"null".equalsIgnoreCase(droolsRuleTextObjStr) && StrUtil.isNotEmpty(droolsRuleTextObjStr)) {
             this.ruleTextObjectMap = JSON.parseObject(droolsRuleTextObjStr, Map.class);
             for (Map.Entry<String, Map<String, Object>> entry : ruleTextObjectMap.entrySet()) {
                 String key = entry.getKey();
@@ -103,12 +103,12 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
             //服务id
             String serviceId = serviceDefinition.getId();
             //孪生体
-            DigitalTwin digitalTwin = (DigitalTwin)serviceProvider;
+            DigitalTwin digitalTwin = (DigitalTwin) serviceProvider;
 
             /* execute drools*/
             //获取组装规则执行所需入参
             Map<String, Object> paramMap = new HashMap<>();
-            if(CollectionUtil.isNotEmpty(allTextObjectList)){
+            if (CollectionUtil.isNotEmpty(allTextObjectList)) {
                 for (RuleTextObject ruleTextObject : allTextObjectList) {
                     String abilityId = digitalTwin.getAbilityCenterCode();
                     String twinName = ruleTextObject.getTwinName();
@@ -126,29 +126,31 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
 
                     try {
                         //TODO 通过孪生体名称、属性面、属性获取值
-                        DigitalTwin digitalTwinParam = new DigitalTwin();
-                        digitalTwinParam.setAbilityCenterCode(abilityId);
-                        digitalTwinParam.setName(twinName);
-                        DigitalTwin twin = digitalTwinManager.getEntity(digitalTwinParam);
+//                        DigitalTwin digitalTwinParam = new DigitalTwin();
+//                        digitalTwinParam.setAbilityCenterCode(abilityId);
+//                        digitalTwinParam.setName(twinName);
+//                        DigitalTwin twin = digitalTwinManager.getEntity(digitalTwinParam);
                         KVCollection kvCollection = new KVCollection();
                         kvCollection.put("propertyName", new BasicString(propertyName));
                         kvCollection.put("aspectPropertyNames", new BasicString(aspectPropName));
                         DataSet dataSet = null;
                         try {
-                            dataSet = twin.executeService("getAspectValues", kvCollection);
+//                            dataSet = twin.executeService("getAspectValues", kvCollection);
+
+                            dataSet = digitalTwin.executeRelationTwinService(twinName, "getAspectValues", kvCollection);
                         } catch (StatusCodeException e) {
-                            LOG.info("孪生体【{}】的属性面【{}】的属性【{}】没有值", twinName, propertyName,aspectPropName);
+                            LOG.info("孪生体【{}】的属性面【{}】的属性【{}】没有值", twinName, propertyName, aspectPropName);
                         }
                         //出参结构：{"schema":[{"dataType":"DOUBLE","name":"height","description":"height","order":0}],"data":[{"height":8848}]}
                         LOG.info("调用twin.executeService的getAspectValues从孪生体【{}】-【{}】-【{}】取值,入参kvCollection={},结果={}",
                                 twinName, propertyName, aspectPropName, JSON.toJSON(kvCollection), JSON.toJSON(dataSet));
-                        if (dataSet != null){
+                        if (dataSet != null) {
                             JSONObject twinResultJsonObj = dataSet.toJSON();
-                            if (twinResultJsonObj != null){
+                            if (twinResultJsonObj != null) {
                                 //1.dataset结构
                                 JSONArray datasetArr = twinResultJsonObj.getJSONArray("data");
                                 JSONObject obj = datasetArr.getJSONObject(0);
-                                if(obj.has(aspectPropName) && obj.get(aspectPropName) != null){
+                                if (obj.has(aspectPropName) && obj.get(aspectPropName) != null) {
                                     //组装规则执行入参
                                     paramMap.put(nodeCode, obj.get(aspectPropName));
                                 }
@@ -190,7 +192,7 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
                 //出参
                 kieSession.insert(ruleResult);
                 kieSession.fireAllRules();
-            } catch(Exception e) {
+            } catch (Exception e) {
                 LOG.error("规则执行异常,原因={}", e);
             } finally {
                 //关闭链接
@@ -198,19 +200,19 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
             }
             LOG.info("规则执行结果={}", JSON.toJSON(ruleResult.getData()));
             //规则执行结果为空时直接返回
-            if (ruleResult.getData() == null){
+            if (ruleResult.getData() == null) {
                 return null;
             }
             //规则执行结果
-            Map<String, Object> resultDataMap = (Map<String, Object>)ruleResult.getData();
+            Map<String, Object> resultDataMap = (Map<String, Object>) ruleResult.getData();
             for (Map.Entry<String, Object> entry : resultDataMap.entrySet()) {
                 String key = entry.getKey();
                 Object value = entry.getValue();
-                if (value == null){
+                if (value == null) {
                     continue;
                 }
                 //如果是孪生体属性的话，需要动态赋值
-                if (thenTextObjectMap.containsKey(key)){
+                if (thenTextObjectMap.containsKey(key)) {
                     RuleTextObject ruleTextObject = thenTextObjectMap.get(key);
                     /**
                      * 给孪生体属性赋值
@@ -239,7 +241,7 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
             /*String twinName = "demo_twin";
             propertyName = "flightPath";
             aspectPropName = "height";*/
-            DigitalTwin digitalTwin = (DigitalTwin)serviceProvider;
+            DigitalTwin digitalTwin = (DigitalTwin) serviceProvider;
             //TODO 通过孪生体名称、属性面、属性获取值
             DigitalTwin digitalTwinParam = new DigitalTwin();
             String abilityId = digitalTwin.getAbilityCenterCode();
