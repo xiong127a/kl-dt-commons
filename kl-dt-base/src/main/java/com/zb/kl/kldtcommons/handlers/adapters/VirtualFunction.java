@@ -154,8 +154,6 @@ public final class VirtualFunction implements Function {
                 serviceResult = target.executeService(name, values);
             }
 
-
-
             /*3. process the result*/
             FieldDefinition fd = serviceDefinition.getResult();
             if (LOG.isDebugEnabled()) {

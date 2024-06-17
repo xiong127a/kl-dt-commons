@@ -409,14 +409,12 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
     public void initBuildInProperties() {
         Map<String, PropertyDefinition> propertyDefinitions = getPropertyDefinitionMap();
-        //todo restart need handle
+
         LinkedHashMap<String, AspectProperty> propertyLinkedHashMap = propertyCollection.computeIfAbsent(ThreadLocalUtil.getEntityId(), k -> Maps.newLinkedHashMap());
 
-        if (propertyDefinitions.size() != propertyLinkedHashMap.size()) {
+        //Aim at entity data already deleted, but memory data not deleted.
+        if (propertyDefinitions.size() != propertyLinkedHashMap.size() || !RedisUtil.hasHashKey(getEntityDataKey(), digitalTwinPropertyName + INIT_PROP_FLAG)) {
 
-//            if (!RedisUtil.hasHashKey(getEntityDataKey(), digitalTwinPropertyName + INIT_PROP_FLAG)) {
-
-//            LinkedHashMap<String, AspectProperty> propertyLinkedHashMap = propertyCollection.computeIfAbsent(ThreadLocalUtil.getEntityId(), k -> Maps.newLinkedHashMap());
             String hashKey;
             //初始化数字模型内置属性
             for (PropertyDefinition propertyDefinition : propertyDefinitions.values()) {
@@ -454,15 +452,16 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                 }
 
                 propertyLinkedHashMap.put(propName, prop);
-                //todo 基本属性设置
+
                 if (!RedisUtil.hasHashKey(getEntityDataKey(), digitalTwinPropertyName + INIT_PROP_FLAG) && null != prop.getTimeValue()) {
 
                     if (null == RedisUtil.getHashValue(getEntityDataKey(), hashKey)) {
+                        //Not need set if already has value, aim at data-driven
                         RedisUtil.addHashValue(getEntityDataKey(), hashKey, prop.getTimeValue().serialize());
                     }
                 }
-            }
 
+            }
             if (!RedisUtil.hasHashKey(getEntityDataKey(), digitalTwinPropertyName + INIT_PROP_FLAG)) {
 
                 RedisUtil.addHashValue(getEntityDataKey(), digitalTwinPropertyName + INIT_PROP_FLAG, INIT_PROP_FLAG);

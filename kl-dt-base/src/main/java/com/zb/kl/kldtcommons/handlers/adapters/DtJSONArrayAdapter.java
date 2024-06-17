@@ -1,5 +1,6 @@
 package com.zb.kl.kldtcommons.handlers.adapters;
 
+import com.zb.kl.kldtcommons.common.utils.JSONUtilities;
 import org.json.JSONArray;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.NativeJavaObject;
@@ -82,7 +83,8 @@ public final class DtJSONArrayAdapter extends NativeJavaObject {
     @Override
     public String toString() {
 
-        return javaObject.toString();
+        return JSONUtilities.writeJSONArray(getJSONArray());
+//        return javaObject.toString();
     }
 
 } 

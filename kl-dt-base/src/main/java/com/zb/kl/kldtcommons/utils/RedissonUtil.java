@@ -47,7 +47,7 @@ public class RedissonUtil {
             String[] nodes = cluster.replace("\\s+", "").split(",");
 
             for (String node : nodes) {
-                config.useClusterServers().addNodeAddress("redis://" + node);
+                config.useClusterServers().addNodeAddress("redis://" + node).setPassword(password);
             }
         } else {
             config.useSingleServer().setAddress("redis://" + host + ":" + port).setPassword(password);

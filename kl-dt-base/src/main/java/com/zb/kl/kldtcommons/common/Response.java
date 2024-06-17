@@ -58,6 +58,10 @@ public class Response<T> {
         return failure(COMMON_FAILED, message);
     }
 
+    public static <T> Response<T> failure(T data) {
+        return failure(COMMON_FAILED, "请求失败！", data);
+    }
+
     public static <T> Response<T> failure(int code, String message) {
         return failure(code, message, null);
     }

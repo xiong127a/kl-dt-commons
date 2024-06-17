@@ -31,7 +31,7 @@ public class DigitalEntityReserver implements Closeable {
     public DigitalEntityReserver(DigitalTwin digitalTwin) {
 
         this.origin = ThreadLocalUtil.getLocalStoreInfo();
-        assert(StringUtils.equals(origin.getAbilityCenterCode(), digitalTwin.getAbilityCenterCode())) : "Ability center code lose control.";
+        assert (StringUtils.equals(origin.getAbilityCenterCode(), digitalTwin.getAbilityCenterCode())) : "Ability center code lose control.";
 
         String originTwinCode = origin.getTwinCode();
 
@@ -50,22 +50,30 @@ public class DigitalEntityReserver implements Closeable {
                             .twinCode(newTwinCode);
 
                     String entityCode = firstRow.getStringValue("entityCode");
-                    if (StringUtils.isNotBlank(entityCode)){
+                    if (StringUtils.isNotBlank(entityCode)) {
                         storeInfoBuilder.entityId(entityCode);
 
                         String entityDataId = RedisUtil.getValue(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode);
                         if (StringUtils.isNotBlank(entityDataId)) {
                             storeInfoBuilder.entityDataId(entityDataId);
+
+                            ThreadLocalUtil.setLocalStoreInfo(storeInfoBuilder.build());
+
+                            return;
+                        } else {
+                            //Not obtained entityCode mapping dataId
+                            log.error("Get twinCode [{}] relation entity code error ! Please set relate entity code first.", newTwinCode);
+
+                            throw new RuntimeException(String.format("Get twinCode [%s] relation entity code error ! Please set relate entity code first.", newTwinCode));
                         }
                     }
 
-                    ThreadLocalUtil.setLocalStoreInfo(storeInfoBuilder.build());
-                } else {
-                    LocalStoreInfo storeInfo = LocalStoreInfo.builder()
-                            .abilityCenterCode(origin.getAbilityCenterCode())
-                            .twinCode(newTwinCode).build();
-                    ThreadLocalUtil.setLocalStoreInfo(storeInfo);
                 }
+
+                //Not obtained relate twin code
+                log.error("Get twinCode [{}] relation entity code error ! Please set relate entity code first.", newTwinCode);
+
+                throw new RuntimeException(String.format("Get twinCode [%s] relation entity code error ! Please set relate entity code first.", newTwinCode));
 
             } catch (Exception e) {
                 log.error("Get twinCode [{}] relation entity code error ! Please set relate entity code first.", newTwinCode, e);
