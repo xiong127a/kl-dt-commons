@@ -807,13 +807,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         entity.setCode(document.getCode());
         entity.setAbilityCenterCode(document.getCentre());
 
-        try {
-            String hostAddress = InetAddressUtil.getLocalHostLANAddress().getHostAddress();
-
-            entity.setHostAddress(hostAddress);
-        } catch (UnknownHostException e) {
-            LOG.error("Get local host error ! Set local host to redis error !", e);
-        }
+        String hostAddress = NetUtil.getFirstNonLoopbackAddress(true, false);
+        entity.setHostAddress(hostAddress);
 
         return entity;
     }

@@ -38,7 +38,10 @@ public final class DtJSONObjectAdapter extends NativeJavaObject {
             Object value = getJSONObject().opt(name);
             if (value == null) {
 
-                return Scriptable.NOT_FOUND;
+                //Value is null express name is a method
+                return super.get(name, start);
+
+//                return Scriptable.NOT_FOUND;
             }
 
             Context cx = Context.getCurrentContext();
