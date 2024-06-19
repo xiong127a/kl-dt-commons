@@ -1,0 +1,64 @@
+package com.zb.kl.kldtcommons.metadata;
+
+import com.alibaba.fastjson.annotation.JSONField;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.zb.kl.kldtcommons.metadata.annotations.KLUnvalid;
+import com.zb.kl.kldtcommons.types.BaseObject;
+import com.zb.kl.kldtcommons.types.ModelType;
+import com.zb.kl.kldtcommons.types.OriginType;
+import lombok.Data;
+
+/**
+ * @author demo2
+ * @since 2019-09-10
+ */
+@Data
+public abstract class BaseDefinition extends BaseObject implements Cloneable {
+
+    private String code;
+
+    @KLUnvalid
+    private String skeleton;
+
+    private ModelType modelType = getModelType();
+
+    private OriginType originType = getOriginType();
+
+    private long lastModifiedTimestamp;
+
+    @JsonIgnore
+    @JSONField(serialize=false, deserialize=false)
+    private ClassLoader classLoader;
+
+    public abstract ModelType getModelType();
+
+    private String version;
+
+    private String iconUrl;
+
+    // 能力中心
+    private String centre;
+
+    @Override
+    public Object clone() throws CloneNotSupportedException {
+        return super.clone();
+    }
+
+    protected void buildBase(final BaseDefinition model) {
+        model.setId(this.getId());
+        model.setCode(code);
+        model.setOriginType(this.getOriginType());
+        model.setName(this.getName());
+        model.setDescription(this.getDescription());
+        model.setShowName(this.getShowName());
+        model.setLastModifiedTimestamp(lastModifiedTimestamp);
+        model.setClassLoader(classLoader);
+        model.setVersion(version);
+        model.setIconUrl(iconUrl);
+        model.setCentre(centre);
+    }
+
+    public String alias() {
+        return String.format("%s::%s::%s", this.getId(), this.getName(), this.getModelType().name());
+    }
+}
