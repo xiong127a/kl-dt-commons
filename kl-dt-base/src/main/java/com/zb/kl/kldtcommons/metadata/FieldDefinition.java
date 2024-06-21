@@ -115,7 +115,6 @@ public class FieldDefinition extends BaseObject implements Cloneable {
       JSONObject jsonObject = new JSONObject();
 
       jsonObject.put("name", getName());
-      jsonObject.put("showName", getShowName());
       jsonObject.put("description", getDescription());
       jsonObject.put("dataType", dataType);
       jsonObject.put("ordinal", order);
@@ -139,7 +138,6 @@ public class FieldDefinition extends BaseObject implements Cloneable {
 
       FieldDefinition field = new FieldDefinition();
       field.setName(jsonObj.getString("name").trim());
-      field.setShowName(jsonObj.optString("showName", ""));
       field.setDescription(jsonObj.optString("description", ""));
       field.setDataType(jsonObj.getString("dataType"));
       field.setOrder(jsonObj.optInt("ordinal", 0));

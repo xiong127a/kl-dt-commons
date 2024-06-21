@@ -72,7 +72,6 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             //添加名称
             baseModelDefinition.setName(getName(clazz));
             baseModelDefinition.setId(baseModelDefinition.getName());
-            baseModelDefinition.setShowName(baseModelDefinition.getName());
             // 添加来源类型
             baseModelDefinition.setOriginType(OriginType.Builtin);
 
@@ -181,7 +180,6 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             ServiceDefinition serviceDocument = new ServiceDefinition();
 
             serviceDocument.setName(internalServiceDefinition.name());
-            serviceDocument.setShowName(internalServiceDefinition.name());
             serviceDocument.setDescription(internalServiceDefinition.description());
             serviceDocument.setTimestamp(DateUtil.current());
 

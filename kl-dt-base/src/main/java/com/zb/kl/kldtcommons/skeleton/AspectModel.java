@@ -872,7 +872,6 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
         entity.setId(document.getId());
         entity.setName(document.getName());
-        entity.setShowName(document.getShowName());
         entity.setDescription(document.getDescription());
         entity.setAspectDefinition(document);
         entity.setPropertyDefinitionMap(document.getProperties());

@@ -126,7 +126,6 @@ public class ResourceModel extends BaseSkeleton implements IServiceProvider{
     ResourceModel model = clazz.newInstance();
     model.setId(define.getName());
     model.setName(define.getName());
-    model.setShowName(define.getShowName());
     model.setDescription(define.getDescription());
     model.setServiceDefinitionsMap(define.getServices());
     model.setServiceImplementationDefinitionMap(define.getServiceImplementations());

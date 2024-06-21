@@ -15,8 +15,6 @@ import lombok.Data;
 @Data
 public abstract class BaseDefinition extends BaseObject implements Cloneable {
 
-    private String code;
-
     @KLUnvalid
     private String skeleton;
 
@@ -46,11 +44,10 @@ public abstract class BaseDefinition extends BaseObject implements Cloneable {
 
     protected void buildBase(final BaseDefinition model) {
         model.setId(this.getId());
-        model.setCode(code);
+        model.setCode(this.getCode());
         model.setOriginType(this.getOriginType());
         model.setName(this.getName());
         model.setDescription(this.getDescription());
-        model.setShowName(this.getShowName());
         model.setLastModifiedTimestamp(lastModifiedTimestamp);
         model.setClassLoader(classLoader);
         model.setVersion(version);

@@ -796,7 +796,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         entity.setId(document.getId());
         entity.setName(document.getName());
-        entity.setShowName(document.getShowName());
         entity.setDescription(document.getDescription());
         entity.setPropertyDefinitionMap(document.getProperties());
         entity.setPropertyBindingDefinitionMap(document.getPropertyBindings());

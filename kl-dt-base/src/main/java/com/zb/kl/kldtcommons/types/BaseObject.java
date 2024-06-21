@@ -8,8 +8,8 @@ import java.io.Serializable;
 
 public abstract class BaseObject extends IdDefinition implements IBaseObject, Serializable {
 
+    private String code;
     private String name;
-    private String showName;
     private String description;
 
     public BaseObject() {
@@ -24,6 +24,14 @@ public abstract class BaseObject extends IdDefinition implements IBaseObject, Se
     public BaseObject(String name, String description) {
         this.name = name;
         this.description = description;
+    }
+
+    public String getCode() {
+        return code;
+    }
+
+    public void setCode(String code) {
+        this.code = code;
     }
 
     /**
@@ -54,14 +62,6 @@ public abstract class BaseObject extends IdDefinition implements IBaseObject, Se
     @Override
     public void setDescription(String value) {
         this.description = value;
-    }
-
-    public String getShowName() {
-        return showName;
-    }
-
-    public void setShowName(String showName) {
-        this.showName = showName;
     }
 
     public KVCollection toKVCollection() {
