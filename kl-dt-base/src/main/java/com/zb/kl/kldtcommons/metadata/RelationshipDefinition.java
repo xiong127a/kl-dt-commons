@@ -20,7 +20,7 @@ public class RelationshipDefinition {
     /**
      * 模型名字
      */
-    private String modelName;
+    private String modelCode;
 
     /**
      * 模型类型
@@ -50,12 +50,12 @@ public class RelationshipDefinition {
         this.modelId = modelId;
     }
 
-    public String getModelName() {
-        return modelName;
+    public String getModelCode() {
+        return modelCode;
     }
 
-    public void setModelName(String modelName) {
-        this.modelName = modelName;
+    public void setModelCode(String modelCode) {
+        this.modelCode = modelCode;
     }
 
     public ModelType getModelType() {
