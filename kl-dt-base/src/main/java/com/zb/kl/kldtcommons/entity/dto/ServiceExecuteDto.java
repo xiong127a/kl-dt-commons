@@ -14,7 +14,10 @@ import java.util.Map;
  **/
 @Data
 public class ServiceExecuteDto implements Serializable {
-    //孪生体名称,ck_0508_01
+    //孪生体编码,ck_0508_01
+    private String twinCode;
+
+    //孪生体名称
     private String twinName;
 
     //服务名称,getAspectValues
