@@ -25,6 +25,9 @@ public class RequestParamDto implements Serializable {
     //孪生体id,如：da1d10eadf5948fd9cabb8d0340c4210_12771259453344
     private String twinId;
 
+    //孪生体编码
+    private String twinCode;
+
     //孪生体名称
     private String twinName;
 
