@@ -71,6 +71,7 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
 
             //添加名称
             baseModelDefinition.setName(getName(clazz));
+            baseModelDefinition.setCode(baseModelDefinition.getName());
             baseModelDefinition.setId(baseModelDefinition.getName());
             // 添加来源类型
             baseModelDefinition.setOriginType(OriginType.Builtin);
@@ -126,6 +127,7 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
 
             PropertyDefinition propertyDocument = new PropertyDefinition();
             propertyDocument.setName(internalPropertyDefinition.name());
+            propertyDocument.setCode(internalPropertyDefinition.name());
             propertyDocument.setDescription(internalPropertyDefinition.description());
             propertyDocument.setDataType(internalPropertyDefinition.dataType());
 
@@ -180,6 +182,7 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             ServiceDefinition serviceDocument = new ServiceDefinition();
 
             serviceDocument.setName(internalServiceDefinition.name());
+            serviceDocument.setCode(internalServiceDefinition.name());
             serviceDocument.setDescription(internalServiceDefinition.description());
             serviceDocument.setTimestamp(DateUtil.current());
 
@@ -191,7 +194,7 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
                     if (annotation instanceof KLServiceParameter) {
                         KLServiceParameter paramAnnotation = (KLServiceParameter) annotation;
 
-                        FieldDefinition field = new FieldDefinition(paramAnnotation.name(), paramAnnotation.description(), DataType.lookup(paramAnnotation.dataType()));
+                        FieldDefinition field = new FieldDefinition(paramAnnotation.name(), paramAnnotation.name(), paramAnnotation.description(), DataType.lookup(paramAnnotation.dataType()));
                         try {
                             ExtraInfoCollection extraInfoCollection = ExtraInfoCollection.fromArray(paramAnnotation.extraInfos(), DataType.lookup(field.getDataType()));
                             Map<String, Object> extraInfos = new HashMap<>();
@@ -214,7 +217,7 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             KLServiceResult internalResultDefinition = m.getAnnotation(KLServiceResult.class);
             if (internalResultDefinition != null) {
 
-                FieldDefinition result = new FieldDefinition(internalResultDefinition.name(), internalResultDefinition.description(), internalResultDefinition.dataType());
+                FieldDefinition result = new FieldDefinition(internalResultDefinition.name(), internalResultDefinition.name(), internalResultDefinition.description(), DataType.lookup(internalResultDefinition.dataType()));
 
                 serviceDocument.setResult(result);
             }
@@ -223,6 +226,7 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
 
             ServiceImplementationDefinition serviceImplementation = new ServiceImplementationDefinition();
             serviceImplementation.setName(serviceDocument.getName());
+            serviceImplementation.setCode(serviceDocument.getName());
             serviceImplementation.setDescription(serviceDocument.getDescription());
             serviceImplementation.setProcessType("java");
 

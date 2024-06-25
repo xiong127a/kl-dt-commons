@@ -100,6 +100,7 @@ public class InternalTwinningParser extends AnnotationParser<DigitalTwin, Twinni
 
             PropertyBindingDefinition bindingDocument = new PropertyBindingDefinition();
             bindingDocument.setName(binding.name());
+            bindingDocument.setCode(binding.name());
             bindingDocument.setDescription(binding.description());
             bindingDocument.setAspectId(binding.aspectID());
             twinningDocument.getPropertyBindings().add(bindingDocument);

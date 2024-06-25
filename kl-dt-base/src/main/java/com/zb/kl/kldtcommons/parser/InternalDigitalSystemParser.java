@@ -70,11 +70,13 @@ public class InternalDigitalSystemParser extends AnnotationParser<DigitalSystem,
 
             EventDefinition eventDefinition = new EventDefinition();
             eventDefinition.setName(internalEventDefinition.name());
+            eventDefinition.setCode(internalEventDefinition.name());
             eventDefinition.setDescription(internalEventDefinition.description());
             List<FieldDefinition> fields = new ArrayList<>();
             for (KLFieldDefinition internalFieldDefinition : internalEventDefinition.fields()) {
                 FieldDefinition fieldDefinition = new FieldDefinition();
                 fieldDefinition.setName(internalFieldDefinition.name());
+                fieldDefinition.setCode(internalFieldDefinition.name());
                 fieldDefinition.setDescription(internalFieldDefinition.description());
                 fieldDefinition.setDataType(internalFieldDefinition.dataType());
                 // TODO 扩展信息

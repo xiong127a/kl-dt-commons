@@ -32,6 +32,7 @@ public class InternalResourceParser extends AnnotationParser<ResourceModel, Reso
         ResourceDefinition def = super.createInternalShape(entityClass);
         def.setId(annotation.name());
         def.setName(annotation.name());
+        def.setCode(annotation.name());
         def.setDescription(annotation.description());
 
         return def;

@@ -76,6 +76,8 @@ public final class ScriptFunctionLibraryParser {
 
     ScriptFunctionLibraryDefinition def = new ScriptFunctionLibraryDefinition();
     def.setName(libAnnt.name());
+    def.setCode(libAnnt.name());
+    def.setId(libAnnt.name());
     def.setDescription(libAnnt.description());
     def.setClazz(skeleton);
 

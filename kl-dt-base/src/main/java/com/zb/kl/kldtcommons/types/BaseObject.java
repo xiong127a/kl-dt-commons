@@ -26,6 +26,12 @@ public abstract class BaseObject extends IdDefinition implements IBaseObject, Se
         this.description = description;
     }
 
+    public BaseObject(String code, String name, String description) {
+        this.code = code;
+        this.name = name;
+        this.description = description;
+    }
+
     public String getCode() {
         return code;
     }

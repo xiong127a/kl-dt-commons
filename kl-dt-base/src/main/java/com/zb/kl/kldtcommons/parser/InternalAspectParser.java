@@ -76,6 +76,7 @@ public class InternalAspectParser extends AnnotationParser<AspectModel, AspectDe
         for (KLSubscriptionDefinition internalSubscriptionDefinition : subscriptionDefinitions.subscriptions()) {
             SubscriptionDefinition subscriptionDefinition = new SubscriptionDefinition();
             subscriptionDefinition.setName(internalSubscriptionDefinition.name());
+            subscriptionDefinition.setCode(internalSubscriptionDefinition.name());
             subscriptionDefinition.setDescription(internalSubscriptionDefinition.description());
             subscriptionDefinition.setSourceEntity(internalSubscriptionDefinition.sourceEntity());
             subscriptionDefinition.setSourceType(internalSubscriptionDefinition.sourceType());
