@@ -63,16 +63,16 @@ public class DigitalTwinEntity {
     private String processCode;
 
     /**
-     * 数字系统孪生体实体id,实体唯一标识
+     * 实体id,实体唯一标识
      */
-    @TableField("digital_system_entity_id")
-    private String digitalSystemEntityId;
+    @TableField("entity_data_id")
+    private String entityDataId;
 
     /**
-     * 数字系统孪生体实体id列名
+     * 实体id列名
      */
-    @TableField("digital_system_entity_column_name")
-    private String digitalSystemEntityColumnName;
+    @TableField("entity_data_column_name")
+    private String entityDataColumnName;
 
     /**
      * 孪生体属性名称(数字模型在孪生体上属性名称)
@@ -83,8 +83,8 @@ public class DigitalTwinEntity {
     /**
      * 孪生体能力中心code
      */
-    @TableField("capacity_center_code")
-    private String capacityCenterCode;
+    @TableField("ability_code")
+    private String abilityCode;
 
     /**
      * 描述

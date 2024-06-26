@@ -88,7 +88,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
      * @return
      */
     @Override
-    public String getName() {
+    public String getCode() {
         return this.connParam.getName();
     }
 
@@ -135,13 +135,13 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
 
             /* 1.initialize handler*/
             if (null != serviceHandlerCollection) {
-                log.warn("DigitalTwin [{}] [{}] handler already initialized.", getName(), serviceHandlerCollection.size());
+                log.warn("DigitalTwin [{}] [{}] handler already initialized.", getCode(), serviceHandlerCollection.size());
             } else {
                 serviceHandlerCollection = initializeHandlers(this, clazz, serviceImplementationDefinitionMap);
             }
 
         } catch (Exception ex) {
-            log.error("DigitalTwin [{}] initialize failed.", getName());
+            log.error("DigitalTwin [{}] initialize failed.", getCode());
 
             throw new RuntimeException(ex);
         }
@@ -176,12 +176,12 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
                 }
             }
 
-            log.debug("[{}] Process start: {}({})", getName(), serviceName, params == null ? "NULL..." : sb.toString());
+            log.debug("[{}] Process start: {}({})", getCode(), serviceName, params == null ? "NULL..." : sb.toString());
         }
 
         if (null == serviceDefinition) {
             throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED,
-                    "DigitalTwin [" + getName() + "] does not implement [" + serviceName + "]");
+                    "DigitalTwin [" + getCode() + "] does not implement [" + serviceName + "]");
         }
 
         if (params == null) {
@@ -189,11 +189,11 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
         }
 
         for (FieldDefinition parameter : serviceDefinition.getParameters()) {
-            if (!params.containsKey(parameter.getName())) {
+            if (!params.containsKey(parameter.getCode())) {
                 IBasicType<?, ?> defaultValue = parameter.getDefaultValue();
 
                 if (defaultValue != null) {
-                    params.put(parameter.getName(), defaultValue);
+                    params.put(parameter.getCode(), defaultValue);
                 }
             }
         }
@@ -211,7 +211,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
         }
 
         throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED, "No handler defined for "
-                + serviceName + "] on thing [" + getName() + "]");
+                + serviceName + "] on thing [" + getCode() + "]");
     }
 
     @Override
@@ -227,7 +227,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
         }
 
         for (EventDefinition eventDefinition : eventDefinitions) {
-            String name = eventDefinition.getName();
+            String name = eventDefinition.getCode();
 
             eventDefinitionMap.put(name, eventDefinition);
         }
@@ -283,7 +283,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
 
         DataSet eventData = DataSet.fromFieldDefinitions(fields, dataSet);
         DtEvent dtEvent = DtEvent.builder()
-                .eventName(eventDefinition.getName())
+                .eventName(eventDefinition.getCode())
                 .sourceEntity(digitalSystemCode)
                 .sourceType(getModelType())
                 .eventTime(DateTime.now())
@@ -354,7 +354,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
             return;
         }
 
-        this.serviceDefinitionMap = serviceDefinitions.stream().collect(Collectors.toMap(ServiceDefinition::getName, p -> p));
+        this.serviceDefinitionMap = serviceDefinitions.stream().collect(Collectors.toMap(ServiceDefinition::getCode, p -> p));
     }
 
     public void setServiceImplementationDefinitionMap(List<ServiceImplementationDefinition> serviceImplementationDefinitions) {
@@ -362,7 +362,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
             return;
         }
 
-        this.serviceImplementationDefinitionMap = serviceImplementationDefinitions.stream().collect(Collectors.toMap(ServiceImplementationDefinition::getName, p -> p));
+        this.serviceImplementationDefinitionMap = serviceImplementationDefinitions.stream().collect(Collectors.toMap(ServiceImplementationDefinition::getCode, p -> p));
     }
 
     public void setServiceDefinitionMap(Map<String, ServiceDefinition> serviceDefinitionMap) {

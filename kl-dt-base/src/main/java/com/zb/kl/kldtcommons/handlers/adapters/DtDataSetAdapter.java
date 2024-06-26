@@ -170,7 +170,7 @@ public final class DtDataSetAdapter extends NativeJavaObject {
                 }
 
                 DataSet table = (DataSet) value;
-                getDataSet().getRow(0).put(fieldDefinition.getName(), new BasicDataSet(table));
+                getDataSet().getRow(0).put(fieldDefinition.getCode(), new BasicDataSet(table));
 
                 return;
             }
@@ -189,7 +189,7 @@ public final class DtDataSetAdapter extends NativeJavaObject {
                                 name, JSONUtilities.writeJSON(jsonObject));
                     }
 
-                    getDataSet().getRow(0).put(fieldDefinition.getName(), new BasicJSON(jsonObject));
+                    getDataSet().getRow(0).put(fieldDefinition.getCode(), new BasicJSON(jsonObject));
 
                     return;
                 }
@@ -206,7 +206,7 @@ public final class DtDataSetAdapter extends NativeJavaObject {
                                 name, jsonArray.toString(4));
                     }
 
-                    getDataSet().getRow(0).put(fieldDefinition.getName(), new BasicJSON(JSONUtilities.wrapJSONArray(jsonArray)));
+                    getDataSet().getRow(0).put(fieldDefinition.getCode(), new BasicJSON(JSONUtilities.wrapJSONArray(jsonArray)));
 
                     return;
                 }
@@ -222,7 +222,7 @@ public final class DtDataSetAdapter extends NativeJavaObject {
                     LOG.debug("In put of [{}], the value being assigned was converted to [{}].",
                             name, JSONUtilities.writeJSON(convertedValue.getValue()));
                 }
-                getDataSet().getRow(0).put(fieldDefinition.getName(), convertedValue);
+                getDataSet().getRow(0).put(fieldDefinition.getCode(), convertedValue);
 
                 return;
             }
@@ -239,7 +239,7 @@ public final class DtDataSetAdapter extends NativeJavaObject {
                 LOG.debug("In put, the value is being assigned from an DataSet to an DataSet");
             }
 
-            getDataSet().getRow(0).put(fieldDefinition.getName(), convertedValue2);
+            getDataSet().getRow(0).put(fieldDefinition.getCode(), convertedValue2);
 
         } catch (Exception e) {
 

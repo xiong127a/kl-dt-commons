@@ -31,27 +31,27 @@ public class DigitalEntityReserver implements Closeable {
     public DigitalEntityReserver(DigitalTwin digitalTwin) {
 
         this.origin = ThreadLocalUtil.getLocalStoreInfo();
-        assert (StringUtils.equals(origin.getAbilityCenterCode(), digitalTwin.getAbilityCenterCode())) : "Ability center code lose control.";
+        assert (StringUtils.equals(origin.getAbilityCode(), digitalTwin.getAbilityCode())) : "Ability center code lose control.";
 
         String originTwinCode = origin.getTwinCode();
 
-        String newTwinCode = digitalTwin.getName();
+        String newTwinCode = digitalTwin.getCode();
 
         //TODO: can reference self???
         if (!StringUtils.equals(newTwinCode, originTwinCode)) {
 
             try {
-                DataSet dataSet = DigitalTwin.getRelationEntityCode(origin.getAbilityCenterCode(), originTwinCode, origin.getEntityId(), newTwinCode);
+                DataSet dataSet = DigitalTwin.getRelationEntityCode(origin.getAbilityCode(), originTwinCode, origin.getEntityCode(), newTwinCode);
                 KVCollection firstRow = dataSet.getFirstRow();
                 if (null != firstRow) {
 
                     LocalStoreInfo.LocalStoreInfoBuilder storeInfoBuilder = LocalStoreInfo.builder()
-                            .abilityCenterCode(origin.getAbilityCenterCode())
+                            .abilityCode(origin.getAbilityCode())
                             .twinCode(newTwinCode);
 
                     String entityCode = firstRow.getStringValue("entityCode");
                     if (StringUtils.isNotBlank(entityCode)) {
-                        storeInfoBuilder.entityId(entityCode);
+                        storeInfoBuilder.entityCode(entityCode);
 
                         String entityDataId = RedisUtil.getValue(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode);
                         if (StringUtils.isNotBlank(entityDataId)) {

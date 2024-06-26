@@ -36,7 +36,7 @@ public final class VirtualFunction implements Function {
 
         if (LOG.isDebugEnabled()) {
 
-            LOG.debug("Calling service[{}] on [{}].", name, target.getName());
+            LOG.debug("Calling service[{}] on [{}].", name, target.getCode());
         }
 
         try {
@@ -44,7 +44,7 @@ public final class VirtualFunction implements Function {
             ServiceDefinition serviceDefinition = target.getServiceDefinition(name);
             if (null == serviceDefinition) {
 
-                throw new Exception("Service : [" + name + "] not found on " + target.getName());
+                throw new Exception("Service : [" + name + "] not found on " + target.getCode());
             }
 
             /*0. transit tracking information */
@@ -56,7 +56,7 @@ public final class VirtualFunction implements Function {
 
                 if (args.length != 1) {
 
-                    throw new Exception("Too many parameters for service [" + name + "] on [" + target.getName() + "].");
+                    throw new Exception("Too many parameters for service [" + name + "] on [" + target.getCode() + "].");
                 }
 
                 Object paramValue = Context.jsToJava(args[0], ScriptRuntime.ObjectClass);
@@ -68,19 +68,19 @@ public final class VirtualFunction implements Function {
                         if (LOG.isDebugEnabled()) {
 
                             LOG.debug("Calling service [{}] on [{}]  with data [{}].",
-                                    name, target.getName(), JSONUtilities.writeJSON(jsonObject));
+                                    name, target.getCode(), JSONUtilities.writeJSON(jsonObject));
                         }
 
                         for (FieldDefinition parameter : parameters) {
 
-                            String paramName = parameter.getName();
+                            String paramName = parameter.getCode();
                             Object oValue = jsonObject.opt(paramName);
                             if (null == oValue || oValue == JSONObject.NULL) {
 
                                 if (LOG.isDebugEnabled()) {
 
                                     LOG.debug("When calling service [{}] on [{}] parameter [{}] had no value assigned.",
-                                            name, target.getName(), paramName);
+                                            name, target.getCode(), paramName);
                                 }
 
                                 continue;
@@ -92,7 +92,7 @@ public final class VirtualFunction implements Function {
                             if (LOG.isDebugEnabled()) {
 
                                 LOG.debug("When calling service [{}] on [{}] parameter [{}] had a value of [{}]",
-                                        name, target.getName(), paramName, convertedValue.getStringValue());
+                                        name, target.getCode(), paramName, convertedValue.getStringValue());
                             }
 
                             values.put(paramName, convertedValue);
@@ -102,7 +102,7 @@ public final class VirtualFunction implements Function {
 
                         if (!(paramValue instanceof NativeArray)) {
 
-                            throw new Exception("Invalid parameter type for service : [" + name + "] on " + target.getName());
+                            throw new Exception("Invalid parameter type for service : [" + name + "] on " + target.getCode());
                         }
 
                         JSONObject jsonObject = JSONUtilities.wrapJSONArray(ValueConverter.nativeArrayToJSON((NativeArray) paramValue, scope));
@@ -110,19 +110,19 @@ public final class VirtualFunction implements Function {
                         if (LOG.isDebugEnabled()) {
 
                             LOG.debug("Calling service [{}] on [{}] with data [{}].",
-                                    name, target.getName(), JSONUtilities.writeJSON(jsonObject));
+                                    name, target.getCode(), JSONUtilities.writeJSON(jsonObject));
                         }
 
                         for (FieldDefinition parameter : parameters) {
 
-                            String paramName = parameter.getName();
+                            String paramName = parameter.getCode();
                             Object oValue = jsonObject.opt(paramName);
                             if (null == oValue || oValue == JSONObject.NULL) {
 
                                 if (LOG.isDebugEnabled()) {
 
                                     LOG.debug("When calling service [{}] on [{}] parameter [{}] had no value assigned.",
-                                            name, target.getName(), paramName);
+                                            name, target.getCode(), paramName);
                                 }
 
                                 continue;
@@ -132,7 +132,7 @@ public final class VirtualFunction implements Function {
                             if (LOG.isDebugEnabled()) {
 
                                 LOG.debug("When calling service [{}] on [{}] parameter [{}] had a value of [{}].",
-                                        name, target.getName(), paramName, convertedValue.getStringValue());
+                                        name, target.getCode(), paramName, convertedValue.getStringValue());
                             }
 
                             values.put(paramName, convertedValue);
@@ -158,14 +158,14 @@ public final class VirtualFunction implements Function {
             FieldDefinition fd = serviceDefinition.getResult();
             if (LOG.isDebugEnabled()) {
                 LOG.debug("Service [{}] on [{}] has a return type of [{}]",
-                        name, target.getName(), fd.getDataType());
+                        name, target.getCode(), fd.getDataType());
             }
 
             if (DataType.fromFriendlyName(fd.getDataType()) == DataType.NOTHING) {
 
                 if (LOG.isDebugEnabled()) {
 
-                    LOG.debug("Service [{}] on [{}] had no return type (was NOTHING)", name, target.getName());
+                    LOG.debug("Service [{}] on [{}] had no return type (was NOTHING)", name, target.getCode());
                 }
 
                 return null;
@@ -182,19 +182,19 @@ public final class VirtualFunction implements Function {
                 if (LOG.isDebugEnabled()) {
 
                     LOG.debug("Service [{}] on [{}] had no rows in the result dataset, so null is being returned.",
-                            name, target.getName());
+                            name, target.getCode());
                 }
 
                 return null;
             }
 
             KVCollection returnValues = serviceResult.getRow(0);
-            IBasicType returnValuePrimitives = (IBasicType) returnValues.get(fd.getName());
+            IBasicType returnValuePrimitives = (IBasicType) returnValues.get(fd.getCode());
             if (null == returnValuePrimitives) {
 
                 if (LOG.isDebugEnabled()) {
 
-                    LOG.debug("Service [{}] on [{}] had a result value of null.", name, target.getName());
+                    LOG.debug("Service [{}] on [{}] had a result value of null.", name, target.getCode());
                 }
 
                 return null;
@@ -202,7 +202,7 @@ public final class VirtualFunction implements Function {
 
             if (LOG.isDebugEnabled()) {
                 LOG.debug("Service [{}] on [{}] had a result value of {}",
-                        name, target.getName(), returnValuePrimitives.getStringValue());
+                        name, target.getCode(), returnValuePrimitives.getStringValue());
             }
 
             /*if (DataType.fromFriendlyName(fd.getDataType()) == DataType.JSON) {

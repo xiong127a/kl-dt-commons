@@ -81,6 +81,6 @@ public final class ResourceManager extends BaseManager<ResourceModel, ResourceDe
 
     @Override
     public ResourceModel getEntity(ResourceModel baseSkeleton) {
-        return getEntityCollection().get(baseSkeleton.getName());
+        return getEntityCollection().get(baseSkeleton.getCode());
     }
 }

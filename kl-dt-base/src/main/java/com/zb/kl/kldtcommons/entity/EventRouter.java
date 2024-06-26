@@ -109,8 +109,8 @@ public class EventRouter {
     private String getGroupId(AspectModel aspectModel, String eventUID) {
         return new StringBuilder(eventUID)
                 .append("#")
-                .append(DigestUtils.md5Hex(aspectModel.getDigitalTwin().getAbilityCenterCode()
-                        + "-" + aspectModel.getDigitalTwin().getName()
+                .append(DigestUtils.md5Hex(aspectModel.getDigitalTwin().getAbilityCode()
+                        + "-" + aspectModel.getDigitalTwin().getCode()
                         + "-" + aspectModel.getDigitalTwinPropertyName()))
                 .toString();
     }
@@ -121,7 +121,7 @@ public class EventRouter {
 
         String abilityId;
         if (eventObserver instanceof AspectModel aspect) {
-            abilityId = ((AspectModel) eventObserver).getDigitalTwin().getAbilityCenterCode();
+            abilityId = ((AspectModel) eventObserver).getDigitalTwin().getAbilityCode();
         } else {
             log.error("EventRouter subscribe error ! Lack abilityId !");
 
@@ -142,7 +142,7 @@ public class EventRouter {
             iEventChannel.subscribeEvent(eventUid, groupId, (eventID, groupID, msg) -> {
 
                 /*ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
-                        .abilityCenterCode(aspect.getDigitalTwin().getAbilityCenterCode())
+                        .abilityCode(aspect.getDigitalTwin().getAbilityCode())
                         .twinCode(aspect.getDigitalTwin().getName()).build());*/
                 try {
                     DtEvent event = DtEvent.deserialize(msg);
@@ -166,7 +166,7 @@ public class EventRouter {
 
         String abilityId;
         if (eventObserver instanceof AspectModel) {//todo nullpointer ((AspectModel) eventObserver).getDigitalTwin() is null
-            abilityId = ((AspectModel) eventObserver).getDigitalTwin().getAbilityCenterCode();
+            abilityId = ((AspectModel) eventObserver).getDigitalTwin().getAbilityCode();
         } else {
             log.error("EventRouter cancelSubBySubscriber error ! Lack abilityId !");
 

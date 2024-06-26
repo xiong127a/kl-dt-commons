@@ -29,7 +29,7 @@ public class RemoteDigitalTwinAdapter extends NativeJavaObject {
 
     @Override
     public Object get(String serviceName, Scriptable start) {
-        String entityName = remoteDigitalTwin.getName();
+        String entityName = remoteDigitalTwin.getCode();
 
         if (LOG.isDebugEnabled()) {
             LOG.debug("Getting [{}] from entity [{}].", serviceName, entityName);

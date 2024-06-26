@@ -75,7 +75,7 @@ public final class JavaScriptScopeBuilder {
             expandedScope.defineFunctionProperties(funcLib.getFunctionNames().toArray(new String[0]), funcLib.getClazz(), 2);
           } catch(Exception e) {
 
-            LOG.error("@@@Add function library[" + funcLib.getName() + "] to scope failed.", e);
+            LOG.error("@@@Add function library[" + funcLib.getCode() + "] to scope failed.", e);
           }
 
         }

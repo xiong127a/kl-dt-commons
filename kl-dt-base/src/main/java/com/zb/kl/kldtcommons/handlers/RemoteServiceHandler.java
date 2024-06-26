@@ -54,10 +54,10 @@ public class RemoteServiceHandler extends AbstractServiceHandler {
             requestParams.put(entry.getKey(), entry.getValue().getValue());
         }
 
-        requestParams.put("entityId", ThreadLocalUtil.getEntityId());
-        requestParams.put("abilityId", ThreadLocalUtil.getAbilityCenterCode());
+        requestParams.put("entityCode", ThreadLocalUtil.getEntityCode());
+        requestParams.put("abilityId", ThreadLocalUtil.getAbilityCode());
 
-        String url = remoteDigitalTwin.getHostAddress() + ":7667/kunlun/dt/api/entity/" + remoteDigitalTwin.getName() + "/Services/" + serviceName;
+        String url = remoteDigitalTwin.getHostAddress() + ":7667/kunlun/dt/api/entity/" + remoteDigitalTwin.getCode() + "/Services/" + serviceName;
         String content = objectMapper.writeValueAsString(requestParams);
 
         log.warn("Prepared remote invoke service, data url [{}] content [{}]", url, content);

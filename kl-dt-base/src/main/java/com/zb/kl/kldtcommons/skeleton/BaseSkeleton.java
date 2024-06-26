@@ -30,8 +30,8 @@ import com.zb.kl.kldtcommons.types.collections.ExtraInfoCollection;
  */
 public abstract class BaseSkeleton {
     private String id;
+    private String code;
     private String name;
-    private String showName;
     private String description;
 
     private OriginType origin = OriginType.Unknown;
@@ -62,12 +62,12 @@ public abstract class BaseSkeleton {
         return description;
     }
 
-    public String getShowName() {
-        return this.showName;
+    public String getCode() {
+        return code;
     }
 
-    public void setShowName(String showName) {
-        this.showName = showName;
+    public void setCode(String code) {
+        this.code = code;
     }
 
     public boolean isBuildIn() {
@@ -139,7 +139,7 @@ public abstract class BaseSkeleton {
 
     @Override
     public String toString() {
-        return "Id." + getId() + ":ModelType." + getModelType() + ":Name." + getName();
+        return "Id." + getId() + ":ModelType." + getModelType() + ":Name." + getCode();
     }
 
     protected Map<String, IServiceHandler> initializeHandlers(IServiceProvider serviceProvider, Class reflectionClass, Map<String, ServiceImplementationDefinition> services) {

@@ -41,7 +41,7 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler {
 
     @Override
     protected void initializeHandler() {
-        this.scriptContent = (String) getServiceImpl().getExtraInfos().get("code");
+        this.scriptContent = (String) getServiceImpl().getExtraInfos().get("source");
 
         this.serviceImplName = getServiceImpl().getName();
 
@@ -67,7 +67,7 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler {
 
                 if (LOG.isDebugEnabled()) {
 
-                    LOG.debug("Setting me to [{}] in [{}].", serviceProvider.getName(), serviceImplName);
+                    LOG.debug("Setting me to [{}] in [{}].", serviceProvider.getCode(), serviceImplName);
                 }
             }
 
@@ -251,7 +251,7 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler {
             }
 
             if (writeToScript) {
-                String source = (serviceProvider == null ? "Unknown" : serviceProvider.getName()) + "#"
+                String source = (serviceProvider == null ? "Unknown" : serviceProvider.getCode()) + "#"
                         + (getServiceDefinition() == null ? "Unknown" : getServiceDefinition().getName());
 
                 LOG.error("Service [" + source + "] " + scriptMsg);

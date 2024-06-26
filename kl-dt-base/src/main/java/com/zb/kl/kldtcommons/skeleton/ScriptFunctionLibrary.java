@@ -57,9 +57,9 @@ public class ScriptFunctionLibrary extends BaseSkeleton implements IScriptFuncti
   }
 
   @Override
-  public String getName() {
+  public String getCode() {
 
-    return super.getName();
+    return super.getCode();
   }
 
   @Override
@@ -94,8 +94,8 @@ public class ScriptFunctionLibrary extends BaseSkeleton implements IScriptFuncti
     }
 
     ScriptFunctionLibrary lib = new ScriptFunctionLibrary();
-    lib.setId(define.getName());
-    lib.setName(define.getName());
+    lib.setId(define.getCode());
+    lib.setCode(define.getCode());
     lib.setDescription(define.getDescription());
     lib.setClass(define.getClazz());
     lib.setFuncts(define.getFunctions());

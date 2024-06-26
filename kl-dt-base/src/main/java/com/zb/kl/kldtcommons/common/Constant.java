@@ -21,14 +21,14 @@ public class Constant {
     public static final String DT_GATEWAY_CLUSTER = "dt_gateway_cluster_";
 
     /**
-     * 已创建孪生体实体id
+     * 已创建孪生体实体code
      */
-    public static final String DIGITAL_TWIN_ENTITY_ID = "DIGITAL:TWIN:ENTITY:ID";
+    public static final String DIGITAL_TWIN_ENTITY_CODE = "DIGITAL:TWIN:ENTITY:CODE";
 
     /**
-     * 已创建孪生体id
+     * 已创建孪生体code
      */
-    public static final String DIGITAL_TWIN_CREATED = "DIGITAL:TWIN:CREATED";
+    public static final String DIGITAL_TWIN_CREATED_CODE = "DIGITAL:TWIN:CREATED:CODE";
 
     /**
      * 孪生体更新时刘成使用数据

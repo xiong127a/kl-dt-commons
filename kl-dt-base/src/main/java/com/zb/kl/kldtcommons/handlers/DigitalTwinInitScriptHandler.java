@@ -32,8 +32,8 @@ public class DigitalTwinInitScriptHandler {
 
     private JavaScriptWrapFactory wrapFactory;
 
-    public void initializeHandler(String code) {
-        this.scriptContent = code;
+    public void initializeHandler(String source) {
+        this.scriptContent = source;
 
         wrapFactory = new JavaScriptWrapFactory();
 
@@ -121,7 +121,7 @@ public class DigitalTwinInitScriptHandler {
                 scriptMsg = errorMsg;
             }
 
-            String source = twin.getName() + "#" +serviceImplName;
+            String source = twin.getCode() + "#" +serviceImplName;
             LOG.error("Service [" + source + "] " + scriptMsg);
 
             throw e;

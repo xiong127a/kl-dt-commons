@@ -103,8 +103,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
     static {
         INNER_PROPERTIES = new HashSet<>(3);
+        INNER_PROPERTIES.add("code");
         INNER_PROPERTIES.add("name");
-        INNER_PROPERTIES.add("showName");
         INNER_PROPERTIES.add("description");
 
         EVENT_ROUTER = EventRouter.getInstance();
@@ -153,13 +153,13 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
             /* 1.initialize service handler*/
             if (null != serviceHandlerCollection) {
-                LOG.warn("AspectModel [{}] [{}] service handler already initialized.", getName(), serviceHandlerCollection.size());
+                LOG.warn("AspectModel [{}] [{}] service handler already initialized.", getCode(), serviceHandlerCollection.size());
             } else {
                 serviceHandlerCollection = initializeHandlers(this, clazz, serviceImplementationDefinitionMap);
             }
 
         } catch (Exception ex) {
-            LOG.error("AspectModel [{}] initialize failed.", getName());
+            LOG.error("AspectModel [{}] initialize failed.", getCode());
 
             throw new RuntimeException(ex);
         }
@@ -169,25 +169,25 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         try {
             Class<? extends AspectModel> clazz = getSkeletonClass(aspectDefinition);
             if (null != eventHandlerCollection) {
-                LOG.warn("AspectModel [{}] [{}] event handler already initialized.", getName(), eventHandlerCollection.size());
+                LOG.warn("AspectModel [{}] [{}] event handler already initialized.", getCode(), eventHandlerCollection.size());
                 return;
             }
 
             eventHandlerCollection = new HashMap<>();
             if (CollUtil.isEmpty(subscriptionDefinitionMap)) {
-                LOG.warn("AspectModel [{}] none event handler need initialize.", getName());
+                LOG.warn("AspectModel [{}] none event handler need initialize.", getCode());
                 return;
             }
 
           /*  if (null == provider) {
-                LOG.warn("AspectModel [{}]: DigitalSystem not instanceof IEventProvider, initialize subscription will be ignore.", getName());
+                LOG.warn("AspectModel [{}]: DigitalSystem not instanceof IEventProvider, initialize subscription will be ignore.", getCode());
 
                 return;
             }*/
 
             subscriptionDefinitionMap.values().forEach(subscript -> {
                 if (!subscript.isEnabled()) {
-                    LOG.warn("AspectModel [{}]'s Subscription[{}] disabled, initialize will be ignore.", getName(), subscript.getName());
+                    LOG.warn("AspectModel [{}]'s Subscription[{}] disabled, initialize will be ignore.", getCode(), subscript.getCode());
                     return;
                 }
 
@@ -219,17 +219,17 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                     //register to EventRouter
                     EVENT_ROUTER.subscribe(
                             new PublisherReference(subscript.getSourceEntity(), subscript.getSourceType(), eventProvider),
-                            new SubscriberReference(getName(), getModelType(), this),
+                            new SubscriberReference(getCode(), getModelType(), this),
                             eventUid);
 
 //                    EVENT_ROUTER.receiveEvent(new SubscriberReference(this), eventUid);
                 } catch (Exception e) {
                     LOG.error("Can't create event handler for AspectModel ["
-                            + getName() + "].", e);
+                            + getCode() + "].", e);
                 }
             });
         } catch (Exception ex) {
-            LOG.error("AspectModel [{}] initialize failed.", getName());
+            LOG.error("AspectModel [{}] initialize failed.", getCode());
             throw new RuntimeException(ex);
         }
     }
@@ -244,18 +244,18 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         LinkedHashMap<String, AspectProperty> default_test_properties = new LinkedHashMap<>(propertyDefinitions.size());
 
         for (PropertyDefinition propertyDefinition : propertyDefinitions.values()) {
-            String propName = propertyDefinition.getName();
+            String propName = propertyDefinition.getCode();
 
-            AspectProperty prop = new AspectProperty(getName(), propertyDefinition);
+            AspectProperty prop = new AspectProperty(getCode(), propertyDefinition);
             // get the binding information for property
             if (isInnerProperty(propName)) {
                 TimeValue tv;
                 switch (propName) {
+                    case "code":
+                        tv = new TimeValue(null, new BasicString(getCode()));
+                        break;
                     case "name":
                         tv = new TimeValue(null, new BasicString(getName()));
-                        break;
-                    case "showName":
-                        tv = new TimeValue(null, new BasicString(getShowName()));
                         break;
                     case "description":
                         tv = new TimeValue(null, new BasicString(getDescription()));
@@ -284,23 +284,23 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      */
     @Override
     public IBasicType getPropertyValue(String propertyName) throws Exception {
-        if ("name".equals(propertyName)) {
+        if ("code".equals(propertyName)) {
+            return new BasicString(getCode());
+        }else if ("name".equals(propertyName)) {
             return new BasicString(getName());
         } else if ("description".equals(propertyName)) {
             return new BasicString(getDescription());
-        } else if ("showName".equals(propertyName)) {
-            return new BasicString(getShowName());
         }
 
         PropertyDefinition definition = propertyDefinitionMap.get(propertyName);
 
         if (null == definition) {
 
-            LOG.warn("Aspect property [" + propertyName + "] not found in " + getDigitalTwin().getName() + "[" + getDigitalTwinPropertyName() + "].");
+            LOG.warn("Aspect property [" + propertyName + "] not found in " + getDigitalTwin().getCode() + "[" + getDigitalTwinPropertyName() + "].");
             return null;
         }
 
-        if (null == ThreadLocalUtil.getEntityId()) {
+        if (null == ThreadLocalUtil.getEntityCode()) {
 
             Object propValJsonStr = RedisUtil.getHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName);
             if (ObjectUtil.isNotEmpty(propValJsonStr)) {
@@ -321,7 +321,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         AspectProperty prop = internalGetProperty(propertyName);
 
         if (null == prop) {
-            throw new StatusCodeException(StatusCode.E_NOT_FOUND, "Property [" + propertyName + "] not found in [" + getName() + "]");
+            throw new StatusCodeException(StatusCode.E_NOT_FOUND, "Property [" + propertyName + "] not found in [" + getCode() + "]");
         }
 
         return prop.getTimeValue();
@@ -343,15 +343,15 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
         if (null == definition) {
 
-            LOG.warn("Aspect property [" + propertyName + "] not found in " + getDigitalTwin().getName() + "[" + getDigitalTwinPropertyName() + "].");
+            LOG.warn("Aspect property [" + propertyName + "] not found in " + getDigitalTwin().getCode() + "[" + getDigitalTwinPropertyName() + "].");
             return;
         }
 
-        if (null == ThreadLocalUtil.getEntityId()) { //从事件中获取的推送数据，无法判定当前实体，因此只需在redis中按entityDataId做分组存储即可
+        if (null == ThreadLocalUtil.getEntityCode()) { //从事件中获取的推送数据，无法判定当前实体，因此只需在redis中按entityDataId做分组存储即可
 
             DataType defDataType = DataType.lookup(definition.getDataType());
             if (LOG.isDebugEnabled()) {
-                LOG.debug("Set property. {}#{} = {}", getName(), propertyName,
+                LOG.debug("Set property. {}#{} = {}", getCode(), propertyName,
                         propertyValue == null || propertyValue.getValue() == null ? "null" : propertyValue.getValue());
             }
 
@@ -367,7 +367,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
             return;
         } else if (definition.getIsEntityKey()) {
-            LOG.warn("Aspect property [" + propertyName + "] is entity data key in " + getDigitalTwin().getName() + "[" + getDigitalTwinPropertyName() + "], set value will be ignore.");
+            LOG.warn("Aspect property [" + propertyName + "] is entity data key in " + getDigitalTwin().getCode() + "[" + getDigitalTwinPropertyName() + "], set value will be ignore.");
             return;
         }
 
@@ -386,14 +386,14 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      */
     public void setPropertyValue(String propertyName, IBasicType propertyValue, long utcMillis) throws Exception {
         if (propertyValue == null || propertyValue.getValue() == null) {
-            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Property [" + propertyName + "] in [" + getName() + "] can not set to null");
+            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Property [" + propertyName + "] in [" + getCode() + "] can not set to null");
         }
 
         initBuildInProperties();
 
-        AspectProperty property = propertyCollection.get(ThreadLocalUtil.getEntityId()).get(propertyName);
+        AspectProperty property = propertyCollection.get(ThreadLocalUtil.getEntityCode()).get(propertyName);
         if (null == property) {
-            throw new StatusCodeException(StatusCode.E_NOT_FOUND, "Property [" + propertyName + "] not found in AspectModel[" + getName() + "]");
+            throw new StatusCodeException(StatusCode.E_NOT_FOUND, "Property [" + propertyName + "] not found in AspectModel[" + getCode() + "]");
         }
 
         internalSetProperty(property, propertyValue, utcMillis);
@@ -404,13 +404,13 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      * @return
      */
     private String getEntityDataKey() {
-        return Constant.DIGITAL_TWIN_ENTITY_PRE + getDigitalTwin().getAbilityCenterCode() + ":" + getDigitalTwin().getName() + ":" + ThreadLocalUtil.getEntityDataId();
+        return Constant.DIGITAL_TWIN_ENTITY_PRE + getDigitalTwin().getAbilityCode() + ":" + getDigitalTwin().getCode() + ":" + ThreadLocalUtil.getEntityDataId();
     }
 
     public void initBuildInProperties() {
         Map<String, PropertyDefinition> propertyDefinitions = getPropertyDefinitionMap();
 
-        LinkedHashMap<String, AspectProperty> propertyLinkedHashMap = propertyCollection.computeIfAbsent(ThreadLocalUtil.getEntityId(), k -> Maps.newLinkedHashMap());
+        LinkedHashMap<String, AspectProperty> propertyLinkedHashMap = propertyCollection.computeIfAbsent(ThreadLocalUtil.getEntityCode(), k -> Maps.newLinkedHashMap());
 
         //Aim at entity data already deleted, but memory data not deleted.
         if (propertyDefinitions.size() != propertyLinkedHashMap.size() || !RedisUtil.hasHashKey(getEntityDataKey(), digitalTwinPropertyName + INIT_PROP_FLAG)) {
@@ -418,18 +418,18 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             String hashKey;
             //初始化数字模型内置属性
             for (PropertyDefinition propertyDefinition : propertyDefinitions.values()) {
-                String propName = propertyDefinition.getName();
+                String propName = propertyDefinition.getCode();
 
-                AspectProperty prop = new AspectProperty(getName(), propertyDefinition);
+                AspectProperty prop = new AspectProperty(getCode(), propertyDefinition);
                 // get the binding information for property
                 if (isInnerProperty(propName)) {
                     TimeValue tv;
                     switch (propName) {
+                        case "code":
+                            tv = new TimeValue(null, new BasicString(getDigitalTwin().getCode()));
+                            break;
                         case "name":
                             tv = new TimeValue(null, new BasicString(getDigitalTwin().getName()));
-                            break;
-                        case "showName":
-                            tv = new TimeValue(null, new BasicString(getDigitalTwin().getShowName()));
                             break;
                         case "description":
                             tv = new TimeValue(null, new BasicString(getDigitalTwin().getDescription()));
@@ -473,7 +473,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     private AspectProperty internalGetProperty(String propertyName) throws Exception {
         initBuildInProperties();
 
-        AspectProperty aspectProperty = propertyCollection.get(ThreadLocalUtil.getEntityId()).get(propertyName);
+        AspectProperty aspectProperty = propertyCollection.get(ThreadLocalUtil.getEntityCode()).get(propertyName);
 
         Object propValJsonStr = RedisUtil.getHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName);
 
@@ -498,7 +498,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             return basicValue == null ? null : basicValue.getValue();
         } catch (Exception ex) {
             throw new StatusCodeException(StatusCode.E_DATA_CONVERT, StatusCode.E_DATA_CONVERT.getMessage()
-                    + ": Get property [" + getName() + "#" + propertyName + "] error.", ex);
+                    + ": Get property [" + getCode() + "#" + propertyName + "] error.", ex);
         }
     }
 
@@ -552,7 +552,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      */
     @Override
     public DataType getPropertyType(String propertyName) {
-        AspectProperty aspectProperty = propertyCollection.get(ThreadLocalUtil.getEntityId()).get(propertyName);
+        AspectProperty aspectProperty = propertyCollection.get(ThreadLocalUtil.getEntityCode()).get(propertyName);
 
         return DataType.lookup(aspectProperty.getPropertyDefinition().getDataType());
     }
@@ -571,9 +571,9 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
         if (!hasProperty(propertyName)) {
 
-            LOG.warn("Property [{}] doesn't exist in aspect[{}]!", propertyName, getName());
+            LOG.warn("Property [{}] doesn't exist in aspect[{}]!", propertyName, getCode());
 
-            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "Property[" + propertyName + "] doesn't exist in Aspect[" + getName() + "]!");
+            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "Property[" + propertyName + "] doesn't exist in Aspect[" + getCode() + "]!");
         }
 
         boolean chgToOtherDataGroup = StringUtils.isNotBlank(entityDataId);
@@ -599,9 +599,9 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
         if (!hasProperty(propertyName)) {
 
-            LOG.warn("Property [{}] doesn't exist in aspect[{}]!", propertyName, getName());
+            LOG.warn("Property [{}] doesn't exist in aspect[{}]!", propertyName, getCode());
 
-            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "Property[" + propertyName + "] doesn't exist in Aspect[" + getName() + "]!");
+            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "Property[" + propertyName + "] doesn't exist in Aspect[" + getCode() + "]!");
         }
 
         boolean chgToOtherDataGroup = StringUtils.isNotBlank(entityDataId);
@@ -639,7 +639,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         PropertyDefinition definition = getPropertyDefinition(propertyName);
 
         if (definition == null) {
-            throw new StatusCodeException(StatusCode.E_NOT_FOUND, "Property [" + propertyName + "] not found in [" + getName() + "]");
+            throw new StatusCodeException(StatusCode.E_NOT_FOUND, "Property [" + propertyName + "] not found in [" + getCode() + "]");
         }
 
         long currentTime;
@@ -701,7 +701,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                 AspectProperty prop = internalGetProperty(propertyName);
 
                 if (prop == null) {
-                    throw new StatusCodeException(StatusCode.E_NOT_FOUND, "Property [" + propertyName + "] not found in DigitalModel[" + getName() + "]");
+                    throw new StatusCodeException(StatusCode.E_NOT_FOUND, "Property [" + propertyName + "] not found in DigitalModel[" + getCode() + "]");
                 }
 
                 result.addField(prop.getPropertyDefinition());
@@ -711,13 +711,13 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             }
         } else {
             for (PropertyDefinition propertyDefinition : propertyDefinitionMap.values()) {
-                if (INIT_PROP_FLAG.equalsIgnoreCase(propertyDefinition.getName())) {
+                if (INIT_PROP_FLAG.equalsIgnoreCase(propertyDefinition.getCode())) {
                     //not need handle if it's INIT_PROP_FLAG
                     continue;
                 }
 
                 result.addField(propertyDefinition);
-                values.put(propertyDefinition.getName(), internalGetProperty(propertyDefinition.getName()).getTimeValue().getValue());
+                values.put(propertyDefinition.getCode(), internalGetProperty(propertyDefinition.getCode()).getTimeValue().getValue());
             }
         }
 
@@ -728,18 +728,18 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
     protected void internalSetProperty(AspectProperty property, IBasicType value, long utcMillis) throws Exception {
 
-        //TODO:set value to redis by entityId
+        //TODO:set value to redis by entityCode
         PropertyDefinition definition = property.getPropertyDefinition();
-        String propertyName = definition.getName();
+        String propertyName = definition.getCode();
 
         if (definition.getIsEntityKey()) {
 
-            LOG.warn("Aspect property [" + propertyName + "] is entity data key in " + getDigitalTwin().getName() + "[" + getDigitalTwinPropertyName() + "], set value will be ignore.");
+            LOG.warn("Aspect property [" + propertyName + "] is entity data key in " + getDigitalTwin().getCode() + "[" + getDigitalTwinPropertyName() + "], set value will be ignore.");
             return;
         }
         DataType defDataType = DataType.lookup(definition.getDataType());
         if (LOG.isDebugEnabled()) {
-            LOG.debug("Set property. {}#{} = {}", getName(), propertyName,
+            LOG.debug("Set property. {}#{} = {}", getCode(), propertyName,
                     value == null || value.getValue() == null ? "null" : value.getValue());
         }
 
@@ -765,7 +765,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             String newStrValue = value == null || value.getValue() == null ? "null" : value.getStringValue();
 
             LOG.warn("Property persistence ignore because timestamp is earlier than the latest. {}#{}. latest: {}#{}, current: {}#{}",
-                    getName(), propertyName,
+                    getCode(), propertyName,
                     oldTimestamp, oldStrValue, utcMillis, newStrValue);
         }
 
@@ -793,12 +793,12 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                 }
             }
 
-            LOG.debug("[{}] Process service start: {}({})", getName(), serviceName, params == null ? "NULL..." : sb.toString());
+            LOG.debug("[{}] Process service start: {}({})", getCode(), serviceName, params == null ? "NULL..." : sb.toString());
         }
 
         if (null == serviceDefinition) {
             throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED,
-                    "AspectModel [" + getName() + "] does not implement service [" + serviceName + "]");
+                    "AspectModel [" + getCode() + "] does not implement service [" + serviceName + "]");
         }
 
         if (params == null) {
@@ -806,11 +806,11 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         for (FieldDefinition parameter : serviceDefinition.getParameters()) {
-            if (!params.containsKey(parameter.getName())) {
+            if (!params.containsKey(parameter.getCode())) {
                 IBasicType<?, ?> defaultValue = parameter.getDefaultValue();
 
                 if (defaultValue != null) {
-                    params.put(parameter.getName(), defaultValue);
+                    params.put(parameter.getCode(), defaultValue);
                 }
             }
         }
@@ -822,7 +822,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED, "No service handler defined for service "
-                + serviceName + "] on thing [" + getName() + "]");
+                + serviceName + "] on thing [" + getCode() + "]");
     }
 
     /**
@@ -851,7 +851,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
     public IServiceHandler getServiceHandler(String serviceName) {
         if (null == serviceHandlerCollection) {
-            throw new RuntimeException("AspectModel[" + getName() + "] service handler not initialize.");
+            throw new RuntimeException("AspectModel[" + getCode() + "] service handler not initialize.");
         }
 
         return serviceHandlerCollection.get(serviceName);
@@ -862,7 +862,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Cannot create AspectModel due to Document is NULL");
         }
 
-        EntityUtilities.validateEntityName(document.getName());
+        EntityUtilities.validateEntityName(document.getCode());
 
         AspectModel entity = createAspectModelInstance(document);
 
@@ -871,7 +871,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         entity.setId(document.getId());
-        entity.setName(document.getName());
+        entity.setCode(document.getCode());
         entity.setDescription(document.getDescription());
         entity.setAspectDefinition(document);
         entity.setPropertyDefinitionMap(document.getProperties());
@@ -921,7 +921,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             return;
         }
 
-        propertyDefinitionMap = properties.stream().collect(Collectors.toMap(PropertyDefinition::getName, p -> p));
+        propertyDefinitionMap = properties.stream().collect(Collectors.toMap(PropertyDefinition::getCode, p -> p));
     }
 
     public Map<String, ServiceDefinition> getServiceDefinitionsMap() {
@@ -933,7 +933,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             return;
         }
 
-        serviceDefinitionsMap = serviceDefinitions.stream().collect(Collectors.toMap(ServiceDefinition::getName, p -> p));
+        serviceDefinitionsMap = serviceDefinitions.stream().collect(Collectors.toMap(ServiceDefinition::getCode, p -> p));
     }
 
     public Map<String, ServiceImplementationDefinition> getServiceImplementationDefinitionMap() {
@@ -945,7 +945,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             return;
         }
 
-        serviceImplementationDefinitionMap = serviceImplementationDefinitions.stream().collect(Collectors.toMap(ServiceImplementationDefinition::getName, p -> p));
+        serviceImplementationDefinitionMap = serviceImplementationDefinitions.stream().collect(Collectors.toMap(ServiceImplementationDefinition::getCode, p -> p));
     }
 
     public AspectDefinition getAspectDefinition() {
@@ -984,8 +984,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         this.digitalTwin = digitalTwin;
     }
 
-    public void callBack(DataSet dataSet, String entityIdColumnName) {
-        setPropertyValue(dataSet, entityIdColumnName);
+    public void callBack(DataSet dataSet, String entityCodeColumnName) {
+        setPropertyValue(dataSet, entityCodeColumnName);
     }
 
     public String getDigitalTwinPropertyName() {
@@ -1030,7 +1030,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         String name;
         for (FieldDefinition field : fields) {
 
-            if (!firstRow.containsKey(name = field.getName())) {
+            if (!firstRow.containsKey(name = field.getCode())) {
                 LOG.warn("DataSet don't contains current field [{}] !", name);
 
                 continue;
@@ -1044,12 +1044,12 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         }
     }
 
-    public void setPropertyValue(DataSet dataSet, String entityIdColumnName) {
+    public void setPropertyValue(DataSet dataSet, String entityCodeColumnName) {
 
         setPropertyValue(dataSet);
 
         if (null != digitalTwin) {
-            digitalTwin.setPropertyValue(digitalTwinPropertyName, dataSet, entityIdColumnName);
+            digitalTwin.setPropertyValue(digitalTwinPropertyName, dataSet, entityCodeColumnName);
         }
     }
 
@@ -1061,7 +1061,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             return;
         }
 
-        subscriptionDefinitionMap = subscriptDefins.stream().collect(Collectors.toMap(SubscriptionDefinition::getName, sub -> sub));
+        subscriptionDefinitionMap = subscriptDefins.stream().collect(Collectors.toMap(SubscriptionDefinition::getCode, sub -> sub));
     }
 
     @Override
@@ -1075,13 +1075,13 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         String eventUid = dtEvent.getEventUid(false);
         List<IServiceHandler> eventHandlers = getEventHandlers(eventUid);
         if (CollUtil.isEmpty(eventHandlers)) {
-            LOG.warn("AspectMode[{}] none handler for Event[{}]!", getName(), eventUid);
+            LOG.warn("AspectMode[{}] none handler for Event[{}]!", getCode(), eventUid);
             return;
         }
 
         ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
-                .abilityCenterCode(getDigitalTwin().getAbilityCenterCode())
-                .twinCode(getDigitalTwin().getName()).build());
+                .abilityCode(getDigitalTwin().getAbilityCode())
+                .twinCode(getDigitalTwin().getCode()).build());
 
         KVCollection payLoad = dtEvent.getPayload();
 
@@ -1092,14 +1092,14 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                 //数据中有指定唯一标识列则更新该数字模型关联的孪生体
                 dataSet.getDataSchema().getFields().stream().filter(fieldDefinition -> {
 
-                    PropertyDefinition propDef = getPropertyDefinition(fieldDefinition.getName());
+                    PropertyDefinition propDef = getPropertyDefinition(fieldDefinition.getCode());
                     if (null == propDef) {
                         return false;
                     }
 
                     return propDef.getIsEntityKey();
                 }).findAny().ifPresent(fieldDefinition -> {
-                    String entityDataId = dataSet.getFirstRow().getStringValue(fieldDefinition.getName());
+                    String entityDataId = dataSet.getFirstRow().getStringValue(fieldDefinition.getCode());
 
                     if (StrUtil.isBlank(entityDataId)) {
                         return;
@@ -1108,7 +1108,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                     ThreadLocalUtil.setEntityDataId(entityDataId);
 
                     try {
-                        setPropertyValue(dataSet, fieldDefinition.getName());
+                        setPropertyValue(dataSet, fieldDefinition.getCode());
                     } finally {
                         ThreadLocalUtil.clear();
                     }

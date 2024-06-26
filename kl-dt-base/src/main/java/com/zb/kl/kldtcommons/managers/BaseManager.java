@@ -36,7 +36,7 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
         try {
             entity.initializeEntity();
         } catch (Throwable e) {
-            LOGGER.error("Unable To Initialize Entity {} in {}", entity.getName(), getModelType().name(), e);
+            LOGGER.error("Unable To Initialize Entity {} in {}", entity.getCode(), getModelType().name(), e);
         }
     }
 
@@ -44,9 +44,9 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
         try {
             entity.cleanupEntity();
         } catch (Throwable e) {
-            LOGGER.error("Unable To cleanup Entity {} in {}", entity.getName(), getModelType().name(), e);
+            LOGGER.error("Unable To cleanup Entity {} in {}", entity.getCode(), getModelType().name(), e);
 
-            throw CommonException.error(String.format("Unable To cleanup Entity [%s] in [%s], Failed reason is [%s]",entity.getName(),getModelType().name(),e.getMessage()));
+            throw CommonException.error(String.format("Unable To cleanup Entity [%s] in [%s], Failed reason is [%s]",entity.getCode(),getModelType().name(),e.getMessage()));
         }
     }
 
@@ -55,14 +55,14 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
       LOGGER.info("Initializing all [{}] Entity······", entityType.name());
       getEntityCollection().values().parallelStream().forEach( entity -> { 
 
-        LOGGER.info("Initializing [{}] Entity[{}]······", entity.getName(), entityType.name());
+        LOGGER.info("Initializing [{}] Entity[{}]······", entity.getCode(), entityType.name());
 
         try {
 
           initializeEntity(entity);
         } catch (Exception e) {
 
-          LOGGER.error(entityType.name() + "[" + entity.getName() + "] init failed.", e);
+          LOGGER.error(entityType.name() + "[" + entity.getCode() + "] init failed.", e);
         }
       });
 
@@ -182,7 +182,7 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
         T existingEntity = getEntity(baseSkeleton);
 
         if (existingEntity == null) {
-            throw new InvalidRequestException(getModelType().name() + " " + baseSkeleton.getName() + " Does Not Exist",
+            throw new InvalidRequestException(getModelType().name() + " " + baseSkeleton.getCode() + " Does Not Exist",
                     RESTAPIConstants.StatusCode.STATUS_NOT_FOUND);
         }
 
@@ -199,7 +199,7 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
         T oldEntity = checkExists(entity);
 
         if (oldEntity.isBuildIn()) {
-            throw new Exception("Cannot delete system entity [" + entity.getName() + "]");
+            throw new Exception("Cannot delete system entity [" + entity.getCode() + "]");
         }
 
         getEntityCollection().remove(entity.getId());

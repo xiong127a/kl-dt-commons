@@ -115,7 +115,7 @@ public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectMod
     }
 
     @Override
-    public String getEntityIdColumnName() {
+    public String getEntityCodeColumnName() {
         return "flightId";
     }
 

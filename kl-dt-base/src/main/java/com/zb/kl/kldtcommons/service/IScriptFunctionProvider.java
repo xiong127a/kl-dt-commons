@@ -14,7 +14,7 @@ import com.zb.kl.kldtcommons.metadata.ScriptFunctionDefinition;
  */
 public interface IScriptFunctionProvider {
 
-    String getName();
+    String getCode();
 
     List<String> getFunctionNames();
 

@@ -43,7 +43,7 @@ public final class DigitalTwinAdapter extends NativeJavaObject {
   @Override
   public Object get(String name, Scriptable start) {
 
-    String entityName = getEntity().getName();
+    String entityName = getEntity().getCode();
     if (LOG.isDebugEnabled()) {
       LOG.debug("Getting [{}] from entity [{}].", name, entityName);
     }
@@ -83,7 +83,7 @@ public final class DigitalTwinAdapter extends NativeJavaObject {
             if (LOG.isDebugEnabled()) {
 
               LOG.debug("The value for property [{}] in entity was AspectModel[{}].", name,
-                  entityName, aspect.getName());
+                  entityName, aspect.getCode());
             }
 
             return cx.getWrapFactory().wrap(cx, this, aspect, null);
@@ -147,7 +147,7 @@ public final class DigitalTwinAdapter extends NativeJavaObject {
       return;
     }
 
-    String entityName = getEntity().getName();
+    String entityName = getEntity().getCode();
     if (LOG.isDebugEnabled()) {
 
       LOG.debug("Putting [{}] on entity [{}].", name, entityName);
@@ -157,7 +157,7 @@ public final class DigitalTwinAdapter extends NativeJavaObject {
 
       if (!getPropertyProvider().hasProperty(name)) {
 
-        throw new Exception("Property : [" + name + "] not found on " + getPropertyProvider().getName());
+        throw new Exception("Property : [" + name + "] not found on " + getPropertyProvider().getCode());
       }
 
       DataType dataType = getPropertyProvider().getPropertyType(name);
@@ -213,7 +213,7 @@ public final class DigitalTwinAdapter extends NativeJavaObject {
           return;
         }
 
-        Object rawValue = table.getRow(0).getValue((String) fieldNames.get(0).getName());
+        Object rawValue = table.getRow(0).getValue((String) fieldNames.get(0).getCode());
         rawValue = DSLConverter.convert(rawValue, start);
         IBasicType convertedValue = DataType.convertToPrimitive(rawValue, dataType);
 

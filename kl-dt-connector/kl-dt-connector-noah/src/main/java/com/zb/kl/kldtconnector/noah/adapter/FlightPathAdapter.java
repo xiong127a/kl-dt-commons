@@ -46,7 +46,7 @@ public abstract class FlightPathAdapter<T extends AspectModel, E extends Connect
      * get entity id column name
      * @return
      */
-    public abstract String getEntityIdColumnName();
+    public abstract String getEntityCodeColumnName();
 
     /**
      * 销毁线程池
@@ -58,7 +58,7 @@ public abstract class FlightPathAdapter<T extends AspectModel, E extends Connect
      * @param dataSet
      */
     public void callback(DataSet dataSet) {
-        String entityDataId = dataSet.getFirstRow().getStringValue(getEntityIdColumnName());
+        String entityDataId = dataSet.getFirstRow().getStringValue(getEntityCodeColumnName());
 
         if (StrUtil.isBlank(entityDataId)) {
             return;
@@ -66,12 +66,12 @@ public abstract class FlightPathAdapter<T extends AspectModel, E extends Connect
 
         ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
                 .entityDataId(entityDataId)
-                .twinCode(aspectModel.getDigitalTwin().getName())
+                .twinCode(aspectModel.getDigitalTwin().getCode())
                 .build());
 
         try {
             if (null != aspectModel){
-                aspectModel.callBack(dataSet, getEntityIdColumnName());
+                aspectModel.callBack(dataSet, getEntityCodeColumnName());
             }
         } finally {
             ThreadLocalUtil.clear();

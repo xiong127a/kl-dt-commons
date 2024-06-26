@@ -33,6 +33,6 @@ public class ServiceExecuteDto implements Serializable {
     private Long abilityId;
 
     //孪生体实体id,g
-    private String entityId;
+    private String entityCode;
 
 }

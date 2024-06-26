@@ -110,7 +110,7 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
             Map<String, Object> paramMap = new HashMap<>();
             if (CollectionUtil.isNotEmpty(allTextObjectList)) {
                 for (RuleTextObject ruleTextObject : allTextObjectList) {
-                    String abilityId = digitalTwin.getAbilityCenterCode();
+                    String abilityId = digitalTwin.getAbilityCode();
                     String twinName = ruleTextObject.getTwinName();
                     String propertyName = ruleTextObject.getPropertyName();
                     String aspectPropName = ruleTextObject.getAspectPropName();
@@ -127,7 +127,7 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
                     try {
                         //TODO 通过孪生体名称、属性面、属性获取值
 //                        DigitalTwin digitalTwinParam = new DigitalTwin();
-//                        digitalTwinParam.setAbilityCenterCode(abilityId);
+//                        digitalTwinParam.setAbilityCode(abilityId);
 //                        digitalTwinParam.setName(twinName);
 //                        DigitalTwin twin = digitalTwinManager.getEntity(digitalTwinParam);
                         KVCollection kvCollection = new KVCollection();
@@ -244,9 +244,9 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
             DigitalTwin digitalTwin = (DigitalTwin) serviceProvider;
             //TODO 通过孪生体名称、属性面、属性获取值
             DigitalTwin digitalTwinParam = new DigitalTwin();
-            String abilityId = digitalTwin.getAbilityCenterCode();
-            digitalTwinParam.setAbilityCenterCode(abilityId);
-            digitalTwinParam.setName(ruleTextObject.getTwinName());
+            String abilityId = digitalTwin.getAbilityCode();
+            digitalTwinParam.setAbilityCode(abilityId);
+            digitalTwinParam.setCode(ruleTextObject.getTwinName());
             DigitalTwin twin = digitalTwinManager.getEntity(digitalTwinParam);
 
             KVCollection kvCollection = new KVCollection();

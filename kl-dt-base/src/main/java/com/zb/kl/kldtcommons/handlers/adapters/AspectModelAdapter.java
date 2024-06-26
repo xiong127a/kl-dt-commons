@@ -42,7 +42,7 @@ public final class AspectModelAdapter extends NativeJavaObject {
     @Override
     public Object get(String name, Scriptable start) {
 
-        String aspectName = getEntity().getName();
+        String aspectName = getEntity().getCode();
         if (LOG.isDebugEnabled()) {
             LOG.debug("Getting [{}] from aspect [{}].", name, aspectName);
         }
@@ -129,7 +129,7 @@ public final class AspectModelAdapter extends NativeJavaObject {
             return;
         }
 
-        String aspectName = getEntity().getName();
+        String aspectName = getEntity().getCode();
         if (LOG.isDebugEnabled()) {
 
             LOG.debug("Putting [{}] on aspect [{}].", name, aspectName);
@@ -139,7 +139,7 @@ public final class AspectModelAdapter extends NativeJavaObject {
 
             if (!getPropertyProvider().hasProperty(name)) {
 
-                throw new Exception("Property : [" + name + "] not found on " + getPropertyProvider().getName());
+                throw new Exception("Property : [" + name + "] not found on " + getPropertyProvider().getCode());
             }
 
             DataType dataType = getPropertyProvider().getPropertyType(name);
@@ -188,7 +188,7 @@ public final class AspectModelAdapter extends NativeJavaObject {
                     return;
                 }
 
-                Object rawValue = table.getRow(0).getValue(fieldNames.get(0).getName());
+                Object rawValue = table.getRow(0).getValue(fieldNames.get(0).getCode());
                 rawValue = DSLConverter.convert(rawValue, start);
                 IBasicType convertedValue = DataType.convertToPrimitive(rawValue,
                         getPropertyProvider().getPropertyType(name));

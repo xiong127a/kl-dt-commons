@@ -67,12 +67,12 @@ public class DigitalTwinProperty {
                 }
             }
         } else {
-            String entityId = ThreadLocalUtil.getEntityId();
-            if (StringUtils.isNotBlank(entityId)) {
+            String entityCode = ThreadLocalUtil.getEntityCode();
+            if (StringUtils.isNotBlank(entityCode)) {
 
-                //TODO:get value from redis by entityId
+                //TODO:get value from redis by entityCode
 
-                Object value = RedisUtil.getHashValue(entityId, aspectPropName);
+                Object value = RedisUtil.getHashValue(entityCode, aspectPropName);
 
                 if (null != value) {
                     return objectMapper.convertValue(value, TimeValue.class);
@@ -95,13 +95,14 @@ public class DigitalTwinProperty {
                 return;
             }
 
+
             aspectModel.setPropertyValue(aspectPropName, value, utcMillis);
         } else {
-            //TODO:set value to redis by entityId
-            String entityId = ThreadLocalUtil.getEntityId();
+            //TODO:set value to redis by entityCode
+            String entityCode = ThreadLocalUtil.getEntityCode();
 
             //todo aspectPropName 是name吗
-            RedisUtil.addHashValue(entityId, aspectPropName, objectMapper.writeValueAsString(new TimeValue(System.currentTimeMillis(), value)));
+            RedisUtil.addHashValue(entityCode, aspectPropName, objectMapper.writeValueAsString(new TimeValue(System.currentTimeMillis(), value)));
         }
     }
 

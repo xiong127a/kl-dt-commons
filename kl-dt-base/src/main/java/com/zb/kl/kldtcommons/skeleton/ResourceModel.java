@@ -76,7 +76,7 @@ public class ResourceModel extends BaseSkeleton implements IServiceProvider{
 
     if (null == serviceDefinition) {
       throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED,
-          "ResourceModel [" + getName() + "] does not implement service[" + serviceName + "]");
+          "ResourceModel [" + getCode() + "] does not implement service[" + serviceName + "]");
     }
 
     if (params == null) {
@@ -84,11 +84,11 @@ public class ResourceModel extends BaseSkeleton implements IServiceProvider{
     }
 
     for (FieldDefinition parameter : serviceDefinition.getParameters()) {
-      if (!params.containsKey(parameter.getName())) {
+      if (!params.containsKey(parameter.getCode())) {
         IBasicType<?, ?> defaultValue = parameter.getDefaultValue();
 
         if (defaultValue != null) {
-          params.put(parameter.getName(), defaultValue);
+          params.put(parameter.getCode(), defaultValue);
         }
       }
     }
@@ -98,7 +98,7 @@ public class ResourceModel extends BaseSkeleton implements IServiceProvider{
     if (handler == null) {
 
       throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED, "No service handler defined for service["
-          + serviceName + "] on Resource[" + getName() + "]");
+          + serviceName + "] on Resource[" + getCode() + "]");
     }
 
     return handler.processService(this, params);
@@ -124,8 +124,8 @@ public class ResourceModel extends BaseSkeleton implements IServiceProvider{
     }
 
     ResourceModel model = clazz.newInstance();
-    model.setId(define.getName());
-    model.setName(define.getName());
+    model.setId(define.getCode());
+    model.setCode(define.getCode());
     model.setDescription(define.getDescription());
     model.setServiceDefinitionsMap(define.getServices());
     model.setServiceImplementationDefinitionMap(define.getServiceImplementations());
@@ -139,13 +139,13 @@ public class ResourceModel extends BaseSkeleton implements IServiceProvider{
       Class<? extends ResourceModel> clazz = getSkeletonClass(definition);
 
       if (null != serviceHandlerCollection) {
-        LOG.warn("ResourceModel[{}] [{}] service handler already initialized.", getName(), serviceHandlerCollection.size());
+        LOG.warn("ResourceModel[{}] [{}] service handler already initialized.", getCode(), serviceHandlerCollection.size());
       } else {
         serviceHandlerCollection = initializeHandlers(this, clazz, serviceImplementationDefinitionMap);
       }
 
     } catch (Exception ex) {
-      LOG.error("DigitalTwin [{}] initialize failed.", getName());
+      LOG.error("DigitalTwin [{}] initialize failed.", getCode());
 
       throw new RuntimeException(ex);
     }
@@ -158,7 +158,7 @@ public class ResourceModel extends BaseSkeleton implements IServiceProvider{
       return;
     }
 
-    serviceDefinitionMap = serviceDefinitions.stream().collect(Collectors.toMap(ServiceDefinition::getName, p -> p));
+    serviceDefinitionMap = serviceDefinitions.stream().collect(Collectors.toMap(ServiceDefinition::getCode, p -> p));
   }
 
   private void setServiceImplementationDefinitionMap(List<ServiceImplementationDefinition> serviceImplementationDefinitions) {
@@ -168,7 +168,7 @@ public class ResourceModel extends BaseSkeleton implements IServiceProvider{
       return;
     }
 
-    serviceImplementationDefinitionMap = serviceImplementationDefinitions.stream().collect(Collectors.toMap(ServiceImplementationDefinition::getName, p -> p));
+    serviceImplementationDefinitionMap = serviceImplementationDefinitions.stream().collect(Collectors.toMap(ServiceImplementationDefinition::getCode, p -> p));
   }
 
   private static Class<? extends ResourceModel> getSkeletonClass(ResourceDefinition document) throws ClassNotFoundException {

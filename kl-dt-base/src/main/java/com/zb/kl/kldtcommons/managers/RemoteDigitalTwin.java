@@ -45,7 +45,7 @@ public class RemoteDigitalTwin extends DigitalTwin {
             }
         }*/
        /* LocalStoreInfo newStoreInfo = LocalStoreInfo.builder()
-                .abilityCenterCode(getAbilityCenterCode())
+                .abilityCode(getAbilityCode())
                 .build();*/
 
         //try(DigitalEntityReserver reserver = new DigitalEntityReserver(newStoreInfo,this)){

@@ -70,7 +70,7 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
         try {
             entity.startDigitalTwin();
         } catch (Throwable e) {
-            LOGGER.error("Unable To Start Digital {} in {}", entity.getName(), getModelType().name(), e);
+            LOGGER.error("Unable To Start Digital {} in {}", entity.getCode(), getModelType().name(), e);
         }
     }
 
@@ -83,7 +83,7 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
         try {
             entity.offLineDigitalTwin();
         } catch (Throwable e) {
-            LOGGER.error("Unable To offLineDigitalTwin Digital {} in {}", entity.getName(), getModelType().name(), e);
+            LOGGER.error("Unable To offLineDigitalTwin Digital {} in {}", entity.getCode(), getModelType().name(), e);
         }
     }
 
@@ -96,7 +96,7 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
         try {
             entity.stopDigitalTwin();
         } catch (Throwable e) {
-            LOGGER.error("Unable To Stop DigitalTwin {} in {}", entity.getName(), getModelType().name(), e);
+            LOGGER.error("Unable To Stop DigitalTwin {} in {}", entity.getCode(), getModelType().name(), e);
         }
     }
 
@@ -129,7 +129,7 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
 
         LOGGER.info("Manager deleteEntity completed, abilityTwinProcessCode = [{}], keys of entityCollection  = [{}]", abilityTwinProcessCode, entityCollections.keySet());
 
-        RedisUtil.delete("DEFINITION:CODE:" + digitalTwin.getName());
+        RedisUtil.delete("DEFINITION:CODE:" + digitalTwin.getCode());
         RedisUtil.hashDelete(abilityTwinProcessCode, digitalTwin.getHostAddress());
         RedisUtil.hashDelete(digitalTwin.getAbilityAndTwinName(), digitalTwin.getHostAddress());
         RedisUtil.hashDelete(digitalTwin.getAbilityAndProcessCode(), digitalTwin.getId());

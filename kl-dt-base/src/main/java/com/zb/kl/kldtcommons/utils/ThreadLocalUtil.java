@@ -37,8 +37,8 @@ public class ThreadLocalUtil {
         return getLocalStoreInfo().isDigitalTwinInfoIntact();
     }
 
-    public static String getEntityId() {
-        return THREAD_LOCAL.get().getEntityId();
+    public static String getEntityCode() {
+        return THREAD_LOCAL.get().getEntityCode();
     }
 
     public static String getEntityDataId() {
@@ -49,8 +49,8 @@ public class ThreadLocalUtil {
         getLocalStoreInfo().setEntityDataId(entityDataId);
     }
 
-    public static void setEntityId(String entityId) {
-        getLocalStoreInfo().setEntityId(entityId);
+    public static void setEntityCode(String entityCode) {
+        getLocalStoreInfo().setEntityCode(entityCode);
     }
 
     public static String getTwinCode() {
@@ -61,12 +61,12 @@ public class ThreadLocalUtil {
         getLocalStoreInfo().setTwinCode(twinCode);
     }
 
-    public static String getAbilityCenterCode() {
-        return getLocalStoreInfo() != null ? getLocalStoreInfo().getAbilityCenterCode() : null;
+    public static String getAbilityCode() {
+        return getLocalStoreInfo() != null ? getLocalStoreInfo().getAbilityCode() : null;
     }
 
-    public static void setAbilityCenterCode(String abilityCenterCode) {
-        getLocalStoreInfo().setAbilityCenterCode(abilityCenterCode);
+    public static void setAbilityCode(String abilityCode) {
+        getLocalStoreInfo().setAbilityCode(abilityCode);
     }
 
     public static void clear() {

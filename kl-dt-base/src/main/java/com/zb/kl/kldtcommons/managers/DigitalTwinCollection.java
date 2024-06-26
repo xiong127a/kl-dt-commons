@@ -31,10 +31,10 @@ public class DigitalTwinCollection extends ConcurrentHashMap<String, DigitalTwin
     public DigitalTwin get(Object abilityTwinCode) {
         String abilityTwinCodeStr = Convert.toStr(abilityTwinCode);
 
-        String abilityCenterCode = ThreadLocalUtil.getAbilityCenterCode();
+        String abilityCode = ThreadLocalUtil.getAbilityCode();
 
-        if (null != abilityCenterCode && !abilityTwinCodeStr.contains(abilityCenterCode)) {
-            abilityTwinCodeStr = abilityCenterCode + "-" + abilityTwinCodeStr + "-";
+        if (null != abilityCode && !abilityTwinCodeStr.contains(abilityCode)) {
+            abilityTwinCodeStr = abilityCode + "-" + abilityTwinCodeStr + "-";
         }
 
         for (Entry<String, DigitalTwin> entry : entrySet()) {

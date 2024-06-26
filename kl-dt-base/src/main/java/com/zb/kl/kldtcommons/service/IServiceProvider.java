@@ -7,7 +7,7 @@ import com.zb.kl.kldtcommons.types.collections.KVCollection;
 
 public interface IServiceProvider {
 
-    String getName();
+    String getCode();
 
     DataSet executeService(String serviceName, KVCollection params) throws Exception;
 

@@ -20,21 +20,21 @@ import java.util.Objects;
 @Data
 public class LocalStoreInfo implements Cloneable{
 
-    private String entityId;
+    private String entityCode;
 
     private String entityDataId;
 
     private String twinCode;
 
-    private String abilityCenterCode;
+    private String abilityCode;
 
     public boolean isIntact() {
 
-        return StringUtils.isNoneBlank(entityId, entityDataId, twinCode, abilityCenterCode);
+        return StringUtils.isNoneBlank(entityCode, entityDataId, twinCode, abilityCode);
     }
 
     public boolean isDigitalTwinInfoIntact() {
-        return StringUtils.isNoneBlank(twinCode, abilityCenterCode);
+        return StringUtils.isNoneBlank(twinCode, abilityCode);
     }
 
     @Override
@@ -47,10 +47,10 @@ public class LocalStoreInfo implements Cloneable{
             return false;
         }
         LocalStoreInfo that = (LocalStoreInfo) o;
-        boolean isSameEntity = StringUtils.equals(entityId, that.entityId)
+        boolean isSameEntity = StringUtils.equals(entityCode, that.entityCode)
                 //&& StringUtils.equals(entityDataId, that.entityDataId)
                 && StringUtils.equals(twinCode, that.twinCode)
-                && StringUtils.equals(abilityCenterCode, that.abilityCenterCode);
+                && StringUtils.equals(abilityCode, that.abilityCode);
 
         if (isSameEntity) {
             assert (StringUtils.equals(entityDataId, that.entityDataId)) : "Entity data ID is lost control.";
@@ -62,16 +62,16 @@ public class LocalStoreInfo implements Cloneable{
     @Override
     public int hashCode() {
 
-        return Objects.hash(entityId, entityDataId, twinCode, abilityCenterCode);
+        return Objects.hash(entityCode, entityDataId, twinCode, abilityCode);
     }
 
     @Override
     public LocalStoreInfo clone() throws CloneNotSupportedException {
         return LocalStoreInfo.builder()
-                .abilityCenterCode(abilityCenterCode)
+                .abilityCode(abilityCode)
                 .twinCode(twinCode)
                 .entityDataId(entityDataId)
-                .entityId(entityId)
+                .entityCode(entityCode)
                 .build();
     }
 }

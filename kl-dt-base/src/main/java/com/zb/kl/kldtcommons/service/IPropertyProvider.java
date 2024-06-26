@@ -82,5 +82,5 @@ public interface IPropertyProvider {
     throw new UnsupportedOperationException();
   }
 
-  String getName();
+  String getCode();
 }
