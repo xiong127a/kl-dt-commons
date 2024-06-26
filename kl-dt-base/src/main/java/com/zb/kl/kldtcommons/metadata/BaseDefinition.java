@@ -15,6 +15,11 @@ import lombok.Data;
 @Data
 public abstract class BaseDefinition extends BaseObject implements Cloneable {
 
+    /**
+     * 代码片段
+     */
+    private String source;
+
     @KLUnvalid
     private String skeleton;
 
@@ -53,6 +58,7 @@ public abstract class BaseDefinition extends BaseObject implements Cloneable {
         model.setVersion(version);
         model.setIconUrl(iconUrl);
         model.setCentre(centre);
+        model.setSource(source);
     }
 
     public String alias() {
