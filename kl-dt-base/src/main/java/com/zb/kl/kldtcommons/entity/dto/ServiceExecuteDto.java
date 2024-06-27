@@ -21,7 +21,7 @@ public class ServiceExecuteDto implements Serializable {
     private String twinName;
 
     //服务名称,getAspectValues
-    private String serviceName;
+    private String serviceCode;
 
     //执行引擎执行服务需要参数
     private Map<String, Object> engineParams;
@@ -30,7 +30,7 @@ public class ServiceExecuteDto implements Serializable {
     private String twinId;
 
     //能力中心id,12771259453344
-    private Long abilityId;
+    private Long abilityCode;
 
     //孪生体实体id,g
     private String entityCode;
