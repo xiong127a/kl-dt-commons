@@ -200,15 +200,15 @@ public class KVCollection extends HashMap<String, IBasicType> implements Cloneab
       JSONObject row = new JSONObject();
       for (FieldDefinition field : dataSchemaDefinition.getFields()) {
 
-        String fieldName = field.getName();
+        String fieldCode = field.getCode();
 
-        Object value = getSerializedValue(fieldName);
+        Object value = getSerializedValue(fieldCode);
         if (value == null) {
 
           continue;
         }
 
-        row.put(fieldName, value);
+        row.put(fieldCode, value);
       }
       return row;
     }

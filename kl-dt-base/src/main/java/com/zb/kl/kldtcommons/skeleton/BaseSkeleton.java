@@ -150,10 +150,10 @@ public abstract class BaseSkeleton {
         }
 
         services.values().forEach(impl -> {
-            String serviceName = impl.getName();
+            String serviceCode = impl.getCode();
 
             // We should ignore subscription's implementations
-            ServiceDefinition def = serviceProvider.getServiceDefinition(serviceName);
+            ServiceDefinition def = serviceProvider.getServiceDefinition(serviceCode);
 
             if (def == null) {
                 return;
@@ -163,7 +163,7 @@ public abstract class BaseSkeleton {
                 IServiceHandler handler = createServiceHandler(def, impl, reflectionClass);
 
                 if (handler != null) {
-                    handlers.put(serviceName, handler);
+                    handlers.put(serviceCode, handler);
                 }
             } catch (Exception e) {
                 e.printStackTrace();

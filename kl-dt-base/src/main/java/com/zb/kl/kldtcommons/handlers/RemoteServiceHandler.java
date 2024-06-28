@@ -27,7 +27,7 @@ import java.util.Map;
  */
 @Slf4j
 public class RemoteServiceHandler extends AbstractServiceHandler {
-    private String serviceName;
+    private String serviceCode;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -40,8 +40,8 @@ public class RemoteServiceHandler extends AbstractServiceHandler {
     protected void initializeHandler() {
     }
 
-    public void setServiceName(String serviceName) {
-        this.serviceName = serviceName;
+    public void setServiceName(String serviceCode) {
+        this.serviceCode = serviceCode;
     }
 
     @Override
@@ -57,7 +57,7 @@ public class RemoteServiceHandler extends AbstractServiceHandler {
         requestParams.put("entityCode", ThreadLocalUtil.getEntityCode());
         requestParams.put("abilityId", ThreadLocalUtil.getAbilityCode());
 
-        String url = remoteDigitalTwin.getHostAddress() + ":7667/kunlun/dt/api/entity/" + remoteDigitalTwin.getCode() + "/Services/" + serviceName;
+        String url = remoteDigitalTwin.getHostAddress() + ":7667/kunlun/dt/api/entity/" + remoteDigitalTwin.getCode() + "/Services/" + serviceCode;
         String content = objectMapper.writeValueAsString(requestParams);
 
         log.warn("Prepared remote invoke service, data url [{}] content [{}]", url, content);

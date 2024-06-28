@@ -28,14 +28,14 @@ public class RemoteDigitalTwinAdapter extends NativeJavaObject {
 
 
     @Override
-    public Object get(String serviceName, Scriptable start) {
+    public Object get(String serviceCode, Scriptable start) {
         String entityName = remoteDigitalTwin.getCode();
 
         if (LOG.isDebugEnabled()) {
-            LOG.debug("Getting [{}] from entity [{}].", serviceName, entityName);
+            LOG.debug("Getting [{}] from entity [{}].", serviceCode, entityName);
         }
 
-        return new RemoteFunction(remoteDigitalTwin, serviceName);
+        return new RemoteFunction(remoteDigitalTwin, serviceCode);
     }
 
     @Override

@@ -119,10 +119,10 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
         return entityCollections.get(getAbilityTwinCode);
     }
 
-    @SneakyThrows
     @Override
     public void deleteEntity(DigitalTwin digitalTwin) {
         String abilityTwinProcessCode = digitalTwin.getAbilityTwinProcessCode();
+        String hostAddress = digitalTwin.getHostAddress();
 
         entityCollections.remove(abilityTwinProcessCode);
         updateEntityCollections.remove(abilityTwinProcessCode);
@@ -130,10 +130,15 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
         LOGGER.info("Manager deleteEntity completed, abilityTwinProcessCode = [{}], keys of entityCollection  = [{}]", abilityTwinProcessCode, entityCollections.keySet());
 
         RedisUtil.delete("DEFINITION:CODE:" + digitalTwin.getCode());
-        RedisUtil.hashDelete(abilityTwinProcessCode, digitalTwin.getHostAddress());
-        RedisUtil.hashDelete(digitalTwin.getAbilityAndTwinName(), digitalTwin.getHostAddress());
-        RedisUtil.hashDelete(digitalTwin.getAbilityAndProcessCode(), digitalTwin.getId());
-        RedisUtil.hashDelete(digitalTwin.getUpdateKey(), digitalTwin.getHostAddress());
+        Long abilityAndTwinCodeResult = RedisUtil.hashDelete(abilityTwinProcessCode, hostAddress);
+        Long abilityAndProcessCodeResult = RedisUtil.hashDelete(digitalTwin.getAbilityAndProcessCode(), digitalTwin.getId());
+        Long abilityTwinCodeGatewayResult = RedisUtil.hashDelete(digitalTwin.getAbilityTwinCodeGateway(), hostAddress);
+        Long updateKeyResult = RedisUtil.hashDelete(digitalTwin.getUpdateKey(), hostAddress);
+
+        LOGGER.warn("Remove Engine create digital twin information for use. Key = [{}] hashKey = [{}] execute result = [{}]", abilityTwinProcessCode, digitalTwin.getCode(), abilityAndTwinCodeResult);
+        LOGGER.warn("Remove Gateway create digital twin information for use. Key = [{}] hashKey = [{}] execute result = [{}]", digitalTwin.getAbilityAndProcessCode(), digitalTwin.getId(), abilityAndProcessCodeResult);
+        LOGGER.warn("Remove Gateway execute service information for use. Key = [{}] hashKey = [{}] execute result = [{}]", digitalTwin.getAbilityTwinCodeGateway(), hostAddress, abilityTwinCodeGatewayResult);
+        LOGGER.warn("Remove Builder project update digital twin information for use. Key = [{}] hashKey = [{}] execute result = [{}]", digitalTwin.getUpdateKey(), hostAddress, updateKeyResult);
     }
 
     @Override
