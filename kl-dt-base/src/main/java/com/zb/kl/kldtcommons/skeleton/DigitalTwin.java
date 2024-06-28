@@ -10,6 +10,7 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import com.zb.kl.kldtcommons.common.Constant;
+import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.common.utils.EntityUtilities;
@@ -917,7 +918,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             } catch (Exception e) {
                 LOG.error("Digital twin initialize properties, use aspectModel definition create aspectModel error !", e);
 
-                return;
+                throw CommonException.error(String.format("initialize digital twin properties failed. Failed reason is [%s]", e.getMessage()));
             }
 
             DigitalTwinProperty prop = new DigitalTwinProperty(getCode(), propertyDefinitions.get(propertyName), bindingDocument, aspectModel);

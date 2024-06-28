@@ -225,7 +225,9 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 //                    EVENT_ROUTER.receiveEvent(new SubscriberReference(this), eventUid);
                 } catch (Exception e) {
                     LOG.error("Can't create event handler for AspectModel ["
-                            + getCode() + "].", e);
+                            + getCode() + "]. Error Reason is [%]", e.getMessage());
+
+                    throw CommonException.error(String.format("Can't create event handler for AspectModel [%s]. Failed reason is [%s] ", getCode(), e.getMessage()));
                 }
             });
         } catch (Exception ex) {
@@ -286,7 +288,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     public IBasicType getPropertyValue(String propertyName) throws Exception {
         if ("code".equals(propertyName)) {
             return new BasicString(getCode());
-        }else if ("name".equals(propertyName)) {
+        } else if ("name".equals(propertyName)) {
             return new BasicString(getName());
         } else if ("description".equals(propertyName)) {
             return new BasicString(getDescription());

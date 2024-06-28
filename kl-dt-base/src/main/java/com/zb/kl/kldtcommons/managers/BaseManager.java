@@ -37,6 +37,8 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
             entity.initializeEntity();
         } catch (Throwable e) {
             LOGGER.error("Unable To Initialize Entity {} in {}", entity.getCode(), getModelType().name(), e);
+
+            throw CommonException.error(String.format("Unable To Initialize Entity [%s] in [%s], Failed reason is [%s]", entity.getCode(), getModelType().name(), e.getMessage()));
         }
     }
 
@@ -46,27 +48,29 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
         } catch (Throwable e) {
             LOGGER.error("Unable To cleanup Entity {} in {}", entity.getCode(), getModelType().name(), e);
 
-            throw CommonException.error(String.format("Unable To cleanup Entity [%s] in [%s], Failed reason is [%s]",entity.getCode(),getModelType().name(),e.getMessage()));
+            throw CommonException.error(String.format("Unable To cleanup Entity [%s] in [%s], Failed reason is [%s]", entity.getCode(), getModelType().name(), e.getMessage()));
         }
     }
 
     public void initializeAllEntities() {
 
-      LOGGER.info("Initializing all [{}] Entity······", entityType.name());
-      getEntityCollection().values().parallelStream().forEach( entity -> { 
+        LOGGER.info("Initializing all [{}] Entity······", entityType.name());
+        getEntityCollection().values().parallelStream().forEach(entity -> {
 
-        LOGGER.info("Initializing [{}] Entity[{}]······", entity.getCode(), entityType.name());
+            LOGGER.info("Initializing [{}] Entity[{}]······", entity.getCode(), entityType.name());
 
-        try {
+            try {
 
-          initializeEntity(entity);
-        } catch (Exception e) {
+                initializeEntity(entity);
+            } catch (Exception e) {
 
-          LOGGER.error(entityType.name() + "[" + entity.getCode() + "] init failed.", e);
-        }
-      });
+                LOGGER.error(entityType.name() + "[" + entity.getCode() + "] init failed.", e);
 
-      LOGGER.info("Initialize all [{}] Entity finished.", entityType.name());
+                throw CommonException.error(String.format("Unable To Initialize Entity [%s] in [%s], Failed reason is [%s]", entity.getCode(), getModelType().name(), e.getMessage()));
+            }
+        });
+
+        LOGGER.info("Initialize all [{}] Entity finished.", entityType.name());
     }
 
     /**********************************API FOR LIFECYCLE*****************************END/

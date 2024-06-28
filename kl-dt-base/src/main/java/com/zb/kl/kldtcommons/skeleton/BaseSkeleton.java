@@ -183,9 +183,6 @@ public abstract class BaseSkeleton {
         } else if (ProcessType.DROOLS.name().equalsIgnoreCase(serviceImplementation.getProcessType())) {
             //drools规则处理器
             handler = DroolsServiceHandler.class.getDeclaredConstructor().newInstance();
-        }else {
-            //todo 自定义数字模型 服务实现缺少processType，暂时这样处理
-            handler = JavaScriptServiceHandler.class.getDeclaredConstructor().newInstance();
         }
 
         if (handler != null) {
