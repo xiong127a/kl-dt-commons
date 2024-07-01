@@ -12,13 +12,9 @@ import java.util.*;
 public class InternalResourceParser extends AnnotationParser<ResourceModel, ResourceDefinition> {
 
     private static InternalResourceParser singleton;
-    public static InternalResourceParser getInstance() {
+    public static synchronized InternalResourceParser getInstance() {
         if (singleton == null) {
-            synchronized (InternalResourceParser.class) {
-                if (singleton == null) {
-                    singleton = new InternalResourceParser();
-                }
-            }
+            singleton = new InternalResourceParser();
         }
         return singleton;
     }

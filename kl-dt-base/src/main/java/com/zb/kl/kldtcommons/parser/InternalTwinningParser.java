@@ -25,13 +25,9 @@ public class InternalTwinningParser extends AnnotationParser<DigitalTwin, Twinni
 
     }
 
-    public static InternalTwinningParser getInstance() {
+    public static synchronized InternalTwinningParser getInstance() {
         if (singleton == null) {
-            synchronized (InternalTwinningParser.class) {
-                if (singleton == null) {
-                    singleton = new InternalTwinningParser();
-                }
-            }
+            singleton = new InternalTwinningParser();
         }
         return singleton;
     }

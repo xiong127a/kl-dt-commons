@@ -17,13 +17,9 @@ public class InternalAspectParser extends AnnotationParser<AspectModel, AspectDe
 
     private static InternalAspectParser singleton;
 
-    public static InternalAspectParser getInstance() {
+    public static synchronized InternalAspectParser getInstance() {
         if (singleton == null) {
-            synchronized (InternalAspectParser.class) {
-                if (singleton == null) {
-                    singleton = new InternalAspectParser();
-                }
-            }
+            singleton = new InternalAspectParser();
         }
         return singleton;
     }
