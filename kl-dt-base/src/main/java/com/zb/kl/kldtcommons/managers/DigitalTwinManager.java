@@ -6,10 +6,8 @@ import com.zb.kl.kldtcommons.metadata.TwinningDefinition;
 import com.zb.kl.kldtcommons.skeleton.DigitalTwin;
 import com.zb.kl.kldtcommons.types.ModelType;
 import com.zb.kl.kldtcommons.utils.RedisUtil;
-import lombok.SneakyThrows;
 
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  *
@@ -20,12 +18,12 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
     /**
      * Map<能力中心code-孪生体code-流程code，孪生体>
      */
-    private final DigitalTwinCollection entityCollections = new DigitalTwinCollection();
+    private final DigitalTwinCollection twinEntityCollections = new DigitalTwinCollection();
 
     /**
      * Map<能力中心code-孪生体code-流程code，孪生体>
      */
-    private final Map<String, DigitalTwin> updateEntityCollections = new ConcurrentHashMap<>();
+//    private final Map<String, DigitalTwin> updateEntityCollections = new ConcurrentHashMap<>();
 
     private DigitalTwinManager() {
         entityType = ModelType.DigitalTwin;
@@ -56,9 +54,9 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
             throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "Lack Necessity Msg eg Ability, Name, ProcessCode");
         }
 
-        entityCollections.put(abilityTwinProcessCode, entity);
+        twinEntityCollections.put(abilityTwinProcessCode, entity);
 
-        LOGGER.info("Manager crateEntity completed, abilityTwinProcessCode = [{}], keys of entityCollection  = [{}]", abilityTwinProcessCode, entityCollections.keySet());
+        LOGGER.info("Manager crateEntity completed, abilityTwinProcessCode = [{}], keys of entityCollection  = [{}]", abilityTwinProcessCode, twinEntityCollections.keySet());
     }
 
     /**
@@ -116,7 +114,7 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
             return null;
         }
 
-        return entityCollections.get(getAbilityTwinCode);
+        return twinEntityCollections.get(getAbilityTwinCode);
     }
 
     @Override
@@ -124,10 +122,10 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
         String abilityTwinProcessCode = digitalTwin.getAbilityTwinProcessCode();
         String hostAddress = digitalTwin.getHostAddress();
 
-        entityCollections.remove(abilityTwinProcessCode);
+        twinEntityCollections.remove(abilityTwinProcessCode);
         updateEntityCollections.remove(abilityTwinProcessCode);
 
-        LOGGER.info("Manager deleteEntity completed, abilityTwinProcessCode = [{}], keys of entityCollection  = [{}]", abilityTwinProcessCode, entityCollections.keySet());
+        LOGGER.info("Manager deleteEntity completed, abilityTwinProcessCode = [{}], keys of entityCollection  = [{}]", abilityTwinProcessCode, twinEntityCollections.keySet());
 
         RedisUtil.delete("DEFINITION:CODE:" + digitalTwin.getCode());
         Long abilityAndTwinCodeResult = RedisUtil.hashDelete(abilityTwinProcessCode, hostAddress);
@@ -150,14 +148,14 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
             return false;
         }
 
-        return entityCollections.containsKey(abilityTwinProcessCode);
+        return twinEntityCollections.containsKey(abilityTwinProcessCode);
     }
 
     @Override
     public void replaceEntity(DigitalTwin entity) {
         String abilityTwinProcessCode = entity.getAbilityTwinProcessCode();
 
-        entityCollections.put(abilityTwinProcessCode, entity);
+        twinEntityCollections.put(abilityTwinProcessCode, entity);
     }
 
     @Override
@@ -169,7 +167,7 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
 
     @Override
     public Map<String, DigitalTwin> getEntityCollection() {
-        return entityCollections;
+        return twinEntityCollections;
     }
 
 }
