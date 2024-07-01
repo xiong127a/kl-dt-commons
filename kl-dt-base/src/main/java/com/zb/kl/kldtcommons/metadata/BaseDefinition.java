@@ -7,17 +7,20 @@ import com.zb.kl.kldtcommons.types.BaseObject;
 import com.zb.kl.kldtcommons.types.ModelType;
 import com.zb.kl.kldtcommons.types.OriginType;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 /**
  * @author demo2
  * @since 2019-09-10
  */
+@EqualsAndHashCode(callSuper = true)
 @Data
 public abstract class BaseDefinition extends BaseObject implements Cloneable {
 
     /**
      * 代码片段
      */
+    @KLUnvalid
     private String source;
 
     @KLUnvalid

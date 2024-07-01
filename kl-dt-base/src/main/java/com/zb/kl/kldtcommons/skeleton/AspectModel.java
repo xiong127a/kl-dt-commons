@@ -225,7 +225,9 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 //                    EVENT_ROUTER.receiveEvent(new SubscriberReference(this), eventUid);
                 } catch (Exception e) {
                     LOG.error("Can't create event handler for AspectModel ["
-                            + getCode() + "].", e);
+                            + getCode() + "]. Error Reason is [%]", e.getMessage());
+
+                    throw CommonException.error(String.format("Can't create event handler for AspectModel [%s]. Failed reason is [%s] ", getCode(), e.getMessage()));
                 }
             });
         } catch (Exception ex) {
@@ -286,7 +288,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     public IBasicType getPropertyValue(String propertyName) throws Exception {
         if ("code".equals(propertyName)) {
             return new BasicString(getCode());
-        }else if ("name".equals(propertyName)) {
+        } else if ("name".equals(propertyName)) {
             return new BasicString(getName());
         } else if ("description".equals(propertyName)) {
             return new BasicString(getDescription());
@@ -774,14 +776,14 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     /**
      * Execute service by name and parameters.
      *
-     * @param serviceName the service name
+     * @param serviceCode the service name
      * @param params      parameter list
      * @return The service result in <code>DataSet</code>
      * @throws Exception the given service name not exist or thing is not in start status.
      */
     @Override
-    public DataSet executeService(String serviceName, KVCollection params) throws Exception {
-        ServiceDefinition serviceDefinition = getServiceDefinition(serviceName);
+    public DataSet executeService(String serviceCode, KVCollection params) throws Exception {
+        ServiceDefinition serviceDefinition = getServiceDefinition(serviceCode);
 
         if (LOG.isDebugEnabled()) {
             StringBuilder sb = new StringBuilder();
@@ -793,12 +795,12 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                 }
             }
 
-            LOG.debug("[{}] Process service start: {}({})", getCode(), serviceName, params == null ? "NULL..." : sb.toString());
+            LOG.debug("[{}] Process service start: {}({})", getCode(), serviceCode, params == null ? "NULL..." : sb.toString());
         }
 
         if (null == serviceDefinition) {
             throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED,
-                    "AspectModel [" + getCode() + "] does not implement service [" + serviceName + "]");
+                    "AspectModel [" + getCode() + "] does not implement service [" + serviceCode + "]");
         }
 
         if (params == null) {
@@ -815,14 +817,14 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             }
         }
 
-        IServiceHandler handler = serviceHandlerCollection.get(serviceName);
+        IServiceHandler handler = serviceHandlerCollection.get(serviceCode);
 
         if (handler != null) {
             return handler.processService(this, params);
         }
 
         throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED, "No service handler defined for service "
-                + serviceName + "] on thing [" + getCode() + "]");
+                + serviceCode + "] on thing [" + getCode() + "]");
     }
 
     /**
@@ -837,24 +839,24 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     /**
      * Get the service definition by service name, include the one defined in parent template.
      *
-     * @param serviceName The service name
+     * @param serviceCode The service name
      * @return Definition of the service
      */
     @Override
-    public ServiceDefinition getServiceDefinition(String serviceName) {
-        return serviceDefinitionsMap.get(serviceName);
+    public ServiceDefinition getServiceDefinition(String serviceCode) {
+        return serviceDefinitionsMap.get(serviceCode);
     }
 
     public Map<String, ServiceImplementationDefinition> getServiceImplDefinitions() {
         return serviceImplementationDefinitionMap;
     }
 
-    public IServiceHandler getServiceHandler(String serviceName) {
+    public IServiceHandler getServiceHandler(String serviceCode) {
         if (null == serviceHandlerCollection) {
             throw new RuntimeException("AspectModel[" + getCode() + "] service handler not initialize.");
         }
 
-        return serviceHandlerCollection.get(serviceName);
+        return serviceHandlerCollection.get(serviceCode);
     }
 
     public static AspectModel fromDocument(final AspectDefinition document) throws Exception {

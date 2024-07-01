@@ -28,10 +28,10 @@ public class RemoteDigitalTwin extends DigitalTwin {
     }
 
     @Override
-    public DataSet executeService(String serviceName, KVCollection params) throws Exception {
+    public DataSet executeService(String serviceCode, KVCollection params) throws Exception {
 
         //check environment
-        /*boolean isAddEntityReq = StringUtils.equals(ADD_TWIN_ENTITY_SERVICE, serviceName);
+        /*boolean isAddEntityReq = StringUtils.equals(ADD_TWIN_ENTITY_SERVICE, serviceCode);
         if (!isAddEntityReq) {
             if (!ThreadLocalUtil.isDigitalTwinInfoIntact()) {
 
@@ -49,9 +49,9 @@ public class RemoteDigitalTwin extends DigitalTwin {
                 .build();*/
 
         //try(DigitalEntityReserver reserver = new DigitalEntityReserver(newStoreInfo,this)){
-        remoteServiceHandler.setServiceName(serviceName);
+        remoteServiceHandler.setServiceName(serviceCode);
 
-        params = getKvCollection(serviceName, params);
+        params = getKvCollection(serviceCode, params);
 
         return remoteServiceHandler.processService(this, params);
         //}

@@ -70,13 +70,13 @@ public class ResourceModel extends BaseSkeleton implements IServiceProvider{
   }
 
   @Override
-  public DataSet executeService(String serviceName, KVCollection params) throws Exception {
+  public DataSet executeService(String serviceCode, KVCollection params) throws Exception {
 
-    ServiceDefinition serviceDefinition = getServiceDefinition(serviceName);
+    ServiceDefinition serviceDefinition = getServiceDefinition(serviceCode);
 
     if (null == serviceDefinition) {
       throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED,
-          "ResourceModel [" + getCode() + "] does not implement service[" + serviceName + "]");
+          "ResourceModel [" + getCode() + "] does not implement service[" + serviceCode + "]");
     }
 
     if (params == null) {
@@ -93,12 +93,12 @@ public class ResourceModel extends BaseSkeleton implements IServiceProvider{
       }
     }
 
-    IServiceHandler handler = serviceHandlerCollection.get(serviceName);
+    IServiceHandler handler = serviceHandlerCollection.get(serviceCode);
 
     if (handler == null) {
 
       throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED, "No service handler defined for service["
-          + serviceName + "] on Resource[" + getCode() + "]");
+          + serviceCode + "] on Resource[" + getCode() + "]");
     }
 
     return handler.processService(this, params);

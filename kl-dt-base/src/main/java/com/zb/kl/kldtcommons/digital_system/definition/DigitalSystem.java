@@ -163,8 +163,8 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
         return Class.forName(document.getSkeleton(), true, classLoader).asSubclass(DigitalSystem.class);
     }
 
-    protected KVCollection getKvCollection(String serviceName, KVCollection params) throws StatusCodeException {
-        ServiceDefinition serviceDefinition = getServiceDefinition(serviceName);
+    protected KVCollection getKvCollection(String serviceCode, KVCollection params) throws StatusCodeException {
+        ServiceDefinition serviceDefinition = getServiceDefinition(serviceCode);
 
         if (log.isDebugEnabled()) {
             StringBuilder sb = new StringBuilder();
@@ -176,12 +176,12 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
                 }
             }
 
-            log.debug("[{}] Process start: {}({})", getCode(), serviceName, params == null ? "NULL..." : sb.toString());
+            log.debug("[{}] Process start: {}({})", getCode(), serviceCode, params == null ? "NULL..." : sb.toString());
         }
 
         if (null == serviceDefinition) {
             throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED,
-                    "DigitalTwin [" + getCode() + "] does not implement [" + serviceName + "]");
+                    "DigitalTwin [" + getCode() + "] does not implement [" + serviceCode + "]");
         }
 
         if (params == null) {
@@ -201,17 +201,17 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
     }
 
     @Override
-    public DataSet executeService(String serviceName, KVCollection params) throws Exception {
-        params = getKvCollection(serviceName, params);
+    public DataSet executeService(String serviceCode, KVCollection params) throws Exception {
+        params = getKvCollection(serviceCode, params);
 
-        IServiceHandler handler = serviceHandlerCollection.get(serviceName);
+        IServiceHandler handler = serviceHandlerCollection.get(serviceCode);
 
         if (handler != null) {
             return handler.processService(this, params);
         }
 
         throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED, "No handler defined for "
-                + serviceName + "] on thing [" + getCode() + "]");
+                + serviceCode + "] on thing [" + getCode() + "]");
     }
 
     @Override

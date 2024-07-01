@@ -31,7 +31,7 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler {
 
     private String scriptContent;
 
-    private String serviceImplName;
+    private String serviceImplCode;
 
     private Scriptable preparedScope;
 
@@ -43,7 +43,7 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler {
     protected void initializeHandler() {
         this.scriptContent = (String) getServiceImpl().getExtraInfos().get("source");
 
-        this.serviceImplName = getServiceImpl().getName();
+        this.serviceImplCode = getServiceImpl().getCode();
 
         wrapFactory = new JavaScriptWrapFactory();
 
@@ -67,7 +67,7 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler {
 
                 if (LOG.isDebugEnabled()) {
 
-                    LOG.debug("Setting me to [{}] in [{}].", serviceProvider.getCode(), serviceImplName);
+                    LOG.debug("Setting me to [{}] in [{}].", serviceProvider.getCode(), serviceImplCode);
                 }
             }
 
@@ -82,7 +82,7 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler {
                     if (null != value) {
                         if (LOG.isDebugEnabled()) {
                             LOG.debug("Setting parameter [{}] to [{}] in [{}]", paramName,
-                                    params.getStringValue(paramName), serviceImplName);
+                                    params.getStringValue(paramName), serviceImplCode);
                         }
 
                         scope.put(paramName, scope, Context.javaToJS(value, scope));
@@ -93,14 +93,14 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler {
 
                             if (LOG.isDebugEnabled()) {
                                 LOG.debug("Setting parameter [{}] to [{}] in [{}]", paramName,
-                                        defaultValue.getStringValue(), serviceImplName);
+                                        defaultValue.getStringValue(), serviceImplCode);
                             }
 
                             scope.put(paramName, scope, Context.javaToJS(defaultValue.getValue(), scope));
                         } else {
 
                             if (LOG.isDebugEnabled()) {
-                                LOG.debug("Setting parameter [{}] to undefined in [{}]", paramName, serviceImplName);
+                                LOG.debug("Setting parameter [{}] to undefined in [{}]", paramName, serviceImplCode);
                             }
 
                             scope.put(paramName, scope, Undefined.instance);
@@ -116,7 +116,7 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler {
             /*handle the result*/
             if (null == resultDef) {
                 if (LOG.isDebugEnabled()) {
-                    LOG.debug("No result type was defined for [{}]", serviceImplName);
+                    LOG.debug("No result type was defined for [{}]", serviceImplCode);
                 }
 
                 return new DataSet();
@@ -125,7 +125,7 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler {
             if (DataType.NOTHING == DataType.fromFriendlyName(resultDef.getDataType())) {
 
                 if (LOG.isDebugEnabled()) {
-                    LOG.debug("Result type was NOTHING in [{}]", serviceImplName);
+                    LOG.debug("Result type was NOTHING in [{}]", serviceImplCode);
                 }
 
                 return new DataSet();
@@ -135,29 +135,29 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler {
             if (result instanceof Undefined) {
 
                 if (LOG.isDebugEnabled()) {
-                    LOG.debug("Result had a undefined value in [{}]", serviceImplName);
+                    LOG.debug("Result had a undefined value in [{}]", serviceImplCode);
                 }
 
-                throw new StatusCodeException(StatusCode.E_RESULT_VAR_UNEFINED, serviceImplName + " execute ERROR !");
+                throw new StatusCodeException(StatusCode.E_RESULT_VAR_UNEFINED, serviceImplCode + " execute ERROR !");
             }
 
             if (null == result) {
 
                 if (LOG.isDebugEnabled()) {
-                    LOG.debug("Result had a null value in [{}]", serviceImplName);
+                    LOG.debug("Result had a null value in [{}]", serviceImplCode);
                 }
 
                 return new DataSet();
             }
 
             if (LOG.isDebugEnabled()) {
-                LOG.debug("Result has a value in [{}]", serviceImplName);
+                LOG.debug("Result has a value in [{}]", serviceImplCode);
             }
 
             if (!(result instanceof DtDataSetAdapter) && !(result instanceof DataSet)) {
 
                 if (LOG.isDebugEnabled()) {
-                    LOG.debug("Result value was a native objcet in [{}]", serviceImplName);
+                    LOG.debug("Result value was a native objcet in [{}]", serviceImplCode);
                 }
 
                 result = DSLConverter.convert(result, scope);
@@ -168,7 +168,7 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler {
             if (DataType.DATASET == DataType.fromFriendlyName(resultDef.getDataType())) {
 
                 if (LOG.isDebugEnabled()) {
-                    LOG.debug("Result type was an DATASET in [{}]", serviceImplName);
+                    LOG.debug("Result type was an DATASET in [{}]", serviceImplCode);
                 }
 
                 DataSet itResult = (DataSet) Context.jsToJava(result, DataSet.class);
@@ -177,14 +177,14 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler {
             }
 
             if (LOG.isDebugEnabled()) {
-                LOG.debug("Result type was an [{}] in [{}] Object[{}]", resultDef.getDataType(), serviceImplName, result);
+                LOG.debug("Result type was an [{}] in [{}] Object[{}]", resultDef.getDataType(), serviceImplCode, result);
             }
 
             DataSet table = ((DtDataSetAdapter) result).getDataSet();
             if (table.getRowCount() <= 0) {
 
                 if (LOG.isDebugEnabled()) {
-                    LOG.debug("Result Dataset had no datas in [{}]", serviceImplName);
+                    LOG.debug("Result Dataset had no datas in [{}]", serviceImplCode);
                 }
 
                 return new DataSet();
@@ -194,7 +194,7 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler {
             if (fieldNames.isEmpty()) {
 
                 if (LOG.isDebugEnabled()) {
-                    LOG.debug("Result Dataset had no fields in [{}]", serviceImplName);
+                    LOG.debug("Result Dataset had no fields in [{}]", serviceImplCode);
                 }
 
                 return new DataSet();
@@ -274,7 +274,7 @@ public class JavaScriptServiceHandler extends AbstractServiceHandler {
 
         if (LOG.isDebugEnabled()) {
             String returnValue = (resultPrimitive == null) ? null : resultPrimitive.getStringValue();
-            LOG.debug("Result value was [{}] in [{}]", returnValue, serviceImplName);
+            LOG.debug("Result value was [{}] in [{}]", returnValue, serviceImplCode);
         }
 
         if (resultType == DataType.DATASET

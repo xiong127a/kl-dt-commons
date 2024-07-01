@@ -10,6 +10,7 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import com.zb.kl.kldtcommons.common.Constant;
+import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.common.utils.EntityUtilities;
@@ -168,15 +169,23 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             //执行引擎重启时恢复孪生体状态
             RedisUtil.addHashValue(getAbilityTwinProcessCode(), hostAddress, DigitalTwinStatus.START.getCode());
+            LOG.info("Add cache info for engine restart use Key[abilityCode-twinCode-processCode] = [{}] hashKey[hostAddress] = [{}] value[twinStatus] = [{}] ",
+                    getAbilityTwinProcessCode(), hostAddress, DigitalTwinStatus.START.getCode());
 
             //网关使用该数据查询调用孪生体服务节点ip，孪生体跨节点调用时使用（仅保存可提供服务的孪生体ip）
-            RedisUtil.addHashValue(getAbilityAndTwinName(), hostAddress, processCode);
+            RedisUtil.addHashValue(getAbilityTwinCodeGateway(), hostAddress, processCode);
+            LOG.info("Add cache info for gateway provide service Key[gateway:twinService:abilityCode_twinCode] = [{}] hashKey[hostAddress] = [{}] value[processCode] = [{}] ",
+                    getAbilityTwinCodeGateway(), hostAddress, processCode);
 
             //网关恢复时使用该数据进行重建
             RedisUtil.addHashValue(getAbilityAndProcessCode(), getId(), hostAddress);
+            LOG.info("Add cache info for gateway restart use Key[gateway:twinIp:abilityCode_twinCode] = [{}] hashKey[twinId] = [{}] value[hostAddress] = [{}] ",
+                    getAbilityAndProcessCode(), getId(), hostAddress);
 
             //孪生体更新时使用
-            RedisUtil.addHashValue(getUpdateKey(), hostAddress, DigitalTwinStatus.START.getCode());
+            RedisUtil.addHashValue(getUpdateKey(), hostAddress, null);
+            LOG.info("Add cache info for engine restart use Key[abilityCode_twinCode_processCode] = [{}] hashKey[hostAddress] = [{}] value[twinStatus] = [{}] ",
+                    getUpdateKey(), hostAddress, null);
         }
     }
 
@@ -184,24 +193,21 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         this.setStatus(DigitalTwinStatus.DISABLE.getCode());
 
         RedisUtil.hashDelete(getAbilityTwinProcessCode(), hostAddress);
-        RedisUtil.hashDelete(getAbilityAndTwinName(), hostAddress);
+        RedisUtil.hashDelete(getAbilityTwinCodeGateway(), hostAddress);
     }
 
     public void onLineDigitalTwin() {
         this.setStatus(DigitalTwinStatus.START.getCode());
 
         RedisUtil.addHashValue(getAbilityTwinProcessCode(), hostAddress, DigitalTwinStatus.START.getCode());
-        RedisUtil.addHashValue(getAbilityAndTwinName(), hostAddress, processCode);
-//        RedisUtil.addHashValue(getUpdateKey(), hostAddress, DigitalTwinStatus.START.getCode());
+        RedisUtil.addHashValue(getAbilityTwinCodeGateway(), hostAddress, processCode);
     }
 
     public void offLineDigitalTwin() {
         this.setStatus(DigitalTwinStatus.DISABLE.getCode());
 
         RedisUtil.addHashValue(getAbilityTwinProcessCode(), hostAddress, DigitalTwinStatus.DISABLE.getCode());
-        RedisUtil.hashDelete(getAbilityAndTwinName(), hostAddress);
-        //孪生体更新时使用
-//        RedisUtil.addHashValue(getUpdateKey(), hostAddress, DigitalTwinStatus.DISABLE.getCode());
+        RedisUtil.hashDelete(getAbilityTwinCodeGateway(), hostAddress);
     }
 
     @Override
@@ -214,14 +220,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         this.serviceImplementationDefinitionMap = null;
         this.propertyCollection = null;
         this.serviceHandlerCollection = null;
-
-        Long abilityAndTwinNameResult = RedisUtil.hashDelete(getAbilityTwinProcessCode(), hostAddress);
-        Long abilityAndProcessCodeResult = RedisUtil.hashDelete(getAbilityAndProcessCode(), getId());
-        Long updateKeyResult = RedisUtil.hashDelete(getUpdateKey(), hostAddress);
-
-        LOG.warn("Remove Gateway execute service information for use. Key = [{}] hashKey = [{}] execute result = [{}]", getAbilityAndTwinName(), hostAddress, abilityAndTwinNameResult);
-        LOG.warn("Remove Gateway create digital twin information for use. Key = [{}] hashKey = [{}] execute result = [{}]", getAbilityAndProcessCode(), getId(), abilityAndProcessCodeResult);
-        LOG.warn("Remove Builder project update digital twin information for use. Key = [{}] hashKey = [{}] execute result = [{}]", getUpdateKey(), hostAddress, updateKeyResult);
     }
 
     public final void initializeHandlers() {
@@ -651,29 +649,29 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         property.setTimeValue(aspectPropName, value, utcMillis);
     }
 
-    public DataSet executeRelationTwinService(String relationTwinCode, String serviceName, KVCollection params) throws Exception {
+    public DataSet executeRelationTwinService(String relationTwinCode, String serviceCode, KVCollection params) throws Exception {
         DigitalTwin targetTwin = new DigitalTwin();
         targetTwin.setCode(relationTwinCode);
         targetTwin.setAbilityCode(abilityCode);
 
         try (DigitalEntityReserver reserver = new DigitalEntityReserver(targetTwin)) {
-            return digitalTwinManager.getEntity(targetTwin).executeService(serviceName, params);
+            return digitalTwinManager.getEntity(targetTwin).executeService(serviceCode, params);
         }
     }
 
     /**
      * Execute by name and parameters.
      *
-     * @param serviceName the name
+     * @param serviceCode the name
      * @param params      parameter list
      * @return The result in <code>DataSet</code>
      * @throws Exception the given name not exist or thing is not in start status.
      */
     @Override
-    public DataSet executeService(String serviceName, KVCollection params) throws Exception {
+    public DataSet executeService(String serviceCode, KVCollection params) throws Exception {
 
         //check environment
-        boolean isAddEntityReq = StringUtils.equals(ADD_TWIN_ENTITY_SERVICE, serviceName);
+        boolean isAddEntityReq = StringUtils.equals(ADD_TWIN_ENTITY_SERVICE, serviceCode);
         if (!isAddEntityReq) {
             if (!ThreadLocalUtil.isDigitalTwinInfoIntact()) {
 
@@ -687,20 +685,20 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
         }
 
-        params = getKvCollection(serviceName, params);
+        params = getKvCollection(serviceCode, params);
 
-        IServiceHandler handler = serviceHandlerCollection.get(serviceName);
+        IServiceHandler handler = serviceHandlerCollection.get(serviceCode);
 
         if (handler != null) {
             return handler.processService(this, params);
         }
 
         throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED, "No handler defined for "
-                + serviceName + "] on thing [" + getCode() + "]");
+                + serviceCode + "] on thing [" + getCode() + "]");
     }
 
-    protected KVCollection getKvCollection(String serviceName, KVCollection params) throws StatusCodeException {
-        ServiceDefinition serviceDefinition = getServiceDefinition(serviceName);
+    protected KVCollection getKvCollection(String serviceCode, KVCollection params) throws StatusCodeException {
+        ServiceDefinition serviceDefinition = getServiceDefinition(serviceCode);
 
         if (LOG.isDebugEnabled()) {
             StringBuilder sb = new StringBuilder();
@@ -712,12 +710,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 }
             }
 
-            LOG.debug("[{}] Process start: {}({})", getCode(), serviceName, params == null ? "NULL..." : sb.toString());
+            LOG.debug("[{}] Process start: {}({})", getCode(), serviceCode, params == null ? "NULL..." : sb.toString());
         }
 
         if (null == serviceDefinition) {
             throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED,
-                    "DigitalTwin [" + getCode() + "] does not implement [" + serviceName + "]");
+                    "DigitalTwin [" + getCode() + "] does not implement [" + serviceCode + "]");
         }
 
         if (params == null) {
@@ -748,25 +746,25 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     /**
      * Get the definition by name, include the one defined in parent template.
      *
-     * @param serviceName The name
+     * @param serviceCode The name
      * @return Definition of the service
      */
     @Override
-    public ServiceDefinition getServiceDefinition(String serviceName) {
-        return serviceDefinitionMap.get(serviceName);
+    public ServiceDefinition getServiceDefinition(String serviceCode) {
+        return serviceDefinitionMap.get(serviceCode);
     }
 
     public Map<String, ServiceImplementationDefinition> getServiceImplDefinitions() {
         return serviceImplementationDefinitionMap;
     }
 
-    public IServiceHandler getServiceHandler(String serviceName) {
+    public IServiceHandler getServiceHandler(String serviceCode) {
         if (null == serviceHandlerCollection) {
 
             throw new RuntimeException("DigitalTwin[" + getCode() + "] handler not initialize.");
         }
 
-        return serviceHandlerCollection.get(serviceName);
+        return serviceHandlerCollection.get(serviceCode);
     }
 
     public static DigitalTwin fromDocument(final TwinningDefinition document) throws Exception {
@@ -917,7 +915,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             } catch (Exception e) {
                 LOG.error("Digital twin initialize properties, use aspectModel definition create aspectModel error !", e);
 
-                return;
+                throw CommonException.error(String.format("initialize digital twin properties failed. Failed reason is [%s]", e.getMessage()));
             }
 
             DigitalTwinProperty prop = new DigitalTwinProperty(getCode(), propertyDefinitions.get(propertyName), bindingDocument, aspectModel);
@@ -1374,9 +1372,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      */
     public String getAbilityTwinProcessCode() {
         if (StrUtil.isBlank(abilityCode) || StrUtil.isBlank(getCode()) || StrUtil.isBlank(processCode)) {
-            LOG.warn("Lack Necessity Msg eg Entity Ability Name ProcessCode");
+            LOG.warn("Lack necessity msg eg entity abilityCode twinCode processCode");
 
-            return null;
+            throw CommonException.error(String.format("Lack necessity msg eg entity abilityCode [%s] twinCode [%s] processCode [%s]",
+                    abilityCode, getCode(), processCode));
         }
 
         return abilityCode + "-" + getCode() + "-" + processCode;
@@ -1390,9 +1389,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      */
     public String getAbilityTwinCode() {
         if (StrUtil.isBlank(abilityCode) || StrUtil.isBlank(getCode())) {
-            LOG.warn("Lack Necessity Msg eg Entity Ability Name ");
+            LOG.warn("Lack necessity msg eg entity abilityCode twinCode ");
 
-            return null;
+            throw CommonException.error(String.format("Lack necessity msg eg entity abilityCode [%s] twinCode [%s]",
+                    abilityCode, getCode()));
         }
 
         //加后缀防止有孪生体名称前缀相同 eg:12771259453344-demo_twin 12771259453344-demo_twin2
@@ -1405,14 +1405,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      *
      * @return ability_digitalTwinId
      */
-    public String getAbilityAndTwinName() {
-        if (StrUtil.isBlank(getAbilityCode()) || StrUtil.isBlank(getCode())) {
-            LOG.warn("Lack Necessity Msg eg Entity Ability Name");
+    public String getAbilityTwinCodeGateway() {
+        if (StrUtil.isBlank(abilityCode) || StrUtil.isBlank(getCode())) {
+            LOG.warn("Lack necessity msg eg entity abilityCode twinCode");
 
-            return null;
+            throw CommonException.error(String.format("Lack necessity msg eg entity abilityCode [%s] twinCode [%s]", abilityCode, getCode()));
         }
 
-        return "gateway:twinService:" + getAbilityCode() + "_" + getCode();
+        return "gateway:twinService:" + abilityCode + "_" + getCode();
     }
 
     /**

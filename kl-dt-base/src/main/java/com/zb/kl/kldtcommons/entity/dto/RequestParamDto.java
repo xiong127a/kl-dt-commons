@@ -17,7 +17,7 @@ import java.io.Serializable;
 public class RequestParamDto implements Serializable {
 
     //能力中心id/项目code，如:12771259453344
-    private Long abilityId;
+    private Long abilityCode;
 
     //数字线程code，如：1154440541120
     private Long processCode;

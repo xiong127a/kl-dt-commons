@@ -119,6 +119,7 @@ public class FieldDefinition extends BaseObject implements Cloneable {
 
       JSONObject jsonObject = new JSONObject();
 
+      jsonObject.put("code", getCode());
       jsonObject.put("name", getName());
       jsonObject.put("description", getDescription());
       jsonObject.put("dataType", dataType);
