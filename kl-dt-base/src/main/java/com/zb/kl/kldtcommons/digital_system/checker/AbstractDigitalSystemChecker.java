@@ -81,7 +81,7 @@ public abstract class AbstractDigitalSystemChecker implements DigitalSystemCheck
                 logger.error("Host or port is invalid!", e);
                 return false;
             } finally {
-                if (socket.isConnected()) {
+                if (!socket.isClosed()) {
                     try {
                         socket.close();
                     } catch (IOException e) {
