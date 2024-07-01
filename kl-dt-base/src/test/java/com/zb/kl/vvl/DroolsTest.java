@@ -3,6 +3,7 @@ package com.zb.kl.vvl;
 import cn.hutool.core.util.ObjectUtil;
 import com.zb.kl.kldtcommons.handlers.DroolsServiceHandler;
 import com.zb.kl.kldtcommons.handlers.IServiceHandler;
+import com.zb.kl.kldtcommons.types.DataSet;
 import org.junit.Test;
 
 /**
@@ -22,7 +23,8 @@ public class DroolsTest {
             //IServiceHandler handler = DroolsServiceHandler.class.newInstance();
             IServiceHandler handler = DroolsServiceHandler.class.getDeclaredConstructor().newInstance();
 
-            handler.processService(null, null);
+            DataSet dataSet = handler.processService(null, null);
+            assert (dataSet == null);
         } catch (Exception e) {
             System.out.println();
         }
