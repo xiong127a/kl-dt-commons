@@ -73,21 +73,12 @@ public abstract class AbstractDigitalSystemChecker implements DigitalSystemCheck
         if ((IPV4_PATTERN.matcher(host).matches() || IPV6_PATTERN.matcher(host).matches())
                 && !ObjectUtils.isEmpty(port = entity.getPort())) {
 
-            Socket socket = new Socket();
-            try {
+            try (Socket socket = new Socket();) {
                 socket.connect(new InetSocketAddress(host, port), TIMEOUT);
                 return true;
             } catch (Exception e) {
                 logger.error("Host or port is invalid!", e);
                 return false;
-            } finally {
-                if (!socket.isClosed()) {
-                    try {
-                        socket.close();
-                    } catch (IOException e) {
-                        logger.error("Failed to close socket!", e);
-                    }
-                }
             }
         }
 
