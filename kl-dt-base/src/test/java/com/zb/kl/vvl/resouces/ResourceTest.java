@@ -3,6 +3,7 @@ package com.zb.kl.vvl.resouces;
 import cn.hutool.core.io.FileUtil;
 import com.zb.kl.kldtcommons.metadata.FieldDefinition;
 import com.zb.kl.kldtcommons.metadata.ResourceDefinition;
+import org.junit.Test;
 import org.yaml.snakeyaml.TypeDescription;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.Constructor;
@@ -34,6 +35,7 @@ public class ResourceTest {
         return constructor;
     }
 
+    @Test
     public void getResource() {
         Yaml yaml = new Yaml(getBuiltInEntityCollectionContructor());
         InputStream yamlStream = null;
