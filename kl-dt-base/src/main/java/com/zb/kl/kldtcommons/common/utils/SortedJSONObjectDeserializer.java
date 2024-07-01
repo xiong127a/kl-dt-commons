@@ -10,6 +10,7 @@ import com.fasterxml.jackson.datatype.jsonorg.JSONArrayDeserializer;
 import java.io.IOException;
 //import org.json.JSONArray;
 import org.json.JSONException;
+import org.json.JSONObject;
 
 public class SortedJSONObjectDeserializer extends StdDeserializer<SortedJSONObject> {
 
@@ -42,7 +43,7 @@ public class SortedJSONObjectDeserializer extends StdDeserializer<SortedJSONObje
               ob.put(fieldName, jp.getText());
               break block15;
             case VALUE_NULL :
-              ob.put(fieldName, SortedJSONObject.NULL);
+              ob.put(fieldName, JSONObject.NULL);
               break block15;
             case VALUE_TRUE :
               ob.put(fieldName, Boolean.TRUE);
