@@ -16,12 +16,12 @@ import java.util.Map;
  */
 public class FlightPlanAspectModel extends AspectModel implements DigitalSystemAdapterRequester {
 
-    private NoahDigitalSystem provider;
+    private NoahDigitalSystem digitalSystemProvider;
 
     private FlightPlanAdapter<AspectModel, DigitalSystemConnParam> adapter;
 
-    public void setProvider(NoahDigitalSystem provider) {
-        this.provider = provider;
+    public void setDigitalSystemProvider(NoahDigitalSystem digitalSystemProvider) {
+        this.digitalSystemProvider = digitalSystemProvider;
     }
 
     @Override
@@ -37,15 +37,15 @@ public class FlightPlanAspectModel extends AspectModel implements DigitalSystemA
         try {
             Class<? extends DigitalSystemAdapter> clazz = this.getNeedAdapterClazz();
 
-            if (!this.provider.isSupportAdapter(clazz)) {
+            if (!this.digitalSystemProvider.isSupportAdapter(clazz)) {
                 return null;
             }
 
-            if (!this.provider.checkConnected()) {
+            if (!this.digitalSystemProvider.checkConnected()) {
                 return null;
             }
 
-            this.adapter = ((FlightPlanAdapter<AspectModel, DigitalSystemConnParam>) this.provider.getAdapterInstance(clazz, getDigitalTwin().getAbilityCode(), getDigitalTwin().getId(), getDigitalTwinPropertyId(), this.getProvider()));
+            this.adapter = ((FlightPlanAdapter<AspectModel, DigitalSystemConnParam>) this.digitalSystemProvider.getAdapterInstance(clazz, getDigitalTwin().getAbilityCode(), getDigitalTwin().getId(), getDigitalTwinPropertyId(), this.getProvider()));
 
             return this.adapter.listFlightPlanPage(param.get("current"), param.get("size"));
         } catch (Exception e) {

@@ -67,7 +67,7 @@ public class Test {
         FlightPlanAspectModel aspectModel = new FlightPlanAspectModel();
 
         // 5、为数字模型设置数字系统实例
-        aspectModel.setProvider(digitalSystem);
+        aspectModel.setDigitalSystemProvider(digitalSystem);
 
         Map<String, Integer> param = new HashMap<>();
         param.put("current", 1);
