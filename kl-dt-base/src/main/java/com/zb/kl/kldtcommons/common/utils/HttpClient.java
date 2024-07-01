@@ -71,7 +71,7 @@ public class HttpClient {
             while(((inputStr = rd.readLine()) != null)) {
                 sb.append(inputStr);
             }
-            map =  JSONObject.parseObject(sb.toString());
+            map =  JSON.parseObject(sb.toString());
         } catch (Exception e) {
             e.printStackTrace();
         }
