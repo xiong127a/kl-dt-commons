@@ -14,6 +14,7 @@ import java.lang.reflect.Type;
 import java.util.Iterator;
 import org.json.JSONArray;
 import org.json.JSONException;
+import org.json.JSONObject;
 
 public final class SortedJSONObjectSerializer extends StdSerializer<SortedJSONObject> {
 
@@ -49,7 +50,7 @@ public final class SortedJSONObjectSerializer extends StdSerializer<SortedJSONOb
       } catch (JSONException e) {
         throw new JsonGenerationException(e);
       }
-      if (ob == null || ob == SortedJSONObject.NULL) {
+      if (ob == null || ob == JSONObject.NULL) {
         if (!provider.isEnabled(SerializationFeature.WRITE_NULL_MAP_VALUES)) {
           continue;
         }
