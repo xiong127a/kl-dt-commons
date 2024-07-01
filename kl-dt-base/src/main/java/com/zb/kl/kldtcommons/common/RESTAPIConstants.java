@@ -489,14 +489,14 @@ public final class RESTAPIConstants {
     }
 
     public enum Characteristic {
-        Unknown((byte) -1),
-        Custom((byte) 0),
-        Properties((byte) 1),
-        Services((byte) 2),
-        Events((byte) 3),
-        PropertiesVTQ((byte) 4),
-        ConfigurationTables((byte) 5),
-        Content((byte) 6);
+        UNKNOWN((byte) -1),
+        CUSTOM((byte) 0),
+        PROPERTIES((byte) 1),
+        SERVICES((byte) 2),
+        EVENTS((byte) 3),
+        PROPERTIES_VTQ((byte) 4),
+        CONFIGURATION_TABLES((byte) 5),
+        CONTENT((byte) 6);
 
         private byte _code;
 
@@ -515,7 +515,7 @@ public final class RESTAPIConstants {
                 }
                 return type;
             }
-            return Unknown;
+            return UNKNOWN;
         }
     }
 
