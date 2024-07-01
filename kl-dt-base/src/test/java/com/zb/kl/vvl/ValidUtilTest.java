@@ -1,6 +1,7 @@
 package com.zb.kl.vvl;
 
 import com.zb.kl.kldtcommons.metadata.TwinningDefinition;
+import org.junit.Test;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.ParameterizedType;
@@ -17,8 +18,9 @@ import java.util.List;
  */
 public class ValidUtilTest {
 
-    public static void main(String[] args) {
-//        Field[] fields = TwinningDefinition.class.getDeclaredFields();
+    @Test
+    public void testDefinition() {
+        //        Field[] fields = TwinningDefinition.class.getDeclaredFields();
         List<Field> list = new ArrayList<>();
         Class<?> clazz = TwinningDefinition.class;
         while (clazz != Object.class) {
@@ -41,5 +43,9 @@ public class ValidUtilTest {
             }
             System.out.println(f.toString());
         }
+    }
+
+    public static void main(String[] args) {
+        System.out.println("main test.");
     }
 }
