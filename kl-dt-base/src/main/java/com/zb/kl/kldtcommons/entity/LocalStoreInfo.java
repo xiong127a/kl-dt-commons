@@ -67,11 +67,6 @@ public class LocalStoreInfo implements Cloneable{
 
     @Override
     public LocalStoreInfo clone() throws CloneNotSupportedException {
-        return LocalStoreInfo.builder()
-                .abilityCode(abilityCode)
-                .twinCode(twinCode)
-                .entityDataId(entityDataId)
-                .entityCode(entityCode)
-                .build();
+        return (LocalStoreInfo) super.clone();
     }
 }
