@@ -30,6 +30,10 @@ public final class DataSchemaDefinitionFactory {
 
   public static final String SHAPE_MODEL_LIST = "ModelList";
 
+  private static final String PROPERTY_NAME = "propertyName";
+  private static final String DESCRIPTION = "description";
+  private static final String STATUS = "status";
+
   private static final Map<String, DataSchemaDefinition> DATA_SCHEMA_DEFINITION_MAP = new HashMap<>();
 
   static {
@@ -41,7 +45,7 @@ public final class DataSchemaDefinitionFactory {
 //  ds.addFieldDefinition(new FieldDefinition("ackBy", DataType.STRING));
 //  ds.addFieldDefinition(new FieldDefinition("ack", DataType.BOOLEAN));
     ds.addFieldDefinition(new FieldDefinition("alertName", DataType.STRING));
-    ds.addFieldDefinition(new FieldDefinition("propertyName", DataType.STRING));
+    ds.addFieldDefinition(new FieldDefinition(PROPERTY_NAME, DataType.STRING));
     ds.addFieldDefinition(new FieldDefinition("propertyValue", DataType.STRING));
 //  ds.addFieldDefinition(new FieldDefinition("sourceProperty", DataType.STRING));
 //    ds.addFieldDefinition(new FieldDefinition("description", DataType.STRING));
@@ -53,7 +57,7 @@ public final class DataSchemaDefinitionFactory {
     // initialize SHAPE_ALERT_DEFINITION
     ds = new DataSchemaDefinition();
     ds.addFieldDefinition(new FieldDefinition("name", DataType.STRING));
-    ds.addFieldDefinition(new FieldDefinition("description", DataType.STRING));
+    ds.addFieldDefinition(new FieldDefinition(DESCRIPTION, DataType.STRING));
     ds.addFieldDefinition(new FieldDefinition("alertAttributes", DataType.DATASET));
     ds.addFieldDefinition(new FieldDefinition("alertType", DataType.STRING));
     ds.addFieldDefinition(new FieldDefinition("priority", DataType.INT));
@@ -63,7 +67,7 @@ public final class DataSchemaDefinitionFactory {
 
     // initialize SHAPE_PROPERTY_VALUE_CHANGE_EVENT
     ds = new DataSchemaDefinition();
-    ds.addFieldDefinition(new FieldDefinition("propertyName", DataType.STRING));
+    ds.addFieldDefinition(new FieldDefinition(PROPERTY_NAME, DataType.STRING));
     ds.addFieldDefinition(new FieldDefinition("newPropertyValue", DataType.STRING));
     ds.addFieldDefinition(new FieldDefinition("oldPropertyValue", DataType.STRING));
     ds.setName(SHAPE_PROPERTY_VALUE_CHANGE_EVENT);
@@ -79,7 +83,7 @@ public final class DataSchemaDefinitionFactory {
     // initialize SHAPE_ENTITY_LIST
     ds = new DataSchemaDefinition();
     ds.addFieldDefinition(new FieldDefinition("name", DataType.STRING));
-    ds.addFieldDefinition(new FieldDefinition("description", DataType.STRING));
+    ds.addFieldDefinition(new FieldDefinition(DESCRIPTION, DataType.STRING));
     ds.addFieldDefinition(new FieldDefinition("baseTemplate", DataType.STRING));
     ds.setName(SHAPE_ENTITY_LIST);
     DATA_SCHEMA_DEFINITION_MAP.put(SHAPE_ENTITY_LIST, ds);
@@ -87,7 +91,7 @@ public final class DataSchemaDefinitionFactory {
     // initialize SHAPE_PROPERTY_DEFINITION
     ds = new DataSchemaDefinition();
     ds.addFieldDefinition(new FieldDefinition("name", DataType.STRING));
-    ds.addFieldDefinition(new FieldDefinition("description", DataType.STRING));
+    ds.addFieldDefinition(new FieldDefinition(DESCRIPTION, DataType.STRING));
     ds.addFieldDefinition(new FieldDefinition("dataType", DataType.STRING));
     ds.addFieldDefinition(new FieldDefinition("isReadOnly", DataType.BOOLEAN));
     ds.addFieldDefinition(new FieldDefinition("isPersistent", DataType.BOOLEAN));
@@ -98,7 +102,7 @@ public final class DataSchemaDefinitionFactory {
     // initialize SHAPE_SERVICE_DEFINITION
     ds = new DataSchemaDefinition();
     ds.addFieldDefinition(new FieldDefinition("name", DataType.STRING));
-    ds.addFieldDefinition(new FieldDefinition("description", DataType.STRING));
+    ds.addFieldDefinition(new FieldDefinition(DESCRIPTION, DataType.STRING));
     ds.addFieldDefinition(new FieldDefinition("parameterDefinitions", DataType.DATASET));
     ds.addFieldDefinition(new FieldDefinition("resultType", DataType.DATASET));
     ds.setName(SHAPE_SERVICE_DEFINITION);
@@ -106,7 +110,7 @@ public final class DataSchemaDefinitionFactory {
 
     // initialize SHAPE_ALERT_ACTIVE_STATUS
     ds = new DataSchemaDefinition();
-    ds.addFieldDefinition(new FieldDefinition("propertyName", DataType.STRING));
+    ds.addFieldDefinition(new FieldDefinition(PROPERTY_NAME, DataType.STRING));
     ds.addFieldDefinition(new FieldDefinition("propertyValue", DataType.STRING));
     ds.addFieldDefinition(new FieldDefinition("alertName", DataType.STRING));
     ds.addFieldDefinition(new FieldDefinition("isActive", DataType.BOOLEAN));
@@ -115,14 +119,14 @@ public final class DataSchemaDefinitionFactory {
 
     // initialize CHECK_SCRIPT_RESULT
     ds = new DataSchemaDefinition();
-    ds.addFieldDefinition(new FieldDefinition("status", "Status indicator (true = successful)", DataType.BOOLEAN));
+    ds.addFieldDefinition(new FieldDefinition(STATUS, "Status indicator (true = successful)", DataType.BOOLEAN));
     ds.addFieldDefinition(new FieldDefinition("message", "Error or informational message", DataType.STRING));
     ds.setName(CHECK_SCRIPT_RESULT);
     DATA_SCHEMA_DEFINITION_MAP.put(CHECK_SCRIPT_RESULT, ds);
 
     // CHECK_SCRIPT_WITH_ROW_COL_RESULT
     ds = new DataSchemaDefinition();
-    ds.addFieldDefinition(new FieldDefinition("status", "Status indicator (true = successful)", DataType.BOOLEAN));
+    ds.addFieldDefinition(new FieldDefinition(STATUS, "Status indicator (true = successful)", DataType.BOOLEAN));
     ds.addFieldDefinition(new FieldDefinition("message", "Error or informational message", DataType.STRING));
     ds.addFieldDefinition(new FieldDefinition("lineNumber", "The line number of the error/warning; ignored if status is TRUE", DataType.INT));
     ds.addFieldDefinition(new FieldDefinition("columnNumber", "The column number of the error/warning; ignored if status is TRUE", DataType.INT));
@@ -143,11 +147,11 @@ public final class DataSchemaDefinitionFactory {
     ds = new DataSchemaDefinition();
     ds.addFieldDefinition(new FieldDefinition("modelName", DataType.STRING));
     ds.addFieldDefinition(new FieldDefinition("modelVersion", DataType.STRING));
-    ds.addFieldDefinition(new FieldDefinition("description", DataType.STRING));
+    ds.addFieldDefinition(new FieldDefinition(DESCRIPTION, DataType.STRING));
     ds.addFieldDefinition(new FieldDefinition("input", DataType.JSON_ARRAY));
     ds.addFieldDefinition(new FieldDefinition("output", DataType.JSON));
     ds.addFieldDefinition(new FieldDefinition("url", DataType.STRING));
-    ds.addFieldDefinition(new FieldDefinition("status", DataType.STRING));
+    ds.addFieldDefinition(new FieldDefinition(STATUS, DataType.STRING));
     ds.setName(SHAPE_MODEL_LIST);
     DATA_SCHEMA_DEFINITION_MAP.put(SHAPE_MODEL_LIST, ds);
   }
