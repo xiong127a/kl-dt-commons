@@ -1,9 +1,10 @@
 package com.zb.kl.kldtcommons.handlers;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.ObjectUtil;
-import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.dto.RuleObject;
@@ -64,7 +65,7 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
         this.droolsContent = (String) getServiceImpl().getExtraInfos().get("code");
         String droolsRuleTextObjStr = (String) getServiceImpl().getExtraInfos().get("drools_rule_text_obj");
         //List<Object> propertyStrList = RedisUtil.range(Constant.RULE_PROPERTY_RELATION.concat(String.valueOf(serviceId)), 0, -1);
-        if (!"null".equalsIgnoreCase(droolsRuleTextObjStr) && StrUtil.isNotEmpty(droolsRuleTextObjStr)) {
+        if (!"null".equalsIgnoreCase(droolsRuleTextObjStr) && CharSequenceUtil.isNotEmpty(droolsRuleTextObjStr)) {
             this.ruleTextObjectMap = JSON.parseObject(droolsRuleTextObjStr, Map.class);
             for (Map.Entry<String, Map<String, Object>> entry : ruleTextObjectMap.entrySet()) {
                 String key = entry.getKey();
@@ -108,7 +109,7 @@ public class DroolsServiceHandler extends AbstractServiceHandler {
             /* execute drools*/
             //获取组装规则执行所需入参
             Map<String, Object> paramMap = new HashMap<>();
-            if (CollectionUtil.isNotEmpty(allTextObjectList)) {
+            if (CollUtil.isNotEmpty(allTextObjectList)) {
                 for (RuleTextObject ruleTextObject : allTextObjectList) {
                     String abilityId = digitalTwin.getAbilityCode();
                     String twinName = ruleTextObject.getTwinName();
