@@ -117,7 +117,7 @@ public final class BasicTimestamp implements IBasicType<BasicTimestamp, Long>, C
             return Integer.MIN_VALUE;
         }
         int hi = (int) (this._value >>> 32);
-        int lo = (int) (this._value & -1L);
+        int lo = Integer.parseInt(this._value.toString());
         return lo ^ Integer.reverse(hi);
     }
 
