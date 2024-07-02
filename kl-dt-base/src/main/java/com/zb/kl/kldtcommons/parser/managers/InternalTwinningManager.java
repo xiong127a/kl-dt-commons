@@ -30,14 +30,10 @@ public class InternalTwinningManager extends InternalModelManager<String, Twinni
         return getInstance(new InternalTwinningParser());
     }
 
-    public static InternalTwinningManager getInstance(InternalTwinningParser parser) {
+    public static synchronized InternalTwinningManager getInstance(InternalTwinningParser parser) {
         if (singleton == null) {
-            synchronized (InternalTwinningManager.class) {
-                if (singleton == null) {
-                    singleton = new InternalTwinningManager(parser);
-                    singleton.init();
-                }
-            }
+            singleton = new InternalTwinningManager(parser);
+            singleton.init();
         }
         return singleton;
     }
