@@ -22,14 +22,10 @@ public class InternalResourceManager extends InternalModelManager<String, Resour
         return getInstance(new InternalResourceParser());
     }
 
-    public static InternalResourceManager getInstance(InternalResourceParser internalResourceParser) {
+    public static synchronized InternalResourceManager getInstance(InternalResourceParser internalResourceParser) {
         if (singleton == null) {
-            synchronized (InternalResourceManager.class) {
-                if (singleton == null) {
-                    singleton = new InternalResourceManager(internalResourceParser);
-                    singleton.init();
-                }
-            }
+            singleton = new InternalResourceManager(internalResourceParser);
+            singleton.init();
         }
         return singleton;
     }
