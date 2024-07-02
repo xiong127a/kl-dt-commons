@@ -159,7 +159,7 @@ public final class BasicDouble implements IBasicType<BasicDouble, Double>, Clone
         }
         long bits = Double.doubleToLongBits(this._value);
         int hi = (int) (bits >>> 32);
-        int lo = (int) (bits & -1L);
+        int lo = (int) (bits);
         return lo ^ Integer.reverse(hi);
     }
 
