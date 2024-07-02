@@ -151,7 +151,7 @@ public final class BasicLong implements IBasicType<BasicLong, Long>, Cloneable {
             return Integer.MIN_VALUE;
         }
         int hi = (int) (this._value >>> 32);
-        int lo = (int) (this._value & -1L);
+        int lo = Integer.parseInt(this._value.toString());
         return lo ^ Integer.reverse(hi);
     }
 
