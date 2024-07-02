@@ -203,11 +203,23 @@ public final class JSONUtilitiesBase {
     }
 
     protected JsonGenerator createGenerator(Writer writer) throws Exception {
-        return this._factory.createGenerator(writer).configure(JsonGenerator.Feature.FLUSH_PASSED_TO_STREAM, true);
+        JsonGenerator generator = this._factory.createGenerator(writer);
+        try (generator) {
+            return generator.configure(JsonGenerator.Feature.FLUSH_PASSED_TO_STREAM, true);
+        } catch (IOException e) {
+            this._logger.error("Failed to construct JsonGenerator: " + e.getMessage());
+        }
+        return null;
     }
 
     protected JsonGenerator createGenerator(OutputStream stream) throws Exception {
-        return this._factory.createGenerator(stream).configure(JsonGenerator.Feature.FLUSH_PASSED_TO_STREAM, true);
+        JsonGenerator generator = this._factory.createGenerator(stream);
+        try (generator) {
+            return generator.configure(JsonGenerator.Feature.FLUSH_PASSED_TO_STREAM, true);
+        } catch (IOException e) {
+            this._logger.error("Failed to construct JsonGenerator: " + e.getMessage());
+        }
+        return null;
     }
 
     protected JsonParser createParser(Reader reader) throws Exception {
