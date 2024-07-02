@@ -23,14 +23,10 @@ public class InternalAspectManager extends InternalModelManager<String, AspectDe
     public static InternalAspectManager getInstance() {
         return getInstance(new InternalAspectParser());
     }
-    public static InternalAspectManager getInstance(InternalAspectParser parser) {
+    public static synchronized InternalAspectManager getInstance(InternalAspectParser parser) {
         if (singleton == null) {
-            synchronized (InternalAspectManager.class) {
-                if (singleton == null) {
-                    singleton = new InternalAspectManager(parser);
-                    singleton.init();
-                }
-            }
+            singleton = new InternalAspectManager(parser);
+            singleton.init();
         }
         return singleton;
     }
