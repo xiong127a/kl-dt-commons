@@ -13,14 +13,10 @@ public class InternalScriptFunctionLibraryManager extends InternalModelManager<S
 
     private static InternalScriptFunctionLibraryManager singleton;
 
-    public static InternalScriptFunctionLibraryManager getInstance(String packagePath) throws Exception {
+    public static synchronized InternalScriptFunctionLibraryManager getInstance(String packagePath) throws Exception {
         if (singleton == null) {
-            synchronized (InternalScriptFunctionLibraryManager.class) {
-                if (singleton == null) {
-                    singleton = new InternalScriptFunctionLibraryManager();
-                    singleton.putAll(ScriptFunctionLibraryParser.lookupAndParserSkeletons(packagePath, InternalScriptFunctionLibraryManager.class.getClassLoader()));
-                }
-            }
+            singleton = new InternalScriptFunctionLibraryManager();
+            singleton.putAll(ScriptFunctionLibraryParser.lookupAndParserSkeletons(packagePath, InternalScriptFunctionLibraryManager.class.getClassLoader()));
         }
         return singleton;
     }
