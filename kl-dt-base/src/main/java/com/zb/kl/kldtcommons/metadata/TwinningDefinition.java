@@ -125,8 +125,9 @@ public class TwinningDefinition extends BaseModelDefinition {
         List<ServiceImplementationDefinition> baseServiceImplementationDefinitions = base.getServiceImplementations();
         if (null != baseServiceImplementationDefinitions && !baseServiceImplementationDefinitions.isEmpty()) {
             baseServiceImplementationDefinitions.parallelStream().forEachOrdered(prop -> {
-                if (!serviceImplCollect.contains(prop.getName()))
-                model.getServiceImplementations().add(prop);
+                if (!serviceImplCollect.contains(prop.getName())) {
+                    model.getServiceImplementations().add(prop);
+                }
             });
         }
         // merge the PropertyBindingDocument
