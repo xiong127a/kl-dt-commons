@@ -98,7 +98,7 @@ public class DtEvent {
 
         if (null != eventData) {
             try {
-                jsonObject.put("eventData", eventData.toJSON());
+                jsonObject.put(EVENT_DATA, eventData.toJSON());
             } catch (Exception e) {
                 log.error("EventData toJson method error !", e);
             }
@@ -114,9 +114,9 @@ public class DtEvent {
      * @return
      */
     public static DtEvent deserialize(Map<Object, Object> eventContent) {
-        DtEvent dtEvent = BeanUtil.copyProperties(eventContent, DtEvent.class, "eventData");
+        DtEvent dtEvent = BeanUtil.copyProperties(eventContent, DtEvent.class, EVENT_DATA);
 
-        Object eventDataObj = eventContent.get("eventData");
+        Object eventDataObj = eventContent.get(EVENT_DATA);
         if (null != eventDataObj) {
 
             String eventDataStr = (String) eventDataObj;
