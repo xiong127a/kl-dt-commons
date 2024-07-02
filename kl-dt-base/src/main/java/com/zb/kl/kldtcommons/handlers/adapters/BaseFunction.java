@@ -279,6 +279,7 @@ public final class BaseFunction implements Function {
 
     @Override
     public void setPrototype(Scriptable prototype) {
+        throw new UnsupportedOperationException();
     }
 
 }
