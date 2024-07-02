@@ -35,18 +35,18 @@ public class DroolsUtil {
             if (str1 instanceof Double){
                 DecimalFormat decimalFormat = new DecimalFormat("###################.###########");
                 str1 = decimalFormat.format(str1);
-            }if (str1 instanceof String){
+            } else if (str1 instanceof String){
                 str1 = str1.toString();
-            }else if (str1 instanceof Integer){
+            } else if (str1 instanceof Integer){
                 str1 = str1.toString();
             }
 
             if (str2 instanceof Double){
                 DecimalFormat decimalFormat = new DecimalFormat("###################.###########");
                 str2 = decimalFormat.format(str2);
-            }if (str2 instanceof String){
+            } else if (str2 instanceof String){
                 str2 = str2.toString();
-            }else if (str2 instanceof Integer){
+            } else if (str2 instanceof Integer){
                 str2 = str2.toString();
             }
 
@@ -77,9 +77,9 @@ public class DroolsUtil {
                 Integer minuteInteger = null;
                 if (minute instanceof Double){
                     minuteInteger = ((Double) minute).intValue();
-                }if (minute instanceof String){
+                } else if (minute instanceof String){
                     minuteInteger = Integer.valueOf((String) minute);
-                }else if (minute instanceof Integer){
+                } else if (minute instanceof Integer){
                     minuteInteger = (Integer) minute;
                 }
                 current.add(Calendar.MINUTE, minuteInteger);
@@ -109,9 +109,9 @@ public class DroolsUtil {
                 Integer minuteInteger = null;
                 if (minute instanceof Double){
                     minuteInteger = ((Double) minute).intValue();
-                }if (minute instanceof String){
+                } else if (minute instanceof String){
                     minuteInteger = Integer.valueOf((String) minute);
-                }else if (minute instanceof Integer){
+                } else if (minute instanceof Integer){
                     minuteInteger = (Integer) minute;
                 }
                 current.add(Calendar.MINUTE, -minuteInteger);
