@@ -10,30 +10,30 @@ public enum  MemberType {
     /**
      * 未知
      */
-    Unknown,
+    UNKNOWN,
 
     /**
      * 属性
      */
-    Property,
+    PROPERTY,
 
     /**
      * 服务
      */
-    Service,
+    SERVICE,
 
     /**
      * 事件
      */
-    Event,
+    EVENT,
 
     /**
      * 订阅
      */
-    Subscribe,
+    SUBSCRIBE,
 
     /**
      * 参数，包含返回值
      */
-    Field
+    FIELD
 }
