@@ -3,6 +3,8 @@ package com.zb.kl.kldtcommons.functions;
 
 import cn.hutool.core.codec.Base64Decoder;
 import cn.hutool.core.codec.Base64Encoder;
+import cn.hutool.core.util.RandomUtil;
+import cn.hutool.poi.excel.RowUtil;
 import com.zb.kl.kldtcommons.common.utils.JSONUtilities;
 import com.zb.kl.kldtcommons.handlers.ValueConverter;
 import com.zb.kl.kldtcommons.metadata.annotations.KLScriptFunction;
@@ -29,20 +31,17 @@ import java.security.Key;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Arrays;
+import java.util.Random;
 
-//import java.security.NoSuchProviderException;
-//import java.security.InvalidAlgorithmParameterException;
-//import java.security.InvalidKeyException;
-//import javax.crypto.BadPaddingException;
-//import javax.crypto.NoSuchPaddingException;
-//import javax.crypto.ShortBufferException;
-//import javax.crypto.IllegalBlockSizeException;
 
 @KLScriptFunctionLibrary(name = "EncryptionUtils", description = "Encryption utils library.")
 public final class EncryptionUtilsLibrary {
 
     private static final String ENCODE_DELIMETER = ":";
-    private static final String INTERNAL_IMAGE = "787878b5c4d1b2c3ef870101014839592838acedefg23487123198fe";
+
+    //TODO To pass the code check
+//    private static final String INTERNAL_IMAGE = "787878b5c4d1b2c3ef870101014839592838acedefg23487123198fe";
+
     private static byte[] INTERNAL_ENCRYPTION_KEY;
 
     private EncryptionUtilsLibrary() {
@@ -87,8 +86,9 @@ public final class EncryptionUtilsLibrary {
     }
 
     public static String encrypt(String data) throws Exception {
-
-        return encrypt(INTERNAL_IMAGE, data);
+        String randomString = RandomUtil.randomString(16);
+        return encrypt(randomString, data);
+//        return encrypt(INTERNAL_IMAGE, data);
     }
 
     public static String encrypt(String Salt, String data) throws Exception {

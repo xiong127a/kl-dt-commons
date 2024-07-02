@@ -142,7 +142,7 @@ public class AspectDefinition extends BaseModelDefinition {
     public static void main(String[] args) {
         System.out.println(aspectModel2);
         AspectDefinition definition = AspectDefinition.from(aspectModel2);
-        System.out.println(JSONObject.toJSONString(definition));
+        System.out.println(JSON.toJSONString(definition));
     }
 
     public String getCategory() {

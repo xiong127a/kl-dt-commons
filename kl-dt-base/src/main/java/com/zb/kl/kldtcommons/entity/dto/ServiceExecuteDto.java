@@ -24,7 +24,7 @@ public class ServiceExecuteDto implements Serializable {
     private String serviceCode;
 
     //执行引擎执行服务需要参数
-    private Map<String, Object> engineParams;
+    private transient Map<String, Object> engineParams;
 
     //孪生体id,2f180a0512ab4eee8791a7255ad9977d_12771259453344
     private String twinId;

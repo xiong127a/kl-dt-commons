@@ -19,6 +19,7 @@ import java.util.*;
  * 使用方法可见main方法中测试代码逻辑.
  */
 public class JoinedTraj {
+    private static final String LENGTH = "length";
 
     /**
      * 已知两个运动目标，以及其中一个运动目标的轨迹，计算另一个运动目标与其在轨迹上的会合位置以及时间点.
@@ -388,7 +389,7 @@ public class JoinedTraj {
             Map.Entry<String, Map<String, String>> timeAndProp = iter.next();
             String time = timeAndProp.getKey();
             Map<String, String> prosOfTime = timeAndProp.getValue();
-            double lengthOfTime = Double.valueOf(prosOfTime.get("length"));
+            double lengthOfTime = Double.valueOf(prosOfTime.get(LENGTH));
             Coordinate tmpResPt = locationIndexedLine.extractPoint(LengthLocationMap.getLocation(lineString, lengthOfTime));//等距采样坐标
             if (timeAndCoords.containsKey(time)) {
                 retLst.add(timeAndCoords.get(time));
@@ -428,13 +429,13 @@ public class JoinedTraj {
                     Map<String, String> val = new HashMap<>();
                     double fraction = (curtime - curstartKeyTime) * 1.0 / (curendKeyTime - curstartKeyTime);
                     val.put("fraction", String.valueOf(fraction));
-                    val.put("length", String.valueOf((keyLengths[i] + fraction * curSegLength)));
+                    val.put(LENGTH, String.valueOf((keyLengths[i] + fraction * curSegLength)));
                     val.put("hei", String.valueOf(coords[i].getAlt() + fraction * (coords[i + 1].getAlt() - coords[i].getAlt())));
                     ret.put(curtime + "", val);//长度线性
                 } else if (curtime > curendKeyTime) {//采集关键点即可
                     Map<String, String> val = new HashMap<>();
                     val.put("fraction", "1");
-                    val.put("length", String.valueOf(keyLengths[i]));
+                    val.put(LENGTH, String.valueOf(keyLengths[i]));
                     val.put("hei", String.valueOf(coords[i + 1].getAlt()));
                     ret.put(curendKeyTime + "", val);
                 }
@@ -559,7 +560,7 @@ public class JoinedTraj {
         Coordinate aStartPt = new Coordinate(aPoint.getX(), aPoint.getY());
         long aTimeStamp = joinedTraj.getTimestamp( 2024, 4, 23, 12, 30, 30);
         double aSpeed = 500;
-        System.out.println("敌机出发位置: " + factory.createPoint(new Coordinate(130,25)).toText() + ", 出发时间: " + joinedTraj.getTime(aTimeStamp) + ", 飞行速度: " + aSpeed + "m/s.");
+        System.out.printf("敌机出发位置: [%s], 出发时间: [%s], 飞行速度: [%s]m/s.%n",factory.createPoint(new Coordinate(130,25)).toText(),joinedTraj.getTime(aTimeStamp),aSpeed);
 
         Coordinate[] coordAry = new Coordinate[4];
         coordAry[0] = new Coordinate(130,25);
@@ -579,7 +580,7 @@ public class JoinedTraj {
         Coordinate bStartPt = new Coordinate(bPoint.getX(), bPoint.getY());
         long bTimeStamp = joinedTraj.getTimestamp( 2024, 4, 23, 12, 31, 5);
         double bSpeed = 550;
-        System.out.println("友机出发位置: " + factory.createPoint(new Coordinate(125,25)).toText() + ", 出发时间: " + joinedTraj.getTime(bTimeStamp) + ", 飞行速度: " + bSpeed + "m/s.");
+        System.out.printf("友机出发位置: [%s], 出发时间: [%s], 飞行速度: [%s]m/s.%n",factory.createPoint(new Coordinate(125,25)).toText(),joinedTraj.getTime(bTimeStamp),bSpeed);
         //============================准备友机参数============================
 
         //============================接敌位置和时间计算============================
@@ -626,7 +627,7 @@ public class JoinedTraj {
         Coordinate bStartPt = new Coordinate(130,35);
         long bTimeStamp = joinedTraj.getTimestamp( 2024, 4, 23, 12, 41, 5);
         double bSpeed = 1000;
-        System.out.println("友机出发位置: " + factory.createPoint(bStartPt).toText() + ", 出发时间: " + joinedTraj.getTime(bTimeStamp) + ", 飞行速度: " + bSpeed + "m/s.");
+        System.out.printf("友机出发位置: [%s], 出发时间: [%s], 飞行速度: [%s]m/s.%n",factory.createPoint(bStartPt).toText(),joinedTraj.getTime(bTimeStamp),bSpeed);
 
         //============================准备友机参数============================
 

@@ -233,10 +233,12 @@ public final class VirtualFunction implements Function {
 
     @Override
     public void delete(final String name) {
+        throw new UnsupportedOperationException();
     }
 
     @Override
     public void delete(final int index) {
+        throw new UnsupportedOperationException();
     }
 
     @Override
@@ -291,18 +293,22 @@ public final class VirtualFunction implements Function {
 
     @Override
     public void put(final String name, final Scriptable start, final Object value) {
+        throw new UnsupportedOperationException();
     }
 
     @Override
     public void put(final int index, final Scriptable start, final Object value) {
+        throw new UnsupportedOperationException();
     }
 
     @Override
     public void setParentScope(final Scriptable parent) {
+        throw new UnsupportedOperationException();
     }
 
     @Override
     public void setPrototype(final Scriptable prototype) {
+        throw new UnsupportedOperationException();
     }
 
 }

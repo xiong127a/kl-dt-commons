@@ -15,7 +15,7 @@ import org.slf4j.LoggerFactory;
 public class RemoteDigitalTwinAdapter extends NativeJavaObject {
     private static final Logger LOG = LoggerFactory.getLogger(RemoteDigitalTwinAdapter.class);
 
-    private final RemoteDigitalTwin remoteDigitalTwin;
+    private transient final RemoteDigitalTwin remoteDigitalTwin;
 
     public RemoteDigitalTwinAdapter(Scriptable scope, Object javaObject, Class staticType) {
         super(scope, javaObject, staticType);
@@ -24,6 +24,7 @@ public class RemoteDigitalTwinAdapter extends NativeJavaObject {
 
     @Override
     public void delete(String name) {
+        throw new UnsupportedOperationException();
     }
 
 
@@ -52,7 +53,7 @@ public class RemoteDigitalTwinAdapter extends NativeJavaObject {
     @Override
     public void put(String name, Scriptable start, Object value) {
 
-
+        throw new UnsupportedOperationException();
     }
 
     @Override

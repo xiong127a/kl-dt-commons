@@ -18,6 +18,7 @@ public class ResourcesServiceExecuteDto implements Serializable {
     private String serviceCode;
 
     //POST时的入参,json字符串,{"flowId":1,"twinId":"DigitalTwin-2"}
-    private Map<String, Object> engineParams;
+    private transient Map<String, Object> engineParams;
 
 }
+

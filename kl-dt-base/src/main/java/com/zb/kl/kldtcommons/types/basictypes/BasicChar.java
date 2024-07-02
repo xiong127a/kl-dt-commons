@@ -9,6 +9,7 @@ import java.math.BigInteger;
 public final class BasicChar implements IBasicType<BasicChar, String>, Cloneable {
 
     private String value = "";
+    private static final String LOG_INFO = "The value specified was out of range of the possible range of valid char property values";
 
     public BasicChar() {
     }
@@ -124,7 +125,7 @@ public final class BasicChar implements IBasicType<BasicChar, String>, Cloneable
         if (data instanceof Long) {
             Long tdata = (Long) data;
             if (isPrint(tdata.intValue())) {
-                throw new Exception("The value specified was out of range of the possible range of valid char property values");
+                throw new Exception(LOG_INFO);
             }
             return new BasicChar(tdata.byteValue());
         }
@@ -132,7 +133,7 @@ public final class BasicChar implements IBasicType<BasicChar, String>, Cloneable
         if (data instanceof Float) {
             Float tdata = (Float) data;
             if (isPrint(tdata.intValue())) {
-                throw new Exception("The value specified was out of range of the possible range of valid char property values");
+                throw new Exception(LOG_INFO);
             }
             return new BasicChar(tdata.byteValue());
         }
@@ -140,7 +141,7 @@ public final class BasicChar implements IBasicType<BasicChar, String>, Cloneable
         if (data instanceof Double) {
             Double tdata = (Double) data;
             if (isPrint(tdata.intValue())) {
-                throw new Exception("The value specified was out of range of the possible range of valid char property values");
+                throw new Exception(LOG_INFO);
             }
             return new BasicChar(tdata.byteValue());
         }
@@ -148,7 +149,7 @@ public final class BasicChar implements IBasicType<BasicChar, String>, Cloneable
         if (data instanceof BigInteger) {
             BigInteger tdata = (BigInteger) data;
             if (tdata.compareTo(BigInteger.valueOf(0x20)) < 0 || tdata.compareTo(BigInteger.valueOf(0x7e)) > 0) {
-                throw new Exception("The value specified was out of range of the possible range of valid char property values");
+                throw new Exception(LOG_INFO);
             }
             return new BasicChar(tdata.byteValue());
         }
@@ -169,7 +170,7 @@ public final class BasicChar implements IBasicType<BasicChar, String>, Cloneable
             }
 
             if (tdata.length() != 1) {
-                throw new Exception("The value specified was out of range of the possible range of valid char property values");
+                throw new Exception(LOG_INFO);
             }
 
             return new BasicChar(tdata);

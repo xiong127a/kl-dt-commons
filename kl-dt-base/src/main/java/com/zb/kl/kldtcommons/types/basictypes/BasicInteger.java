@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 
 public final class BasicInteger implements IBasicType<BasicInteger, Integer>, Cloneable {
-
+    private static final String VALID_VALUES= "The value specified was out of range of the possible range of valid Integer property values";
     private Integer _value;
 
     public BasicInteger() {
@@ -104,21 +104,21 @@ public final class BasicInteger implements IBasicType<BasicInteger, Integer>, Cl
         if (data instanceof Long) {
             Long tdata = (Long) data;
             if (tdata > Integer.MAX_VALUE || tdata < Integer.MIN_VALUE) {
-                throw new Exception("The value specified was out of range of the possible range of valid Integer property values");
+                throw new Exception(VALID_VALUES);
             }
             return new BasicInteger(tdata.intValue());
         }
         if (data instanceof Float) {
             Float tdata = (Float) data;
             if (tdata > Integer.MAX_VALUE || tdata < Integer.MIN_VALUE) {
-                throw new Exception("The value specified was out of range of the possible range of valid Integer property values");
+                throw new Exception(VALID_VALUES);
             }
             return new BasicInteger(tdata.intValue());
         }
         if (data instanceof Double) {
             Double tdata = (Double) data;
             if (tdata > Integer.MAX_VALUE || tdata < Integer.MIN_VALUE) {
-                throw new Exception("The value specified was out of range of the possible range of valid Integer property values");
+                throw new Exception(VALID_VALUES);
             }
             return new BasicInteger(tdata.intValue());
         }
@@ -140,7 +140,7 @@ public final class BasicInteger implements IBasicType<BasicInteger, Integer>, Cl
 
             double tdata = Double.parseDouble((String) data);
             if (tdata > Integer.MAX_VALUE || tdata < Integer.MIN_VALUE) {
-                throw new Exception("The value specified was out of range of the possible range of valid Integer property values");
+                throw new Exception(VALID_VALUES);
             }
             return new BasicInteger((int) tdata);
         }

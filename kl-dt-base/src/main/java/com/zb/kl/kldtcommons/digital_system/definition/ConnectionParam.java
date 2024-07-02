@@ -1,6 +1,7 @@
 package com.zb.kl.kldtcommons.digital_system.definition;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.zb.kl.kldtcommons.enums.DbType;
 import lombok.Data;
 
@@ -73,6 +74,6 @@ public class ConnectionParam implements Serializable {
     /**
      * 其它连接参数
      */
-    private Map<String, Object> other;
+    private transient Map<String, Object> other;
 
 }

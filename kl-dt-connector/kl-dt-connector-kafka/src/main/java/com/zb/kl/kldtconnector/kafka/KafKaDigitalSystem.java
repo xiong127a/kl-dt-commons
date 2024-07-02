@@ -133,14 +133,15 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
      * pull and event
      */
     private void pullAndEvent() {
-        Consumer<String, String> consumer;
+        Consumer<String, String> consumer = null;
         try {
             consumer = this.kafkaMessageQueueServer.createConsumer();
+            Consumer<String, String> finalConsumer = consumer;
             this.executor.execute(() -> {
                 ConsumerRecords<String, String> records;
                 while (true) {
                     try {
-                        records = consumer.poll(Duration.ofMillis(1000));
+                        records = finalConsumer.poll(Duration.ofMillis(1000));
                         this.launchEvent(records);
                     } catch (Exception e) {
                         logger.error("Pull message exception!", e);
@@ -149,6 +150,10 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
             });
         } catch (Exception e) {
             logger.error("create consumer exception!", e);
+        }finally {
+            if (null != consumer){
+                consumer.close();
+            }
         }
     }
 

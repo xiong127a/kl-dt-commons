@@ -27,7 +27,9 @@ public final class AspectModelAdapter extends NativeJavaObject {
 
     private static Logger LOG = LoggerFactory.getLogger(AspectModelAdapter.class);
 
-    private Object[] ids;
+    private transient Object[] ids;
+
+    private static final String LOG_INFO = "In put [{}] on aspect [{}], the converted value was [{}].";
 
     AspectModelAdapter(Scriptable scope, Object javaObject, Class staticType) {
 
@@ -37,6 +39,7 @@ public final class AspectModelAdapter extends NativeJavaObject {
 
     @Override
     public void delete(String name) {
+        throw new UnsupportedOperationException();
     }
 
     @Override
@@ -194,7 +197,7 @@ public final class AspectModelAdapter extends NativeJavaObject {
                         getPropertyProvider().getPropertyType(name));
 
                 if (LOG.isDebugEnabled()) {
-                    LOG.debug("In put [{}] on aspect [{}], the converted value was [{}].",
+                    LOG.debug(LOG_INFO,
                             name, aspectName, convertedValue.getStringValue());
                 }
 
@@ -238,7 +241,7 @@ public final class AspectModelAdapter extends NativeJavaObject {
 
                 if (LOG.isDebugEnabled()) {
 
-                    LOG.debug("In put [{}] on aspect [{}], the converted value was [{}].",
+                    LOG.debug(LOG_INFO,
                             name, aspectName, convertedValue.getStringValue());
                 }
 
@@ -250,7 +253,7 @@ public final class AspectModelAdapter extends NativeJavaObject {
             IBasicType convertedValue = DataType.convertToPrimitive(Context.jsToJava(value, ScriptRuntime.ObjectClass), dataType);
 
             if (LOG.isDebugEnabled()) {
-                LOG.debug("In put [{}] on aspect [{}], the converted value was [{}].",
+                LOG.debug(LOG_INFO,
                         name, aspectName, (convertedValue == null ? "NULL" : convertedValue.getStringValue()));
             }
 

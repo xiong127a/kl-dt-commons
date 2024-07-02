@@ -9,6 +9,8 @@ import java.math.BigInteger;
 public final class BasicFloat implements IBasicType<BasicFloat, Float>, Cloneable {
 
     private Float _value = Float.NaN;
+    private static final String UNSUPPORTED_VALUES = "The value specified was out of range of the possible range of supported Float property values";
+    private static final String INVALID_VALUES = "The value specified was out of range of the possible range of valid Float property values";
 
     public BasicFloat() {
     }
@@ -96,18 +98,18 @@ public final class BasicFloat implements IBasicType<BasicFloat, Float>, Cloneabl
         }
         if (data instanceof Float) {
             if (!Float.isFinite((Float) data)) {
-                throw new Exception("The value specified was out of range of the possible range of supported Float property values");
+                throw new Exception(UNSUPPORTED_VALUES);
             }
             return new BasicFloat((Float) data);
         }
         if (data instanceof Double) {
             Double tdata = (Double) data;
             if (!Double.isFinite(tdata)) {
-                throw new Exception("The value specified was out of range of the possible range of supported Float property values");
+                throw new Exception(UNSUPPORTED_VALUES);
             }
 
             if (tdata > Float.MAX_VALUE || tdata < -Float.MAX_VALUE) {
-                throw new Exception("The value specified was out of range of the possible range of valid Float property values");
+                throw new Exception(INVALID_VALUES);
             }
             return new BasicFloat(((Double) data).floatValue());
         }
@@ -115,7 +117,7 @@ public final class BasicFloat implements IBasicType<BasicFloat, Float>, Cloneabl
             BigInteger tdata = (BigInteger) data;
             if (tdata.compareTo(new BigInteger(Float.toString(Float.MAX_VALUE))) > 0
                     || tdata.compareTo(new BigInteger(Float.toString(-Float.MAX_VALUE))) < 0) {
-                throw new Exception("The value specified was out of range of the possible range of valid Float property values");
+                throw new Exception(INVALID_VALUES);
             }
             return new BasicFloat(tdata.floatValue());
         }
@@ -123,7 +125,7 @@ public final class BasicFloat implements IBasicType<BasicFloat, Float>, Cloneabl
             BigDecimal tdata = (BigDecimal) data;
             if (tdata.compareTo(new BigDecimal(Float.toString(Float.MAX_VALUE))) > 0
                     || tdata.compareTo(new BigDecimal(Float.toString(-Float.MAX_VALUE))) < 0) {
-                throw new Exception("The value specified was out of range of the possible range of valid Float property values");
+                throw new Exception(INVALID_VALUES);
             }
             return new BasicFloat(tdata.floatValue());
         }
@@ -134,11 +136,11 @@ public final class BasicFloat implements IBasicType<BasicFloat, Float>, Cloneabl
 
             double tdata = Double.parseDouble((String) data);
             if (!Double.isFinite(tdata)) {
-                throw new Exception("The value specified was out of range of the possible range of supported Float property values");
+                throw new Exception(UNSUPPORTED_VALUES);
             }
 
             if (tdata > Float.MAX_VALUE || tdata < -Float.MAX_VALUE) {
-                throw new Exception("The value specified was out of range of the possible range of valid Float property values");
+                throw new Exception(INVALID_VALUES);
             }
             return new BasicFloat((float) tdata);
         }

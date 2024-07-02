@@ -28,6 +28,7 @@ public class DataSet implements Cloneable {
 
     public static final String SCHEMA_ELEMENT_NAME = "schema";
     public static final String DATA_ELEMENT_NAME = "data";
+    private static final String LOG_INFO = "Unable To Convert To KV Collection: ";
 
     private KVCollectionList data = new KVCollectionList();
     private DataSchemaDefinition schema = new DataSchemaDefinition();
@@ -123,7 +124,7 @@ public class DataSet implements Cloneable {
         row = KVCollection.fromJSONTyped(jsonObject, schema);
       } catch (Exception e) {
 
-        throw new Exception("Unable To Convert To KV Collection: " + e.getMessage());
+        throw new Exception(LOG_INFO + e.getMessage());
       }
 
       data.add(row);
@@ -227,7 +228,7 @@ public class DataSet implements Cloneable {
       return find(values);
     } catch (Exception e) {
 
-      throw new Exception("Unable To Convert To KV Collection: " + e.getMessage());
+      throw new Exception(LOG_INFO + e.getMessage());
     }
   }
 
@@ -347,7 +348,7 @@ public class DataSet implements Cloneable {
       return filterRowsToNewTable(filter);
     } catch (Exception e) {
 
-      throw new Exception("Unable To Convert To KV Collection: " + e.getMessage());
+      throw new Exception(LOG_INFO + e.getMessage());
     }
   }
 
@@ -361,7 +362,7 @@ public class DataSet implements Cloneable {
       filter(values);
       
     } catch (Exception e) {
-      throw new Exception("Unable To Convert To KV Collection: " + e.getMessage());
+      throw new Exception(LOG_INFO + e.getMessage());
     }
   }
 
@@ -447,7 +448,7 @@ public class DataSet implements Cloneable {
       return delete(values);
     } catch (Exception e) {
 
-      throw new Exception("Unable To Convert To KV Collection: " + e.getMessage());
+      throw new Exception(LOG_INFO + e.getMessage());
     }
   }
 

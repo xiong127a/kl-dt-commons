@@ -10,6 +10,7 @@ import org.json.JSONObject;
 public class TimeValue implements Cloneable {
     private IBasicType value;
     private Long timestamp;
+    private static final String TIMESTAMP_FILED= "timestamp";
 
     public TimeValue() {
     }
@@ -30,7 +31,7 @@ public class TimeValue implements Cloneable {
     public String serialize() {
         JSONObject val = new JSONObject();
         val.put("value", getStringValue());
-        val.put("timestamp", getStringTime());
+        val.put(TIMESTAMP_FILED, getStringTime());
 
         return JSONUtilities.writeJSON(val);
     }
@@ -58,8 +59,8 @@ public class TimeValue implements Cloneable {
             Object value = jsonObject.get("value");
             result.value = DataType.convertToPrimitive(value, valType);
 
-            if (jsonObject.has("timestamp")) {
-                result.timestamp = Long.parseLong(jsonObject.getString("timestamp"));
+            if (jsonObject.has(TIMESTAMP_FILED)) {
+                result.timestamp = Long.parseLong(jsonObject.getString(TIMESTAMP_FILED));
             }
         }
 

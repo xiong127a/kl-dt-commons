@@ -80,6 +80,8 @@ public final class HttpUtilities {
   public static final String COOKIES_PROPERTY = "_cookies";
   public static final String HEADERS = "headers";
   public static final String ACCEPT_HEADER = "Accept";
+  public static final String APPLICATION_JSON = "application/json";
+
 
   private HttpUtilities() {
   }
@@ -364,7 +366,7 @@ public final class HttpUtilities {
           get.addHeader(headerName, headerValue);
         }
       }
-      get.addHeader(ACCEPT_HEADER, "application/json");
+      get.addHeader(ACCEPT_HEADER, APPLICATION_JSON);
       HttpClientContext context = createClientContext();
       enablePremptiveAuthentication(context, url);
       CloseableHttpResponse response = client.execute((HttpUriRequest) get, (HttpContext) context);
@@ -516,9 +518,9 @@ public final class HttpUtilities {
           post.addHeader(headerName, headerValue);
         }
       }
-      post.addHeader(ACCEPT_HEADER, "application/json");
+      post.addHeader(ACCEPT_HEADER, APPLICATION_JSON);
       if (content != null) {
-        post.setEntity((HttpEntity) new StringEntity(JSONUtilities.writeJSON(content), ContentType.create("application/json", RESTAPIConstants.getUTF8Charset())));
+        post.setEntity((HttpEntity) new StringEntity(JSONUtilities.writeJSON(content), ContentType.create(APPLICATION_JSON, RESTAPIConstants.getUTF8Charset())));
       }
       HttpClientContext context = createClientContext();
       enablePremptiveAuthentication(context, url);
@@ -585,9 +587,9 @@ public final class HttpUtilities {
           put.addHeader(headerName, headerValue);
         }
       }
-      put.addHeader(ACCEPT_HEADER, "application/json");
+      put.addHeader(ACCEPT_HEADER, APPLICATION_JSON);
       if (content != null) {
-        put.setEntity(new StringEntity(JSONUtilities.writeJSON(content), ContentType.create("application/json", RESTAPIConstants.getUTF8Charset())));
+        put.setEntity(new StringEntity(JSONUtilities.writeJSON(content), ContentType.create(APPLICATION_JSON, RESTAPIConstants.getUTF8Charset())));
       }
       HttpClientContext context = createClientContext();
       enablePremptiveAuthentication(context, url);

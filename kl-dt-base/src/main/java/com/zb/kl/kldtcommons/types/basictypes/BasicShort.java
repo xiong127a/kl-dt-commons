@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 
 public final class BasicShort implements IBasicType<BasicShort, Short>, Cloneable {
-
+    private static final String IMPOSSIBLE_VALUES = "The value specified was out of range of the possible range of valid Integer property values";
     private Short value;
 
     public BasicShort() {
@@ -101,7 +101,7 @@ public final class BasicShort implements IBasicType<BasicShort, Short>, Cloneabl
         if (data instanceof Long) {
             Long tdata = (Long) data;
             if (tdata > Short.MAX_VALUE || tdata < Short.MIN_VALUE) {
-                throw new Exception("The value specified was out of range of the possible range of valid Integer property values");
+                throw new Exception(IMPOSSIBLE_VALUES);
             }
             return new BasicShort(tdata.shortValue());
         }
@@ -109,7 +109,7 @@ public final class BasicShort implements IBasicType<BasicShort, Short>, Cloneabl
         if (data instanceof Float) {
             Float tdata = (Float) data;
             if (tdata > Short.MAX_VALUE || tdata < Short.MIN_VALUE) {
-                throw new Exception("The value specified was out of range of the possible range of valid Integer property values");
+                throw new Exception(IMPOSSIBLE_VALUES);
             }
             return new BasicShort(tdata.shortValue());
         }
@@ -117,7 +117,7 @@ public final class BasicShort implements IBasicType<BasicShort, Short>, Cloneabl
         if (data instanceof Double) {
             Double tdata = (Double) data;
             if (tdata > Short.MAX_VALUE || tdata < Short.MIN_VALUE) {
-                throw new Exception("The value specified was out of range of the possible range of valid Integer property values");
+                throw new Exception(IMPOSSIBLE_VALUES);
             }
             return new BasicShort(tdata.shortValue());
         }
@@ -143,7 +143,7 @@ public final class BasicShort implements IBasicType<BasicShort, Short>, Cloneabl
 
             double tdata = Double.parseDouble((String) data);
             if (tdata > Short.MAX_VALUE || tdata < Short.MIN_VALUE) {
-                throw new Exception("The value specified was out of range of the possible range of valid Integer property values");
+                throw new Exception(IMPOSSIBLE_VALUES);
             }
 
             return new BasicShort((short) tdata);

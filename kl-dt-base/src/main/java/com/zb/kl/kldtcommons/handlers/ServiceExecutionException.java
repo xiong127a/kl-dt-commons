@@ -4,7 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class ServiceExecutionException extends RuntimeException {
-    private Map<String, Object> parameters = new HashMap<>();
+    private transient Map<String, Object> parameters = new HashMap<>();
 
     public ServiceExecutionException(String message, Throwable e) {
         super(message, e);

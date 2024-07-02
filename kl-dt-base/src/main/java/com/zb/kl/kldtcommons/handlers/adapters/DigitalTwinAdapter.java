@@ -27,7 +27,9 @@ public final class DigitalTwinAdapter extends NativeJavaObject {
 
   private static Logger LOG = LoggerFactory.getLogger(DigitalTwinAdapter.class);
 
-  private Object[] ids;
+  private transient Object[] ids;
+
+  private static final String LOG_INFO = "In put [{}] on entity [{}], the converted value was [{}].";
 
   DigitalTwinAdapter(Scriptable scope, Object javaObject, Class staticType) {
 
@@ -37,6 +39,7 @@ public final class DigitalTwinAdapter extends NativeJavaObject {
 
   @Override
   public void delete(String name) {
+    throw new UnsupportedOperationException();
   }
 
 
@@ -218,7 +221,7 @@ public final class DigitalTwinAdapter extends NativeJavaObject {
         IBasicType convertedValue = DataType.convertToPrimitive(rawValue, dataType);
 
         if (LOG.isDebugEnabled()) {
-          LOG.debug("In put [{}] on entity [{}], the converted value was [{}].",
+          LOG.debug(LOG_INFO,
               name, entityName, convertedValue.getStringValue());
         }
 
@@ -233,7 +236,7 @@ public final class DigitalTwinAdapter extends NativeJavaObject {
         IBasicType convertedValue = DataType.convertToPrimitive(Context.jsToJava(value, ScriptRuntime.ObjectClass), DataType.DATASET);
 
         if (LOG.isDebugEnabled()) {
-          LOG.debug("In put [{}] on entity [{}], the converted value was [{}].",
+          LOG.debug(LOG_INFO,
               name, entityName, (convertedValue == null ? "NULL" : convertedValue.getStringValue()));
         }
 
@@ -276,7 +279,7 @@ public final class DigitalTwinAdapter extends NativeJavaObject {
 
         if (LOG.isDebugEnabled()) {
 
-          LOG.debug("In put [{}] on entity [{}], the converted value was [{}].",
+          LOG.debug(LOG_INFO,
               name, entityName, convertedValue.getStringValue());
         }
 
@@ -288,7 +291,7 @@ public final class DigitalTwinAdapter extends NativeJavaObject {
       IBasicType convertedValue = DataType.convertToPrimitive(Context.jsToJava(value, ScriptRuntime.ObjectClass), dataType);
 
       if (LOG.isDebugEnabled()) {
-        LOG.debug("In put [{}] on entity [{}], the converted value was [{}].",
+        LOG.debug(LOG_INFO,
             name, entityName, (convertedValue == null ? "NULL" : convertedValue.getStringValue()));
       }
 

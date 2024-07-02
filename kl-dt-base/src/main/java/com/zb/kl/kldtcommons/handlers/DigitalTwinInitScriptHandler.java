@@ -22,7 +22,7 @@ import java.util.Map;
 public class DigitalTwinInitScriptHandler {
     private static final Logger LOG = LoggerFactory.getLogger(DigitalTwinInitScriptHandler.class);
 
-    private static final String serviceImplName = "DigitalTwinInitScriptService";
+    private static final String SERVICE_IMPL_NAME = "DigitalTwinInitScriptService";
 
     private String scriptContent;
 
@@ -61,13 +61,13 @@ public class DigitalTwinInitScriptHandler {
             if (null != resultVar && resultVar != UniqueTag.NOT_FOUND) {
                 result = resultVar;
             } else if (LOG.isDebugEnabled()) {
-                LOG.debug("Result was null in [{}]", serviceImplName);
+                LOG.debug("Result was null in [{}]", SERVICE_IMPL_NAME);
             }
 
             if (null == result) {
 
                 if (LOG.isDebugEnabled()) {
-                    LOG.debug("Result had a null value in [{}]", serviceImplName);
+                    LOG.debug("Result had a null value in [{}]", SERVICE_IMPL_NAME);
                 }
 
                 return null;
@@ -76,14 +76,14 @@ public class DigitalTwinInitScriptHandler {
             if (result instanceof Undefined) {
 
                 if (LOG.isDebugEnabled()) {
-                    LOG.debug("Result had a undefined value in [{}]", serviceImplName);
+                    LOG.debug("Result had a undefined value in [{}]", SERVICE_IMPL_NAME);
                 }
 
                 return null;
             }
 
             if (LOG.isDebugEnabled()) {
-                LOG.debug("Result has a value in [{}]", serviceImplName);
+                LOG.debug("Result has a value in [{}]", SERVICE_IMPL_NAME);
             }
 
             return DataType.convertToPrimitive(result, DataType.STRING).getStringValue();
@@ -121,7 +121,7 @@ public class DigitalTwinInitScriptHandler {
                 scriptMsg = errorMsg;
             }
 
-            String source = twin.getCode() + "#" +serviceImplName;
+            String source = twin.getCode() + "#" +SERVICE_IMPL_NAME;
             LOG.error("Service [" + source + "] " + scriptMsg);
 
             throw e;
@@ -143,7 +143,7 @@ public class DigitalTwinInitScriptHandler {
     private Scriptable prepareScope(Context context) {
         ScriptableObject scope = JavaScriptScopeBuilder.createExpandedScope(context);
 
-        compiledScript = context.compileString(scriptContent, serviceImplName, 1, null);
+        compiledScript = context.compileString(scriptContent, SERVICE_IMPL_NAME, 1, null);
         scriptContent = null;
 
         return scope;

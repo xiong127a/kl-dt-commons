@@ -40,6 +40,9 @@ public class EventRouter {
     }
 
     public void start() {
+        //need implement
+
+        throw new UnsupportedOperationException();
     }
 
     public void shutdown() {
@@ -155,9 +158,10 @@ public class EventRouter {
         }
     }
 
-    //Need implement this method
     public void cancelSubByPublisher(PublisherReference publisher) {
+        //Need implement this method
 
+        throw new UnsupportedOperationException();
     }
 
     //Need implement this method

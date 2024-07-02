@@ -47,7 +47,7 @@ public final class BaseFunction implements Function {
                 Method m = thingClass.getMethod(method, (Class[]) new Class[0]);
                 if (null == m) {
 
-                    throw new Exception("Cannot find no arguments BaseFunction [" + method + "] on [" + clazzName + "].");
+                    throw new Exception(String.format("Cannot find no arguments BaseFunction [%s] on [%s].", method, clazzName));
                 }
 
                 if (LOG.isDebugEnabled()) {
@@ -62,7 +62,7 @@ public final class BaseFunction implements Function {
             /*check the arguments must be only one*/
             if (argsLen != 1) {
 
-                throw new Exception("Too many parameters for BaseFunction [" + method + "] on [" + clazzName + "].");
+                throw new Exception(String.format("Too many parameters for BaseFunction [%s] on [%s].", method, clazzName));
             }
 
             /*lookup and execute have arguments method*/
@@ -110,22 +110,22 @@ public final class BaseFunction implements Function {
                     }
                 } else if (paramValue instanceof KVCollection) {
 
-                  jsonObject = ((KVCollection) paramValue).toJSON();
+                    jsonObject = ((KVCollection) paramValue).toJSON();
 
-                  if (LOG.isDebugEnabled()) {
+                    if (LOG.isDebugEnabled()) {
 
-                    LOG.debug("Calling BaseFunction [{}] on [{}] argument was a KVCollection [{}] ",
-                        method, clazzName, JSONUtilities.writeJSON(jsonObject));
-                  }
+                        LOG.debug("Calling BaseFunction [{}] on [{}] argument was a KVCollection [{}] ",
+                                method, clazzName, JSONUtilities.writeJSON(jsonObject));
+                    }
                 } else if (paramValue instanceof DataSet) {
 
-                  jsonObject = ((DataSet) paramValue).toJSON();
+                    jsonObject = ((DataSet) paramValue).toJSON();
 
-                  if (LOG.isDebugEnabled()) {
+                    if (LOG.isDebugEnabled()) {
 
-                    LOG.debug("Calling BaseFunction [{}] on [{}] argument was a DataSet [{}] ",
-                        method, clazzName, JSONUtilities.writeJSON(jsonObject));
-                  }
+                        LOG.debug("Calling BaseFunction [{}] on [{}] argument was a DataSet [{}] ",
+                                method, clazzName, JSONUtilities.writeJSON(jsonObject));
+                    }
                 }
 
                 if (jsonObject != null) {
@@ -187,7 +187,7 @@ public final class BaseFunction implements Function {
                 return m.invoke(target, (String) paramValue);
             }
 
-            throw new Exception("Cannot find match function [" + method + "] on [" + clazzName + "] with param[" + paramValue.toString() + "].");
+            throw new Exception(String.format("Cannot find match function [%s] on [%s] with param[%s].", method, clazzName, paramValue));
 
         } catch (Exception e) {
 
@@ -204,10 +204,12 @@ public final class BaseFunction implements Function {
 
     @Override
     public void delete(String name) {
+        throw new UnsupportedOperationException();
     }
 
     @Override
     public void delete(int index) {
+        throw new UnsupportedOperationException();
     }
 
     @Override
@@ -262,14 +264,17 @@ public final class BaseFunction implements Function {
 
     @Override
     public void put(String name, Scriptable start, Object value) {
+        throw new UnsupportedOperationException();
     }
 
     @Override
     public void put(int index, Scriptable start, Object value) {
+        throw new UnsupportedOperationException();
     }
 
     @Override
     public void setParentScope(Scriptable parent) {
+        throw new UnsupportedOperationException();
     }
 
     @Override

@@ -498,7 +498,7 @@ public final class RESTAPIConstants {
         CONFIGURATION_TABLES((byte) 5),
         CONTENT((byte) 6);
 
-        private byte _code;
+        private final byte _code;
 
         Characteristic(byte code) {
             this._code = code;

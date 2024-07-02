@@ -34,7 +34,8 @@ import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
 public final class BaseEntityAdapter extends NativeJavaObject {
 
   private static Logger LOG = LoggerFactory.getLogger(BaseEntityAdapter.class);
-  private Object[] ids;
+  private transient Object[] ids;
+  private static final String LOG_INFO = "In put [{}] on entity [{}], the converted value was [{}].";
 
   BaseEntityAdapter(Scriptable scope, Object javaObject, Class staticType) {
 
@@ -44,6 +45,7 @@ public final class BaseEntityAdapter extends NativeJavaObject {
 
   @Override
   public void delete(String name) {
+    throw new UnsupportedOperationException();
   }
 
   private BaseSkeleton getEntity() {
@@ -80,7 +82,7 @@ public final class BaseEntityAdapter extends NativeJavaObject {
 
     try {
 
-      /*Found from com.zb.kl.kldtcommons.service*/
+      /*Found from service*/
       if (isServiceProvider()) {
 
         ServiceDefinition serviceDefinition = getServiceProvider().getServiceDefinition(name);
@@ -88,7 +90,7 @@ public final class BaseEntityAdapter extends NativeJavaObject {
 
           if (LOG.isDebugEnabled()) {
 
-            LOG.debug("Found a com.zb.kl.kldtcommons.service [{}] in entity [{}].", name, entityName);
+            LOG.debug("Found a service [{}] in entity [{}].", name, entityName);
           }
 
           return new VirtualFunction(getServiceProvider(), name);
@@ -108,13 +110,13 @@ public final class BaseEntityAdapter extends NativeJavaObject {
 
           if (LOG.isDebugEnabled()) {
 
-            LOG.debug("The value for property [{}] in entity was [{}].", name, 
+            LOG.debug("The value for property [{}] in entity was [{}].", name,
                 entityName, rawValue.getStringValue());
           }
 
           Object value = rawValue.getValue();
           Context cx = Context.getCurrentContext();
-          
+
           return cx.getWrapFactory().wrap(cx, this, value, null);
         }
       }
@@ -186,7 +188,7 @@ public final class BaseEntityAdapter extends NativeJavaObject {
 
         if (LOG.isDebugEnabled()) {
 
-          LOG.debug("In put [{}] on entity [{}], the value was a dataset.", 
+          LOG.debug("In put [{}] on entity [{}], the value was a dataset.",
               name, entityName);
         }
 
@@ -207,7 +209,7 @@ public final class BaseEntityAdapter extends NativeJavaObject {
 
           return;
         }
-        
+
         List<FieldDefinition> fieldNames = table.getDataSchema().getFields();
         if (fieldNames.isEmpty()) {
 
@@ -226,7 +228,7 @@ public final class BaseEntityAdapter extends NativeJavaObject {
             getPropertyProvider().getPropertyType(name));
 
         if (LOG.isDebugEnabled()) {
-          LOG.debug("In put [{}] on entity [{}], the converted value was [{}].",
+          LOG.debug(LOG_INFO,
               name, entityName, convertedValue.getStringValue());
         }
 
@@ -271,7 +273,7 @@ public final class BaseEntityAdapter extends NativeJavaObject {
 
         if (LOG.isDebugEnabled()) {
 
-          LOG.debug("In put [{}] on entity [{}], the converted value was [{}].",
+          LOG.debug(LOG_INFO,
               name, entityName, convertedValue.getStringValue());
         }
 
@@ -283,7 +285,7 @@ public final class BaseEntityAdapter extends NativeJavaObject {
       IBasicType convertedValue = DataType.convertToPrimitive(Context.jsToJava(value, ScriptRuntime.ObjectClass), dataType);
 
       if (LOG.isDebugEnabled()) {
-        LOG.debug("In put [{}] on entity [{}], the converted value was [{}].",
+        LOG.debug(LOG_INFO,
             name, entityName, (convertedValue == null ? "NULL" : convertedValue.getStringValue()));
       }
 

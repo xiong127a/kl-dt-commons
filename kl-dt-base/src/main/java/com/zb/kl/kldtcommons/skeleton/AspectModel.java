@@ -51,6 +51,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     private static final Logger LOG = LoggerFactory.getLogger(AspectModel.class);
 
     private static final String INIT_PROP_FLAG = "init_prop_flag";
+    private static final String DESCRIPTION = "description";
 
     private static final Set<String> INNER_PROPERTIES;
 
@@ -105,7 +106,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         INNER_PROPERTIES = new HashSet<>(3);
         INNER_PROPERTIES.add("code");
         INNER_PROPERTIES.add("name");
-        INNER_PROPERTIES.add("description");
+        INNER_PROPERTIES.add(DESCRIPTION);
 
         EVENT_ROUTER = EventRouter.getInstance();
     }
@@ -259,7 +260,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                     case "name":
                         tv = new TimeValue(null, new BasicString(getName()));
                         break;
-                    case "description":
+                    case DESCRIPTION:
                         tv = new TimeValue(null, new BasicString(getDescription()));
                         break;
                     default:
@@ -290,7 +291,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             return new BasicString(getCode());
         } else if ("name".equals(propertyName)) {
             return new BasicString(getName());
-        } else if ("description".equals(propertyName)) {
+        } else if (DESCRIPTION.equals(propertyName)) {
             return new BasicString(getDescription());
         }
 
@@ -298,7 +299,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
         if (null == definition) {
 
-            LOG.warn("Aspect property [" + propertyName + "] not found in " + getDigitalTwin().getCode() + "[" + getDigitalTwinPropertyName() + "].");
+            LOG.warn("Aspect property [{}] not found in {} [{}] .", propertyName, getDigitalTwin().getCode(), getDigitalTwinPropertyName());
             return null;
         }
 
@@ -345,7 +346,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
         if (null == definition) {
 
-            LOG.warn("Aspect property [" + propertyName + "] not found in " + getDigitalTwin().getCode() + "[" + getDigitalTwinPropertyName() + "].");
+            LOG.warn("Aspect property [{}] not found in {} [{}].", propertyName, getDigitalTwin().getCode(), getDigitalTwinPropertyName());
             return;
         }
 
@@ -369,7 +370,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
             return;
         } else if (definition.getIsEntityKey()) {
-            LOG.warn("Aspect property [" + propertyName + "] is entity data key in " + getDigitalTwin().getCode() + "[" + getDigitalTwinPropertyName() + "], set value will be ignore.");
+            LOG.warn("Aspect property [{}] is entity data key in {}[{}], set value will be ignore.", propertyName, getDigitalTwin().getCode(), getDigitalTwinPropertyName());
             return;
         }
 
@@ -433,7 +434,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                         case "name":
                             tv = new TimeValue(null, new BasicString(getDigitalTwin().getName()));
                             break;
-                        case "description":
+                        case DESCRIPTION:
                             tv = new TimeValue(null, new BasicString(getDigitalTwin().getDescription()));
                             break;
                         default:
@@ -575,7 +576,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
             LOG.warn("Property [{}] doesn't exist in aspect[{}]!", propertyName, getCode());
 
-            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "Property[" + propertyName + "] doesn't exist in Aspect[" + getCode() + "]!");
+            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Property[%s] doesn't exist in Aspect[%s]", propertyName, getCode()));
         }
 
         boolean chgToOtherDataGroup = StringUtils.isNotBlank(entityDataId);
@@ -603,7 +604,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
             LOG.warn("Property [{}] doesn't exist in aspect[{}]!", propertyName, getCode());
 
-            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "Property[" + propertyName + "] doesn't exist in Aspect[" + getCode() + "]!");
+            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Property[%s] doesn't exist in Aspect[%s]", propertyName, getCode()));
         }
 
         boolean chgToOtherDataGroup = StringUtils.isNotBlank(entityDataId);
@@ -736,7 +737,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
         if (definition.getIsEntityKey()) {
 
-            LOG.warn("Aspect property [" + propertyName + "] is entity data key in " + getDigitalTwin().getCode() + "[" + getDigitalTwinPropertyName() + "], set value will be ignore.");
+            LOG.warn("Aspect property [{}] is entity data key in {}[{}], set value will be ignore.", propertyName, getDigitalTwin().getCode(), getDigitalTwinPropertyName());
             return;
         }
         DataType defDataType = DataType.lookup(definition.getDataType());

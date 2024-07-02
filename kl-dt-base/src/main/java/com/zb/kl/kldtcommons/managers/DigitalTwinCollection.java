@@ -25,7 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class DigitalTwinCollection extends ConcurrentHashMap<String, DigitalTwin> {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    private BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager;
+    private transient BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager;
 
     @Override
     public DigitalTwin get(Object abilityTwinCode) {
@@ -58,7 +58,7 @@ public class DigitalTwinCollection extends ConcurrentHashMap<String, DigitalTwin
             }
         }
 
-        abilityTwinCodeStr = abilityTwinCodeStr.substring(0, abilityTwinCodeStr.length() - 1).replaceAll("-", "_");
+        abilityTwinCodeStr = abilityTwinCodeStr.substring(0, abilityTwinCodeStr.length() - 1).replace("-", "_");
         String redisKey = "gateway:twinService:" + abilityTwinCodeStr;
         Map<Object, Object> entries = RedisUtil.getHashEntries(redisKey);
 

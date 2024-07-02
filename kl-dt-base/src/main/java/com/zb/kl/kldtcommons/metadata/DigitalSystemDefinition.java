@@ -26,7 +26,7 @@ public class DigitalSystemDefinition extends BaseModelDefinition{
 
     private DigitalSystemData digitalSystemData;
 
-    private Map<String,Object> digitalSystemConnParam;
+    private transient Map<String,Object> digitalSystemConnParam;
 
     @Override
     public ModelType getModelType() {

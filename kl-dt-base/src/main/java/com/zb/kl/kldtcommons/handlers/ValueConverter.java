@@ -12,6 +12,7 @@ import org.json.JSONObject;
 import org.mozilla.javascript.*;
 
 public final class ValueConverter {
+    private static final String INVALID_REFERENCE= "Invalid Reference to Function";
 
     private ValueConverter() {
     }
@@ -102,17 +103,17 @@ public final class ValueConverter {
 
         if (oPropertyValue.getClass().getName().startsWith("org.mozilla.javascript.gen")) {
 
-            throw new InvalidRequestException("Invalid Reference to Function", RESTAPIConstants.StatusCode.STATUS_FORBIDDEN);
+            throw new InvalidRequestException(INVALID_REFERENCE, RESTAPIConstants.StatusCode.STATUS_FORBIDDEN);
         }
 
         if (oPropertyValue instanceof BaseFunction) {
 
-            throw new InvalidRequestException("Invalid Reference to Function", RESTAPIConstants.StatusCode.STATUS_FORBIDDEN);
+            throw new InvalidRequestException(INVALID_REFERENCE, RESTAPIConstants.StatusCode.STATUS_FORBIDDEN);
         }
 
         if (oPropertyValue instanceof VirtualFunction) {
 
-            throw new InvalidRequestException("Invalid Reference to Function", RESTAPIConstants.StatusCode.STATUS_FORBIDDEN);
+            throw new InvalidRequestException(INVALID_REFERENCE, RESTAPIConstants.StatusCode.STATUS_FORBIDDEN);
         }
 
         return oPropertyValue;

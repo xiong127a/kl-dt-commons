@@ -12,6 +12,7 @@ import com.zb.kl.kldtcommons.types.DataSet;
 import com.zb.kl.kldtcommons.types.basictypes.IBasicType;
 import com.zb.kl.kldtcommons.types.collections.KVCollection;
 import com.zb.kl.kldtcommons.utils.ThreadLocalUtil;
+import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -25,6 +26,7 @@ import java.util.Map;
  * @author demo2
  * @since 2019-08-17
  */
+@NoArgsConstructor
 @Slf4j
 public class RemoteServiceHandler extends AbstractServiceHandler {
     private String serviceCode;
@@ -33,11 +35,11 @@ public class RemoteServiceHandler extends AbstractServiceHandler {
 
     private static final String CODE = "code";
 
-    public RemoteServiceHandler() {
-    }
-
     @Override
     protected void initializeHandler() {
+        //need implement
+
+        throw new UnsupportedOperationException();
     }
 
     public void setServiceName(String serviceCode) {

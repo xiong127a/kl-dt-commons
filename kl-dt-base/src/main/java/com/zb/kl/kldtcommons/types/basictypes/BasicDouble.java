@@ -8,6 +8,7 @@ import java.math.BigInteger;
 public final class BasicDouble implements IBasicType<BasicDouble, Double>, Cloneable {
 
     private Double _value = Double.NaN;
+    private static final String UNSUPPORTED_VALUES = "The value specified was out of range of the possible range of supported Double property values";
 
     public BasicDouble() {
     }
@@ -86,14 +87,14 @@ public final class BasicDouble implements IBasicType<BasicDouble, Double>, Clone
         }
         if (data instanceof Float) {
             if (!Float.isFinite((Float) data)) {
-                throw new Exception("The value specified was out of range of the possible range of supported Double property values");
+                throw new Exception(UNSUPPORTED_VALUES);
             }
 
             return new BasicDouble(((Float) data).doubleValue());
         }
         if (data instanceof Double) {
             if (!Double.isFinite((Double) data)) {
-                throw new Exception("The value specified was out of range of the possible range of supported Double property values");
+                throw new Exception(UNSUPPORTED_VALUES);
             }
 
             return new BasicDouble((Double) data);
@@ -122,7 +123,7 @@ public final class BasicDouble implements IBasicType<BasicDouble, Double>, Clone
 
             double tdata = Double.parseDouble((String) data);
             if (!Double.isFinite(tdata)) {
-                throw new Exception("The value specified was out of range of the possible range of supported Double property values");
+                throw new Exception(UNSUPPORTED_VALUES);
             }
 
             return new BasicDouble((double) tdata);

@@ -25,6 +25,8 @@ public class ScriptValidateUtils extends ResourceModel {
 
   private static final String RESULT_TYPE = "GenericResult";
   private static final String RESULT_TYPE_WITH_ROW_COL = "ScriptServiceResult";
+  private static final String STATUS = "status";
+  private static final String MESSAGE = "message";
 
   @KLServiceDefinition(name = "validate", description = "Validate script syntax")
   @KLServiceResult(name = "result", description = "Result of compilation", dataType = "DATASET", extraInfos = { "dataSchema:GenericResult" })
@@ -33,16 +35,16 @@ public class ScriptValidateUtils extends ResourceModel {
     final KVCollection result = new KVCollection();
     try {
       JavaScriptServiceHandler.testCompilation(script);
-      result.put("status", new BasicBoolean(Boolean.valueOf(true)));
-      result.put("message", new BasicString(""));
+      result.put(STATUS, new BasicBoolean(Boolean.valueOf(true)));
+      result.put(MESSAGE, new BasicString(""));
     } catch (EvaluatorException eCompile) {
-      result.put("status", new BasicBoolean(Boolean.valueOf(false)));
+      result.put(STATUS, new BasicBoolean(Boolean.valueOf(false)));
       final String errorMessage = eCompile.details() + " at line " + (eCompile.lineNumber() + 1) + " column " + eCompile.columnNumber() + " source: [" + eCompile.lineSource() + "]";
-      result.put("message", new BasicString(errorMessage));
+      result.put(MESSAGE, new BasicString(errorMessage));
       LOG.error(errorMessage, eCompile);
     } catch (Exception eError) {
-      result.put("status", new BasicBoolean(Boolean.valueOf(false)));
-      result.put("message", new BasicString(eError.getMessage()));
+      result.put(STATUS, new BasicBoolean(Boolean.valueOf(false)));
+      result.put(MESSAGE, new BasicString(eError.getMessage()));
       LOG.error(eError.getMessage(), eError);
     }
     dataSet.addRow(result);
@@ -77,13 +79,14 @@ public class ScriptValidateUtils extends ResourceModel {
   }
 
   public void restore() {
+    throw new UnsupportedOperationException();
   }
 
   private KVCollection buildResult(final boolean status, final String msg, final Integer lineNumber, final Integer columnNumber) {
 
     final KVCollection result = new KVCollection();
-    result.put("status", new BasicBoolean(Boolean.valueOf(status)));
-    result.put("message", new BasicString(msg));
+    result.put(STATUS, new BasicBoolean(Boolean.valueOf(status)));
+    result.put(MESSAGE, new BasicString(msg));
     result.put("lineNumber", new BasicInteger(lineNumber));
     result.put("columnNumber", new BasicInteger(columnNumber));
     return result;

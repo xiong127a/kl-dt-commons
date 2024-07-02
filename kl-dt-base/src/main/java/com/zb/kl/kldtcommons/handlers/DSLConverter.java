@@ -9,6 +9,7 @@ import com.zb.kl.kldtcommons.skeleton.BaseSkeleton;
 import org.mozilla.javascript.*;
 
 public final class DSLConverter {
+    private static final String INVALID_REFERENCE = "Invalid Reference to Function";
 
     private DSLConverter() {
     }
@@ -40,17 +41,17 @@ public final class DSLConverter {
 
             if (result.getClass().getName().startsWith("org.mozilla.javascript.gen")) {
 
-                throw new InvalidRequestException("Invalid Reference to Function", RESTAPIConstants.StatusCode.STATUS_FORBIDDEN);
+                throw new InvalidRequestException(INVALID_REFERENCE, RESTAPIConstants.StatusCode.STATUS_FORBIDDEN);
             }
 
             if (result instanceof BaseFunction) {
 
-                throw new InvalidRequestException("Invalid Reference to Function", RESTAPIConstants.StatusCode.STATUS_FORBIDDEN);
+                throw new InvalidRequestException(INVALID_REFERENCE, RESTAPIConstants.StatusCode.STATUS_FORBIDDEN);
             }
 
             if (result instanceof VirtualFunction) {
 
-                throw new InvalidRequestException("Invalid Reference to Function", RESTAPIConstants.StatusCode.STATUS_FORBIDDEN);
+                throw new InvalidRequestException(INVALID_REFERENCE, RESTAPIConstants.StatusCode.STATUS_FORBIDDEN);
             }
 
             return result;

@@ -20,6 +20,7 @@ import java.util.Arrays;
 
 @KLResources(name = "DataSetUtils", description = "DataSet utils")
 public class DataSetUtils extends ResourceModel {
+  private static final String INVALID_LOG = "Invalid Field Name In Filter: ";
 
   @KLServiceDefinition(name = "createDataSet", description = "Create an empty DataSet")
   @KLServiceResult(name = "result", description = "Resultant data", dataType = "DATASET")
@@ -68,7 +69,7 @@ public class DataSetUtils extends ResourceModel {
     AndFilterCollection filters = new AndFilterCollection();
     if (dataset.getField(fieldName) == null) {
 
-      throw new Exception("Invalid Field Name In Filter: " + fieldName);
+      throw new Exception(INVALID_LOG + fieldName);
     }
 
     filters.addFilter(new SetFilter(fieldName, Arrays.asList(matchValues.split(";")), inclusive));
@@ -87,7 +88,7 @@ public class DataSetUtils extends ResourceModel {
     AndFilterCollection filters = new AndFilterCollection();
     if (dataset.getField(fieldName) == null) {
 
-      throw new Exception("Invalid Field Name In Filter: " + fieldName);
+      throw new Exception(INVALID_LOG + fieldName);
     }
 
     filters.addFilter(new LikeFilter(fieldName, pattern, true, inclusive, false));
@@ -106,7 +107,7 @@ public class DataSetUtils extends ResourceModel {
     AndFilterCollection filters = new AndFilterCollection();
     if (dataset.getField(fieldName) == null) {
 
-      throw new Exception("Invalid Field Name In Filter: " + fieldName);
+      throw new Exception(INVALID_LOG + fieldName);
     }
 
     filters.addFilter(new LikeFilter(fieldName, pattern, false, inclusive, true));
@@ -126,7 +127,7 @@ public class DataSetUtils extends ResourceModel {
     AndFilterCollection filters = new AndFilterCollection();
     if (dataset.getField(fieldName) == null) {
 
-      throw new Exception("Invalid Field Name In Filter: " + fieldName);
+      throw new Exception(INVALID_LOG + fieldName);
     }
     filters.addFilter(new BetweenFilter(fieldName,
           DataType.convertToPrimitive(minValue, dataset.getField(fieldName).getDataType()).getValue(),
@@ -146,7 +147,7 @@ public class DataSetUtils extends ResourceModel {
     AndFilterCollection filters = new AndFilterCollection();
     if (dataset.getField(fieldName) == null) {
 
-      throw new Exception("Invalid Field Name In Filter: " + fieldName);
+      throw new Exception(INVALID_LOG + fieldName);
     }
 
     filters.addFilter(new RangeFilter(fieldName, RangeFilter.Type.GE, DataType.convertToPrimitive(value, dataset.getField(fieldName).getDataType()).getValue()));
@@ -164,7 +165,7 @@ public class DataSetUtils extends ResourceModel {
     AndFilterCollection filters = new AndFilterCollection();
     if (dataset.getField(fieldName) == null) {
 
-      throw new Exception("Invalid Field Name In Filter: " + fieldName);
+      throw new Exception(INVALID_LOG + fieldName);
     }
 
     filters.addFilter(new RangeFilter(fieldName,  RangeFilter.Type.GT, DataType.convertToPrimitive(value, dataset.getField(fieldName).getDataType()).getValue()));
@@ -182,7 +183,7 @@ public class DataSetUtils extends ResourceModel {
     AndFilterCollection filters = new AndFilterCollection();
     if (dataset.getField(fieldName) == null) {
 
-      throw new Exception("Invalid Field Name In Filter: " + fieldName);
+      throw new Exception(INVALID_LOG + fieldName);
     }
 
     filters.addFilter(new RangeFilter(fieldName, RangeFilter.Type.LE, DataType.convertToPrimitive(value, dataset.getField(fieldName).getDataType()).getValue()));
@@ -200,7 +201,7 @@ public class DataSetUtils extends ResourceModel {
     AndFilterCollection filters = new AndFilterCollection();
     if (dataset.getField(fieldName) == null) {
 
-      throw new Exception("Invalid Field Name In Filter: " + fieldName);
+      throw new Exception(INVALID_LOG + fieldName);
     }
 
     filters.addFilter(new RangeFilter(fieldName, RangeFilter.Type.LT, DataType.convertToPrimitive(value, dataset.getField(fieldName).getDataType()).getValue()));
@@ -219,7 +220,7 @@ public class DataSetUtils extends ResourceModel {
     AndFilterCollection filters = new AndFilterCollection();
     if (dataset.getField(fieldName) == null) {
 
-      throw new Exception("Invalid Field Name In Filter: " + fieldName);
+      throw new Exception(INVALID_LOG + fieldName);
     }
 
     filters.addFilter(new RangeFilter(fieldName, RangeFilter.Type.EQ, DataType.convertToPrimitive(value, dataset.getField(fieldName).getDataType()).getValue(), isCaseSensitive));
@@ -237,7 +238,7 @@ public class DataSetUtils extends ResourceModel {
     AndFilterCollection filters = new AndFilterCollection();
     if (dataset.getField(fieldName) == null) {
 
-      throw new Exception("Invalid Field Name In Filter: " + fieldName);
+      throw new Exception(INVALID_LOG + fieldName);
     }
 
     filters.addFilter(new RangeFilter(fieldName, RangeFilter.Type.NE, DataType.convertToPrimitive(value, dataset.getField(fieldName).getDataType()).getValue()));

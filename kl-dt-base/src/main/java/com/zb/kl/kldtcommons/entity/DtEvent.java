@@ -62,7 +62,7 @@ public class DtEvent {
         payload.put("eventTime", new BasicTimestamp(eventTime.getTime()));
         payload.put("entityName", new BasicString(sourceEntity));
         payload.put("entityType", new BasicString(sourceType.name()));
-        payload.put("eventData", new BasicDataSet(eventData));
+        payload.put(EVENT_DATA, new BasicDataSet(eventData));
 
         return payload;
     }
