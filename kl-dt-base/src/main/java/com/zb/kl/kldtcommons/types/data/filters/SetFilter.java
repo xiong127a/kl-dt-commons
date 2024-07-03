@@ -173,7 +173,7 @@ public final class SetFilter implements IFilter {
 
     private static final class CaseInsensitiveSet extends NoNullsSet<Object> {
         private static final long serialVersionUID = 1L;
-        private final Map<Object, Set<Object>> lowerCaseToVariationsMap;
+        private final transient Map<Object, Set<Object>> lowerCaseToVariationsMap;
 
         CaseInsensitiveSet() {
             this.lowerCaseToVariationsMap = new HashMap<Object, Set<Object>>();
