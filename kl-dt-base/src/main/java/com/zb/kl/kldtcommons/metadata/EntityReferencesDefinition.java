@@ -1,7 +1,6 @@
 package com.zb.kl.kldtcommons.metadata;
 
-import com.zb.kl.kldtcommons.metadata.RelationshipDefinition;
-
+import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -11,7 +10,7 @@ import java.util.List;
  * @author qianyue
  * @since 2024-03-12
  */
-public class EntityReferencesDefinition {
+public class EntityReferencesDefinition implements Serializable {
 
     /**
      * 继承血缘，自上而下，有序排列

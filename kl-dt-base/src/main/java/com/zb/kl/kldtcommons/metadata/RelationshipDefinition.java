@@ -4,13 +4,15 @@ import com.zb.kl.kldtcommons.types.MemberType;
 import com.zb.kl.kldtcommons.types.ModelType;
 import com.zb.kl.kldtcommons.types.RelationshipType;
 
+import java.io.Serializable;
+
 /**
  * 模型关系定义
  *
  * @author qianyue
  * @since 2024-03-11
  */
-public class RelationshipDefinition {
+public class RelationshipDefinition implements Serializable {
 
     /**
      * 模型id
