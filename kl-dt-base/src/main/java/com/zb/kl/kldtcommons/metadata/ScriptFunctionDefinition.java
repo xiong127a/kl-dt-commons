@@ -2,6 +2,7 @@ package com.zb.kl.kldtcommons.metadata;
 
 import lombok.Data;
 
+import java.io.Serializable;
 import java.util.List;
 
 /**
@@ -12,7 +13,7 @@ import java.util.List;
  * @since 2024-02-01
  */
 @Data
-public class ScriptFunctionDefinition {
+public class ScriptFunctionDefinition implements Serializable {
 
   private String name;
 
