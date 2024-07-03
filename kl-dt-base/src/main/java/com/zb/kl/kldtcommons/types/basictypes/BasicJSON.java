@@ -18,8 +18,8 @@ import java.util.Map;
 public final class BasicJSON implements IBasicType<BasicJSON, JSONObject>, Cloneable {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
-    private JSONObject _values = JSONUtilities.createJSON();
-    private JsonNode _node;
+    private transient JSONObject _values = JSONUtilities.createJSON();
+    private transient JsonNode _node;
 
     public BasicJSON() {
     }
