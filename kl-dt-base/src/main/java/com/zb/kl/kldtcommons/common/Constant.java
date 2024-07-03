@@ -7,6 +7,10 @@ package com.zb.kl.kldtcommons.common;
  */
 public class Constant {
 
+    private Constant() {
+        throw new IllegalStateException("Utility class");
+    }
+
     public static final String SIGN_0 = ":";
 
     public static final String SIGN_1 = "//";
