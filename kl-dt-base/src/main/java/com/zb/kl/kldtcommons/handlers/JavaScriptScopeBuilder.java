@@ -22,6 +22,7 @@ public final class JavaScriptScopeBuilder {
     private static final String ASPECT_MODELS = "DigitalModels";
     private static final String DIGITAL_SYSTEMS = "DigitalSystems";
     private static final String RESOURCES = "Resources";
+    private static final String FUNCTIONS = "Functions";
 
     private static ScriptableObject expandedScope;
 
@@ -67,6 +68,9 @@ public final class JavaScriptScopeBuilder {
 
         ScriptableObject.putProperty(expandedScope, RESOURCES,
             Context.javaToJS(ResourceManager.getInstance().getEntityCollection(), expandedScope));
+
+        ScriptableObject.putProperty(expandedScope, FUNCTIONS,
+                Context.javaToJS(ScriptFunctionLibraryManager.getInstance().getEntityCollection(), expandedScope));
 
         for (ScriptFunctionLibrary funcLib : ScriptFunctionLibraryManager.getInstance().getEntityCollection().values()) {
 
