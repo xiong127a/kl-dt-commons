@@ -18,8 +18,8 @@ import java.util.Map;
 public final class BasicJSONArray implements IBasicType<BasicJSONArray, JSONArray>, Cloneable {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
-    private JSONArray _values = JSONUtilities.createJSONArray();
-    private JsonNode _node;
+    private transient JSONArray _values = JSONUtilities.createJSONArray();
+    private transient JsonNode _node;
 
     public BasicJSONArray() {
     }
