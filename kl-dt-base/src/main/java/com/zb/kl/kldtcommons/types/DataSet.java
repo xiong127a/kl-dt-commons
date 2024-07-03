@@ -17,12 +17,13 @@ import org.slf4j.LoggerFactory;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 
-public class DataSet implements Cloneable {
+public class DataSet implements Serializable, Cloneable {
 
     private static final Logger LOG = LoggerFactory.getLogger(DataSet.class);
 
