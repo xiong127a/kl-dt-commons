@@ -16,7 +16,7 @@ public class EventDefinition extends BaseObject {
 
     private EventType eventType = EventType.UNKNOWN;
 
-    List<FieldDefinition> fields;
+    private List<FieldDefinition> fields;
 
     public EventType getEventType() {
         return eventType;
