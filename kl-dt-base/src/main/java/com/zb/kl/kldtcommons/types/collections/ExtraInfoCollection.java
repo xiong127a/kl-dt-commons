@@ -18,8 +18,8 @@ public final class ExtraInfoCollection extends KVCollection {
     }
 
     public IBasicType getDefaultValueExtraInfo() {
-        if (this.containsKey("defaultValue")) {
-            return (IBasicType) this.get("defaultValue");
+        if (this.containsKey(ExtraInfos.EXTRA_INFO_DEFAULTVALUE)) {
+            return (IBasicType) this.get(ExtraInfos.EXTRA_INFO_DEFAULTVALUE);
         }
         return null;
     }
@@ -196,7 +196,7 @@ public final class ExtraInfoCollection extends KVCollection {
     public Object getValue(String extraInfoName, DataType alternativeType) {
 
         DataType dataType = ExtraInfos.ALL_EXTRA_INFOS.get(extraInfoName);
-        if (dataType == null || extraInfoName.equals("defaultValue")) {
+        if (dataType == null || extraInfoName.equals(ExtraInfos.EXTRA_INFO_DEFAULTVALUE)) {
             dataType = alternativeType;
         }
 
