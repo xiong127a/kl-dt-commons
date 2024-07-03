@@ -4,6 +4,7 @@ import com.zb.kl.kldtcommons.common.exceptions.InvalidRequestException;
 
 import java.nio.charset.Charset;
 import java.util.HashSet;
+import java.util.Set;
 
 public final class RESTAPIConstants {
 
@@ -118,10 +119,10 @@ public final class RESTAPIConstants {
     public static final String MIME_TYPE_APP_XML = "application/xml";
     public static final String DEFAULT_CONTENT_TYPE = "text/html";
     public static final String DEFAULT_ACCEPT_TYPE = "text/html";
-    public static final HashSet<String> SUPPORTED_CONTENT_TYPES = new HashSet<>();
-    public static final HashSet<String> SUPPORTED_ACCEPT_TYPES = new HashSet<>();
-    public static final HashSet<String> SUPPORTED_IMAGE_TYPES = new HashSet<>();
-    public static final HashSet<String> SUPPORTED_MEDIA_ENTITY_CONTENT_TYPES = new HashSet<>();
+    public static final Set<String> SUPPORTED_CONTENT_TYPES = new HashSet<>();
+    public static final Set<String> SUPPORTED_ACCEPT_TYPES = new HashSet<>();
+    public static final Set<String> SUPPORTED_IMAGE_TYPES = new HashSet<>();
+    public static final Set<String> SUPPORTED_MEDIA_ENTITY_CONTENT_TYPES = new HashSet<>();
     public static final String CONTENT_TYPE = "Content-Type";
     public static final String CONTENT_LENGTH = "Content-Length";
     public static final String ACCEPT_HEADER = "Accept";
