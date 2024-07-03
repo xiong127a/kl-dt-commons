@@ -24,6 +24,7 @@ public class FlightPlanAdapterImpl extends BaseAdapter implements FlightPlanAdap
     private NoahDigitalSystem noahDigitalSystem;
 
     public FlightPlanAdapterImpl() {
+        // constructor
     }
 
     @Override
