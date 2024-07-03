@@ -34,7 +34,7 @@ public abstract class BaseDefinition extends BaseObject implements Cloneable {
 
     @JsonIgnore
     @JSONField(serialize=false, deserialize=false)
-    private ClassLoader classLoader;
+    private transient ClassLoader classLoader;
 
     public abstract ModelType getModelType();
 
