@@ -151,9 +151,9 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
         } catch (Exception e) {
             logger.error("create consumer exception!", e);
         }finally {
-            if (null != consumer){
+            /*if (null != consumer){
                 consumer.close();
-            }
+            }*/
         }
     }
 
