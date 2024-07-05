@@ -1,9 +1,9 @@
 package com.zb.kl.kldtconnector.mysql;
 
-import com.zb.kl.kldtcommons.digital_system.digital_system.database.AbstractDatabaseServer;
-import com.zb.kl.kldtcommons.digital_system.digital_system.database.DatabaseDigitalSystemConnParam;
-import com.zb.kl.kldtcommons.digital_system.enums.IntegerEnum;
-import com.zb.kl.kldtcommons.digital_system.enums.StringEnum;
+import com.zb.kl.kldskeleton.digital_system.digital_system.database.AbstractDatabaseServer;
+import com.zb.kl.kldskeleton.digital_system.digital_system.database.DatabaseDigitalSystemConnParam;
+import com.zb.kl.kldskeleton.digital_system.enums.IntegerEnum;
+import com.zb.kl.kldskeleton.digital_system.enums.StringEnum;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.util.CollectionUtils;

@@ -6,7 +6,7 @@ package com.zb.kl.kldtcommons.utils.response;
  * @author qianyue
  * @since 2024-02-27
  */
-public enum  RC {
+public enum RC {
 
     SUCCESS(0, "成功！"),
     FAILED(1, "失败！");
@@ -14,7 +14,7 @@ public enum  RC {
     private final Integer code;
     private final String msg;
 
-    private RC(Integer code, String msg) {
+    RC(Integer code, String msg) {
         this.code = code;
         this.msg = msg;
     }

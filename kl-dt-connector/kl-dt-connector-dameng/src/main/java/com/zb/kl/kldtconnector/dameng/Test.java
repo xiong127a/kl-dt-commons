@@ -1,8 +1,8 @@
 package com.zb.kl.kldtconnector.dameng;
 
-import com.zb.kl.kldtcommons.digital_system.digital_system.database.DatabaseDigitalSystemConnParam;
+import com.zb.kl.kldskeleton.digital_system.digital_system.database.DatabaseDigitalSystemConnParam;
 import com.zb.kl.kldtcommons.enums.DbType;
-import com.zb.kl.kldtcommons.types.DataSet;
+import com.zb.kl.kldmetadata.types.DataSet;
 
 /**
  * @author: guo hao

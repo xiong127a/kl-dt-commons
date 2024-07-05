@@ -1,0 +1,26 @@
+package com.zb.kl.kldmetadata.metadata.annotations;
+
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
+
+@Target(ElementType.ANNOTATION_TYPE)
+@Retention(RetentionPolicy.RUNTIME)
+public @interface KLPropertyDefinition {
+
+    String name();
+
+    String description() default "";
+
+    //String category() default "";
+
+    String dataType();
+
+    String[] extraInfos() default {};
+
+//  boolean isLocal() default false;
+
+    //DtDataSchemaDefinition localDataSchema() default @DtDataSchemaDefinition;
+}
+

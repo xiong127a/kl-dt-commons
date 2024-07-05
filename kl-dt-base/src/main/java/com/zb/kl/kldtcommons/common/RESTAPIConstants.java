@@ -3,6 +3,7 @@ package com.zb.kl.kldtcommons.common;
 import com.zb.kl.kldtcommons.common.exceptions.InvalidRequestException;
 
 import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -152,6 +153,37 @@ public final class RESTAPIConstants {
     public static final char CR_CHARACTER = '\r';
     public static final char HTML_TAG_START_CHARACTER = '<';
 
+    static {
+        SUPPORTED_ACCEPT_TYPES.add(MIME_TYPE_HTML);
+        SUPPORTED_ACCEPT_TYPES.add(MIME_TYPE_XML);
+        SUPPORTED_ACCEPT_TYPES.add(MIME_TYPE_JSON);
+        SUPPORTED_ACCEPT_TYPES.add(MIME_TYPE_JSONCOMPRESSED);
+        SUPPORTED_ACCEPT_TYPES.add(MIME_TYPE_CSV);
+        SUPPORTED_ACCEPT_TYPES.add(MIME_TYPE_BINARY);
+        SUPPORTED_ACCEPT_TYPES.add(MIME_TYPE_OCTETSTREAM);
+        SUPPORTED_CONTENT_TYPES.add(MIME_TYPE_HTML);
+        SUPPORTED_CONTENT_TYPES.add(MIME_TYPE_FORMENCODED);
+        SUPPORTED_CONTENT_TYPES.add(MIME_TYPE_XML);
+        SUPPORTED_CONTENT_TYPES.add(MIME_TYPE_JSON);
+        SUPPORTED_CONTENT_TYPES.add(MIME_TYPE_JSONCOMPRESSED);
+        SUPPORTED_CONTENT_TYPES.add(MIME_TYPE_BINARY);
+        SUPPORTED_CONTENT_TYPES.add(MIME_TYPE_OCTETSTREAM);
+        SUPPORTED_IMAGE_TYPES.add(MIME_TYPE_SVG);
+        SUPPORTED_IMAGE_TYPES.add(MIME_TYPE_PNG);
+        SUPPORTED_IMAGE_TYPES.add(MIME_TYPE_GIF);
+        SUPPORTED_IMAGE_TYPES.add(MIME_TYPE_BMP);
+        SUPPORTED_IMAGE_TYPES.add(MIME_TYPE_JPG);
+        SUPPORTED_IMAGE_TYPES.add(MIME_TYPE_PDF);
+        SUPPORTED_IMAGE_TYPES.add(MIME_TYPE_WINDOWS_ICON);
+        SUPPORTED_MEDIA_ENTITY_CONTENT_TYPES.add(MIME_TYPE_SVG);
+        SUPPORTED_MEDIA_ENTITY_CONTENT_TYPES.add(MIME_TYPE_PNG);
+        SUPPORTED_MEDIA_ENTITY_CONTENT_TYPES.add(MIME_TYPE_GIF);
+        SUPPORTED_MEDIA_ENTITY_CONTENT_TYPES.add(MIME_TYPE_BMP);
+        SUPPORTED_MEDIA_ENTITY_CONTENT_TYPES.add(MIME_TYPE_JPG);
+        SUPPORTED_MEDIA_ENTITY_CONTENT_TYPES.add(MIME_TYPE_PDF);
+        SUPPORTED_MEDIA_ENTITY_CONTENT_TYPES.add(MIME_TYPE_WINDOWS_ICON);
+    }
+
     private RESTAPIConstants() {
     }
 
@@ -164,7 +196,7 @@ public final class RESTAPIConstants {
     }
 
     public static Charset getUTF8Charset() {
-        return Charset.forName(UTF8_ENCODING);
+        return StandardCharsets.UTF_8;
     }
 
     public static void checkResponseString(String value) throws InvalidRequestException {
@@ -269,37 +301,6 @@ public final class RESTAPIConstants {
         return !RESTAPIConstants.isOK(statusCode);
     }
 
-    static {
-        SUPPORTED_ACCEPT_TYPES.add(MIME_TYPE_HTML);
-        SUPPORTED_ACCEPT_TYPES.add(MIME_TYPE_XML);
-        SUPPORTED_ACCEPT_TYPES.add(MIME_TYPE_JSON);
-        SUPPORTED_ACCEPT_TYPES.add(MIME_TYPE_JSONCOMPRESSED);
-        SUPPORTED_ACCEPT_TYPES.add(MIME_TYPE_CSV);
-        SUPPORTED_ACCEPT_TYPES.add(MIME_TYPE_BINARY);
-        SUPPORTED_ACCEPT_TYPES.add(MIME_TYPE_OCTETSTREAM);
-        SUPPORTED_CONTENT_TYPES.add(MIME_TYPE_HTML);
-        SUPPORTED_CONTENT_TYPES.add(MIME_TYPE_FORMENCODED);
-        SUPPORTED_CONTENT_TYPES.add(MIME_TYPE_XML);
-        SUPPORTED_CONTENT_TYPES.add(MIME_TYPE_JSON);
-        SUPPORTED_CONTENT_TYPES.add(MIME_TYPE_JSONCOMPRESSED);
-        SUPPORTED_CONTENT_TYPES.add(MIME_TYPE_BINARY);
-        SUPPORTED_CONTENT_TYPES.add(MIME_TYPE_OCTETSTREAM);
-        SUPPORTED_IMAGE_TYPES.add(MIME_TYPE_SVG);
-        SUPPORTED_IMAGE_TYPES.add(MIME_TYPE_PNG);
-        SUPPORTED_IMAGE_TYPES.add(MIME_TYPE_GIF);
-        SUPPORTED_IMAGE_TYPES.add(MIME_TYPE_BMP);
-        SUPPORTED_IMAGE_TYPES.add(MIME_TYPE_JPG);
-        SUPPORTED_IMAGE_TYPES.add(MIME_TYPE_PDF);
-        SUPPORTED_IMAGE_TYPES.add(MIME_TYPE_WINDOWS_ICON);
-        SUPPORTED_MEDIA_ENTITY_CONTENT_TYPES.add(MIME_TYPE_SVG);
-        SUPPORTED_MEDIA_ENTITY_CONTENT_TYPES.add(MIME_TYPE_PNG);
-        SUPPORTED_MEDIA_ENTITY_CONTENT_TYPES.add(MIME_TYPE_GIF);
-        SUPPORTED_MEDIA_ENTITY_CONTENT_TYPES.add(MIME_TYPE_BMP);
-        SUPPORTED_MEDIA_ENTITY_CONTENT_TYPES.add(MIME_TYPE_JPG);
-        SUPPORTED_MEDIA_ENTITY_CONTENT_TYPES.add(MIME_TYPE_PDF);
-        SUPPORTED_MEDIA_ENTITY_CONTENT_TYPES.add(MIME_TYPE_WINDOWS_ICON);
-    }
-
     public enum StatusCode {
         STATUS_SUCCESS((short) 200, (byte) 64),
         STATUS_CREATED((short) 201, (byte) 65),
@@ -336,20 +337,12 @@ public final class RESTAPIConstants {
         STATUS_COMM_TIMEOUT((short) 703, (byte) -29),
         STATUS_INVALID_PROTOCOL_VERSION((short) 704, (byte) -28);
 
-        private short _httpCode;
-        private byte _binaryCode;
+        private final short _httpCode;
+        private final byte _binaryCode;
 
         StatusCode(short httpCode, byte binaryCode) {
             this._httpCode = httpCode;
             this._binaryCode = binaryCode;
-        }
-
-        public short httpCode() {
-            return this._httpCode;
-        }
-
-        public byte binaryCode() {
-            return this._binaryCode;
         }
 
         public static StatusCode fromHttpCode(short code) {
@@ -370,6 +363,14 @@ public final class RESTAPIConstants {
                 return type;
             }
             return null;
+        }
+
+        public short httpCode() {
+            return this._httpCode;
+        }
+
+        public byte binaryCode() {
+            return this._binaryCode;
         }
 
         public boolean isError() {
@@ -505,10 +506,6 @@ public final class RESTAPIConstants {
             this._code = code;
         }
 
-        public byte code() {
-            return this._code;
-        }
-
         public static Characteristic fromCode(byte code) {
             for (Characteristic type : Characteristic.values()) {
                 if (type.code() != code) {
@@ -517,6 +514,10 @@ public final class RESTAPIConstants {
                 return type;
             }
             return UNKNOWN;
+        }
+
+        public byte code() {
+            return this._code;
         }
     }
 
@@ -529,7 +530,7 @@ public final class RESTAPIConstants {
         READ,
         UPDATE,
         DELETE,
-        INVOKE;
+        INVOKE
 
     }
 
@@ -544,10 +545,23 @@ public final class RESTAPIConstants {
         AUTHREQUEST((byte) 20),
         CLEARAUTHREQUEST((byte) 21);
 
-        private byte _code;
+        private final byte _code;
 
         Method(byte code) {
             this._code = code;
+        }
+
+        public static Method fromCode(byte code) {
+
+            for (Method type : Method.values()) {
+                if (type.code() != code) {
+                    continue;
+                }
+
+                return type;
+            }
+
+            return null;
         }
 
         public byte code() {
@@ -568,19 +582,6 @@ public final class RESTAPIConstants {
 
         public boolean isClearAuthRequest() {
             return this._code == CLEARAUTHREQUEST.code();
-        }
-
-        public static Method fromCode(byte code) {
-
-            for (Method type : Method.values()) {
-                if (type.code() != code) {
-                    continue;
-                }
-
-                return type;
-            }
-
-            return null;
         }
     }
 

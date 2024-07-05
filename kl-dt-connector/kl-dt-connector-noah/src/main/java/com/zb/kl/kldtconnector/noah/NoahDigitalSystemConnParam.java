@@ -2,7 +2,7 @@ package com.zb.kl.kldtconnector.noah;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemConnParam;
+import com.zb.kl.kldskeleton.digital_system.definition.DigitalSystemConnParam;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.util.StringUtils;
@@ -33,7 +33,8 @@ public class NoahDigitalSystemConnParam extends DigitalSystemConnParam {
             ObjectMapper mapper = new ObjectMapper();
 
             try {
-                customParams = mapper.readValue(connectionParams, new TypeReference<NoahCustomParams>() {});
+                customParams = mapper.readValue(connectionParams, new TypeReference<NoahCustomParams>() {
+                });
             } catch (Exception e) {
                 logger.error("Failed to parse connection-params [" + connectionParams + "]", e);
             }

@@ -2,7 +2,7 @@ package com.zb.kl.kldtconnector.kafka;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemConnParam;
+import com.zb.kl.kldskeleton.digital_system.definition.DigitalSystemConnParam;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.util.StringUtils;
@@ -31,7 +31,8 @@ public class KafkaDigitalSystemConnParam extends DigitalSystemConnParam {
         if (StringUtils.hasText(connectionParams = this.getConnectionParams())) {
             ObjectMapper mapper = new ObjectMapper();
             try {
-                this.customParam = mapper.readValue(connectionParams, new TypeReference<>() {});
+                this.customParam = mapper.readValue(connectionParams, new TypeReference<>() {
+                });
             } catch (Exception e) {
                 logger.error("Failed to parse connection-params " + connectionParams, e);
             }

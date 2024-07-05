@@ -4,7 +4,7 @@ import com.zb.kl.kldtcommons.common.RESTAPIConstants;
 
 public class GenericHTTPException extends Exception {
 
-    private RESTAPIConstants.StatusCode _status;
+    private final RESTAPIConstants.StatusCode _status;
     private String _webStatusMessage;
 
     public GenericHTTPException(String message, String webStatusMessage, RESTAPIConstants.StatusCode statusCode) {

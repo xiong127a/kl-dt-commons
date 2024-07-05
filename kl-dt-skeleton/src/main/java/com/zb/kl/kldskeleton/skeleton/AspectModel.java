@@ -1,0 +1,1126 @@
+package com.zb.kl.kldskeleton.skeleton;
+
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.convert.Convert;
+import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
+import com.google.common.collect.Maps;
+import com.google.common.collect.Sets;
+import com.zb.kl.kldmetadata.metadata.*;
+import com.zb.kl.kldmetadata.metadata.annotations.*;
+import com.zb.kl.kldmetadata.types.DataSet;
+import com.zb.kl.kldmetadata.types.DataType;
+import com.zb.kl.kldmetadata.types.ModelType;
+import com.zb.kl.kldmetadata.types.TimeValue;
+import com.zb.kl.kldmetadata.types.basictypes.BasicString;
+import com.zb.kl.kldmetadata.types.basictypes.IBasicType;
+import com.zb.kl.kldmetadata.types.collections.KVCollection;
+import com.zb.kl.kldmetadata.utils.EntityUtilities;
+import com.zb.kl.kldskeleton.digital_system.definition.AbstractDigitalSystemAdapterProvider;
+import com.zb.kl.kldskeleton.entity.DtEvent;
+import com.zb.kl.kldskeleton.entity.LocalStoreInfo;
+import com.zb.kl.kldskeleton.entity.PublisherReference;
+import com.zb.kl.kldskeleton.entity.SubscriberReference;
+import com.zb.kl.kldskeleton.eventrouting.EventRouter;
+import com.zb.kl.kldskeleton.handlers.IServiceHandler;
+import com.zb.kl.kldskeleton.managers.DigitalSystemManager;
+import com.zb.kl.kldskeleton.parser.managers.InternalDigitalSystemManager;
+import com.zb.kl.kldskeleton.service.IEventObserver;
+import com.zb.kl.kldskeleton.service.IEventProvider;
+import com.zb.kl.kldskeleton.service.IPropertyProvider;
+import com.zb.kl.kldskeleton.service.IServiceProvider;
+import com.zb.kl.kldskeleton.utils.DigitalEntityReserver;
+import com.zb.kl.kldskeleton.utils.RedisUtil;
+import com.zb.kl.kldskeleton.utils.ThreadLocalUtil;
+import com.zb.kl.kldtcommons.common.Constant;
+import com.zb.kl.kldtcommons.common.exceptions.CommonException;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
+import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
+
+
+@KLPropertyDefinitions(properties = {
+        @KLPropertyDefinition(name = "name", description = "AspectModel name", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
+        @KLPropertyDefinition(name = "showName", description = "AspectModel show name", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
+        @KLPropertyDefinition(name = "description", description = "AspectModel description", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"})
+})
+@KLAspectModel(name = "AspectModel")
+public class AspectModel extends BaseSkeleton implements IServiceProvider, IPropertyProvider, IEventObserver {
+    private static final Logger LOG = LoggerFactory.getLogger(AspectModel.class);
+
+    private static final String INIT_PROP_FLAG = "init_prop_flag";
+    private static final String DESCRIPTION = "description";
+
+    private static final Set<String> INNER_PROPERTIES;
+
+    private static final EventRouter EVENT_ROUTER;
+
+    static {
+        INNER_PROPERTIES = new HashSet<>(3);
+        INNER_PROPERTIES.add("code");
+        INNER_PROPERTIES.add("name");
+        INNER_PROPERTIES.add(DESCRIPTION);
+
+        EVENT_ROUTER = EventRouter.getInstance();
+    }
+
+    /**
+     * Map<EntityId,Map<PropertyName,AspectProperty>>
+     */
+    private final Map<String, LinkedHashMap<String, AspectProperty>> propertyCollection = new ConcurrentHashMap<>();
+    protected AbstractDigitalSystemAdapterProvider provider;
+    private AspectDefinition aspectDefinition;
+    private Map<String, PropertyDefinition> propertyDefinitionMap;
+
+    /*AspectModel properties*/
+//    private LinkedHashMap<String, AspectProperty> propertyCollection;
+    private Map<String, ServiceDefinition> serviceDefinitionsMap = new HashMap<>();
+    private Map<String, ServiceImplementationDefinition> serviceImplementationDefinitionMap;
+    private Map<String, SubscriptionDefinition> subscriptionDefinitionMap;
+    /*Handler collection*/
+    private Map<String, IServiceHandler> serviceHandlerCollection;
+    /*Event handler collection. EventUid->Handler*/
+    private Map<String, List<IServiceHandler>> eventHandlerCollection;
+    /**
+     * 被哪个孪生体持有
+     */
+    private DigitalTwin digitalTwin;
+    /**
+     * 能力中心id
+     */
+    private String center;
+    /**
+     * 被孪生体绑定时，孪生体的属性名称
+     */
+    private String digitalTwinPropertyName;
+    /**
+     * 被孪生体绑定时，孪生体的属性Id
+     */
+    private String digitalTwinPropertyId;
+
+    public AspectModel() {
+    }
+
+    public static AspectModel fromDocument(final AspectDefinition document) throws Exception {
+        if (null == document) {
+            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Cannot create AspectModel due to Document is NULL");
+        }
+
+        EntityUtilities.validateEntityName(document.getCode());
+
+        AspectModel entity = createAspectModelInstance(document);
+
+        if (entity == null) {
+            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Cannot create AspectModel due to skeleton not exists.");
+        }
+
+        entity.setId(document.getId());
+        entity.setCode(document.getCode());
+        entity.setDescription(document.getDescription());
+        entity.setAspectDefinition(document);
+        entity.setPropertyDefinitionMap(document.getProperties());
+        entity.setServiceDefinitionsMap(document.getServices());
+        entity.setServiceImplementationDefinitionMap(document.getServiceImplementations());
+        entity.setSubscriptionDefinitionsMap(document.getSubscriptions());
+
+        return entity;
+    }
+
+    private static AspectModel createAspectModelInstance(AspectDefinition document) throws Exception {
+        Class<? extends AspectModel> skeleton = getSkeletonClass(document);
+
+        if (null == skeleton) {
+            return null;
+        }
+
+        return skeleton.getDeclaredConstructor().newInstance();
+    }
+
+    private static Class<? extends AspectModel> getSkeletonClass(AspectDefinition document) throws ClassNotFoundException {
+        if (null == document) {
+            return null;
+        }
+
+        ClassLoader classLoader = AspectModel.class.getClassLoader();
+
+        if (null == document.getSkeleton()) {
+            //use the aspectModel info if not transfer skeleton info
+            return Class.forName(AspectModel.class.getName()).asSubclass(AspectModel.class);
+        }
+
+        return Class.forName(document.getSkeleton(), true, classLoader).asSubclass(AspectModel.class);
+    }
+
+    public static boolean isInnerProperty(String name) {
+        return INNER_PROPERTIES.contains(name);
+    }
+
+    @Override
+    public final ModelType getModelType() {
+        return ModelType.AspectModel;
+    }
+
+    /**
+     * API for lifecycle
+     */
+    @Override
+    public final void initializeEntity() {
+        initializeProperties();
+
+        initializeServiceHandlers();
+
+        initializeSubscriptions();
+    }
+
+    @Override
+    public void cleanupEntity() {
+
+        this.aspectDefinition = null;
+        this.propertyDefinitionMap = null;
+        this.serviceDefinitionsMap = null;
+        this.serviceImplementationDefinitionMap = null;
+        this.serviceHandlerCollection = null;
+
+        subscriptionDefinitionMap = null;
+        eventHandlerCollection = null;
+
+        //todo
+//        EVENT_ROUTER.cancelSubBySubscriber(new SubscriberReference(this));
+    }
+
+    private void initializeServiceHandlers() {
+
+        try {
+            Class<? extends AspectModel> clazz = getSkeletonClass(aspectDefinition);
+
+            /* 1.initialize service handler*/
+            if (null != serviceHandlerCollection) {
+                LOG.warn("AspectModel [{}] [{}] service handler already initialized.", getCode(), serviceHandlerCollection.size());
+            } else {
+                serviceHandlerCollection = initializeHandlers(this, clazz, serviceImplementationDefinitionMap);
+            }
+
+        } catch (Exception ex) {
+            LOG.error("AspectModel [{}] initialize failed.", getCode());
+
+            throw new RuntimeException(ex);
+        }
+    }
+
+    private void initializeSubscriptions() {
+        try {
+            Class<? extends AspectModel> clazz = getSkeletonClass(aspectDefinition);
+            if (null != eventHandlerCollection) {
+                LOG.warn("AspectModel [{}] [{}] event handler already initialized.", getCode(), eventHandlerCollection.size());
+                return;
+            }
+
+            eventHandlerCollection = new HashMap<>();
+            if (CollUtil.isEmpty(subscriptionDefinitionMap)) {
+                LOG.warn("AspectModel [{}] none event handler need initialize.", getCode());
+                return;
+            }
+
+          /*  if (null == provider) {
+                LOG.warn("AspectModel [{}]: DigitalSystem not instanceof IEventProvider, initialize subscription will be ignore.", getCode());
+
+                return;
+            }*/
+
+            subscriptionDefinitionMap.values().forEach(subscript -> {
+                if (!subscript.isEnabled()) {
+                    LOG.warn("AspectModel [{}]'s Subscription[{}] disabled, initialize will be ignore.", getCode(), subscript.getCode());
+                    return;
+                }
+
+                try {
+                    String eventUid = subscript.generateEventUid();
+
+                    //TODO:
+                    IEventProvider eventProvider = DigitalSystemManager.getInstance().getEntityById(subscript.getSourceEntity());
+                    if (null == eventProvider) {
+
+                        DigitalSystemDefinition systemDefinition = InternalDigitalSystemManager.getInstance().get(subscript.getSourceEntity());
+                        if (null == systemDefinition) {
+                            throw new RuntimeException("Unknown digital system:" + subscript.getSourceEntity());
+                        }
+
+                        eventProvider = DigitalSystemManager.getInstance().fromDocument(systemDefinition);
+                        //DigitalSystemManager.getInstance().createEntity(eventProvider);
+                    }
+                    IServiceHandler eventHandler = createEventHandler(subscript, eventProvider, clazz);
+
+                    List<IServiceHandler> handlers = getEventHandlers(eventUid);
+                    if (null == handlers) {
+                        handlers = new ArrayList<>();
+                        eventHandlerCollection.put(eventUid, handlers);
+                    }
+
+                    handlers.add(eventHandler);
+
+                    //register to EventRouter
+                    EVENT_ROUTER.subscribe(
+                            new PublisherReference(subscript.getSourceEntity(), subscript.getSourceType(), eventProvider),
+                            new SubscriberReference(getCode(), getModelType(), this),
+                            eventUid);
+
+//                    EVENT_ROUTER.receiveEvent(new SubscriberReference(this), eventUid);
+                } catch (Exception e) {
+                    LOG.error("Can't create event handler for AspectModel ["
+                            + getCode() + "]. Error Reason is [%]", e.getMessage());
+
+                    throw CommonException.error(String.format("Can't create event handler for AspectModel [%s]. Failed reason is [%s] ", getCode(), e.getMessage()));
+                }
+            });
+        } catch (Exception ex) {
+            LOG.error("AspectModel [{}] initialize failed.", getCode());
+            throw new RuntimeException(ex);
+        }
+    }
+
+    private void initializeProperties() {
+        Map<String, PropertyDefinition> propertyDefinitions = getPropertyDefinitionMap();
+
+        if (null == propertyDefinitions || propertyDefinitions.isEmpty()) {
+            return;
+        }
+
+        LinkedHashMap<String, AspectProperty> default_test_properties = new LinkedHashMap<>(propertyDefinitions.size());
+
+        for (PropertyDefinition propertyDefinition : propertyDefinitions.values()) {
+            String propName = propertyDefinition.getCode();
+
+            AspectProperty prop = new AspectProperty(getCode(), propertyDefinition);
+            // get the binding information for property
+            if (isInnerProperty(propName)) {
+                TimeValue tv;
+                switch (propName) {
+                    case "code":
+                        tv = new TimeValue(null, new BasicString(getCode()));
+                        break;
+                    case "name":
+                        tv = new TimeValue(null, new BasicString(getName()));
+                        break;
+                    case DESCRIPTION:
+                        tv = new TimeValue(null, new BasicString(getDescription()));
+                        break;
+                    default:
+                        continue;
+                }
+
+                // inner property's value only saved in memory, and will save to RDB in batch for performance
+                prop.setTimeValue(tv);
+            }
+
+            //todo need special handle, because everyone digital twin has this value
+            default_test_properties.put(propName, prop);
+
+        }
+        propertyCollection.put("default_test_properties", default_test_properties);
+    }
+
+    /**
+     * Get the property value by property name.
+     *
+     * @param propertyName property name
+     * @return The value of the property
+     * @throws Exception when the given propertyName is not exists
+     */
+    @Override
+    public IBasicType getPropertyValue(String propertyName) throws Exception {
+        if ("code".equals(propertyName)) {
+            return new BasicString(getCode());
+        } else if ("name".equals(propertyName)) {
+            return new BasicString(getName());
+        } else if (DESCRIPTION.equals(propertyName)) {
+            return new BasicString(getDescription());
+        }
+
+        PropertyDefinition definition = propertyDefinitionMap.get(propertyName);
+
+        if (null == definition) {
+
+            LOG.warn("Aspect property [{}] not found in {} [{}] .", propertyName, getDigitalTwin().getCode(), getDigitalTwinPropertyName());
+            return null;
+        }
+
+        if (null == ThreadLocalUtil.getEntityCode()) {
+
+            Object propValJsonStr = RedisUtil.getHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName);
+            if (ObjectUtil.isNotEmpty(propValJsonStr)) {
+
+                DataType defDataType = DataType.lookup(definition.getDataType());
+                TimeValue val = TimeValue.deserialize(Convert.toStr(propValJsonStr), defDataType);
+
+                return val.getValue();
+            }
+
+            return null;
+        }
+
+        return getPropertyTimeValue(propertyName).getValue();
+    }
+
+    public TimeValue getPropertyTimeValue(String propertyName) throws Exception {
+        AspectProperty prop = internalGetProperty(propertyName);
+
+        if (null == prop) {
+            throw new StatusCodeException(StatusCode.E_NOT_FOUND, "Property [" + propertyName + "] not found in [" + getCode() + "]");
+        }
+
+        return prop.getTimeValue();
+    }
+
+    /**
+     * Set the property value to a property
+     * Attention: the setting will be ignored if the thing is not in the running status
+     *
+     * @param propertyName  property name to be set
+     * @param propertyValue property value to be set
+     * @throws Exception when the give propertyName is not exists or propertyValue is invalid
+     *                   or it is  a readonly property.
+     */
+    @Override
+    public void setPropertyValue(String propertyName, IBasicType propertyValue) throws Exception {
+
+        PropertyDefinition definition = propertyDefinitionMap.get(propertyName);
+
+        if (null == definition) {
+
+            LOG.warn("Aspect property [{}] not found in {} [{}].", propertyName, getDigitalTwin().getCode(), getDigitalTwinPropertyName());
+            return;
+        }
+
+        if (null == ThreadLocalUtil.getEntityCode()) { //从事件中获取的推送数据，无法判定当前实体，因此只需在redis中按entityDataId做分组存储即可
+
+            DataType defDataType = DataType.lookup(definition.getDataType());
+            if (LOG.isDebugEnabled()) {
+                LOG.debug("Set property. {}#{} = {}", getCode(), propertyName,
+                        propertyValue == null || propertyValue.getValue() == null ? "null" : propertyValue.getValue());
+            }
+
+            IBasicType newValue;
+            if (propertyValue != null && propertyValue.getDataType() != defDataType) {
+                newValue = DataType.convertToPrimitive(propertyValue.getValue(), defDataType);
+            } else {
+                newValue = propertyValue;
+            }
+
+            TimeValue newTimeValue = new TimeValue(System.currentTimeMillis(), newValue);
+            RedisUtil.addHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName, newTimeValue.serialize());
+
+            return;
+        } else if (definition.getIsEntityKey()) {
+            LOG.warn("Aspect property [{}] is entity data key in {}[{}], set value will be ignore.", propertyName, getDigitalTwin().getCode(), getDigitalTwinPropertyName());
+            return;
+        }
+
+        setPropertyValue(propertyName, propertyValue, System.currentTimeMillis());
+    }
+
+    /**
+     * Set the property value to a property
+     * Attention: the setting will be ignored if the thing is not in the running status
+     *
+     * @param propertyName  property name to be set
+     * @param propertyValue property value to be set
+     * @param utcMillis timestamp of property value
+     * @throws Exception when the give propertyName is not exists or propertyValue is invalid
+     *                   or it is  a readonly property.
+     */
+    public void setPropertyValue(String propertyName, IBasicType propertyValue, long utcMillis) throws Exception {
+        if (propertyValue == null || propertyValue.getValue() == null) {
+            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Property [" + propertyName + "] in [" + getCode() + "] can not set to null");
+        }
+
+        initBuildInProperties();
+
+        AspectProperty property = propertyCollection.get(ThreadLocalUtil.getEntityCode()).get(propertyName);
+        if (null == property) {
+            throw new StatusCodeException(StatusCode.E_NOT_FOUND, "Property [" + propertyName + "] not found in AspectModel[" + getCode() + "]");
+        }
+
+        internalSetProperty(property, propertyValue, utcMillis);
+    }
+
+    /**
+     * 获取孪生体实体往redis存储时的key
+     * @return
+     */
+    private String getEntityDataKey() {
+        return Constant.DIGITAL_TWIN_ENTITY_PRE + getDigitalTwin().getAbilityCode() + ":" + getDigitalTwin().getCode() + ":" + ThreadLocalUtil.getEntityDataId();
+    }
+
+    public void initBuildInProperties() {
+        Map<String, PropertyDefinition> propertyDefinitions = getPropertyDefinitionMap();
+
+        LinkedHashMap<String, AspectProperty> propertyLinkedHashMap = propertyCollection.computeIfAbsent(ThreadLocalUtil.getEntityCode(), k -> Maps.newLinkedHashMap());
+
+        //Aim at entity data already deleted, but memory data not deleted.
+        if (propertyDefinitions.size() != propertyLinkedHashMap.size() || !RedisUtil.hasHashKey(getEntityDataKey(), digitalTwinPropertyName + INIT_PROP_FLAG)) {
+
+            String hashKey;
+            //初始化数字模型内置属性
+            for (PropertyDefinition propertyDefinition : propertyDefinitions.values()) {
+                String propName = propertyDefinition.getCode();
+
+                AspectProperty prop = new AspectProperty(getCode(), propertyDefinition);
+                // get the binding information for property
+                if (isInnerProperty(propName)) {
+                    TimeValue tv;
+                    switch (propName) {
+                        case "code":
+                            tv = new TimeValue(null, new BasicString(getDigitalTwin().getCode()));
+                            break;
+                        case "name":
+                            tv = new TimeValue(null, new BasicString(getDigitalTwin().getName()));
+                            break;
+                        case DESCRIPTION:
+                            tv = new TimeValue(null, new BasicString(getDigitalTwin().getDescription()));
+                            break;
+                        default:
+                            continue;
+                    }
+
+                    // inner property's value only saved in memory, and will save to RDB in batch for performance
+                    prop.setTimeValue(tv);
+
+                    hashKey = propName;
+                } else if (propertyDefinition.getIsEntityKey()) {
+                    hashKey = digitalTwinPropertyName + "_" + propName;
+
+                    TimeValue tv = new TimeValue(null, new BasicString(ThreadLocalUtil.getEntityDataId()));
+                    prop.setTimeValue(tv);
+                } else {
+                    hashKey = digitalTwinPropertyName + "_" + propName;
+                }
+
+                propertyLinkedHashMap.put(propName, prop);
+
+                if (!RedisUtil.hasHashKey(getEntityDataKey(), digitalTwinPropertyName + INIT_PROP_FLAG) && null != prop.getTimeValue()) {
+
+                    if (null == RedisUtil.getHashValue(getEntityDataKey(), hashKey)) {
+                        //Not need set if already has value, aim at data-driven
+                        RedisUtil.addHashValue(getEntityDataKey(), hashKey, prop.getTimeValue().serialize());
+                    }
+                }
+
+            }
+            if (!RedisUtil.hasHashKey(getEntityDataKey(), digitalTwinPropertyName + INIT_PROP_FLAG)) {
+
+                RedisUtil.addHashValue(getEntityDataKey(), digitalTwinPropertyName + INIT_PROP_FLAG, INIT_PROP_FLAG);
+            }
+
+        }
+    }
+
+    private AspectProperty internalGetProperty(String propertyName) throws Exception {
+        initBuildInProperties();
+
+        AspectProperty aspectProperty = propertyCollection.get(ThreadLocalUtil.getEntityCode()).get(propertyName);
+
+        Object propValJsonStr = RedisUtil.getHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName);
+
+        if (ObjectUtil.isNotEmpty(propValJsonStr)) {
+
+            TimeValue val = TimeValue.deserialize(Convert.toStr(propValJsonStr), aspectProperty.getPropertyDefinition().getDataType());
+
+            aspectProperty.setTimeValue(val);
+        }
+
+        return aspectProperty;
+    }
+
+    private Object getPropertyValue(String propertyName, DataType type) throws Exception {
+        IBasicType<?, ?> stringPrimitive = getPropertyValue(propertyName);
+        if (stringPrimitive == null) {
+            return null;
+        }
+
+        try {
+            IBasicType<?, ?> basicValue = DataType.convertToPrimitive(stringPrimitive, type);
+            return basicValue == null ? null : basicValue.getValue();
+        } catch (Exception ex) {
+            throw new StatusCodeException(StatusCode.E_DATA_CONVERT, StatusCode.E_DATA_CONVERT.getMessage()
+                    + ": Get property [" + getCode() + "#" + propertyName + "] error.", ex);
+        }
+    }
+
+    /**
+     * Get the property definition list, include those defined in parent template.
+     *
+     * @return The collection of the property definitions
+     */
+    public Map<String, PropertyDefinition> getPropertyDefinitions() {
+        return propertyDefinitionMap;
+    }
+
+    /**
+     * Get the property's definition by property name, include the one defined in parent template.
+     *
+     * @param propertyName The property name
+     * @return Definition of the property
+     */
+
+    public PropertyDefinition getPropertyDefinition(String propertyName) {
+        return propertyDefinitionMap.get(propertyName);
+    }
+
+    /**
+     * Whether the property name is exists, include the existence in parent template.
+     *
+     * @param propertyName The property name
+     * @return true: exists; false: not exists
+     */
+    @Override
+    public boolean hasProperty(String propertyName) {
+        if (INNER_PROPERTIES.contains(propertyName)) {
+            return true;
+        }
+
+        //return RedisUtil.hasHashKey(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName);
+
+        if (null == getPropertyDefinitions() || getPropertyDefinitions().isEmpty()) {
+            return false;
+        }
+
+        return getPropertyDefinitions().containsKey(propertyName);
+    }
+
+    /**
+     * Get the property type of a property, and include the one in parent template.
+     *
+     * @param propertyName The property name
+     * @return The type of the property.
+     */
+    @Override
+    public DataType getPropertyType(String propertyName) {
+        AspectProperty aspectProperty = propertyCollection.get(ThreadLocalUtil.getEntityCode()).get(propertyName);
+
+        return DataType.lookup(aspectProperty.getPropertyDefinition().getDataType());
+    }
+
+    /**
+     * Get STRING value for the specified property
+     * @param propertyName property name
+     * @return the value
+     * @throws Exception the give property is not exist or internal error
+     */
+    @KLServiceDefinition(name = "GetStringPropertyValue", description = "Get STRING value for the specified property")
+    @KLServiceResult(name = "result", description = "Property value", dataType = "STRING")
+    public String GetStringPropertyValue(
+            @KLServiceParameter(name = "propertyName", description = "Property name", dataType = "STRING", extraInfos = {"isRequired:true"}) String propertyName,
+            @KLServiceParameter(name = "entityDataId", description = "Entity data id", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityDataId) throws Exception {
+
+        if (!hasProperty(propertyName)) {
+
+            LOG.warn("Property [{}] doesn't exist in aspect[{}]!", propertyName, getCode());
+
+            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Property[%s] doesn't exist in Aspect[%s]", propertyName, getCode()));
+        }
+
+        boolean chgToOtherDataGroup = StringUtils.isNotBlank(entityDataId);
+        if (chgToOtherDataGroup) {
+
+            LocalStoreInfo newStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
+            newStoreInfo.setEntityDataId(entityDataId);
+
+            try (DigitalEntityReserver reserver = new DigitalEntityReserver(newStoreInfo)) {
+
+                return (String) getPropertyValue(propertyName, DataType.STRING);
+            }
+        }
+
+        return (String) getPropertyValue(propertyName, DataType.STRING);
+    }
+
+    @KLServiceDefinition(name = "hasPropertyValue", description = "判断指定实体（数据唯一标识）属性面的指定属性是否有值.")
+    @KLServiceResult(name = "result", description = "Property value", dataType = "BOOLEAN")
+    public Boolean hasPropertyValue(
+            @KLServiceParameter(name = "propertyName", description = "Property name", dataType = "STRING", extraInfos = {"isRequired:true"}) String propertyName,
+            @KLServiceParameter(name = "entityDataId", description = "Entity data id", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityDataId) throws Exception {
+
+        if (!hasProperty(propertyName)) {
+
+            LOG.warn("Property [{}] doesn't exist in aspect[{}]!", propertyName, getCode());
+
+            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Property[%s] doesn't exist in Aspect[%s]", propertyName, getCode()));
+        }
+
+        boolean chgToOtherDataGroup = StringUtils.isNotBlank(entityDataId);
+        if (chgToOtherDataGroup) {
+
+            LocalStoreInfo newStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
+            newStoreInfo.setEntityDataId(entityDataId);
+
+            try (DigitalEntityReserver reserver = new DigitalEntityReserver(newStoreInfo)) {
+
+                return null != getPropertyValue(propertyName, DataType.STRING);
+            }
+        }
+
+        return null != getPropertyValue(propertyName, DataType.STRING);
+    }
+
+    /**
+     * Set value and timestamp for a property. The value of any data type can be set through string value.
+     * @param value property value's in <code>DataSet</code> format
+     * @throws Exception the give property is not exist or internal error
+     */
+    @KLServiceDefinition(name = "SetPropertyValue", description = "Set current property value and timestamp for a property")
+    public void setPropertyValue(
+            @KLServiceParameter(name = "propertyName", description = "Property name", dataType = "STRING", extraInfos = {"isRequired:true"}) String propertyName,
+            @KLServiceParameter(name = "timestamp", description = "Timestamp in milliseconds that defaults to the current time of the server", dataType = "LONG") Long timestamp,
+            @KLServiceParameter(name = "value", description = "Property value", dataType = "STRING", extraInfos = {"isRequired:true"}) String value,
+            @KLServiceParameter(name = "entityDataId", description = "Entity data id", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityDataId) throws Exception {
+
+        if (StringUtils.isBlank(propertyName)) {
+            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Parameter \"propertyName\" + must be set.");
+        }
+
+        PropertyDefinition definition = getPropertyDefinition(propertyName);
+
+        if (definition == null) {
+            throw new StatusCodeException(StatusCode.E_NOT_FOUND, "Property [" + propertyName + "] not found in [" + getCode() + "]");
+        }
+
+        long currentTime;
+
+        if (timestamp == null) {
+            currentTime = System.currentTimeMillis();
+        } else {
+            currentTime = timestamp;
+        }
+
+        IBasicType defValue = null;
+
+        if (null != value) {
+            defValue = DataType.convertToPrimitive(value, DataType.lookup(definition.getDataType()));
+        }
+
+        boolean chgToOtherDataGroup = StringUtils.isNotBlank(entityDataId);
+        if (chgToOtherDataGroup) {
+
+            LocalStoreInfo newStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
+            newStoreInfo.setEntityDataId(entityDataId);
+
+            try (DigitalEntityReserver reserver = new DigitalEntityReserver(newStoreInfo)) {
+
+                RedisUtil.addHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName,
+                        new TimeValue(System.currentTimeMillis(), defValue).serialize());
+            }
+        } else {
+            setPropertyValue(propertyName, defValue, currentTime);
+        }
+    }
+
+    /**
+     * Get the value of multiple specified properties
+     * @param propertyNames Comma-separated property names, and blank for all properties. For example : prop1,prop2
+     * @return the value
+     * @throws Exception the give property is not exist or internal error
+     */
+    @KLServiceDefinition(name = "GetMultiPropertyValue", description = "Get the value of multiple specified properties")
+    @KLServiceResult(name = "result", description = "Property values", dataType = "DATASET")
+    public DataSet getMultiPropertyValue(@KLServiceParameter(name = "propertyNames", description = "Comma-separated property names, and blank for all properties", dataType = "STRING") String propertyNames) throws Exception {
+        Set<String> names = null;
+        if (StringUtils.isNotBlank(propertyNames)) {
+            names = Sets.newHashSet(propertyNames.split(","));
+        }
+
+        return getPropertyValues(names);
+    }
+
+    protected DataSet getPropertyValues(Set<String> propertyNames) throws Exception {
+        DataSet result = new DataSet();
+
+        KVCollection values = new KVCollection();
+        if (null != propertyNames && !propertyNames.isEmpty()) {
+            for (String propertyName : propertyNames) {
+                if (StringUtils.isBlank(propertyName)) {
+                    continue;
+                }
+                AspectProperty prop = internalGetProperty(propertyName);
+
+                if (prop == null) {
+                    throw new StatusCodeException(StatusCode.E_NOT_FOUND, "Property [" + propertyName + "] not found in DigitalModel[" + getCode() + "]");
+                }
+
+                result.addField(prop.getPropertyDefinition());
+
+                IBasicType value = prop.getTimeValue().getValue();
+                values.put(propertyName, value);
+            }
+        } else {
+            for (PropertyDefinition propertyDefinition : propertyDefinitionMap.values()) {
+                if (INIT_PROP_FLAG.equalsIgnoreCase(propertyDefinition.getCode())) {
+                    //not need handle if it's INIT_PROP_FLAG
+                    continue;
+                }
+
+                result.addField(propertyDefinition);
+                values.put(propertyDefinition.getCode(), internalGetProperty(propertyDefinition.getCode()).getTimeValue().getValue());
+            }
+        }
+
+        result.addRow(values);
+
+        return result;
+    }
+
+    protected void internalSetProperty(AspectProperty property, IBasicType value, long utcMillis) throws Exception {
+
+        //TODO:set value to redis by entityCode
+        PropertyDefinition definition = property.getPropertyDefinition();
+        String propertyName = definition.getCode();
+
+        if (definition.getIsEntityKey()) {
+
+            LOG.warn("Aspect property [{}] is entity data key in {}[{}], set value will be ignore.", propertyName, getDigitalTwin().getCode(), getDigitalTwinPropertyName());
+            return;
+        }
+        DataType defDataType = DataType.lookup(definition.getDataType());
+        if (LOG.isDebugEnabled()) {
+            LOG.debug("Set property. {}#{} = {}", getCode(), propertyName,
+                    value == null || value.getValue() == null ? "null" : value.getValue());
+        }
+
+        IBasicType newValue;
+        if (value != null && value.getDataType() != defDataType) {
+            newValue = DataType.convertToPrimitive(value.getValue(), defDataType);
+        } else {
+            newValue = value;
+        }
+
+        // Set value if it is timestamp is same or new
+        TimeValue newTimeValue = new TimeValue(utcMillis, newValue);
+
+        TimeValue oldTimeValue = property.getTimeValue();
+        long oldTimestamp = oldTimeValue == null || oldTimeValue.getTimestamp() == null ? 0 : oldTimeValue.getTimestamp();
+
+        if (utcMillis >= oldTimestamp) {
+            property.setTimeValue(newTimeValue);
+
+            RedisUtil.addHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName, newTimeValue.serialize());
+        } else {
+            String oldStrValue = oldTimeValue == null || oldTimeValue.getValue() == null ? "NULL" : oldTimeValue.getStringValue();
+            String newStrValue = value == null || value.getValue() == null ? "null" : value.getStringValue();
+
+            LOG.warn("Property persistence ignore because timestamp is earlier than the latest. {}#{}. latest: {}#{}, current: {}#{}",
+                    getCode(), propertyName,
+                    oldTimestamp, oldStrValue, utcMillis, newStrValue);
+        }
+
+    }
+
+    /**
+     * Execute service by name and parameters.
+     *
+     * @param serviceCode the service name
+     * @param params      parameter list
+     * @return The service result in <code>DataSet</code>
+     * @throws Exception the given service name not exist or thing is not in start status.
+     */
+    @Override
+    public DataSet executeService(String serviceCode, KVCollection params) throws Exception {
+        ServiceDefinition serviceDefinition = getServiceDefinition(serviceCode);
+
+        if (LOG.isDebugEnabled()) {
+            StringBuilder sb = new StringBuilder();
+            if (params != null) {
+
+                Set<String> paramSet = params.keySet();
+                for (String param : paramSet) {
+                    sb.append(param).append("=").append(params.getStringValue(param)).append("; ");
+                }
+            }
+
+            LOG.debug("[{}] Process service start: {}({})", getCode(), serviceCode, params == null ? "NULL..." : sb.toString());
+        }
+
+        if (null == serviceDefinition) {
+            throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED,
+                    "AspectModel [" + getCode() + "] does not implement service [" + serviceCode + "]");
+        }
+
+        if (params == null) {
+            params = new KVCollection();
+        }
+
+        for (FieldDefinition parameter : serviceDefinition.getParameters()) {
+            if (!params.containsKey(parameter.getCode())) {
+                IBasicType<?, ?> defaultValue = parameter.getDefaultValue();
+
+                if (defaultValue != null) {
+                    params.put(parameter.getCode(), defaultValue);
+                }
+            }
+        }
+
+        IServiceHandler handler = serviceHandlerCollection.get(serviceCode);
+
+        if (handler != null) {
+            return handler.processService(this, params);
+        }
+
+        throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED, "No service handler defined for service "
+                + serviceCode + "] on thing [" + getCode() + "]");
+    }
+
+    /**
+     * Get the service definition list, include those defined in parent template.
+     *
+     * @return The service definition list
+     */
+    public Map<String, ServiceDefinition> getServiceDefinitions() {
+        return serviceDefinitionsMap;
+    }
+
+    /**
+     * Get the service definition by service name, include the one defined in parent template.
+     *
+     * @param serviceCode The service name
+     * @return Definition of the service
+     */
+    @Override
+    public ServiceDefinition getServiceDefinition(String serviceCode) {
+        return serviceDefinitionsMap.get(serviceCode);
+    }
+
+    public Map<String, ServiceImplementationDefinition> getServiceImplDefinitions() {
+        return serviceImplementationDefinitionMap;
+    }
+
+    public IServiceHandler getServiceHandler(String serviceCode) {
+        if (null == serviceHandlerCollection) {
+            throw new RuntimeException("AspectModel[" + getCode() + "] service handler not initialize.");
+        }
+
+        return serviceHandlerCollection.get(serviceCode);
+    }
+
+    public Map<String, PropertyDefinition> getPropertyDefinitionMap() {
+        return propertyDefinitionMap;
+    }
+
+    public void setPropertyDefinitionMap(List<PropertyDefinition> properties) {
+        if (null == properties || properties.isEmpty()) {
+            this.propertyDefinitionMap = null;
+            return;
+        }
+
+        propertyDefinitionMap = properties.stream().collect(Collectors.toMap(PropertyDefinition::getCode, p -> p));
+    }
+
+    public void setPropertyDefinitionMap(Map<String, PropertyDefinition> propertyDefinitionMap) {
+        this.propertyDefinitionMap = propertyDefinitionMap;
+    }
+
+    public Map<String, ServiceDefinition> getServiceDefinitionsMap() {
+        return serviceDefinitionsMap;
+    }
+
+    public void setServiceDefinitionsMap(List<ServiceDefinition> serviceDefinitions) {
+        if (null == serviceDefinitions || serviceDefinitions.isEmpty()) {
+            return;
+        }
+
+        serviceDefinitionsMap = serviceDefinitions.stream().collect(Collectors.toMap(ServiceDefinition::getCode, p -> p));
+    }
+
+    public void setServiceDefinitionsMap(Map<String, ServiceDefinition> serviceDefinitionsMap) {
+        this.serviceDefinitionsMap = serviceDefinitionsMap;
+    }
+
+    public Map<String, ServiceImplementationDefinition> getServiceImplementationDefinitionMap() {
+        return serviceImplementationDefinitionMap;
+    }
+
+    public void setServiceImplementationDefinitionMap(List<ServiceImplementationDefinition> serviceImplementationDefinitions) {
+        if (null == serviceImplementationDefinitions || serviceImplementationDefinitions.isEmpty()) {
+            return;
+        }
+
+        serviceImplementationDefinitionMap = serviceImplementationDefinitions.stream().collect(Collectors.toMap(ServiceImplementationDefinition::getCode, p -> p));
+    }
+
+    public void setServiceImplementationDefinitionMap(Map<String, ServiceImplementationDefinition> serviceImplementationDefinitionMap) {
+        this.serviceImplementationDefinitionMap = serviceImplementationDefinitionMap;
+    }
+
+    public AspectDefinition getAspectDefinition() {
+        return aspectDefinition;
+    }
+
+    public void setAspectDefinition(AspectDefinition aspectDefinition) {
+        this.aspectDefinition = aspectDefinition;
+    }
+
+    public AbstractDigitalSystemAdapterProvider getProvider() {
+        return provider;
+    }
+
+    public void setProvider(AbstractDigitalSystemAdapterProvider provider) {
+        this.provider = provider;
+    }
+
+    public DigitalTwin getDigitalTwin() {
+        return digitalTwin;
+    }
+
+    public void setDigitalTwin(DigitalTwin digitalTwin) {
+        this.digitalTwin = digitalTwin;
+    }
+
+    public void callBack(DataSet dataSet, String entityCodeColumnName) {
+        setPropertyValue(dataSet, entityCodeColumnName);
+    }
+
+    public String getDigitalTwinPropertyName() {
+        return digitalTwinPropertyName;
+    }
+
+    public void setDigitalTwinPropertyName(String digitalTwinPropertyName) {
+        this.digitalTwinPropertyName = digitalTwinPropertyName;
+    }
+
+    public String getDigitalTwinPropertyId() {
+        return digitalTwinPropertyId;
+    }
+
+    public void setDigitalTwinPropertyId(String digitalTwinPropertyId) {
+        this.digitalTwinPropertyId = digitalTwinPropertyId;
+    }
+
+    /**
+     * 使用dataSet构建aspectModel对象
+     *
+     * @param dataSet
+     */
+    public void setPropertyValue(DataSet dataSet) {
+        try {
+            Integer rowCount = dataSet.rowCount();
+
+            if (!rowCount.equals(1)) {
+                LOG.warn("Transfer rowCount must be 1 !");
+
+                return;
+            }
+        } catch (Exception e) {
+            LOG.error("Get dataSet rowCount error !", e);
+
+            throw CommonException.error("Get dataSet rowCount error !");
+        }
+
+        List<FieldDefinition> fields = dataSet.getDataSchema().getFields();
+        KVCollection firstRow = dataSet.getFirstRow();
+
+        String name;
+        for (FieldDefinition field : fields) {
+
+            if (!firstRow.containsKey(name = field.getCode())) {
+                LOG.warn("DataSet don't contains current field [{}] !", name);
+
+                continue;
+            }
+
+            try {
+                setPropertyValue(name, firstRow.get(name));
+            } catch (Exception e) {
+                LOG.error("SetPropertyValue error ! name = [{}], value = [{}]", name, firstRow.get(name), e);
+            }
+        }
+    }
+
+    public void setPropertyValue(DataSet dataSet, String entityCodeColumnName) {
+
+        setPropertyValue(dataSet);
+
+        if (null != digitalTwin) {
+            digitalTwin.setPropertyValue(digitalTwinPropertyName, dataSet, entityCodeColumnName);
+        }
+    }
+
+    protected void setSubscriptionDefinitionsMap(List<SubscriptionDefinition> subscriptDefins) {
+
+        if (null == subscriptDefins || subscriptDefins.isEmpty()) {
+
+            subscriptionDefinitionMap = null;
+            return;
+        }
+
+        subscriptionDefinitionMap = subscriptDefins.stream().collect(Collectors.toMap(SubscriptionDefinition::getCode, sub -> sub));
+    }
+
+    @Override
+    public void processEvent(DtEvent dtEvent) throws Exception {
+        LOG.warn("start process Event !");
+
+        if (null == dtEvent) {
+            return;
+        }
+
+        String eventUid = dtEvent.getEventUid(false);
+        List<IServiceHandler> eventHandlers = getEventHandlers(eventUid);
+        if (CollUtil.isEmpty(eventHandlers)) {
+            LOG.warn("AspectMode[{}] none handler for Event[{}]!", getCode(), eventUid);
+            return;
+        }
+
+        ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
+                .abilityCode(getDigitalTwin().getAbilityCode())
+                .twinCode(getDigitalTwin().getCode()).build());
+
+        KVCollection payLoad = dtEvent.getPayload();
+
+        for (IServiceHandler handler : eventHandlers) {
+            DataSet dataSet = handler.processService(this, payLoad);
+
+            if (null != dataSet) {
+                //数据中有指定唯一标识列则更新该数字模型关联的孪生体
+                dataSet.getDataSchema().getFields().stream().filter(fieldDefinition -> {
+
+                    PropertyDefinition propDef = getPropertyDefinition(fieldDefinition.getCode());
+                    if (null == propDef) {
+                        return false;
+                    }
+
+                    return propDef.getIsEntityKey();
+                }).findAny().ifPresent(fieldDefinition -> {
+                    String entityDataId = dataSet.getFirstRow().getStringValue(fieldDefinition.getCode());
+
+                    if (StrUtil.isBlank(entityDataId)) {
+                        return;
+                    }
+
+                    ThreadLocalUtil.setEntityDataId(entityDataId);
+
+                    try {
+                        setPropertyValue(dataSet, fieldDefinition.getCode());
+                    } finally {
+                        ThreadLocalUtil.clear();
+                    }
+                });
+            }
+        }
+
+        LOG.warn("Process Event completed!");
+    }
+
+    @Override
+    public Map<String, SubscriptionDefinition> getSubscriptionDefinitions() {
+
+        return subscriptionDefinitionMap;
+    }
+
+    protected List<IServiceHandler> getEventHandlers(String eventUid) {
+
+        return eventHandlerCollection.get(eventUid);
+    }
+}

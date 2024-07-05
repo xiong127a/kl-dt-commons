@@ -1,13 +1,13 @@
 package com.zb.kl.kldtconnector.dameng;
 
-import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
-import com.zb.kl.kldtcommons.digital_system.digital_system.database.DatabaseDigitalSystemConnParam;
-import com.zb.kl.kldtcommons.digital_system.digital_system.database.DatabaseServer;
-import com.zb.kl.kldtcommons.metadata.annotations.KLDigitalSystem;
-import com.zb.kl.kldtcommons.metadata.annotations.KLServiceDefinition;
-import com.zb.kl.kldtcommons.metadata.annotations.KLServiceParameter;
-import com.zb.kl.kldtcommons.metadata.annotations.KLServiceResult;
-import com.zb.kl.kldtcommons.types.DataSet;
+import com.zb.kl.kldskeleton.digital_system.definition.DigitalSystem;
+import com.zb.kl.kldskeleton.digital_system.digital_system.database.DatabaseDigitalSystemConnParam;
+import com.zb.kl.kldskeleton.digital_system.digital_system.database.DatabaseServer;
+import com.zb.kl.kldmetadata.metadata.annotations.KLDigitalSystem;
+import com.zb.kl.kldmetadata.metadata.annotations.KLServiceDefinition;
+import com.zb.kl.kldmetadata.metadata.annotations.KLServiceParameter;
+import com.zb.kl.kldmetadata.metadata.annotations.KLServiceResult;
+import com.zb.kl.kldmetadata.types.DataSet;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.json.JSONObject;

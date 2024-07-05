@@ -29,28 +29,28 @@ public class DroolsUtil {
      * @param str2
      * @return
      */
-    public static Boolean equals(Object str1, Object str2){
+    public static Boolean equals(Object str1, Object str2) {
         Boolean flag = false;
         try {
-            if (str1 instanceof Double){
+            if (str1 instanceof Double) {
                 DecimalFormat decimalFormat = new DecimalFormat("###################.###########");
                 str1 = decimalFormat.format(str1);
-            } else if (str1 instanceof String){
+            } else if (str1 instanceof String) {
                 str1 = str1.toString();
-            } else if (str1 instanceof Integer){
+            } else if (str1 instanceof Integer) {
                 str1 = str1.toString();
             }
 
-            if (str2 instanceof Double){
+            if (str2 instanceof Double) {
                 DecimalFormat decimalFormat = new DecimalFormat("###################.###########");
                 str2 = decimalFormat.format(str2);
-            } else if (str2 instanceof String){
+            } else if (str2 instanceof String) {
                 str2 = str2.toString();
-            } else if (str2 instanceof Integer){
+            } else if (str2 instanceof Integer) {
                 str2 = str2.toString();
             }
 
-            if (str1.equals(str2)){
+            if (str1.equals(str2)) {
                 flag = true;
             }
         } catch (Exception e) {
@@ -65,9 +65,9 @@ public class DroolsUtil {
      * @param minutes 字符串类型,单位:分,可传多个如:10,10,10
      * @return dateTimeStr+dateminutes后的日期,上面计算出是2022-11-05 9:30:00
      */
-    public static Date getDateTimeAfter(String dateTimeStr, Object... minutes){
+    public static Date getDateTimeAfter(String dateTimeStr, Object... minutes) {
         try {
-            if (StringUtils.isEmpty(dateTimeStr) || minutes == null){
+            if (StringUtils.isEmpty(dateTimeStr) || minutes == null) {
                 return null;
             }
             Date convertedDate = DateUtil.parse(dateTimeStr);
@@ -75,11 +75,11 @@ public class DroolsUtil {
             current.setTime(convertedDate);
             for (Object minute : minutes) {
                 Integer minuteInteger = null;
-                if (minute instanceof Double){
+                if (minute instanceof Double) {
                     minuteInteger = ((Double) minute).intValue();
-                } else if (minute instanceof String){
+                } else if (minute instanceof String) {
                     minuteInteger = Integer.valueOf((String) minute);
-                } else if (minute instanceof Integer){
+                } else if (minute instanceof Integer) {
                     minuteInteger = (Integer) minute;
                 }
                 current.add(Calendar.MINUTE, minuteInteger);
@@ -97,9 +97,9 @@ public class DroolsUtil {
      * @param minutes 字符串类型,单位:分,可传多个如:10,10,10
      * @return dateTimeStr+dateminutes后的日期,上面计算出是2022-11-05 09:30:00
      */
-    public static Date getDateTimeBefore(String dateTimeStr, Object... minutes){
+    public static Date getDateTimeBefore(String dateTimeStr, Object... minutes) {
         try {
-            if (StringUtils.isEmpty(dateTimeStr) || minutes == null){
+            if (StringUtils.isEmpty(dateTimeStr) || minutes == null) {
                 return null;
             }
             Date convertedDate = DateUtil.parse(dateTimeStr);
@@ -107,11 +107,11 @@ public class DroolsUtil {
             current.setTime(convertedDate);
             for (Object minute : minutes) {
                 Integer minuteInteger = null;
-                if (minute instanceof Double){
+                if (minute instanceof Double) {
                     minuteInteger = ((Double) minute).intValue();
-                } else if (minute instanceof String){
+                } else if (minute instanceof String) {
                     minuteInteger = Integer.valueOf((String) minute);
-                } else if (minute instanceof Integer){
+                } else if (minute instanceof Integer) {
                     minuteInteger = (Integer) minute;
                 }
                 current.add(Calendar.MINUTE, -minuteInteger);
@@ -130,10 +130,10 @@ public class DroolsUtil {
      * @param date2
      * @return
      */
-    public static Boolean dateCompareLess(Object date1, Object date2){
+    public static Boolean dateCompareLess(Object date1, Object date2) {
         try {
             int res = DateUtil.compare(DateUtil.parse(date1.toString()), DateUtil.parse(date2.toString()));
-            return res<0 ? true:false;
+            return res < 0;
         } catch (Exception e) {
             return false;
         }
@@ -146,10 +146,10 @@ public class DroolsUtil {
      * @param date2
      * @return
      */
-    public static Boolean dateCompareGreater(Object date1, Object date2){
+    public static Boolean dateCompareGreater(Object date1, Object date2) {
         try {
             int res = DateUtil.compare(DateUtil.parse(date2.toString()), DateUtil.parse(date1.toString()));
-            return res<0 ? true:false;
+            return res < 0;
         } catch (Exception e) {
             return false;
         }
@@ -162,10 +162,10 @@ public class DroolsUtil {
      * @param date2
      * @return
      */
-    public static Boolean dateCompareLE(Object date1, Object date2){
+    public static Boolean dateCompareLE(Object date1, Object date2) {
         try {
             int res = DateUtil.compare(DateUtil.parse(date1.toString()), DateUtil.parse(date2.toString()));
-            return res<=0 ? true:false;
+            return res <= 0;
         } catch (Exception e) {
             return false;
         }
@@ -178,10 +178,10 @@ public class DroolsUtil {
      * @param date2
      * @return
      */
-    public static Boolean dateCompareGE(Object date1, Object date2){
+    public static Boolean dateCompareGE(Object date1, Object date2) {
         try {
             int res = DateUtil.compare(DateUtil.parse(date2.toString()), DateUtil.parse(date1.toString()));
-            return res<=0 ? true:false;
+            return res <= 0;
         } catch (Exception e) {
             return false;
         }
@@ -193,9 +193,9 @@ public class DroolsUtil {
      * @param date2
      * @return 毫秒
      */
-    public static Long dateRange(Object date1, Object date2){
+    public static Long dateRange(Object date1, Object date2) {
         try {
-            Long result =  DateUtil.between(DateUtil.parse(date1.toString()), DateUtil.parse(date2.toString()), DateUnit.MINUTE);
+            Long result = DateUtil.between(DateUtil.parse(date1.toString()), DateUtil.parse(date2.toString()), DateUnit.MINUTE);
             return result;
         } catch (Exception e) {
             return null;
@@ -209,13 +209,10 @@ public class DroolsUtil {
      * @param obj1
      * @return 毫秒
      */
-    public static boolean contains(Object obj1, Object obj2){
+    public static boolean contains(Object obj1, Object obj2) {
         String obj1Str = String.valueOf(obj1);
         String obj2Str = String.valueOf(obj2);
-        if(StringUtils.isNotEmpty(obj1Str) && StringUtils.isNotEmpty(obj2Str) && obj1Str.contains(obj2Str)){
-            return true;
-        }
-        return false;
+        return StringUtils.isNotEmpty(obj1Str) && StringUtils.isNotEmpty(obj2Str) && obj1Str.contains(obj2Str);
     }
 
     /**
@@ -225,13 +222,10 @@ public class DroolsUtil {
      * @param obj1
      * @return 毫秒
      */
-    public static boolean prefixContains(Object obj1, Object obj2){
+    public static boolean prefixContains(Object obj1, Object obj2) {
         String obj1Str = String.valueOf(obj1);
         String obj2Str = String.valueOf(obj2);
-        if(StringUtils.isNotEmpty(obj1Str) && StringUtils.isNotEmpty(obj2Str) && obj1Str.startsWith(obj2Str)){
-            return true;
-        }
-        return false;
+        return StringUtils.isNotEmpty(obj1Str) && StringUtils.isNotEmpty(obj2Str) && obj1Str.startsWith(obj2Str);
     }
 
     /**
@@ -241,13 +235,10 @@ public class DroolsUtil {
      * @param obj1
      * @return 毫秒
      */
-    public static boolean noContains(Object obj1, Object obj2){
+    public static boolean noContains(Object obj1, Object obj2) {
         String obj1Str = String.valueOf(obj1);
         String obj2Str = String.valueOf(obj2);
-        if(StringUtils.isNotEmpty(obj1Str) && StringUtils.isNotEmpty(obj2Str) && !obj1Str.contains(obj2Str)){
-            return true;
-        }
-        return false;
+        return StringUtils.isNotEmpty(obj1Str) && StringUtils.isNotEmpty(obj2Str) && !obj1Str.contains(obj2Str);
     }
 
     /**
@@ -257,13 +248,10 @@ public class DroolsUtil {
      * @param obj1
      * @return 毫秒
      */
-    public static boolean memberOf(Object obj1, Object obj2){
+    public static boolean memberOf(Object obj1, Object obj2) {
         String obj1Str = String.valueOf(obj1);
         String obj2Str = String.valueOf(obj2);
-        if(StringUtils.isNotEmpty(obj1Str) && StringUtils.isNotEmpty(obj2Str) && obj2Str.contains(obj1Str)){
-            return true;
-        }
-        return false;
+        return StringUtils.isNotEmpty(obj1Str) && StringUtils.isNotEmpty(obj2Str) && obj2Str.contains(obj1Str);
     }
 
     /**
@@ -273,13 +261,13 @@ public class DroolsUtil {
      * @return List
      */
     public static List array2List(Object[] arr) {
-        List list =  new ArrayList();
-        if (arr ==  null)  return list;
-        for ( int i = 0; i < arr.length; i++) {
+        List list = new ArrayList();
+        if (arr == null) return list;
+        for (int i = 0; i < arr.length; i++) {
             Object obj = arr[i];
-            if (obj instanceof Integer){
+            if (obj instanceof Integer) {
                 list.add(obj);
-            }else if (obj instanceof String){
+            } else if (obj instanceof String) {
                 Integer minuteInt;
                 try {
                     minuteInt = Integer.parseInt(((String) obj).trim());
@@ -298,7 +286,7 @@ public class DroolsUtil {
      * 获取国际时间,比北京时间早8小时
      * @return
      */
-    public static Date utcDate(){
+    public static Date utcDate() {
         LocalDateTime localDateTime = LocalDateTime.now(ZoneOffset.UTC);
         ZoneId zoneId = ZoneId.systemDefault();
         ZonedDateTime zonedDateTime = localDateTime.atZone(zoneId);
@@ -310,7 +298,7 @@ public class DroolsUtil {
      * 获取北京时间
      * @return
      */
-    public static Date bjDate(){
+    public static Date bjDate() {
         return new Date();
     }
 
@@ -342,9 +330,9 @@ public class DroolsUtil {
      * @param obj
      * @return
      */
-    public static Double parseDouble(Object obj){
+    public static Double parseDouble(Object obj) {
         try {
-            if (obj == null){
+            if (obj == null) {
                 return null;
             }
             String str = String.valueOf(obj);
@@ -367,9 +355,9 @@ public class DroolsUtil {
      * @param obj
      * @return
      */
-    public static Integer parseInt(Object obj){
+    public static Integer parseInt(Object obj) {
         try {
-            if (obj == null){
+            if (obj == null) {
                 return null;
             }
             return Integer.parseInt(obj.toString());
@@ -386,17 +374,17 @@ public class DroolsUtil {
      * @param num
      * @return
      */
-    public static Double min(Object... num){
+    public static Double min(Object... num) {
         try {
-            List<Double> list =  new ArrayList();
-            if (num ==  null)  return 0d;
-            for ( int i = 0; i < num.length; i++) {
+            List<Double> list = new ArrayList();
+            if (num == null) return 0d;
+            for (int i = 0; i < num.length; i++) {
                 Object obj = num[i];
-                if (obj instanceof Integer){
+                if (obj instanceof Integer) {
                     list.add(((Integer) obj).doubleValue());
-                }else if (obj instanceof String){
+                } else if (obj instanceof String) {
                     list.add(Double.parseDouble((String) obj));
-                }else if (obj instanceof Double){
+                } else if (obj instanceof Double) {
                     list.add((Double) obj);
                 }
             }
@@ -412,17 +400,17 @@ public class DroolsUtil {
      * @param nums
      * @return
      */
-    public static Double max(Object... nums){
+    public static Double max(Object... nums) {
         try {
-            List<Double> list =  new ArrayList();
-            if (nums ==  null)  return 0d;
-            for ( int i = 0; i < nums.length; i++) {
+            List<Double> list = new ArrayList();
+            if (nums == null) return 0d;
+            for (int i = 0; i < nums.length; i++) {
                 Object obj = nums[i];
-                if (obj instanceof Integer){
+                if (obj instanceof Integer) {
                     list.add(((Integer) obj).doubleValue());
-                }else if (obj instanceof String){
+                } else if (obj instanceof String) {
                     list.add(Double.parseDouble((String) obj));
-                }else if (obj instanceof Double){
+                } else if (obj instanceof Double) {
                     list.add((Double) obj);
                 }
             }
@@ -438,17 +426,17 @@ public class DroolsUtil {
      * @param nums
      * @return
      */
-    public static Double avg(Object... nums){
+    public static Double avg(Object... nums) {
         try {
             double result = 0;
-            if (nums ==  null)  return 0d;
-            for ( int i = 0; i < nums.length; i++) {
+            if (nums == null) return 0d;
+            for (int i = 0; i < nums.length; i++) {
                 Object obj = nums[i];
-                if (obj instanceof Integer){
+                if (obj instanceof Integer) {
                     result += ((Integer) obj).doubleValue();
-                }else if (obj instanceof String){
+                } else if (obj instanceof String) {
                     result += Double.parseDouble((String) obj);
-                }else if (obj instanceof Double){
+                } else if (obj instanceof Double) {
                     result += (Double) obj;
                 }
             }
@@ -541,34 +529,37 @@ public class DroolsUtil {
      * @return 2023-04-24 18:22:00
      */
     public static String formatDate2(String dateStr, String format) {
-        if (StrUtil.isEmpty(dateStr)){
+        if (StrUtil.isEmpty(dateStr)) {
             return "";
         }
         String dateTimeStr = null;
         try {
             Date DateTime = DateUtil.parse(dateStr);
             dateTimeStr = DateUtil.format(DateTime, format);
-        } catch (Exception e) {}
+        } catch (Exception e) {
+        }
 
-        if (dateTimeStr == null){
+        if (dateTimeStr == null) {
             //Python算法传过来的时间戳带着. 如1689904668.0,要把.去掉
-            if (dateStr.contains(".")){
+            if (dateStr.contains(".")) {
                 dateStr = dateStr.split("\\.")[0];
             }
             //处理秒级时间戳转日期,如1689904668
-            if (dateStr.length() == 10){
+            if (dateStr.length() == 10) {
                 try {
-                    Date DateTime = DateUtil.date(Long.parseLong(dateStr)*1000);
+                    Date DateTime = DateUtil.date(Long.parseLong(dateStr) * 1000);
                     dateTimeStr = DateUtil.format(DateTime, format);
-                }catch (Exception e){}
+                } catch (Exception e) {
+                }
             }
 
             //处理毫秒级时间戳转日期,如1689904936591
-            if (dateStr.length() == 13){
+            if (dateStr.length() == 13) {
                 try {
                     Date DateTime = DateUtil.date(Long.parseLong(dateStr));
                     dateTimeStr = DateUtil.format(DateTime, format);
-                }catch (Exception e){}
+                } catch (Exception e) {
+                }
             }
         }
 

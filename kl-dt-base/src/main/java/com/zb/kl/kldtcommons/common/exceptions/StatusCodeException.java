@@ -1,7 +1,7 @@
 package com.zb.kl.kldtcommons.common.exceptions;
 
 public class StatusCodeException extends Exception {
-    private StatusCode statusCode;
+    private final StatusCode statusCode;
 
     public StatusCodeException(StatusCode statusCode, String message) {
         super(message);
@@ -11,6 +11,10 @@ public class StatusCodeException extends Exception {
     public StatusCodeException(StatusCode statusCode, String message, Exception e) {
         super(message, e);
         this.statusCode = statusCode;
+    }
+
+    public static StatusCodeException error(StatusCode statusCode, String message) {
+        return new StatusCodeException(statusCode, message);
     }
 
     public StatusCode getStatusCode() {
@@ -23,9 +27,5 @@ public class StatusCodeException extends Exception {
 
     public String getStatusCodeMsg() {
         return statusCode.getMessage();
-    }
-
-    public static StatusCodeException error(StatusCode statusCode,String message){
-        return new StatusCodeException(statusCode,message);
     }
 }

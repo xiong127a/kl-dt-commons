@@ -3,13 +3,13 @@ package com.zb.kl.kldtconnector.noah.adapter.impl;
 import cn.hutool.core.date.DateTime;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
-import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
-import com.zb.kl.kldtcommons.metadata.EventDefinition;
-import com.zb.kl.kldtcommons.metadata.FieldDefinition;
-import com.zb.kl.kldtcommons.types.DataSet;
-import com.zb.kl.kldtcommons.types.DataType;
-import com.zb.kl.kldtcommons.types.collections.KVCollection;
+import com.zb.kl.kldmetadata.metadata.DataSchemaDefinition;
+import com.zb.kl.kldmetadata.metadata.EventDefinition;
+import com.zb.kl.kldmetadata.metadata.FieldDefinition;
+import com.zb.kl.kldmetadata.types.DataSet;
+import com.zb.kl.kldmetadata.types.DataType;
+import com.zb.kl.kldmetadata.types.collections.KVCollection;
+import com.zb.kl.kldskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtconnector.noah.NoahDigitalSystemConnParam;
 import com.zb.kl.kldtconnector.noah.adapter.FlightPathAdapter;
 import com.zb.kl.kldtconnector.noah.model.FlightPathAspectModel;
@@ -22,8 +22,11 @@ import org.springframework.util.ObjectUtils;
 import org.springframework.util.StringUtils;
 
 import java.time.Duration;
-import java.util.*;
-import java.util.concurrent.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * @author: guo hao
@@ -34,11 +37,8 @@ import java.util.concurrent.*;
 public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectModel, NoahDigitalSystemConnParam> {
 
     private static final String FLIGHT_PATH_TOPIC = "test-momo";
-
-    private String consumeGroupId;
-
     private final ExecutorService executorService = Executors.newSingleThreadExecutor();
-
+    private String consumeGroupId;
     private NoahDigitalSystemConnParam connParam;
 
     private DigitalSystem digitalSystem;

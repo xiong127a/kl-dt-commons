@@ -9,6 +9,15 @@ import java.util.Map;
  */
 public class RuleObject {
 
+    /**
+     * 参数集合
+     */
+    public Map<String, Object> paramMap = new HashMap<String, Object>();
+    /**
+     * 参数集合
+     */
+    public Map<String, Object> resultMap = new HashMap<String, Object>();
+
     public RuleObject() {
 
     }
@@ -25,16 +34,6 @@ public class RuleObject {
     }
 
     /**
-     * 参数集合
-     */
-    public Map<String, Object> paramMap = new HashMap<String, Object>();
-
-    /**
-     * 参数集合
-     */
-    public Map<String, Object> resultMap = new HashMap<String, Object>();
-
-    /**
      * 参数取值
      * 出参都是String类型，生成规则文本时通过text_rule_object中定义的数据类型进行转换
      * 取不到时返回null
@@ -45,7 +44,7 @@ public class RuleObject {
     public String params(String key) {
         if (!paramMap.containsKey(key)) {
             return null;
-        } else{
+        } else {
             String value = String.valueOf(paramMap.get(key));
             return value == "null" ? null : value;
         }

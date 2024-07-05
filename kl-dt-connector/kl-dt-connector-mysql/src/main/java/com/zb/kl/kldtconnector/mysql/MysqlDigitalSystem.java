@@ -1,15 +1,15 @@
 package com.zb.kl.kldtconnector.mysql;
 
-import com.zb.kl.kldtcommons.digital_system.checker.DigitalSystemCheckerProvider;
-import com.zb.kl.kldtcommons.digital_system.checker.MysqlDigitalSystemChecker;
-import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
-import com.zb.kl.kldtcommons.digital_system.digital_system.database.DatabaseDigitalSystemConnParam;
-import com.zb.kl.kldtcommons.digital_system.digital_system.database.DatabaseServer;
-import com.zb.kl.kldtcommons.metadata.annotations.KLDigitalSystem;
-import com.zb.kl.kldtcommons.metadata.annotations.KLServiceDefinition;
-import com.zb.kl.kldtcommons.metadata.annotations.KLServiceParameter;
-import com.zb.kl.kldtcommons.metadata.annotations.KLServiceResult;
-import com.zb.kl.kldtcommons.types.DataSet;
+import com.zb.kl.kldskeleton.digital_system.checker.DigitalSystemCheckerProvider;
+import com.zb.kl.kldskeleton.digital_system.checker.MysqlDigitalSystemChecker;
+import com.zb.kl.kldskeleton.digital_system.definition.DigitalSystem;
+import com.zb.kl.kldskeleton.digital_system.digital_system.database.DatabaseDigitalSystemConnParam;
+import com.zb.kl.kldskeleton.digital_system.digital_system.database.DatabaseServer;
+import com.zb.kl.kldmetadata.metadata.annotations.KLDigitalSystem;
+import com.zb.kl.kldmetadata.metadata.annotations.KLServiceDefinition;
+import com.zb.kl.kldmetadata.metadata.annotations.KLServiceParameter;
+import com.zb.kl.kldmetadata.metadata.annotations.KLServiceResult;
+import com.zb.kl.kldmetadata.types.DataSet;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.json.JSONObject;
@@ -50,7 +50,7 @@ public class MysqlDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnP
     public DataSet select(@KLServiceParameter(name = "database", dataType = "STRING", extraInfos = {"isRequired: true"}) String database,
                           @KLServiceParameter(name = "tableName", dataType = "STRING", extraInfos = {"isRequired: true"}) String tableName,
                           @KLServiceParameter(name = "condition", dataType = "ARRAY", extraInfos = {"isRequired: false"},
-                                description = "[{\"column\": \"column1\"; \"value\": \"%value1%\"; \"type\": 1,\"condition\": \"like\"}]")
+                                  description = "[{\"column\": \"column1\"; \"value\": \"%value1%\"; \"type\": 1,\"condition\": \"like\"}]")
                           List<JSONObject> condition) throws Exception {
 
         if (!this.checkParams(database, tableName)) {
@@ -68,7 +68,7 @@ public class MysqlDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnP
                               @KLServiceParameter(name = "pageSize", dataType = "LONG", extraInfos = {"isRequired: true"}) long pageSize,
                               @KLServiceParameter(name = "condition", dataType = "JSON", extraInfos = {"isRequired: false"},
                                       description = "[{\"column\": \"column1\"; \"value\": \"%value1%\"; \"type\": 1,\"condition\": \"like\"}]")
-                                  List<JSONObject> condition) throws Exception {
+                              List<JSONObject> condition) throws Exception {
 
         if (!this.checkParams(database, tableName)) {
             throw new RuntimeException("Parameter database or tableName cannot be empty!");
@@ -84,7 +84,7 @@ public class MysqlDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnP
                                        @KLServiceParameter(name = "columns", dataType = "STRING", extraInfos = {"isRequired: true"}) String columns,
                                        @KLServiceParameter(name = "condition", dataType = "JSON", extraInfos = {"isRequired: false"},
                                                description = "[{\"column\": \"column1\"; \"value\": \"%value1%\"; \"type\": 1,\"condition\": \"like\"}]")
-                                           List<JSONObject> condition) throws Exception {
+                                       List<JSONObject> condition) throws Exception {
 
         if (!this.checkParams(database, tableName, columns)) {
             throw new RuntimeException("Parameter database or tableName or columns cannot be empty!");
@@ -102,7 +102,7 @@ public class MysqlDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnP
                                            @KLServiceParameter(name = "pageSize", dataType = "LONG", extraInfos = {"isRequired: true"}) long pageSize,
                                            @KLServiceParameter(name = "condition", dataType = "JSON", extraInfos = {"isRequired: false"},
                                                    description = "[{\"column\": \"column1\"; \"value\": \"%value1%\"; \"type\": 1,\"condition\": \"like\"}]")
-                                               List<JSONObject> condition) throws Exception {
+                                           List<JSONObject> condition) throws Exception {
 
         if (!this.checkParams(database, tableName, columns)) {
             throw new RuntimeException("Parameter database or tableName or columns cannot be empty!");
@@ -127,9 +127,9 @@ public class MysqlDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnP
     @KLServiceDefinition(name = "selectPageBySql", description = "分页查询数据列表 根据 sql")
     @KLServiceResult(name = "result", dataType = "DataSet")
     public DataSet selectPageBySql(@KLServiceParameter(name = "database", dataType = "STRING", extraInfos = {"isRequired: true"}) String database,
-                               @KLServiceParameter(name = "sql", dataType = "STRING", extraInfos = {"isRequired: true"}) String sql,
-                               @KLServiceParameter(name = "currentPage", dataType = "LONG", extraInfos = {"isRequired: true"}) long currentPage,
-                               @KLServiceParameter(name = "pageSize", dataType = "LONG", extraInfos = {"isRequired: true"}) long pageSize) throws Exception {
+                                   @KLServiceParameter(name = "sql", dataType = "STRING", extraInfos = {"isRequired: true"}) String sql,
+                                   @KLServiceParameter(name = "currentPage", dataType = "LONG", extraInfos = {"isRequired: true"}) long currentPage,
+                                   @KLServiceParameter(name = "pageSize", dataType = "LONG", extraInfos = {"isRequired: true"}) long pageSize) throws Exception {
 
         if (!this.checkParams(database, sql)) {
             throw new RuntimeException("Parameter database or sql cannot be empty!");

@@ -1,0 +1,20 @@
+package com.zb.kl.kldmetadata.types;
+
+/**
+ * .
+ *
+ * @author qianyue
+ * @since 2024-01-05
+ */
+public enum ModelType {
+
+    Unknown,
+    AspectModel,
+    DigitalTwin,
+    DigitalEntity,
+    DigitalSystem,
+    DataSchema,
+    FunctionLibrary,
+    Resource,
+    DigitalThread
+}

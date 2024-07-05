@@ -1,12 +1,12 @@
 package com.zb.kl.kldtconnector.noah.model;
 
-import com.zb.kl.kldtcommons.digital_system.definition.AbstractDigitalSystemAdapterProvider;
-import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapter;
-import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapterRequester;
-import com.zb.kl.kldtcommons.metadata.annotations.KLAspectModel;
-import com.zb.kl.kldtcommons.metadata.annotations.KLPropertyDefinition;
-import com.zb.kl.kldtcommons.metadata.annotations.KLPropertyDefinitions;
-import com.zb.kl.kldtcommons.skeleton.AspectModel;
+import com.zb.kl.kldskeleton.digital_system.definition.AbstractDigitalSystemAdapterProvider;
+import com.zb.kl.kldskeleton.digital_system.definition.DigitalSystemAdapter;
+import com.zb.kl.kldskeleton.digital_system.definition.DigitalSystemAdapterRequester;
+import com.zb.kl.kldmetadata.metadata.annotations.KLAspectModel;
+import com.zb.kl.kldmetadata.metadata.annotations.KLPropertyDefinition;
+import com.zb.kl.kldmetadata.metadata.annotations.KLPropertyDefinitions;
+import com.zb.kl.kldskeleton.skeleton.AspectModel;
 import com.zb.kl.kldtconnector.noah.adapter.FlightPathAdapter;
 import lombok.Data;
 import lombok.EqualsAndHashCode;

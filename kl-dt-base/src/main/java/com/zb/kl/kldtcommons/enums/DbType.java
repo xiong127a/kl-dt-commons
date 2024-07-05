@@ -34,9 +34,7 @@ public enum DbType {
     HANA(22, "hana"),
     DORIS(23, "doris"),
     NOAH(24, "noah"),
-    KAFKA(25, "kafka")
-
-    ;
+    KAFKA(25, "kafka");
 
     @EnumValue
     private final Integer code;

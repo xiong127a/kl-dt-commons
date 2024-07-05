@@ -24,14 +24,6 @@ public enum TimeoutNotifyStrategyEnum {
         this.name = name;
     }
 
-    public Integer getCode() {
-        return code;
-    }
-
-    public String getName() {
-        return name;
-    }
-
     public static TimeoutNotifyStrategyEnum getEnumByValue(String value) {
         for (TimeoutNotifyStrategyEnum strategyEnum : TimeoutNotifyStrategyEnum.values()) {
             if (strategyEnum.name().equals(value)) {
@@ -39,5 +31,13 @@ public enum TimeoutNotifyStrategyEnum {
             }
         }
         return NONE;
+    }
+
+    public Integer getCode() {
+        return code;
+    }
+
+    public String getName() {
+        return name;
     }
 }

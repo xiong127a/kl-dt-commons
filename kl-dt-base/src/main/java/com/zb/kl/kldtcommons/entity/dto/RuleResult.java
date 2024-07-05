@@ -1,7 +1,6 @@
 package com.zb.kl.kldtcommons.entity.dto;
 
 
-
 /**
  * 规则执行结果类
  * @description: 结果类 @data 注解不能使用,需要手动生成get、set方法

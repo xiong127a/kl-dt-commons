@@ -1,15 +1,15 @@
 package com.zb.kl.kldtconnector.kafka;
 
 import cn.hutool.core.date.DateTime;
-import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
-import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
-import com.zb.kl.kldtcommons.metadata.EventDefinition;
-import com.zb.kl.kldtcommons.metadata.FieldDefinition;
-import com.zb.kl.kldtcommons.metadata.annotations.*;
-import com.zb.kl.kldtcommons.types.DataSet;
-import com.zb.kl.kldtcommons.types.DataType;
-import com.zb.kl.kldtcommons.types.basictypes.BasicString;
-import com.zb.kl.kldtcommons.types.collections.KVCollection;
+import com.zb.kl.kldmetadata.metadata.DataSchemaDefinition;
+import com.zb.kl.kldmetadata.metadata.EventDefinition;
+import com.zb.kl.kldmetadata.metadata.FieldDefinition;
+import com.zb.kl.kldmetadata.metadata.annotations.*;
+import com.zb.kl.kldmetadata.types.DataSet;
+import com.zb.kl.kldmetadata.types.DataType;
+import com.zb.kl.kldmetadata.types.basictypes.BasicString;
+import com.zb.kl.kldmetadata.types.collections.KVCollection;
+import com.zb.kl.kldskeleton.digital_system.definition.DigitalSystem;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apache.kafka.clients.consumer.Consumer;
@@ -29,9 +29,9 @@ import java.util.concurrent.Executors;
  */
 @KLEventDefinitions(events = {
         @KLEventDefinition(name = "KafkaMessageReceivedEvent",
-        fields = {
-                @KLFieldDefinition(name = "kafkaMessage", dataType = "STRING", ordinal = 0)
-        })
+                fields = {
+                        @KLFieldDefinition(name = "kafkaMessage", dataType = "STRING", ordinal = 0)
+                })
 })
 @KLDigitalSystem(name = "KAFKA")
 public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnParam> {
@@ -58,7 +58,7 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
 
         //todo
 //        if (this.getConnParam().getCustomParam().isSendMsgReceiveEventFlag()) {
-            this.pullAndEvent();
+        this.pullAndEvent();
 //        }
     }
 
@@ -69,7 +69,7 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
 
     @KLServiceDefinition(name = "sendOne", description = "发送消息")
     public void sendOne(@KLServiceParameter(name = "message", dataType = "JSON", extraInfos = {"isRequired: true"}) JSONObject object,
-                     @KLServiceParameter(name = "topic", dataType = "STRING", extraInfos = {"isRequired: false"}) String topic) throws Exception {
+                        @KLServiceParameter(name = "topic", dataType = "STRING", extraInfos = {"isRequired: false"}) String topic) throws Exception {
         if (!this.checkParams(object)) {
             throw new RuntimeException("Parameter message cannot be empty!");
         }
@@ -150,10 +150,6 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
             });
         } catch (Exception e) {
             logger.error("create consumer exception!", e);
-        }finally {
-            /*if (null != consumer){
-                consumer.close();
-            }*/
         }
     }
 

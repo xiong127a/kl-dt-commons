@@ -31,14 +31,13 @@ public enum ReleaseState {
     OFFLINE(0, "offline"),
     ONLINE(1, "online");
 
+    @EnumValue
+    private final int code;
+    private final String descp;
     ReleaseState(int code, String descp) {
         this.code = code;
         this.descp = descp;
     }
-
-    @EnumValue
-    private final int code;
-    private final String descp;
 
     public static ReleaseState getEnum(int value) {
         for (ReleaseState e : ReleaseState.values()) {

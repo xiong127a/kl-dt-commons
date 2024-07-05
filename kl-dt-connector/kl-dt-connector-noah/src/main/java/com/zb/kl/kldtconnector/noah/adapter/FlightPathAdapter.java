@@ -1,16 +1,16 @@
 package com.zb.kl.kldtconnector.noah.adapter;
 
 import cn.hutool.core.util.StrUtil;
-import com.zb.kl.kldtcommons.digital_system.definition.ConnectionParam;
-import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapter;
+import com.zb.kl.kldmetadata.metadata.DataSchemaDefinition;
+import com.zb.kl.kldmetadata.metadata.FieldDefinition;
+import com.zb.kl.kldmetadata.types.DataSet;
+import com.zb.kl.kldmetadata.types.DataType;
+import com.zb.kl.kldskeleton.digital_system.definition.ConnectionParam;
+import com.zb.kl.kldskeleton.digital_system.definition.DigitalSystemAdapter;
+import com.zb.kl.kldskeleton.entity.LocalStoreInfo;
+import com.zb.kl.kldskeleton.skeleton.AspectModel;
+import com.zb.kl.kldskeleton.utils.ThreadLocalUtil;
 import com.zb.kl.kldtconnector.noah.adapter.impl.BaseAdapter;
-import com.zb.kl.kldtcommons.entity.LocalStoreInfo;
-import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
-import com.zb.kl.kldtcommons.metadata.FieldDefinition;
-import com.zb.kl.kldtcommons.skeleton.AspectModel;
-import com.zb.kl.kldtcommons.types.DataSet;
-import com.zb.kl.kldtcommons.types.DataType;
-import com.zb.kl.kldtcommons.utils.ThreadLocalUtil;
 
 /**
  * @author: guo hao
@@ -29,12 +29,12 @@ public abstract class FlightPathAdapter<T extends AspectModel, E extends Connect
 
     private T aspectModel;
 
-    public void setAspectModel(T aspectModel) {
-        this.aspectModel = aspectModel;
-    }
-
     public T getAspectModel() {
         return aspectModel;
+    }
+
+    public void setAspectModel(T aspectModel) {
+        this.aspectModel = aspectModel;
     }
 
     /**
@@ -70,7 +70,7 @@ public abstract class FlightPathAdapter<T extends AspectModel, E extends Connect
                 .build());
 
         try {
-            if (null != aspectModel){
+            if (null != aspectModel) {
                 aspectModel.callBack(dataSet, getEntityCodeColumnName());
             }
         } finally {

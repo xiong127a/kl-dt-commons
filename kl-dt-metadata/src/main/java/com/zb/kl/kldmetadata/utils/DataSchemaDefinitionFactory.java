@@ -1,0 +1,177 @@
+package com.zb.kl.kldmetadata.utils;
+
+
+import com.zb.kl.kldmetadata.metadata.DataSchemaDefinition;
+import com.zb.kl.kldmetadata.metadata.FieldDefinition;
+import com.zb.kl.kldmetadata.types.DataType;
+import org.apache.commons.lang3.StringUtils;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public final class DataSchemaDefinitionFactory {
+
+    public static final String SHAPE_PROPERTY_ALERT_EVENT = "PropertyAlertEvent";
+    public static final String SHAPE_PROPERTY_ALERT_DEFINITION = "AlertDefinition";
+
+    public static final String SHAPE_PROPERTY_VALUE_CHANGE_EVENT = "PropertyValueChangeEvent";
+//  public static final String SHAPE_ANY_PROPERTY_VALUE_CHANGE_EVENT = "AnyPropertyValueChangeEvent";
+
+    public static final String SHAPE_ENTITY_LIST = "EntityList";
+    public static final String SHAPE_PROPERTY_DEFINITION = "PropertyDefinition";
+    public static final String SHAPE_SERVICE_DEFINITION = "ServiceDefinition";
+
+    public static final String SHAPE_ALERT_ACTIVE_STATUS = "AlertActiveStatus";
+
+    public static final String CHECK_SCRIPT_RESULT = "GenericResult";
+    public static final String CHECK_SCRIPT_WITH_ROW_COL_RESULT = "ScriptServiceResult";
+
+    public static final String SCRIPT_LOGGER_RECORDS = "LogRecords";
+
+    public static final String SHAPE_MODEL_LIST = "ModelList";
+
+    private static final String PROPERTY_NAME = "propertyName";
+    private static final String DESCRIPTION = "description";
+    private static final String STATUS = "status";
+
+    private static final Map<String, DataSchemaDefinition> DATA_SCHEMA_DEFINITION_MAP = new HashMap<>();
+
+    static {
+        DataSchemaDefinition ds;
+
+        // initialize SHAPE_ALERT_EVENT
+        ds = new DataSchemaDefinition();
+//    ds.addFieldDefinition(new FieldDefinition("alertType", DataType.STRING));
+//  ds.addFieldDefinition(new FieldDefinition("ackBy", DataType.STRING));
+//  ds.addFieldDefinition(new FieldDefinition("ack", DataType.BOOLEAN));
+        ds.addFieldDefinition(new FieldDefinition("alertName", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition(PROPERTY_NAME, DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("propertyValue", DataType.STRING));
+//  ds.addFieldDefinition(new FieldDefinition("sourceProperty", DataType.STRING));
+//    ds.addFieldDefinition(new FieldDefinition("description", DataType.STRING));
+//  ds.addFieldDefinition(new FieldDefinition("message", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("priority", DataType.INT));
+        ds.setName(SHAPE_PROPERTY_ALERT_EVENT);
+        DATA_SCHEMA_DEFINITION_MAP.put(SHAPE_PROPERTY_ALERT_EVENT, ds);
+
+        // initialize SHAPE_ALERT_DEFINITION
+        ds = new DataSchemaDefinition();
+        ds.addFieldDefinition(new FieldDefinition("name", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition(DESCRIPTION, DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("alertAttributes", DataType.DATASET));
+        ds.addFieldDefinition(new FieldDefinition("alertType", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("priority", DataType.INT));
+        ds.addFieldDefinition(new FieldDefinition("enabled", DataType.BOOLEAN));
+        ds.setName(SHAPE_PROPERTY_ALERT_DEFINITION);
+        DATA_SCHEMA_DEFINITION_MAP.put(SHAPE_PROPERTY_ALERT_DEFINITION, ds);
+
+        // initialize SHAPE_PROPERTY_VALUE_CHANGE_EVENT
+        ds = new DataSchemaDefinition();
+        ds.addFieldDefinition(new FieldDefinition(PROPERTY_NAME, DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("newPropertyValue", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("oldPropertyValue", DataType.STRING));
+        ds.setName(SHAPE_PROPERTY_VALUE_CHANGE_EVENT);
+        DATA_SCHEMA_DEFINITION_MAP.put(SHAPE_PROPERTY_VALUE_CHANGE_EVENT, ds);
+
+        // initialize SHAPE_ANY_PROPERTY_VALUE_CHANGE_EVENT
+//    ds = new DataSchemaDefinition();
+//    ds.addFieldDefinition(new FieldDefinition("propertyName", DataType.STRING));
+//    ds.addFieldDefinition(new FieldDefinition("newPropertyValue", DataType.STRING));
+//    ds.addFieldDefinition(new FieldDefinition("oldPropertyValue", DataType.STRING));
+//    DATA_SCHEMA_DEFINITION_MAP.put(SHAPE_ANY_PROPERTY_VALUE_CHANGE_EVENT, ds);
+
+        // initialize SHAPE_ENTITY_LIST
+        ds = new DataSchemaDefinition();
+        ds.addFieldDefinition(new FieldDefinition("name", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition(DESCRIPTION, DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("baseTemplate", DataType.STRING));
+        ds.setName(SHAPE_ENTITY_LIST);
+        DATA_SCHEMA_DEFINITION_MAP.put(SHAPE_ENTITY_LIST, ds);
+
+        // initialize SHAPE_PROPERTY_DEFINITION
+        ds = new DataSchemaDefinition();
+        ds.addFieldDefinition(new FieldDefinition("name", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition(DESCRIPTION, DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("dataType", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("isReadOnly", DataType.BOOLEAN));
+        ds.addFieldDefinition(new FieldDefinition("isPersistent", DataType.BOOLEAN));
+        ds.addFieldDefinition(new FieldDefinition("isLogged", DataType.BOOLEAN));
+        ds.setName(SHAPE_PROPERTY_DEFINITION);
+        DATA_SCHEMA_DEFINITION_MAP.put(SHAPE_PROPERTY_DEFINITION, ds);
+
+        // initialize SHAPE_SERVICE_DEFINITION
+        ds = new DataSchemaDefinition();
+        ds.addFieldDefinition(new FieldDefinition("name", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition(DESCRIPTION, DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("parameterDefinitions", DataType.DATASET));
+        ds.addFieldDefinition(new FieldDefinition("resultType", DataType.DATASET));
+        ds.setName(SHAPE_SERVICE_DEFINITION);
+        DATA_SCHEMA_DEFINITION_MAP.put(SHAPE_SERVICE_DEFINITION, ds);
+
+        // initialize SHAPE_ALERT_ACTIVE_STATUS
+        ds = new DataSchemaDefinition();
+        ds.addFieldDefinition(new FieldDefinition(PROPERTY_NAME, DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("propertyValue", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("alertName", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("isActive", DataType.BOOLEAN));
+        ds.setName(SHAPE_ALERT_ACTIVE_STATUS);
+        DATA_SCHEMA_DEFINITION_MAP.put(SHAPE_ALERT_ACTIVE_STATUS, ds);
+
+        // initialize CHECK_SCRIPT_RESULT
+        ds = new DataSchemaDefinition();
+        ds.addFieldDefinition(new FieldDefinition(STATUS, "Status indicator (true = successful)", DataType.BOOLEAN));
+        ds.addFieldDefinition(new FieldDefinition("message", "Error or informational message", DataType.STRING));
+        ds.setName(CHECK_SCRIPT_RESULT);
+        DATA_SCHEMA_DEFINITION_MAP.put(CHECK_SCRIPT_RESULT, ds);
+
+        // CHECK_SCRIPT_WITH_ROW_COL_RESULT
+        ds = new DataSchemaDefinition();
+        ds.addFieldDefinition(new FieldDefinition(STATUS, "Status indicator (true = successful)", DataType.BOOLEAN));
+        ds.addFieldDefinition(new FieldDefinition("message", "Error or informational message", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("lineNumber", "The line number of the error/warning; ignored if status is TRUE", DataType.INT));
+        ds.addFieldDefinition(new FieldDefinition("columnNumber", "The column number of the error/warning; ignored if status is TRUE", DataType.INT));
+        ds.setName(CHECK_SCRIPT_WITH_ROW_COL_RESULT);
+        DATA_SCHEMA_DEFINITION_MAP.put(CHECK_SCRIPT_WITH_ROW_COL_RESULT, ds);
+
+        // SCRIPT_LOGGER_RECORDS
+        ds = new DataSchemaDefinition();
+        ds.addFieldDefinition(new FieldDefinition("timestamp", "Time of the record.", DataType.TIMESTAMP));
+        ds.addFieldDefinition(new FieldDefinition("thread", "Thread that generated the record.", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("clazz", "Class that generated the record.", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("level", "Logger level of the record.", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("content", "Logged message content of the record.", DataType.STRING));
+        ds.setName(SCRIPT_LOGGER_RECORDS);
+        DATA_SCHEMA_DEFINITION_MAP.put(SCRIPT_LOGGER_RECORDS, ds);
+
+        // initialize SHAPE_MODEL_LIST
+        ds = new DataSchemaDefinition();
+        ds.addFieldDefinition(new FieldDefinition("modelName", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("modelVersion", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition(DESCRIPTION, DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("input", DataType.JSON_ARRAY));
+        ds.addFieldDefinition(new FieldDefinition("output", DataType.JSON));
+        ds.addFieldDefinition(new FieldDefinition("url", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition(STATUS, DataType.STRING));
+        ds.setName(SHAPE_MODEL_LIST);
+        DATA_SCHEMA_DEFINITION_MAP.put(SHAPE_MODEL_LIST, ds);
+    }
+
+    private DataSchemaDefinitionFactory() {
+    }
+
+    public static DataSchemaDefinition getBuildInDataSchema(String dataSchemaName) throws Exception {
+        if (StringUtils.isEmpty(dataSchemaName)) {
+            return null;
+        }
+
+        if (!DATA_SCHEMA_DEFINITION_MAP.containsKey(dataSchemaName)) {
+            throw new Exception("Data schema " + dataSchemaName + " is not support.");
+        }
+
+        return DATA_SCHEMA_DEFINITION_MAP.get(dataSchemaName);
+    }
+
+    public static Map<String, DataSchemaDefinition> getBuildInDataSchemas() {
+        return DATA_SCHEMA_DEFINITION_MAP;
+    }
+}

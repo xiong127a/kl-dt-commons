@@ -29,8 +29,8 @@ public enum StatusCode {
 
 
     E_UNKNOW_EXCEPTION(-1, "unknow exception.");
-    private int code;
-    private String msg;
+    private final int code;
+    private final String msg;
 
     StatusCode(int code, String msg) {
         this.code = code;

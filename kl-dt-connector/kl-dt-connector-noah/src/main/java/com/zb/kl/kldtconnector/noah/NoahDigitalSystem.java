@@ -1,22 +1,22 @@
 package com.zb.kl.kldtconnector.noah;
 
-import com.zb.kl.kldtcommons.common.utils.HttpClient;
-import com.zb.kl.kldtcommons.digital_system.checker.DigitalSystemCheckerProvider;
-import com.zb.kl.kldtcommons.digital_system.checker.NoahDigitalSystemChecker;
-import com.zb.kl.kldtcommons.digital_system.definition.AbstractDigitalSystemAdapterProvider;
-import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystem;
-import com.zb.kl.kldtcommons.digital_system.definition.DigitalSystemAdapter;
-import com.zb.kl.kldtconnector.noah.adapter.impl.BaseAdapter;
-import com.zb.kl.kldtcommons.metadata.DataSchemaDefinition;
-import com.zb.kl.kldtcommons.metadata.FieldDefinition;
-import com.zb.kl.kldtcommons.metadata.annotations.*;
+import com.zb.kl.kldmetadata.metadata.DataSchemaDefinition;
+import com.zb.kl.kldmetadata.metadata.FieldDefinition;
+import com.zb.kl.kldmetadata.metadata.annotations.*;
+import com.zb.kl.kldmetadata.types.DataSet;
+import com.zb.kl.kldmetadata.types.DataType;
+import com.zb.kl.kldmetadata.types.collections.KVCollectionList;
+import com.zb.kl.kldskeleton.digital_system.checker.DigitalSystemCheckerProvider;
+import com.zb.kl.kldskeleton.digital_system.checker.NoahDigitalSystemChecker;
+import com.zb.kl.kldskeleton.digital_system.definition.AbstractDigitalSystemAdapterProvider;
+import com.zb.kl.kldskeleton.digital_system.definition.DigitalSystem;
+import com.zb.kl.kldskeleton.digital_system.definition.DigitalSystemAdapter;
+import com.zb.kl.kldtcommons.utils.HttpClient;
 import com.zb.kl.kldtconnector.noah.adapter.FlightPathAdapter;
 import com.zb.kl.kldtconnector.noah.adapter.FlightPlanAdapter;
+import com.zb.kl.kldtconnector.noah.adapter.impl.BaseAdapter;
 import com.zb.kl.kldtconnector.noah.adapter.impl.FlightPathAdapterImpl;
 import com.zb.kl.kldtconnector.noah.adapter.impl.FlightPlanAdapterImpl;
-import com.zb.kl.kldtcommons.types.DataSet;
-import com.zb.kl.kldtcommons.types.DataType;
-import com.zb.kl.kldtcommons.types.collections.KVCollectionList;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.json.JSONArray;
@@ -140,10 +140,10 @@ public class NoahDigitalSystem extends AbstractDigitalSystemAdapterProvider<Noah
     @KLServiceResult(name = "result", description = "Resultant data", dataType = "DATASET")
     public DataSet pageServiceRecords(
             @KLServiceParameter(name = "params", description = "JSON content. eg. {\"serviceId\":1,\"current\":1,\"size\":10}", dataType = "JSON", extraInfos = {"isRequired:true"}) JSONObject params) {
-        logger.info("enter NoahDigitalSystem.pageServiceRecords() params = " +params.toString());
+        logger.info("enter NoahDigitalSystem.pageServiceRecords() params = " + params.toString());
         DigitalSystemAdapter adapter = this.getDigitalSystemAdapter(FlightPlanAdapter.class);
         NoahDigitalSystemConnParam connParam = getConnParam();
-        HttpClient httpclient = ((BaseAdapter)adapter).initHttpClient(connParam);
+        HttpClient httpclient = ((BaseAdapter) adapter).initHttpClient(connParam);
         String url = connParam.getCustomParams().getUrl() + FLIGHT_PLAN_PAGE;
         Map<String, Object> param = new HashMap<>();
         param.put("current", params.getInt("current"));
@@ -182,7 +182,7 @@ public class NoahDigitalSystem extends AbstractDigitalSystemAdapterProvider<Noah
 
         DigitalSystemAdapter adapter = this.getDigitalSystemAdapter(FlightPlanAdapter.class);
         NoahDigitalSystemConnParam connParam = getConnParam();
-        HttpClient httpclient = ((BaseAdapter)adapter).initHttpClient(connParam);
+        HttpClient httpclient = ((BaseAdapter) adapter).initHttpClient(connParam);
         String url = connParam.getCustomParams().getUrl() + FLIGHT_PLAN_PAGE;
         Map<String, Object> param = new HashMap<>();
         param.put("current", current);

@@ -1,0 +1,85 @@
+package com.zb.kl.kldskeleton.managers;
+
+import com.zb.kl.kldmetadata.metadata.ResourceDefinition;
+import com.zb.kl.kldmetadata.metadata.annotations.KLResources;
+import com.zb.kl.kldmetadata.types.ModelType;
+import com.zb.kl.kldskeleton.parser.InternalResourceParser;
+import com.zb.kl.kldskeleton.skeleton.ResourceModel;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.List;
+
+/**
+ *
+ *
+ * @author wangxy
+ * @since 2024-04-24
+ */
+public final class ResourceManager extends BaseManager<ResourceModel, ResourceDefinition> {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ResourceManager.class);
+
+    private ResourceManager() {
+
+        entityType = ModelType.Resource;
+
+        lookupAndInitAllBuiltinResources();
+    }
+
+    public static ResourceManager getInstance() {
+
+        return Singleton.INSTANCE.getInstance();
+    }
+
+    @Override
+    public ResourceModel fromDocument(ResourceDefinition definition) throws Exception {
+
+        if (null == definition) {
+
+            throw new Exception("Invalid document for create ResourceModel. document can't be null.");
+        }
+
+        return ResourceModel.fromDocument(definition);
+    }
+
+    private void lookupAndInitAllBuiltinResources() {
+
+        List<ResourceDefinition> builtinResourceDefs = InternalResourceParser.getInstance().createInternalShapes(KLResources.class);
+        if (null == builtinResourceDefs || builtinResourceDefs.isEmpty()) {
+
+            LOG.warn("None built-in resource loaded.");
+            return;
+        }
+
+        for (ResourceDefinition resourceDef : builtinResourceDefs) {
+
+            try {
+                ResourceModel resource = fromDocument(resourceDef);
+                //resource.initializeEntity();
+
+                createEntity(resource);
+            } catch (Exception e) {
+
+                LOG.error("Built-in resource[" + resourceDef.getName() + "] init failed.", e);
+            }
+        }
+    }
+
+    @Override
+    public ResourceModel getEntity(ResourceModel baseSkeleton) {
+        return getEntityCollection().get(baseSkeleton.getCode());
+    }
+
+    private enum Singleton {
+
+        INSTANCE;
+
+        private final ResourceManager singleton = new ResourceManager();
+
+        public ResourceManager getInstance() {
+
+            return singleton;
+        }
+    }
+}
