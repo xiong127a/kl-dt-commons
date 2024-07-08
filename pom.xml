@@ -105,12 +105,6 @@
             </dependency>
             <!-- drools规则引擎-END -->
 
-            <!--<dependency>
-                <groupId>org.redisson</groupId>
-                <artifactId>redisson</artifactId>
-                <version>3.14.0</version>
-            </dependency>-->
-
             <dependency>
                 <groupId>com.google.guava</groupId>
                 <artifactId>guava</artifactId>
@@ -212,12 +206,6 @@
                 <version>0.9.11</version>
             </dependency>
 
-            <!--<dependency>
-                <groupId>com.baomidou</groupId>
-                <artifactId>mybatis-plus-annotation</artifactId>
-                <version>3.5.2</version>
-            </dependency>
-    -->
             <dependency>
                 <groupId>org.springframework</groupId>
                 <artifactId>spring-core</artifactId>
