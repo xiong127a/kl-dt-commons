@@ -2,7 +2,7 @@ package com.zb.kl.kldtconnector.noah;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.zb.kl.kldskeleton.digital_system.definition.DigitalSystemConnParam;
+import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystemConnParam;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.util.StringUtils;

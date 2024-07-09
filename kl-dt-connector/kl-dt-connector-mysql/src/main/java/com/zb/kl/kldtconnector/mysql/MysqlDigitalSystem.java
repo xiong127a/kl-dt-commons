@@ -1,15 +1,15 @@
 package com.zb.kl.kldtconnector.mysql;
 
-import com.zb.kl.kldskeleton.digital_system.checker.DigitalSystemCheckerProvider;
-import com.zb.kl.kldskeleton.digital_system.checker.MysqlDigitalSystemChecker;
-import com.zb.kl.kldskeleton.digital_system.definition.DigitalSystem;
-import com.zb.kl.kldskeleton.digital_system.digital_system.database.DatabaseDigitalSystemConnParam;
-import com.zb.kl.kldskeleton.digital_system.digital_system.database.DatabaseServer;
-import com.zb.kl.kldmetadata.metadata.annotations.KLDigitalSystem;
-import com.zb.kl.kldmetadata.metadata.annotations.KLServiceDefinition;
-import com.zb.kl.kldmetadata.metadata.annotations.KLServiceParameter;
-import com.zb.kl.kldmetadata.metadata.annotations.KLServiceResult;
-import com.zb.kl.kldmetadata.types.DataSet;
+import com.zb.kl.kldtskeleton.digital_system.checker.DigitalSystemCheckerProvider;
+import com.zb.kl.kldtskeleton.digital_system.checker.MysqlDigitalSystemChecker;
+import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
+import com.zb.kl.kldtskeleton.digital_system.digital_system.database.DatabaseDigitalSystemConnParam;
+import com.zb.kl.kldtskeleton.digital_system.digital_system.database.DatabaseServer;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalSystem;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
+import com.zb.kl.kldtmetadata.types.DataSet;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.json.JSONObject;

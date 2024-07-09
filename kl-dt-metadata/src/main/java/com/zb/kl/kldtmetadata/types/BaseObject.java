@@ -1,0 +1,80 @@
+package com.zb.kl.kldtmetadata.types;
+
+import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
+import com.zb.kl.kldtmetadata.types.collections.KVCollection;
+
+import java.io.Serializable;
+
+public abstract class BaseObject extends IdDefinition implements IBaseObject, Serializable {
+
+    private String code;
+    private String name;
+    private String description;
+
+    public BaseObject() {
+        this.name = "";
+        this.description = "";
+    }
+
+    public BaseObject(String name) {
+        this.name = name;
+    }
+
+    public BaseObject(String name, String description) {
+        this.name = name;
+        this.description = description;
+    }
+
+    public BaseObject(String code, String name, String description) {
+        this.code = code;
+        this.name = name;
+        this.description = description;
+    }
+
+    public String getCode() {
+        return code;
+    }
+
+    public void setCode(String code) {
+        this.code = code;
+    }
+
+    /**
+     * Get name of the object
+     *
+     * @return object name
+     */
+    @Override
+    public String getName() {
+        return this.name;
+    }
+
+    @Override
+    public void setName(String value) {
+        this.name = value;
+    }
+
+    /**
+     * Get description of the object
+     *
+     * @return object description
+     */
+    @Override
+    public String getDescription() {
+        return this.description;
+    }
+
+    @Override
+    public void setDescription(String value) {
+        this.description = value;
+    }
+
+    public KVCollection toKVCollection() {
+        KVCollection values = new KVCollection();
+        values.put("name", new BasicString(this.getName()));
+        values.put("description", new BasicString(this.getDescription()));
+        return values;
+    }
+
+}
+

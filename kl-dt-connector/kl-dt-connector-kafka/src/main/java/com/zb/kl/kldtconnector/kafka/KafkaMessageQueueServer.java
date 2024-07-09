@@ -1,7 +1,7 @@
 package com.zb.kl.kldtconnector.kafka;
 
-import com.zb.kl.kldskeleton.digital_system.digital_system.message_queue.AbstractMessageQueueServer;
-import com.zb.kl.kldskeleton.digital_system.enums.StringEnum;
+import com.zb.kl.kldtskeleton.digital_system.digital_system.message_queue.AbstractMessageQueueServer;
+import com.zb.kl.kldtskeleton.digital_system.enums.StringEnum;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apache.kafka.clients.admin.AdminClient;

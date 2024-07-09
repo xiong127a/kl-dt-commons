@@ -1,9 +1,9 @@
 package com.zb.kl.kldtconnector.noah.adapter;
 
-import com.zb.kl.kldskeleton.digital_system.definition.DigitalSystemAdapter;
-import com.zb.kl.kldskeleton.digital_system.definition.DigitalSystemConnParam;
-import com.zb.kl.kldskeleton.skeleton.AspectModel;
-import com.zb.kl.kldmetadata.types.DataSet;
+import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystemAdapter;
+import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystemConnParam;
+import com.zb.kl.kldtskeleton.skeleton.AspectModel;
+import com.zb.kl.kldtmetadata.types.DataSet;
 
 /**
  * @author: guo hao

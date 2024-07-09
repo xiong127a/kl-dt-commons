@@ -1,9 +1,9 @@
 package com.zb.kl.kldtconnector.noah.model;
 
-import com.zb.kl.kldskeleton.digital_system.definition.DigitalSystemAdapter;
-import com.zb.kl.kldskeleton.digital_system.definition.DigitalSystemAdapterRequester;
-import com.zb.kl.kldskeleton.digital_system.definition.DigitalSystemConnParam;
-import com.zb.kl.kldskeleton.skeleton.AspectModel;
+import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystemAdapter;
+import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystemAdapterRequester;
+import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystemConnParam;
+import com.zb.kl.kldtskeleton.skeleton.AspectModel;
 import com.zb.kl.kldtconnector.noah.NoahDigitalSystem;
 import com.zb.kl.kldtconnector.noah.adapter.FlightPlanAdapter;
 

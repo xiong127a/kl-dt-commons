@@ -1,7 +1,7 @@
 package com.zb.kl.kldtconnector.noah.adapter.impl;
 
-import com.zb.kl.kldskeleton.digital_system.definition.DigitalSystem;
-import com.zb.kl.kldmetadata.types.DataSet;
+import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
+import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtconnector.noah.NoahDigitalSystem;
 import com.zb.kl.kldtconnector.noah.NoahDigitalSystemConnParam;
 import com.zb.kl.kldtconnector.noah.adapter.FlightPlanAdapter;
