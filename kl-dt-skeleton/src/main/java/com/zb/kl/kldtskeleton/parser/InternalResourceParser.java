@@ -50,7 +50,7 @@ public class InternalResourceParser extends AnnotationParser<ResourceModel, Reso
     }
 
     public List<ResourceDefinition> createInternalShapes(Class<KLResources> annotationClass) {
-        return createInternalShapes(annotationClass, "com.zb.kl.resource");
+        return createInternalShapes(annotationClass, "com.zb.kl.kldtskeleton");
     }
 
     @Override

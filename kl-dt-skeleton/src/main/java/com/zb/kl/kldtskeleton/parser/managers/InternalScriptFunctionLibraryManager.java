@@ -22,6 +22,6 @@ public class InternalScriptFunctionLibraryManager extends InternalModelManager<S
     }
 
     public static InternalScriptFunctionLibraryManager getInstance() throws Exception {
-        return getInstance("com.zb.kl.functions");
+        return getInstance("com.zb.kl.kldtskeleton");
     }
 }
