@@ -45,7 +45,7 @@ public class InternalDigitalSystemManager extends InternalModelManager<String, D
 //        Set<Class<?>> set = reflections.getTypesAnnotatedWith(KLDigitalSystem.class, true);
 //        for (Class<?> clazz : set) {
 //            System.out.println("KLDigitalSystem annotation scanner => " + clazz.getName());
-////            Class<AspectModel> aspectModel = (Class<AspectModel>) forClazz("com.zb.kl.kldskeleton.skeleton.AspectModel");
+////            Class<AspectModel> aspectModel = (Class<AspectModel>) forClazz("com.zb.kl.kldtskeleton.skeleton.AspectModel");
 //            DigitalSystemDefinition internalShape = parser.createInternalShape((Class<DigitalSystem>) clazz);
 //            this.put(internalShape.getName(), internalShape);
 //        }

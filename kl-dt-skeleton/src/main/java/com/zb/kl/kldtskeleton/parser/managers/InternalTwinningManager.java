@@ -60,9 +60,9 @@ public class InternalTwinningManager extends InternalModelManager<String, Twinni
         internalCache = postBuildMap;
         System.out.println("-----------------------------------123456");
 
-//        Class<DigitalTwin> twinningModel = (Class<DigitalTwin>) forClazz("com.zb.kl.kldskeleton.skeleton.DigitalTwin");
+//        Class<DigitalTwin> twinningModel = (Class<DigitalTwin>) forClazz("com.zb.kl.kldtskeleton.skeleton.DigitalTwin");
 //        createInternalShape(twinningModel);
-//        Class<DigitalTwin> aspectModel1 = (Class<DigitalTwin>) forClazz("com.zb.kl.kldskeleton.skeleton.DigitalTwin1");
+//        Class<DigitalTwin> aspectModel1 = (Class<DigitalTwin>) forClazz("com.zb.kl.kldtskeleton.skeleton.DigitalTwin1");
 //        createInternalShape(aspectModel1);
     }
 

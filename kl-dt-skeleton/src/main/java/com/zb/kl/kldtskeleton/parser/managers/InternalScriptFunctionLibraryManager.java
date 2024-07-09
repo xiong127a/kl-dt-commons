@@ -24,6 +24,6 @@ public class InternalScriptFunctionLibraryManager extends InternalModelManager<S
     public static InternalScriptFunctionLibraryManager getInstance() throws Exception {
         //todo
 //        return getInstance("com.zb.kl.kldtcommons");
-        return getInstance("com.zb.kl.kldskeleton");
+        return getInstance("com.zb.kl.kldtskeleton");
     }
 }

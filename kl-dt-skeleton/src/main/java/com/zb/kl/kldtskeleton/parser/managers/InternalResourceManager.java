@@ -31,7 +31,7 @@ public class InternalResourceManager extends InternalModelManager<String, Resour
     }
 
     public void init() {
-//        Class<ResourceModel> resourceModel = (Class<ResourceModel>) forClazz("com.zb.kl.kldskeleton.skeleton.ResourceModel");
+//        Class<ResourceModel> resourceModel = (Class<ResourceModel>) forClazz("com.zb.kl.kldtskeleton.skeleton.ResourceModel");
 ////        createInternalShape(resourceModel);
 //        String packagePath = "com.zb.kl.kldtcommons.resource";
 //        Reflections reflections = new Reflections(packagePath);

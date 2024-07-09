@@ -39,7 +39,7 @@ public class InternalAspectManager extends InternalModelManager<String, AspectDe
 //        Set<Class<?>> set = reflections.getTypesAnnotatedWith(KLAspectModel.class, true);
 //        for (Class<?> clazz : set) {
 //            System.out.println("KLAspectModel annotation scanner => " + clazz.getName());
-////            Class<AspectModel> aspectModel = (Class<AspectModel>) forClazz("com.zb.kl.kldskeleton.skeleton.AspectModel");
+////            Class<AspectModel> aspectModel = (Class<AspectModel>) forClazz("com.zb.kl.kldtskeleton.skeleton.AspectModel");
 //            AspectDefinition internalShape = parser.createInternalShape((Class<AspectModel>) clazz);
 //            this.put(internalShape.getName(), internalShape);
 //        }
