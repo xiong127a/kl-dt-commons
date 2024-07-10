@@ -58,7 +58,7 @@ public class InternalTwinningParser extends AnnotationParser<DigitalTwin, Twinni
     }
 
     public List<TwinningDefinition> createInternalShapes(Class<KLDigitalTwin> annotationClass) {
-        return createInternalShapes(annotationClass, "com.zb.kl.kldtcommons");
+        return createInternalShapes(annotationClass, "com.zb.kl.kldtskeleton");
     }
 
     @Override
