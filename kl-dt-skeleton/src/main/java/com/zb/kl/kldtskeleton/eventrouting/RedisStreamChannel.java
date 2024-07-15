@@ -4,7 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
 import com.zb.kl.kldtskeleton.service.IEventChannel;
-import com.zb.kl.kldtskeleton.utils.RedisUtil;
+import com.zb.kl.kldtcommons.utils.RedisUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadPoolUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.connection.stream.Consumer;

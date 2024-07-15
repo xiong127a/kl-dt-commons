@@ -6,7 +6,7 @@ import cn.hutool.core.convert.Convert;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
-import com.zb.kl.kldtskeleton.utils.RedisUtil;
+import com.zb.kl.kldtcommons.utils.RedisUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
 import lombok.extern.slf4j.Slf4j;

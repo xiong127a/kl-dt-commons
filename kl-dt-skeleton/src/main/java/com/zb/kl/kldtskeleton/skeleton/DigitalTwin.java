@@ -9,6 +9,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
+import com.zb.kl.kldtcommons.common.Constant;
+import com.zb.kl.kldtcommons.common.exceptions.CommonException;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
+import com.zb.kl.kldtcommons.utils.NetUtil;
+import com.zb.kl.kldtcommons.utils.RedisUtil;
 import com.zb.kl.kldtmetadata.metadata.*;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.DataSet;
@@ -32,21 +40,12 @@ import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper2;
 import com.zb.kl.kldtskeleton.service.IPropertyProvider;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
-import com.zb.kl.kldtskeleton.utils.RedisUtil;
 import com.zb.kl.kldtskeleton.utils.RedissonUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
-import com.zb.kl.kldtcommons.common.Constant;
-import com.zb.kl.kldtcommons.common.exceptions.CommonException;
-import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
-import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
-import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
-import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
-import com.zb.kl.kldtcommons.utils.NetUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.json.JSONObject;
 import org.redisson.api.RLock;
-
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -939,40 +938,42 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         propertyCollection = new LinkedHashMap<>(propertyDefinitions.size());
         propName2AspectCollection = new HashMap<>();
 
-        propertyBindingDefinitionMap.forEach((propertyName, bindingDocument) -> {
-            AspectModel aspectModelInputParam = new AspectModel();
-            aspectModelInputParam.setId(bindingDocument.getAspectId());
-            AspectModel aspectModelSourceDefinition = aspectModelManager.getEntity(aspectModelInputParam);
+        if (null != propertyBindingDefinitionMap) {
+            propertyBindingDefinitionMap.forEach((propertyName, bindingDocument) -> {
+                AspectModel aspectModelInputParam = new AspectModel();
+                aspectModelInputParam.setId(bindingDocument.getAspectId());
+                AspectModel aspectModelSourceDefinition = aspectModelManager.getEntity(aspectModelInputParam);
 
-            AspectModel aspectModel;
-            try {
-                aspectModel = aspectModelManager.fromDocument(aspectModelSourceDefinition.getAspectDefinition());
+                AspectModel aspectModel;
+                try {
+                    aspectModel = aspectModelManager.fromDocument(aspectModelSourceDefinition.getAspectDefinition());
 
-                aspectModel.setDigitalTwin(this);
-                aspectModel.setDigitalTwinPropertyId(bindingDocument.getId());
-                aspectModel.setDigitalTwinPropertyName(propertyName);
+                    aspectModel.setDigitalTwin(this);
+                    aspectModel.setDigitalTwinPropertyId(bindingDocument.getId());
+                    aspectModel.setDigitalTwinPropertyName(propertyName);
 
-                String digitalSystemID = bindingDocument.getDigitalSystemID();
-                if (StrUtil.isNotBlank(digitalSystemID)) {
+                    String digitalSystemID = bindingDocument.getDigitalSystemID();
+                    if (StrUtil.isNotBlank(digitalSystemID)) {
 
-                    DigitalSystem digitalSystem = digitalSystemManager.getEntityById(digitalSystemID);
-                    if (digitalSystem instanceof AbstractDigitalSystemAdapterProvider) {
-                        aspectModel.setProvider((AbstractDigitalSystemAdapterProvider) digitalSystemManager.getEntityById(digitalSystemID));
+                        DigitalSystem digitalSystem = digitalSystemManager.getEntityById(digitalSystemID);
+                        if (digitalSystem instanceof AbstractDigitalSystemAdapterProvider) {
+                            aspectModel.setProvider((AbstractDigitalSystemAdapterProvider) digitalSystemManager.getEntityById(digitalSystemID));
+                        }
+
                     }
 
+                    aspectModelManager.initializeEntity(aspectModel);
+                } catch (Exception e) {
+                    log.error("Digital twin initialize properties, use aspectModel definition create aspectModel error !", e);
+
+                    throw CommonException.error(String.format("initialize digital twin properties failed. Failed reason is [%s]", e.getMessage()));
                 }
 
-                aspectModelManager.initializeEntity(aspectModel);
-            } catch (Exception e) {
-                log.error("Digital twin initialize properties, use aspectModel definition create aspectModel error !", e);
-
-                throw CommonException.error(String.format("initialize digital twin properties failed. Failed reason is [%s]", e.getMessage()));
-            }
-
-            DigitalTwinProperty prop = new DigitalTwinProperty(getCode(), propertyDefinitions.get(propertyName), bindingDocument, aspectModel);
-            propertyCollection.put(propertyName, prop);
-            propName2AspectCollection.put(propertyName, aspectModel);
-        });
+                DigitalTwinProperty prop = new DigitalTwinProperty(getCode(), propertyDefinitions.get(propertyName), bindingDocument, aspectModel);
+                propertyCollection.put(propertyName, prop);
+                propName2AspectCollection.put(propertyName, aspectModel);
+            });
+        }
     }
 
     public boolean isOutsideService() {

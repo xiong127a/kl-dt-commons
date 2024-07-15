@@ -1,5 +1,6 @@
 package com.zb.kl.kldtskeleton.utils;
 
+import com.zb.kl.kldtcommons.utils.RedisUtil;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;

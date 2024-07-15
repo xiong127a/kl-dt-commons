@@ -1,4 +1,4 @@
-package com.zb.kl.kldtskeleton.utils;
+package com.zb.kl.kldtcommons.utils;
 
 import cn.hutool.core.collection.CollUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;

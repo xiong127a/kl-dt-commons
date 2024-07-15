@@ -1,4 +1,4 @@
-package com.zb.kl.kldtskeleton.config;
+package com.zb.kl.kldtcommons.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
