@@ -31,10 +31,12 @@ public abstract class BaseObject extends IdDefinition implements IBaseObject, Se
         this.description = description;
     }
 
+    @Override
     public String getCode() {
         return code;
     }
 
+    @Override
     public void setCode(String code) {
         this.code = code;
     }

@@ -52,7 +52,9 @@ public final class JalgUtilsLibrary {
         Map<String, String> map = new JoinedTraj().joinedLocationTime(coords, bStartPt, bTimeStamp, bSpeed, stepSize, joinedRadius);
         Set<String> keys = map.keySet();
         for (String s : keys) {
-            result.addField(new FieldDefinition(s, DataType.STRING));
+            //TODO execute method and convert primitive value need name. Need carding optimization
+//            result.addField(new FieldDefinition(s, DataType.STRING));
+            result.addField(new FieldDefinition(s, s, s, DataType.STRING));
         }
 //        result.addField(new FieldDefinition("time", DataType.STRING));
 //        result.addField(new FieldDefinition("region", DataType.STRING));
@@ -86,7 +88,9 @@ public final class JalgUtilsLibrary {
         Map<String, String> map = RadarDetect.getRadarBlindSpotInformation(radars, ldzbListByZbbhJa, height);
         Set<String> keys = map.keySet();
         for (String key : keys) {
-            result.addField(new FieldDefinition(key, DataType.STRING));
+            //TODO execute method and convert primitive value need name. Need carding optimization
+//            result.addField(new FieldDefinition(key, DataType.STRING));
+            result.addField(new FieldDefinition(key, key, key, DataType.STRING));
         }
         for (String key : keys) {
             row.put(key, new BasicString(map.get(key)));

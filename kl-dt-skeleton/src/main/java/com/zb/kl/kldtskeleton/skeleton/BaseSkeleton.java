@@ -219,15 +219,13 @@ public abstract class BaseSkeleton {
 
         IServiceHandler handler = null;
         if (ProcessType.JAVA.name().equalsIgnoreCase(serviceImpl.getProcessType())) {
-//            handler = new JavaServiceHandler(reflectionClass);
-            //TODO need newInstance object
-            handler = Class.forName("").asSubclass(IServiceHandler.class).getDeclaredConstructor().newInstance();
+            handler = Class.forName("com.zb.kl.handlers.JavaServiceHandler").asSubclass(IServiceHandler.class).getDeclaredConstructor().newInstance();
         } else if (ProcessType.JS.name().equalsIgnoreCase(serviceImpl.getProcessType())) {
-            //TODO need newInstance object
-//            handler = JavaScriptServiceHandler.class.getDeclaredConstructor().newInstance();
+            handler = Class.forName("com.zb.kl.handlers.JavaScriptServiceHandler")
+                    .asSubclass(IServiceHandler.class).getDeclaredConstructor().newInstance();
         } else if (ProcessType.DROOLS.name().equalsIgnoreCase(serviceImpl.getProcessType())) {
-            //TODO need newInstance object
-//            handler = DroolsServiceHandler.class.getDeclaredConstructor().newInstance();
+            handler = Class.forName("com.zb.kl.handlers.DroolsServiceHandler")
+                    .asSubclass(IServiceHandler.class).getDeclaredConstructor().newInstance();
         }
 
         ServiceDefinition serviceDef = createServiceDefinition(eventDef, subscriptDef);

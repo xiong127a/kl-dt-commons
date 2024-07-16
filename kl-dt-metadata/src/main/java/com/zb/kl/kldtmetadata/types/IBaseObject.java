@@ -1,6 +1,9 @@
 package com.zb.kl.kldtmetadata.types;
 
 public interface IBaseObject {
+    String getCode();
+
+    void setCode(String code);
 
     String getName();
 

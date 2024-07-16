@@ -64,9 +64,9 @@ public class KVCollection extends HashMap<String, IBasicType> implements Cloneab
 
     public Object getSerializedValue(String name) throws Exception {
         Object value = null;
-        IBasicType primiiveType = this.get(name);
-        if (null != primiiveType) {
-            value = primiiveType.getSerializedValue();
+        IBasicType primitiveType = this.get(name);
+        if (null != primitiveType) {
+            value = primitiveType.getSerializedValue();
         }
         return value;
     }
