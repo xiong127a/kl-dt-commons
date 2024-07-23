@@ -1,0 +1,127 @@
+package com.zb.kl.kldtskeleton.handlers.adapters;
+
+import com.google.common.collect.Lists;
+import com.zb.kl.kldtcommons.common.exceptions.CommonException;
+import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
+import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtmetadata.types.collections.KVCollection;
+import com.zb.kl.kldtskeleton.entity.AssociationEntity;
+import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
+import com.zb.kl.kldtskeleton.managers.RemoteDigitalTwin;
+import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
+import org.mozilla.javascript.Context;
+import org.mozilla.javascript.NativeJavaObject;
+import org.mozilla.javascript.Scriptable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+
+/**
+ * @date 2024/7/22 15:19
+ * @author chenghuikang
+ * @version 1.0
+ * @description
+ **/
+public class AssociationEntityAdapter extends NativeJavaObject {
+    private static final Logger LOG = LoggerFactory.getLogger(DigitalTwinAdapter.class);
+    private static final DigitalTwinManager DIGITAL_TWIN_MANAGER = DigitalTwinManager.getInstance();
+
+    AssociationEntityAdapter(Scriptable scope, Object javaObject, Class staticType) {
+        super(scope, javaObject, staticType);
+    }
+
+    @Override
+    public void delete(String name) {
+        throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public Object get(String name, Scriptable start) {
+        AssociationEntity association = getEntity();
+        KVCollection firstRow;
+        String relationCode = association.getRelationCode();
+        try {
+            DataSet dataSet = DigitalTwin.getRelationEntityCode(association.getAbilityCode(), association.getTwinCode(), Lists.newArrayList(relationCode));
+
+            firstRow = dataSet.getFirstRow();
+
+            if (null == firstRow) {
+                LOG.error("Get twin code [{}] relation code [{}] is null", association.getTwinCode(), relationCode);
+
+                throw CommonException.error(String.format("Get twin code [%s] relation code [%s] is null", association.getTwinCode(), relationCode));
+            }
+        } catch (Exception e) {
+            LOG.error("Obtain twin code [{}] relation code [{}] error.", association.getTwinCode(), relationCode, e);
+
+            throw CommonException.error(String.format("Obtain twin code [%s] relation code [%s] error", association.getTwinCode(), relationCode), e);
+        }
+
+        String entityCode = firstRow.getStringValue("relationTwinCode");
+        DigitalTwin input = new DigitalTwin();
+        input.setCode(entityCode);
+        input.setAbilityCode(firstRow.getStringValue("abilityCode"));
+        DigitalTwin digitalTwin = DIGITAL_TWIN_MANAGER.getEntity(input);
+
+        if (null == digitalTwin) {
+            LOG.error("Not obtain assign digital twin [{}] object", entityCode);
+
+            throw CommonException.error(String.format("Not obtain assign digital twin [%s] object", entityCode));
+        }
+
+        if (LOG.isDebugEnabled()) {
+            LOG.debug("Getting [{}] from entity relations [{}].", name, entityCode);
+        }
+
+        try {
+            ServiceDefinition serviceDefinition = digitalTwin.getServiceDefinition(name);
+            if (null != serviceDefinition) {
+
+                if (LOG.isDebugEnabled()) {
+
+                    LOG.debug("Found a service [{}] in entity [{}].", name, entityCode);
+                }
+
+                if (digitalTwin instanceof RemoteDigitalTwin remoteDigitalTwin){
+                    RemoteFunction remoteFunction = new RemoteFunction(remoteDigitalTwin, name);
+                    remoteFunction.setRelationCode(relationCode);
+
+                    return remoteFunction;
+                }
+
+                VirtualFunction virtualFunction = new VirtualFunction(digitalTwin, name);
+                virtualFunction.setRelationCode(relationCode);
+
+                return virtualFunction;
+            } else {
+                LOG.error("Unsupported obtain relation twin property [{}]", name);
+
+                throw CommonException.error(String.format("Unsupported obtain relation twin property [%s]", name));
+            }
+        } catch (Exception e) {
+
+            LOG.error("Get a property [" + name + "] in entity [" + entityCode + "] failed.", e);
+            Context.throwAsScriptRuntimeEx(e);
+        }
+
+        return Scriptable.NOT_FOUND;
+    }
+
+    @Override
+    public String getClassName() {
+
+        return "AssociationEntity";
+    }
+
+
+    @Override
+    public String toString() {
+
+        return javaObject.toString();
+    }
+
+    private AssociationEntity getEntity() {
+
+        return (AssociationEntity) javaObject;
+    }
+
+}

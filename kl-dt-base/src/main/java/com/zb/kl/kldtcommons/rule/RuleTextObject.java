@@ -51,6 +51,10 @@ public class RuleTextObject implements Serializable {
      */
     private String twinName;
     /**
+     * 关系code
+     */
+    private String relationCode;
+    /**
      * 属性面
      */
     private String propertyName;
