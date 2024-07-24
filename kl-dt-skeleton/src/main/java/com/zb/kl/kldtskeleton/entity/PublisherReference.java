@@ -22,9 +22,8 @@ public class PublisherReference extends EntityReference {
 
     }
 
-    public PublisherReference(String name, ModelType type, IEventProvider provider) {
-
-        super(name, type);
+    public PublisherReference(String name, String sourceEntityCode, ModelType type, IEventProvider provider) {
+        super(name, sourceEntityCode, type);
         this.eventProvider = provider;
     }
 }

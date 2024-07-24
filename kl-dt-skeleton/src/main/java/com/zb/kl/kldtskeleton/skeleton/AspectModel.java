@@ -6,6 +6,11 @@ import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
+import com.zb.kl.kldtcommons.common.Constant;
+import com.zb.kl.kldtcommons.common.exceptions.CommonException;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
+import com.zb.kl.kldtcommons.utils.RedisUtil;
 import com.zb.kl.kldtmetadata.metadata.*;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.DataSet;
@@ -30,12 +35,7 @@ import com.zb.kl.kldtskeleton.service.IEventProvider;
 import com.zb.kl.kldtskeleton.service.IPropertyProvider;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
-import com.zb.kl.kldtcommons.utils.RedisUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
-import com.zb.kl.kldtcommons.common.Constant;
-import com.zb.kl.kldtcommons.common.exceptions.CommonException;
-import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
-import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -103,6 +103,11 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      * 被孪生体绑定时，孪生体的属性Id
      */
     private String digitalTwinPropertyId;
+
+    /**
+     * 数字系统id
+     */
+    private String digitalSystemID;
 
     public AspectModel() {
     }
@@ -215,6 +220,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
     private void initializeSubscriptions() {
         try {
+            //孪生体绑定的属性
+            List<PropertyBindingDefinition> propertyBindingDefinitionList = this.digitalTwin.getTwinningDefinition().getPropertyBindings();
             Class<? extends AspectModel> clazz = getSkeletonClass(aspectDefinition);
             if (null != eventHandlerCollection) {
                 LOG.warn("AspectModel [{}] [{}] event handler already initialized.", getCode(), eventHandlerCollection.size());
@@ -229,7 +236,6 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
           /*  if (null == provider) {
                 LOG.warn("AspectModel [{}]: DigitalSystem not instanceof IEventProvider, initialize subscription will be ignore.", getCode());
-
                 return;
             }*/
 
@@ -240,20 +246,23 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                 }
 
                 try {
-                    String eventUid = subscript.generateEventUid();
-
+                    //数字系统id
+                    String sourceEntityCode = this.getDigitalSystemID();
                     //TODO:
-                    IEventProvider eventProvider = DigitalSystemManager.getInstance().getEntityById(subscript.getSourceEntity());
+                    IEventProvider eventProvider = DigitalSystemManager.getInstance().getEntityById(sourceEntityCode);
                     if (null == eventProvider) {
 
-                        DigitalSystemDefinition systemDefinition = InternalDigitalSystemManager.getInstance().get(subscript.getSourceEntity());
+                        DigitalSystemDefinition systemDefinition = InternalDigitalSystemManager.getInstance().get(sourceEntityCode);
                         if (null == systemDefinition) {
-                            throw new RuntimeException("Unknown digital system:" + subscript.getSourceEntity());
+                            throw new RuntimeException("Unknown digital system,digitalSystemId:" + sourceEntityCode);
                         }
 
                         eventProvider = DigitalSystemManager.getInstance().fromDocument(systemDefinition);
-                        //DigitalSystemManager.getInstance().createEntity(eventProvider);
+
                     }
+
+                    String eventUid = subscript.generateEventUid(sourceEntityCode);//DigitalSystem#KAFKA#37#dy1
+
                     IServiceHandler eventHandler = createEventHandler(subscript, eventProvider, clazz);
 
                     List<IServiceHandler> handlers = getEventHandlers(eventUid);
@@ -266,7 +275,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
                     //register to EventRouter
                     EVENT_ROUTER.subscribe(
-                            new PublisherReference(subscript.getSourceEntity(), subscript.getSourceType(), eventProvider),
+                            new PublisherReference(subscript.getSourceEntity(), sourceEntityCode, subscript.getSourceType(), eventProvider),
                             new SubscriberReference(getCode(), getModelType(), this),
                             eventUid);
 
@@ -1080,8 +1089,16 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         KVCollection payLoad = dtEvent.getPayload();
 
         for (IServiceHandler handler : eventHandlers) {
-            DataSet dataSet = handler.processService(this, payLoad);
 
+            DataSet resultDataSet = null;
+            try {
+                resultDataSet = handler.processService(this, payLoad);
+            } catch (Exception e) {
+                LOG.error("AspectMode[" + getCode() + "] handler Event[" + eventUid + "] failed!", e);
+                continue;
+            }
+
+            final DataSet dataSet = resultDataSet;
             if (null != dataSet) {
                 //数据中有指定唯一标识列则更新该数字模型关联的孪生体
                 dataSet.getDataSchema().getFields().stream().filter(fieldDefinition -> {
@@ -1122,5 +1139,13 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     protected List<IServiceHandler> getEventHandlers(String eventUid) {
 
         return eventHandlerCollection.get(eventUid);
+    }
+
+    public String getDigitalSystemID() {
+        return digitalSystemID;
+    }
+
+    public void setDigitalSystemID(String digitalSystemID) {
+        this.digitalSystemID = digitalSystemID;
     }
 }

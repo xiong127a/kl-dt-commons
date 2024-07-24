@@ -41,7 +41,9 @@ public class DtEvent {
 
     String eventName;
 
-    String sourceEntity;
+    String sourceCode;
+
+    String sourceEntityCode;
 
     ModelType sourceType;
 
@@ -87,7 +89,7 @@ public class DtEvent {
         KVCollection payload = new KVCollection();
         payload.put("eventName", new BasicString(eventName));
         payload.put("eventTime", new BasicTimestamp(eventTime.getTime()));
-        payload.put("entityName", new BasicString(sourceEntity));
+        payload.put("entityName", new BasicString(sourceEntityCode));
         payload.put("entityType", new BasicString(sourceType.name()));
         payload.put(EVENT_DATA, new BasicDataSet(eventData));
 
@@ -103,10 +105,10 @@ public class DtEvent {
 
         if (hasAbilityId) {
 
-            return EventIDUtils.generateEventUid(abilityId, sourceType, sourceEntity, eventName);
+            return EventIDUtils.generateEventUid(abilityId, sourceType, sourceCode, sourceEntityCode, eventName);
         }
 
-        return EventIDUtils.generateEventUid(null, sourceType, sourceEntity, eventName);
+        return EventIDUtils.generateEventUid(null, sourceType, sourceCode, sourceEntityCode, eventName);
     }
 
     /**
@@ -119,7 +121,8 @@ public class DtEvent {
 
         jsonObject.put("abilityId", abilityId);
         jsonObject.put("eventName", eventName);
-        jsonObject.put("sourceEntity", sourceEntity);
+        jsonObject.put("sourceEntity", sourceCode);
+        jsonObject.put("sourceEntityCode", sourceEntityCode);
         jsonObject.put("sourceType", sourceType);
         jsonObject.put("eventTime", eventTime);
 

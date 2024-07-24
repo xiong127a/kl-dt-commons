@@ -968,6 +968,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     if (StrUtil.isNotBlank(digitalSystemID)) {
 
                         DigitalSystem digitalSystem = digitalSystemManager.getEntityById(digitalSystemID);
+                        aspectModel.setDigitalSystemID(digitalSystemID);
                         if (digitalSystem instanceof AbstractDigitalSystemAdapterProvider) {
                             aspectModel.setProvider((AbstractDigitalSystemAdapterProvider) digitalSystemManager.getEntityById(digitalSystemID));
                         }

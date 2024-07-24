@@ -23,7 +23,7 @@ public class SubscriberReference extends EntityReference {
 
     public SubscriberReference(String entityName, ModelType entityType, IEventObserver observer) {
 
-        super(entityName, entityType);
+        super(entityName, "", entityType);
         this.eventObserver = observer;
     }
 

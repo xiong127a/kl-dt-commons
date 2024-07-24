@@ -10,20 +10,20 @@ import org.apache.commons.lang3.StringUtils;
  */
 public final class EventIDUtils {
 
-    //ablityID:sourceType:sourceEntity:eventName
-    private static final String EVENT_UID_HAVE_ABLITYID_FORMAT = "%s#%s#%s#%s";
+    //ablityID:sourceType:sourceCode:sourceEntityCode:eventName
+    private static final String EVENT_UID_HAVE_ABLITYID_FORMAT = "%s#%s#%s#%s#%s";
 
-    //sourceType:sourceEntity:eventName
-    private static final String EVENT_UID_NO_ABLITYID_FORMAT = "%s#%s#%s";
+    //sourceType:sourceEntity:sourceEntityCode:eventName
+    private static final String EVENT_UID_NO_ABLITYID_FORMAT = "%s#%s#%s#%s";
 
     private EventIDUtils() {
 
     }
 
     public static String generateEventUid(String ablityID, ModelType sourceType,
-                                          String sourceEntity, String eventName) throws Exception {
+                                          String sourceCode, String sourceEntityCode,  String eventName) throws Exception {
 
-        if (null == sourceType || StringUtils.isBlank(sourceEntity)) {
+        if (null == sourceType || StringUtils.isBlank(sourceCode)) {
 
             throw new IllegalArgumentException("The argument [sourceType] and [sourceEntity] cannot be null or empty when generating eventUid.");
         }
@@ -36,11 +36,11 @@ public final class EventIDUtils {
         if (null == ablityID) {
 
             return String.format(EVENT_UID_NO_ABLITYID_FORMAT, sourceType.name(),
-                    sourceEntity, eventName);
+                    sourceCode, sourceEntityCode, eventName);
         }
 
         return String.format(EVENT_UID_HAVE_ABLITYID_FORMAT, ablityID, sourceType.name(),
-                sourceEntity, eventName);
+                sourceCode, sourceEntityCode, eventName);
     }
 
 }

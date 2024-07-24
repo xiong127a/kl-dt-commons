@@ -7,6 +7,7 @@ import lombok.EqualsAndHashCode;
 public class EntityReference {
     private ModelType entityType;
     private String entityName;
+    private String entityCode;
 
 
     public EntityReference() {
@@ -14,8 +15,9 @@ public class EntityReference {
         this.entityType = ModelType.Unknown;
     }
 
-    public EntityReference(String name, ModelType type) {
+    public EntityReference(String name, String entityCode, ModelType type) {
         this.entityName = name;
+        this.entityCode = entityCode;
         this.entityType = type;
     }
 
