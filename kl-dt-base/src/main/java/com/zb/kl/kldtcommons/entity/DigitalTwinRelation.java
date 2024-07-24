@@ -9,6 +9,7 @@ import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
@@ -24,8 +25,8 @@ import java.time.LocalDateTime;
 @TableName("digital_twin_relation")
 @ApiModel(value = "孪生体关系的表对象", description = "孪生体关系的表对象")
 public class DigitalTwinRelation implements Serializable {
-
-    private static final long serialVersionUID = 1L;
+    @Serial
+    private static final long serialVersionUID = -8802300191646369534L;
 
     /**
      * 孪生体关系主键id
@@ -54,8 +55,8 @@ public class DigitalTwinRelation implements Serializable {
     @TableField("twin_id")
     private String twinId;
 
+    @TableField("twin_code")
     private String twinCode;
-
 
     @ApiModelProperty("孪生体")
     @TableField(exist = false)
@@ -69,6 +70,7 @@ public class DigitalTwinRelation implements Serializable {
     @TableField("twin_relation_id")
     private String twinRelationId;
 
+    @TableField("twin_relation_code")
     private String twinRelationCode;
 
     @ApiModelProperty("相关孪生体")
@@ -114,6 +116,5 @@ public class DigitalTwinRelation implements Serializable {
     @ApiModelProperty("备注")
     @TableField("description")
     private String description;
-
 
 }
