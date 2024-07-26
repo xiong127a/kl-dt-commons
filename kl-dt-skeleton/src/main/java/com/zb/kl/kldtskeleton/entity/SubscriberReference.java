@@ -1,10 +1,17 @@
 package com.zb.kl.kldtskeleton.entity;
 
-import com.zb.kl.kldtskeleton.service.IEventObserver;
+import cn.hutool.core.util.StrUtil;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtmetadata.types.ModelType;
+import com.zb.kl.kldtskeleton.service.IEventObserver;
+import com.zb.kl.kldtskeleton.skeleton.AspectModel;
+import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import lombok.Data;
-import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+import java.util.Objects;
 
 
 /**
@@ -14,9 +21,8 @@ import lombok.NoArgsConstructor;
  * @description
  **/
 
-
+@Slf4j
 @NoArgsConstructor
-@EqualsAndHashCode(callSuper = true)
 @Data
 public class SubscriberReference extends EntityReference {
     private IEventObserver eventObserver;
@@ -27,8 +33,29 @@ public class SubscriberReference extends EntityReference {
         this.eventObserver = observer;
     }
 
-    public SubscriberReference(IEventObserver observer) {
+    public String generateSubscriberId() throws StatusCodeException {
+        if (eventObserver instanceof AspectModel aspect) {
+            DigitalTwin digitalTwin = aspect.getDigitalTwin();
 
-        this.eventObserver = observer;
+            return StrUtil.join("#", digitalTwin.getAbilityCode(),  digitalTwin.getProcessCode(), digitalTwin.getCode(), aspect.getDigitalTwinPropertyName());
+        } else {
+            log.error("SubscriberReference generateSubscriberId error. IEventObserver not belong to AspectModel");
+
+            throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "SubscriberReference generateSubscriberId error. IEventObserver not belong to AspectModel");
+        }
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        if (!super.equals(o)) return false;
+        SubscriberReference that = (SubscriberReference) o;
+        return Objects.equals(eventObserver, that.eventObserver);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(super.hashCode(), eventObserver);
     }
 }

@@ -7,6 +7,7 @@ import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
@@ -33,7 +34,6 @@ import com.zb.kl.kldtskeleton.entity.AssociationEntity;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.handlers.DigitalTwinInitScriptHandlerAble;
 import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
-import com.zb.kl.kldtskeleton.managers.AspectModelManager;
 import com.zb.kl.kldtskeleton.managers.BaseManager;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
@@ -84,10 +84,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         INNER_PROPERTIES.add("parentName");
     }
 
-    private final BaseManager<AspectModel, AspectDefinition> aspectModelManager = AspectModelManager.getInstance();
     private final BaseManager<DigitalSystem, DigitalSystemDefinition> digitalSystemManager = DigitalSystemManager.getInstance();
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
     protected Map<String, PropertyBindingDefinition> propertyBindingDefinitionMap;
+
+    private Map<String, AspectDefinition> aspectDefinitionMap;
     /**
      * 流程id
      */
@@ -331,6 +332,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     @Override
     public void cleanupEntity() throws Exception {
+        for (AspectModel aspectModel : propName2AspectCollection.values()) {
+            aspectModel.cleanupEntity();
+        }
+
+        this.aspectDefinitionMap = null;
         this.parentName = null;
         this.twinningDefinition = null;
         this.propertyDefinitionMap = null;
@@ -952,13 +958,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         if (null != propertyBindingDefinitionMap) {
             propertyBindingDefinitionMap.forEach((propertyName, bindingDocument) -> {
-                AspectModel aspectModelInputParam = new AspectModel();
-                aspectModelInputParam.setId(bindingDocument.getAspectId());
-                AspectModel aspectModelSourceDefinition = aspectModelManager.getEntity(aspectModelInputParam);
-
                 AspectModel aspectModel;
                 try {
-                    aspectModel = aspectModelManager.fromDocument(aspectModelSourceDefinition.getAspectDefinition());
+                    AspectDefinition aspectDefinition = getAspectDefinitionMap(bindingDocument.getAspectId());
+                    aspectModel = AspectModel.fromDocument(aspectDefinition);
 
                     aspectModel.setDigitalTwin(this);
                     aspectModel.setDigitalTwinPropertyId(bindingDocument.getId());
@@ -975,7 +978,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
                     }
 
-                    aspectModelManager.initializeEntity(aspectModel);
+                    aspectModel.initializeEntity();
                 } catch (Exception e) {
                     log.error("Digital twin initialize properties, use aspectModel definition create aspectModel error !", e);
 
@@ -1414,6 +1417,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     abilityCode, getCode()));
         }
 
+        //创建孪生体时携带processCode,需要精确查找
+        if (null != processCode) {
+            return StrUtil.join("-", abilityCode, getCode(), processCode);
+        }
+
         //加后缀防止有孪生体名称前缀相同 eg:12771259453344-demo_twin 12771259453344-demo_twin2
         return abilityCode + "-" + getCode() + "-";
     }
@@ -1466,10 +1474,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         this.parentName = parentName;
     }
 
-    public BaseManager<AspectModel, AspectDefinition> getAspectModelManager() {
-        return aspectModelManager;
-    }
-
     public BaseManager<DigitalSystem, DigitalSystemDefinition> getDigitalSystemManager() {
         return digitalSystemManager;
     }
@@ -1492,6 +1496,18 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     public void setAssociationEntityMap(Map<String, AssociationEntity> associationEntityMap) {
         this.associationEntityMap = associationEntityMap;
+    }
+
+    public AspectDefinition getAspectDefinitionMap(String aspectId) {
+        return aspectDefinitionMap.get(aspectId);
+    }
+
+    public void setAspectDefinitionMap(List<AspectDefinition> aspectDefinitions) {
+        if (CollUtil.isNotEmpty(aspectDefinitions)) {
+            this.aspectDefinitionMap = aspectDefinitions.stream().collect(Collectors.toMap(AspectDefinition::getId, a -> a));
+        } else {
+            this.aspectDefinitionMap = Maps.newHashMap();
+        }
     }
 
     private interface JSONPropertyValueParser<T1, T2, T3, T4, R> {

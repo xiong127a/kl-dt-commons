@@ -1,6 +1,8 @@
 package com.zb.kl.kldtskeleton.service;
 
+import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
+import com.zb.kl.kldtskeleton.entity.SubscriberReference;
 
 import java.util.Map;
 
@@ -23,11 +25,19 @@ public interface IEventChannel {
     /**
      * 订阅本数字模型监听的事件
      *
+     * @param subscriber
      * @param eventUid
      * @param groupId
      * @param consumer
      */
-    void subscribeEvent(String eventUid, String groupId, EventConsumer<String, String, Map<Object, Object>> consumer);
+    void subscribeEvent(SubscriberReference subscriber, String eventUid, String groupId, EventConsumer<String, String, Map<Object, Object>> consumer) throws StatusCodeException;
+
+    /**
+     * 取消通道订阅
+     *
+     * @param subscriber
+     */
+    void cancelSubscribe(SubscriberReference subscriber) throws StatusCodeException;
 
     /**
      *

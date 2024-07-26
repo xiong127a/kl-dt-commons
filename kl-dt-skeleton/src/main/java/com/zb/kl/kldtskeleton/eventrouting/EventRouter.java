@@ -2,6 +2,8 @@ package com.zb.kl.kldtskeleton.eventrouting;
 
 import cn.hutool.core.collection.CollUtil;
 import com.google.common.collect.Sets;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
+import com.zb.kl.kldtmetadata.metadata.SubscriptionDefinition;
 import com.zb.kl.kldtskeleton.entity.*;
 import com.zb.kl.kldtskeleton.service.IEventChannel;
 import com.zb.kl.kldtskeleton.service.IEventObserver;
@@ -9,8 +11,8 @@ import com.zb.kl.kldtskeleton.skeleton.AspectModel;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.digest.DigestUtils;
 
-import java.util.Collection;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -26,7 +28,7 @@ public class EventRouter {
 
     private static final Set<String> GROUP_SET = new HashSet<>();
     private final IEventChannel iEventChannel = new RedisStreamChannel();
-    PlatformSubscriptionCollection subscriptionCollection = new PlatformSubscriptionCollection();
+    PlatformSubscriptionCollection platformSubscriptionCollection = new PlatformSubscriptionCollection();
 
     private EventRouter() {
     }
@@ -61,56 +63,6 @@ public class EventRouter {
         }
     }
 
-    /*private void dispatchEvent(DtEvent event) throws Exception {
-
-        if (null == event) {
-
-            return;
-        }
-
-        String eventUid = event.getEventUid(false);
-
-        if (null != subscriber && null != subscriber.getEventObserver()) {
-            workerPool.execute(() -> {
-                while (true) {
-                    try {
-                        IEventObserver eventObserver = subscriber.getEventObserver();
-
-                        if (eventObserver instanceof AspectModel aspectModel) {
-
-                            String groupId = getGroupId(aspectModel);
-
-                            //List<DtEvent> dtEvents = iEventChannel.receiveEvent(eventUid, groupId);
-
-                            iEventChannel.subscribeEvent(eventUid, groupId, (key, value) -> {
-
-                                DtEvent event =  DtEvent.deserialize(value);
-
-                                try {
-                                    eventObserver.processEvent(event);
-                                } catch (Exception e) {
-                                    log.error("AspectModel processEvent error !", e);
-                                }
-                            });
-
-                            *//*if (null != dtEvents) {
-                                try {
-                                    for (DtEvent dtEvent : dtEvents) {
-                                        aspectModel.processEvent(dtEvent);
-                                    }
-                                } catch (Exceptione) {
-                                    log.error("AspectModel processEvent error !", e);
-                                }
-                            }*//*
-                        }
-                    } catch (Exception e) {
-                        log.error("handle error !", e);
-                    }
-                }
-            });
-        }
-    }*/
-
     private String getGroupId(AspectModel aspectModel, String eventUID) {
         return eventUID +
                 "#" +
@@ -119,20 +71,20 @@ public class EventRouter {
                         + "-" + aspectModel.getDigitalTwinPropertyName());
     }
 
-    public void subscribe(PublisherReference publisher, SubscriberReference subscriber, String eventUid) {
+    public void subscribe(PublisherReference publisher, SubscriberReference subscriber, String eventUid) throws StatusCodeException {
 
         IEventObserver eventObserver = subscriber.getEventObserver();
 
-        String abilityId;
-        if (eventObserver instanceof AspectModel aspect) {
-            abilityId = ((AspectModel) eventObserver).getDigitalTwin().getAbilityCode();
-        } else {
-            log.error("EventRouter subscribe error ! Lack abilityId !");
+        String abilityCode;
+        if (!(eventObserver instanceof AspectModel aspect)) {
+            log.error("EventRouter subscribe error ! Lack abilityCode !");
 
             return;
+        } else {
+            abilityCode = aspect.getDigitalTwin().getAbilityCode();
         }
 
-        AbilityCenterSubscriptionCollection centerSubscriptionCollection = subscriptionCollection.computeIfAbsent(Long.valueOf(abilityId), id -> new AbilityCenterSubscriptionCollection());
+        AbilityCenterSubscriptionCollection centerSubscriptionCollection = platformSubscriptionCollection.computeIfAbsent(Long.valueOf(abilityCode), id -> new AbilityCenterSubscriptionCollection());
 
         SubscriptionCollection subscriptionCollection = centerSubscriptionCollection.computeIfAbsent(publisher, publisherReference -> new SubscriptionCollection());
 
@@ -141,13 +93,9 @@ public class EventRouter {
 
         String groupId = getGroupId(aspect, eventUid);
 
-        if (GROUP_SET.add(groupId)) {
+        if (GROUP_SET.add(groupId + aspect.getDigitalTwin().getProcessCode())) {
 
-            iEventChannel.subscribeEvent(eventUid, groupId, (eventID, groupID, msg) -> {
-
-                /*ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
-                        .abilityCode(aspect.getDigitalTwin().getAbilityCode())
-                        .twinCode(aspect.getDigitalTwin().getName()).build());*/
+            iEventChannel.subscribeEvent(subscriber, eventUid, groupId, (eventID, groupID, msg) -> {
                 try {
                     DtEvent event = DtEvent.deserialize(msg);
                     eventObserver.processEvent(event);
@@ -165,38 +113,59 @@ public class EventRouter {
         throw new UnsupportedOperationException();
     }
 
-    //Need implement this method
-    public void cancelSubBySubscriber(SubscriberReference subscriber) {
+    public void cancelSubBySubscriber(SubscriberReference subscriber) throws Exception {
         IEventObserver eventObserver = subscriber.getEventObserver();
 
-        String abilityId;
-        if (eventObserver instanceof AspectModel) {//todo nullpointer ((AspectModel) eventObserver).getDigitalTwin() is null
-            abilityId = ((AspectModel) eventObserver).getDigitalTwin().getAbilityCode();
-        } else {
-            log.error("EventRouter cancelSubBySubscriber error ! Lack abilityId !");
+        if (!(eventObserver instanceof AspectModel aspect)) {
+            log.error("EventRouter cancelSubBySubscriber error ! Lack abilityCode !");
 
             return;
         }
 
-        AbilityCenterSubscriptionCollection abilityCenterSubscriptionCollection = subscriptionCollection.get(Long.parseLong(abilityId));
+        for (Map.Entry<Long, AbilityCenterSubscriptionCollection> abilityCenterSubscriptionCollectionEntry : platformSubscriptionCollection.entrySet()) {
 
-        Collection<SubscriptionCollection> subscriptionCollections = abilityCenterSubscriptionCollection.values();
+            Long abilityCodeLong = abilityCenterSubscriptionCollectionEntry.getKey();
+            AbilityCenterSubscriptionCollection abilityCenterSubscriptionCollection = abilityCenterSubscriptionCollectionEntry.getValue();
 
-        if (CollUtil.isNotEmpty(subscriptionCollection)) {
-            for (SubscriptionCollection subscription : subscriptionCollections) {
+            for (Map.Entry<PublisherReference, SubscriptionCollection> publisherReferenceSubscriptionCollectionEntry : abilityCenterSubscriptionCollection.entrySet()) {
 
-                Collection<Set<SubscriberReference>> subscriberReferences = subscription.values();
+                PublisherReference publisherReference = publisherReferenceSubscriptionCollectionEntry.getKey();
+                SubscriptionCollection subscriptionCollection = publisherReferenceSubscriptionCollectionEntry.getValue();
 
-                if (CollUtil.isNotEmpty(subscriberReferences)) {
-                    for (Set<SubscriberReference> subscriberReferenceSet : subscriberReferences) {
-                        subscriberReferenceSet.remove(subscriber);
+                for (Map.Entry<String, Set<SubscriberReference>> subscriberReferencesEntry : subscriptionCollection.entrySet()) {
 
-                        //TODO: need destroy the channel
-                        //iEventChannel.cancelSubscribe();
+                    String eventUid = subscriberReferencesEntry.getKey();
+                    Set<SubscriberReference> subscriberReferences = subscriberReferencesEntry.getValue();
+
+                    for (SubscriberReference subscriberReference : subscriberReferences) {
+
+                        if (subscriber.hashCode() == subscriberReference.hashCode() && subscriber.equals(subscriberReference)) {
+                            subscriberReferences.remove(subscriber);
+                            iEventChannel.cancelSubscribe(subscriber);
+                        }
+
                     }
 
+
+                    if (CollUtil.isEmpty(subscriberReferences)) {
+                        subscriptionCollection.remove(eventUid);
+                    }
+                }
+
+                if (CollUtil.isEmpty(subscriptionCollection)) {
+                    abilityCenterSubscriptionCollection.remove(publisherReference);
                 }
             }
+
+            if (CollUtil.isEmpty(abilityCenterSubscriptionCollection)) {
+                platformSubscriptionCollection.remove(abilityCodeLong);
+            }
+        }
+
+        for (SubscriptionDefinition subscriptionDefinition : aspect.getSubscriptionDefinitions().values()) {
+            String eventUid = subscriptionDefinition.generateEventUid(aspect.getDigitalSystemID());
+            String groupId = getGroupId(aspect, eventUid);
+            GROUP_SET.remove(groupId + aspect.getDigitalTwin().getProcessCode());
         }
     }
 }

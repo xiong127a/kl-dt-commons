@@ -185,18 +185,19 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
     @Override
     public void cleanupEntity() {
+        try {
+            EVENT_ROUTER.cancelSubBySubscriber(new SubscriberReference(getCode(), getModelType(), this));
+        }catch (Exception e){
+            throw new RuntimeException(e);
+        }
 
         this.aspectDefinition = null;
         this.propertyDefinitionMap = null;
         this.serviceDefinitionsMap = null;
         this.serviceImplementationDefinitionMap = null;
         this.serviceHandlerCollection = null;
-
-        subscriptionDefinitionMap = null;
-        eventHandlerCollection = null;
-
-        //todo
-//        EVENT_ROUTER.cancelSubBySubscriber(new SubscriberReference(this));
+        this.subscriptionDefinitionMap = null;
+        this.eventHandlerCollection = null;
     }
 
     private void initializeServiceHandlers() {
@@ -287,7 +288,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                     throw CommonException.error(String.format("Can't create event handler for AspectModel [%s]. Failed reason is [%s] ", getCode(), e.getMessage()));
                 }
             });
-        } catch (Exception ex) {
+        } catch (Throwable ex) {
             LOG.error("AspectModel [{}] initialize failed.", getCode());
             throw new RuntimeException(ex);
         }
