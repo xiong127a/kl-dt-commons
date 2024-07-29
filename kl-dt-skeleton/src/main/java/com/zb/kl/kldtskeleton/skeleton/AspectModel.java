@@ -1061,7 +1061,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
         if (null == subscriptDefins || subscriptDefins.isEmpty()) {
 
-            subscriptionDefinitionMap = null;
+            subscriptionDefinitionMap = Maps.newHashMap();
             return;
         }
 

@@ -28,7 +28,7 @@ public class KVCollection extends HashMap<String, IBasicType> implements Cloneab
         KVCollection values = new KVCollection();
         for (FieldDefinition field : type.getFields()) {
 
-            Object oValue = jsonRow.opt(field.getName());
+            Object oValue = jsonRow.opt(field.getCode());
             if (oValue != null && oValue != JSONObject.NULL) {
 
                 IBasicType newValue = null;
@@ -39,14 +39,14 @@ public class KVCollection extends HashMap<String, IBasicType> implements Cloneab
 
                         continue;
                     }
-                    values.put(field.getName(), newValue);
+                    values.put(field.getCode(), newValue);
                 } catch (Exception eConvert) {
 
                     if (field.getDefaultValue() == null) {
                         continue;
                     }
 
-                    values.put(field.getName(), field.getDefaultValue());
+                    values.put(field.getCode(), field.getDefaultValue());
                 }
                 continue;
             }
@@ -56,7 +56,7 @@ public class KVCollection extends HashMap<String, IBasicType> implements Cloneab
                 continue;
             }
 
-            values.put(field.getName(), field.getDefaultValue());
+            values.put(field.getCode(), field.getDefaultValue());
         }
 
         return values;
