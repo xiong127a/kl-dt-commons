@@ -1,5 +1,6 @@
-package com.zb.kl.kldtskeleton.entity;
+package com.zb.kl.kldtskeleton.eventrouting;
 
+import com.zb.kl.kldtskeleton.entity.EntityReference;
 import com.zb.kl.kldtskeleton.service.IEventProvider;
 import com.zb.kl.kldtmetadata.types.ModelType;
 import lombok.Data;

@@ -1,7 +1,7 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.convert.Convert;
+import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -14,10 +14,8 @@ import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
-import com.zb.kl.kldtcommons.entity.DigitalTwinRelation;
 import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
 import com.zb.kl.kldtcommons.utils.NetUtil;
-import com.zb.kl.kldtcommons.utils.RedisUtil;
 import com.zb.kl.kldtmetadata.metadata.*;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.DataSet;
@@ -38,12 +36,9 @@ import com.zb.kl.kldtskeleton.managers.BaseManager;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper2;
-import com.zb.kl.kldtskeleton.mapper.RelationshipDefinitionMapper2;
 import com.zb.kl.kldtskeleton.service.IPropertyProvider;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
-import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
-import com.zb.kl.kldtskeleton.utils.RedissonUtil;
-import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
+import com.zb.kl.kldtskeleton.utils.*;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.json.JSONObject;
@@ -63,9 +58,6 @@ import java.util.stream.Collectors;
 public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IPropertyProvider {
 
     private static final String ADD_TWIN_ENTITY_SERVICE = "addTwinEntity";
-    private static final String TWIN_CODE = "twinCode";
-    private static final String ENTITY_CODE = "entityCode";
-    private static final String DIGITAL_TWIN_ENTITY_MAPPER_CLASS_PATH = "com.zb.kl.mapper.DigitalTwinEntityMapperImpl";
     private static final String SET_ASPECT_PROP_VALUES_DESC = "Aspect property values in JSON format:\n"
             + "{\n"
             + "  \"<propertyName1>\": <value1>,\n"
@@ -115,15 +107,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     //TODO init when initHandle and don't need execute when handle is blank
 //    private DigitalTwinInitScriptHandler initScriptHandler;
     private DigitalTwinInitScriptHandlerAble initScriptHandler;
-    private DigitalTwinEntityMapper2 digitalTwinEntityMapper;
-    private RelationshipDefinitionMapper2 relationshipDefinitionMapper;
     private String abilityCode;
     /**
      * 孪生体所在节点ip
      */
     private String hostAddress;
-
     private Map<String, AssociationEntity> associationEntityMap;
+    private static final DigitalTwinEntityMapper2 digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper2.class);
 
     public DigitalTwin() {
     }
@@ -200,36 +190,32 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     new FieldDefinition("relationTwinCode", "relationTwinCode", "relationTwinCode", DataType.STRING),
                     new FieldDefinition("relationEntityCode", "relationEntityCode", "relationEntityCode", DataType.STRING))));
 
-            Object hashValue = RedisUtil.getHashValue(Constant.RELATION_ENTITY_PRE + abilityCode + ":" + sourceTwinCode, ThreadLocalUtil.getEntityCode());
-            if (null != hashValue) {
-                List<AssociationEntity> associationEntities = objectMapper.convertValue(hashValue, new TypeReference<>() {
-                });
+            List<AssociationEntity> associationEntities = IgniteCacheUtil.getHashValue(Constant.RELATION_ENTITY_PRE + abilityCode + ":" + sourceTwinCode, ThreadLocalUtil.getEntityCode());
 
-                KVCollectionList kvCollections = new KVCollectionList();
+            KVCollectionList kvCollections = new KVCollectionList();
 
-                if (null == relationCodes) {
-                    for (AssociationEntity association : associationEntities) {
-                        buildAssociationKvCollection(association, kvCollections);
-                    }
-                } else {
-                    for (String relationCode : relationCodes) {
-                        Optional<AssociationEntity> any = associationEntities.stream()
-                                .filter(associationEntity -> relationCode.equals(associationEntity.getRelationCode()))
-                                .findAny();
-
-                        if (any.isEmpty()) {
-                            log.error("Twin code [{}] not contain relation code [{}] relationship", sourceTwinCode, relationCode);
-
-                            throw CommonException.error(String.format("Twin code [%s] not contain relation code [%s] relationship", sourceTwinCode, relationCode));
-                        }
-
-                        AssociationEntity association = any.get();
-                        buildAssociationKvCollection(association, kvCollections);
-                    }
+            if (null == relationCodes) {
+                for (AssociationEntity association : associationEntities) {
+                    buildAssociationKvCollection(association, kvCollections);
                 }
+            } else {
+                for (String relationCode : relationCodes) {
+                    Optional<AssociationEntity> any = associationEntities.stream()
+                            .filter(associationEntity -> relationCode.equals(associationEntity.getRelationCode()))
+                            .findAny();
 
-                dataSet.setRows(kvCollections);
+                    if (any.isEmpty()) {
+                        log.error("Twin code [{}] not contain relation code [{}] relationship", sourceTwinCode, relationCode);
+
+                        throw CommonException.error(String.format("Twin code [%s] not contain relation code [%s] relationship", sourceTwinCode, relationCode));
+                    }
+
+                    AssociationEntity association = any.get();
+                    buildAssociationKvCollection(association, kvCollections);
+                }
             }
+
+            dataSet.setRows(kvCollections);
 
             return dataSet;
         } catch (Exception e) {
@@ -278,32 +264,32 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     public void startDigitalTwin() {
         //查看孪生体是否存在之前的状态
-        if (RedisUtil.hasHashKey(getAbilityTwinProcessCode(), hostAddress)) {
-            Object digitalTwinStatus = RedisUtil.getHashValue(getAbilityTwinProcessCode(), hostAddress);
+        if (IgniteCacheUtil.hasHashKey(getAbilityTwinProcessCode(), hostAddress)) {
+            Integer digitalTwinStatus = IgniteCacheUtil.getHashValue(getAbilityTwinProcessCode(), hostAddress);
 
             if (null != digitalTwinStatus) {
-                this.setStatus(Convert.toInt(digitalTwinStatus));
+                this.setStatus(digitalTwinStatus);
             }
         } else {
             this.setStatus(DigitalTwinStatus.START.getCode());
 
             //执行引擎重启时恢复孪生体状态
-            RedisUtil.addHashValue(getAbilityTwinProcessCode(), hostAddress, DigitalTwinStatus.START.getCode());
+            IgniteCacheUtil.addHashValue(getAbilityTwinProcessCode(), hostAddress, DigitalTwinStatus.START.getCode());
             log.info("Add cache info for engine restart use Key[abilityCode-twinCode-processCode] = [{}] hashKey[hostAddress] = [{}] value[twinStatus] = [{}] ",
                     getAbilityTwinProcessCode(), hostAddress, DigitalTwinStatus.START.getCode());
 
             //网关使用该数据查询调用孪生体服务节点ip，孪生体跨节点调用时使用（仅保存可提供服务的孪生体ip）
-            RedisUtil.addHashValue(getAbilityTwinCodeGateway(), hostAddress, processCode);
+            IgniteCacheUtil.addHashValue(getAbilityTwinCodeGateway(), hostAddress, processCode);
             log.info("Add cache info for gateway provide service Key[gateway:twinService:abilityCode_twinCode] = [{}] hashKey[hostAddress] = [{}] value[processCode] = [{}] ",
                     getAbilityTwinCodeGateway(), hostAddress, processCode);
 
             //网关恢复时使用该数据进行重建
-            RedisUtil.addHashValue(getAbilityAndProcessCode(), getId(), hostAddress);
+            IgniteCacheUtil.addHashValue(getAbilityAndProcessCode(), getId(), hostAddress);
             log.info("Add cache info for gateway restart use Key[gateway:twinIp:abilityCode_twinCode] = [{}] hashKey[twinId] = [{}] value[hostAddress] = [{}] ",
                     getAbilityAndProcessCode(), getId(), hostAddress);
 
             //孪生体更新时使用
-            RedisUtil.addHashValue(getUpdateKey(), hostAddress, null);
+            IgniteCacheUtil.addHashValue(getUpdateKey(), hostAddress, null);
             log.info("Add cache info for engine restart use Key[abilityCode_twinCode_processCode] = [{}] hashKey[hostAddress] = [{}] value[twinStatus] = [{}] ",
                     getUpdateKey(), hostAddress, null);
         }
@@ -312,22 +298,22 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public void stopDigitalTwin() {
         this.setStatus(DigitalTwinStatus.DISABLE.getCode());
 
-        RedisUtil.hashDelete(getAbilityTwinProcessCode(), hostAddress);
-        RedisUtil.hashDelete(getAbilityTwinCodeGateway(), hostAddress);
+        IgniteCacheUtil.hashDel(getAbilityTwinProcessCode(), hostAddress);
+        IgniteCacheUtil.hashDel(getAbilityTwinCodeGateway(), hostAddress);
     }
 
     public void onLineDigitalTwin() {
         this.setStatus(DigitalTwinStatus.START.getCode());
 
-        RedisUtil.addHashValue(getAbilityTwinProcessCode(), hostAddress, DigitalTwinStatus.START.getCode());
-        RedisUtil.addHashValue(getAbilityTwinCodeGateway(), hostAddress, processCode);
+        IgniteCacheUtil.addHashValue(getAbilityTwinProcessCode(), hostAddress, DigitalTwinStatus.START.getCode());
+        IgniteCacheUtil.addHashValue(getAbilityTwinCodeGateway(), hostAddress, processCode);
     }
 
     public void offLineDigitalTwin() {
         this.setStatus(DigitalTwinStatus.DISABLE.getCode());
 
-        RedisUtil.addHashValue(getAbilityTwinProcessCode(), hostAddress, DigitalTwinStatus.DISABLE.getCode());
-        RedisUtil.hashDelete(getAbilityTwinCodeGateway(), hostAddress);
+        IgniteCacheUtil.addHashValue(getAbilityTwinProcessCode(), hostAddress, DigitalTwinStatus.DISABLE.getCode());
+        IgniteCacheUtil.hashDel(getAbilityTwinCodeGateway(), hostAddress);
     }
 
     @Override
@@ -603,7 +589,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         if (chgToOtherEntity) {
-            String entityDataId = RedisUtil.getValue(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode);
+            String entityDataId = IgniteCacheUtil.getString(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode);
             assert StringUtils.isNotBlank(entityDataId) : "Entity data id is lost.";
 
             LocalStoreInfo newStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
@@ -1044,21 +1030,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("This digital twin references is null or not relate %s twin !", relationTwinCode));
             }
 
-            if (null == relationshipDefinitionMapper) {
-                relationshipDefinitionMapper = Class.forName("com.zb.kl.mapper.RelationshipDefinitionMapperImpl").asSubclass(RelationshipDefinitionMapper2.class).getDeclaredConstructor().newInstance();
-            }
-
-            DigitalTwinRelation digitalTwinRelation = relationshipDefinitionMapper.getRelationShipByRelationCode(relationCode);
-
-            if (null == digitalTwinRelation || !digitalTwinRelation.getTwinRelationCode().equals(relationTwinCode)) {
-                log.error("Current relation code [{}] twin code [{}] non-correspondence. Please check relation code and set again.", relationCode, relationTwinCode);
-
-                throw CommonException.error(String.format("Current relation code [%s] twin code [%s] non-correspondence. Please check relation code and set again.", relationCode, relationTwinCode));
-            }
-
             List<AssociationEntity> associations = Lists.newArrayList();
 
-            Object hashValue = RedisUtil.getHashValue(Constant.RELATION_ENTITY_PRE + abilityCode + ":" + getCode(), ThreadLocalUtil.getEntityCode());
+            Object hashValue = IgniteCacheUtil.getHashValue(Constant.RELATION_ENTITY_PRE + abilityCode + ":" + getCode(), ThreadLocalUtil.getEntityCode());
             if (null != hashValue) {
                 associations = objectMapper.convertValue(hashValue, new TypeReference<>() {
                 });
@@ -1073,7 +1047,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     .relationEntityCode(relationEntityCode)
                     .build());
 
-            RedisUtil.addHashValue(Constant.RELATION_ENTITY_PRE + abilityCode + ":" + getCode(), ThreadLocalUtil.getEntityCode(), associations);
+            IgniteCacheUtil.addHashValue(Constant.RELATION_ENTITY_PRE + abilityCode + ":" + getCode(), ThreadLocalUtil.getEntityCode(), associations);
 
             return Boolean.TRUE;
         } catch (Exception e) {
@@ -1106,14 +1080,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             return false;
         }
 
-        if (RedisUtil.isMember(Constant.DIGITAL_TWIN_ENTITY_CODE, entityCode)) {
+        if (IgniteCacheUtil.isMember(Constant.DIGITAL_TWIN_ENTITY_CODE, entityCode)) {
 
             return true;
-        }
-
-        if (null == digitalTwinEntityMapper) {
-
-            digitalTwinEntityMapper = (DigitalTwinEntityMapper2) Class.forName(DIGITAL_TWIN_ENTITY_MAPPER_CLASS_PATH).getDeclaredConstructor().newInstance();
         }
 
         return null != digitalTwinEntityMapper.queryEntityByCode(entityCode);
@@ -1163,8 +1132,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
 
             //脚本生成的实体id - 数字系统实体id
-            RedisUtil.addValue(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode, entityDataId);
-            RedisUtil.addSetValues(Constant.DIGITAL_TWIN_ENTITY_CODE, entityCode);
+            IgniteCacheUtil.addValue(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode, entityDataId);
+            IgniteCacheUtil.addSetValue(Constant.DIGITAL_TWIN_ENTITY_CODE, entityCode);
 
             DigitalTwinEntity digitalTwinEntity = DigitalTwinEntity.builder()
                     .id(UUID.randomUUID().toString())
@@ -1177,6 +1146,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     .processCode(processCode)
                     .entityDataId(entityDataId)
                     .generateType(1)
+                    .createTime(DateUtil.date())
+                    .updateTime(DateUtil.date())
                     .description(description)
                     .build();
 
@@ -1194,14 +1165,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                                   @KLServiceParameter(name = "id", description = "id", dataType = "STRING", extraInfos = {"isRequired:true"}) String id,
                                   @KLServiceParameter(name = "description", description = "描述", dataType = "STRING", extraInfos = {"isRequired:true"}) String description,
                                   @KLServiceParameter(name = "entityName", description = "实体名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityName) throws Exception {
-        if (!RedisUtil.isMember(Constant.DIGITAL_TWIN_ENTITY_CODE, entityCode)) {
+        if (!IgniteCacheUtil.isMember(Constant.DIGITAL_TWIN_ENTITY_CODE, entityCode)) {
             log.warn("EntityCode [{}] not exist in Redis !", entityCode);
 
             throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("EntityCode [%s] not exist in Redis !", entityCode));
-        }
-
-        if (null == digitalTwinEntityMapper) {
-            digitalTwinEntityMapper = (DigitalTwinEntityMapper2) Class.forName(DIGITAL_TWIN_ENTITY_MAPPER_CLASS_PATH).getDeclaredConstructor().newInstance();
         }
 
         DigitalTwinEntity digitalTwinEntity = DigitalTwinEntity.builder()
@@ -1267,7 +1234,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      * @return
      */
     private DataSet getInnerPropertyValue(String propertyName) throws Exception {
-        Object digitalEntityPropValue = RedisUtil.getHashValue(getEntityKey(), propertyName);
+        Object digitalEntityPropValue = IgniteCacheUtil.getHashValue(getEntityKey(), propertyName);
 
         if (null == digitalEntityPropValue) {
             throw new StatusCodeException(StatusCode.E_NOT_FOUND, String.format("Property [%s] not found in [%s]", propertyName, getCode()));
@@ -1299,7 +1266,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             ThreadLocalUtil.setEntityCode(entityCode);
             log.info("Get entityCode completed, the entityCode = [{}]", entityCode);
 
-            if (RedisUtil.isMember(Constant.DIGITAL_TWIN_ENTITY_CODE, entityCode)) {
+            if (IgniteCacheUtil.isMember(Constant.DIGITAL_TWIN_ENTITY_CODE, entityCode)) {
                 log.warn("DigitalTwinEntityId already exist in Redis! entityDataId = [{}]", entityCode);
 
                 return;
@@ -1317,15 +1284,15 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 lock.lock();
             }
             //2.double check
-            if (RedisUtil.isMember(Constant.DIGITAL_TWIN_ENTITY_CODE, entityCode)) {
+            if (IgniteCacheUtil.isMember(Constant.DIGITAL_TWIN_ENTITY_CODE, entityCode)) {
                 log.warn("DigitalTwinEntityId already exist in Redis! entityDataId = [{}]", entityCode);
 
                 return;
             }
 
             //脚本生成的实体id - 数字系统实体id
-            RedisUtil.addValue(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode, entityDataId);
-            RedisUtil.addSetValues(Constant.DIGITAL_TWIN_ENTITY_CODE, entityCode);
+            IgniteCacheUtil.addValue(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode, entityDataId);
+            IgniteCacheUtil.addSetValue(Constant.DIGITAL_TWIN_ENTITY_CODE, entityCode);
 
             DigitalTwinEntity digitalTwinEntity = DigitalTwinEntity.builder()
                     .id(UUID.randomUUID().toString())
@@ -1341,10 +1308,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     .generateType(0)
                     .twinPropName(propertyName)
                     .build();
-
-            if (null == digitalTwinEntityMapper) {
-                digitalTwinEntityMapper = (DigitalTwinEntityMapper2) Class.forName(DIGITAL_TWIN_ENTITY_MAPPER_CLASS_PATH).getDeclaredConstructor().newInstance();
-            }
 
             digitalTwinEntityMapper.save(digitalTwinEntity);
 
@@ -1476,14 +1439,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     public BaseManager<DigitalSystem, DigitalSystemDefinition> getDigitalSystemManager() {
         return digitalSystemManager;
-    }
-
-    public DigitalTwinEntityMapper2 getDigitalTwinEntityMapper() {
-        return digitalTwinEntityMapper;
-    }
-
-    public void setDigitalTwinEntityMapper(DigitalTwinEntityMapper2 digitalTwinEntityMapper) {
-        this.digitalTwinEntityMapper = digitalTwinEntityMapper;
     }
 
     public Map<String, AspectModel> getPropName2AspectCollection() {

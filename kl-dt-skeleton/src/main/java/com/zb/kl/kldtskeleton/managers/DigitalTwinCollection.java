@@ -6,7 +6,7 @@ import cn.hutool.core.convert.Convert;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
-import com.zb.kl.kldtcommons.utils.RedisUtil;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
 import lombok.extern.slf4j.Slf4j;
@@ -60,14 +60,14 @@ public class DigitalTwinCollection extends ConcurrentHashMap<String, DigitalTwin
 
         abilityTwinCodeStr = abilityTwinCodeStr.substring(0, abilityTwinCodeStr.length() - 1).replace("-", "_");
         String redisKey = "gateway:twinService:" + abilityTwinCodeStr;
-        Map<Object, Object> entries = RedisUtil.getHashEntries(redisKey);
+        Map<String, String> entries = IgniteCacheUtil.getHashEntries(redisKey);
 
         RemoteDigitalTwin remoteDigitalTwin = new RemoteDigitalTwin();
         if (CollUtil.isNotEmpty(entries)) {
 
             for (Object host : entries.keySet()) {
                 //12771259453344-ck_0421_2- 12771259453344:ck_0421_2
-                String value = RedisUtil.getValue("DEFINITION:CODE:" + abilityTwinCodeStr.replaceFirst("_", ":"));
+                String value = IgniteCacheUtil.getString("DEFINITION:CODE:" + abilityTwinCodeStr.replaceFirst("_", ":"));
 
                 if (null != value) {
                     try {

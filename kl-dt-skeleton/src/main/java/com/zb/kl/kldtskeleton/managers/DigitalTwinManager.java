@@ -3,9 +3,9 @@ package com.zb.kl.kldtskeleton.managers;
 import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
 import com.zb.kl.kldtmetadata.types.ModelType;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
-import com.zb.kl.kldtcommons.utils.RedisUtil;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheUtil;
 
 import java.util.Map;
 
@@ -122,11 +122,11 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
 
         LOGGER.info("Manager deleteEntity completed, abilityTwinProcessCode = [{}], keys of entityCollection  = [{}]", abilityTwinProcessCode, twinEntityCollections.keySet());
 
-        RedisUtil.delete("DEFINITION:CODE:" + digitalTwin.getCode());
-        Long abilityAndTwinCodeResult = RedisUtil.hashDelete(abilityTwinProcessCode, hostAddress);
-        Long abilityAndProcessCodeResult = RedisUtil.hashDelete(digitalTwin.getAbilityAndProcessCode(), digitalTwin.getId());
-        Long abilityTwinCodeGatewayResult = RedisUtil.hashDelete(digitalTwin.getAbilityTwinCodeGateway(), hostAddress);
-        Long updateKeyResult = RedisUtil.hashDelete(digitalTwin.getUpdateKey(), hostAddress);
+        IgniteCacheUtil.delKey("DEFINITION:CODE:" + digitalTwin.getCode());
+        boolean abilityAndTwinCodeResult = IgniteCacheUtil.hashDel(abilityTwinProcessCode, hostAddress);
+        boolean abilityAndProcessCodeResult = IgniteCacheUtil.hashDel(digitalTwin.getAbilityAndProcessCode(), digitalTwin.getId());
+        boolean abilityTwinCodeGatewayResult = IgniteCacheUtil.hashDel(digitalTwin.getAbilityTwinCodeGateway(), hostAddress);
+        boolean updateKeyResult = IgniteCacheUtil.hashDel(digitalTwin.getUpdateKey(), hostAddress);
 
         LOGGER.warn("Remove Engine create digital twin information for use. Key = [{}] hashKey = [{}] execute result = [{}]", abilityTwinProcessCode, digitalTwin.getCode(), abilityAndTwinCodeResult);
         LOGGER.warn("Remove Gateway create digital twin information for use. Key = [{}] hashKey = [{}] execute result = [{}]", digitalTwin.getAbilityAndProcessCode(), digitalTwin.getId(), abilityAndProcessCodeResult);

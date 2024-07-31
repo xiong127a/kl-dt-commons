@@ -7,7 +7,7 @@ import com.zb.kl.kldtmetadata.metadata.PropertyDefinition;
 import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.TimeValue;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
-import com.zb.kl.kldtcommons.utils.RedisUtil;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -65,7 +65,7 @@ public class DigitalTwinProperty {
 
                 //TODO:get value from redis by entityCode
 
-                Object value = RedisUtil.getHashValue(entityCode, aspectPropName);
+                Object value = IgniteCacheUtil.getHashValue(entityCode, aspectPropName);
 
                 if (null != value) {
                     return objectMapper.convertValue(value, TimeValue.class);
@@ -95,7 +95,7 @@ public class DigitalTwinProperty {
             String entityCode = ThreadLocalUtil.getEntityCode();
 
             //todo aspectPropName 是name吗
-            RedisUtil.addHashValue(entityCode, aspectPropName, objectMapper.writeValueAsString(new TimeValue(System.currentTimeMillis(), value)));
+            IgniteCacheUtil.addHashValue(entityCode, aspectPropName, objectMapper.writeValueAsString(new TimeValue(System.currentTimeMillis(), value)));
         }
     }
 

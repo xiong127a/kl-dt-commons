@@ -8,6 +8,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.Date;
+
 /**
  * @date 2024/3/14 15:37
  * @author chenghuikang
@@ -102,11 +104,11 @@ public class DigitalTwinEntity {
      * 创建时间
      */
     @TableField("create_time")
-    private String createTime;
+    private Date createTime;
 
     /**
      * 更新时间
      */
     @TableField("update_time")
-    private String updateTime;
+    private Date updateTime;
 }

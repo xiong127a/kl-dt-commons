@@ -2,7 +2,7 @@ package com.zb.kl.kldtskeleton.service;
 
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
-import com.zb.kl.kldtskeleton.entity.SubscriberReference;
+import com.zb.kl.kldtskeleton.eventrouting.SubscriberReference;
 
 import java.util.Map;
 
