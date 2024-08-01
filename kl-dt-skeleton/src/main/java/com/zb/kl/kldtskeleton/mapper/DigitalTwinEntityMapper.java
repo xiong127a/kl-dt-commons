@@ -2,6 +2,7 @@ package com.zb.kl.kldtskeleton.mapper;
 
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
@@ -13,7 +14,7 @@ import java.util.List;
  **/
 
 @DS("igniteBuilder")
-public interface DigitalTwinEntityMapper2 {
+public interface DigitalTwinEntityMapper {
     /**
      * 保存孪生体实体
      *
@@ -40,4 +41,13 @@ public interface DigitalTwinEntityMapper2 {
      * @return
      */
     List<DigitalTwinEntity> listDigitalSystemEntities();
+
+    void deleteById(String id);
+
+    List<DigitalTwinEntity> page(@Param("twinEntity") DigitalTwinEntity twinEntity, @Param("limitCount") Long limitCount, @Param("pageSize") Long pageSize);
+
+    DigitalTwinEntity getById(@Param("id") String id);
+
+    long total(@Param("twinEntity") DigitalTwinEntity twinEntity);
+
 }

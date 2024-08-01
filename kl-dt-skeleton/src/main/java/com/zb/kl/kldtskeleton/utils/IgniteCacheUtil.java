@@ -52,6 +52,7 @@ public class IgniteCacheUtil {
     private static IgniteCache<String, String> stringCache;
 
     public IgniteCacheUtil(Ignite ignite) {
+        IgniteCacheUtil.stringCacheObjectValue = ignite.getOrCreateCache("engineCache");;
         IgniteCacheUtil.stringCache = ignite.getOrCreateCache("engineCache");
         IgniteCacheUtil.setCache = ignite.getOrCreateCache("engineCache");
         IgniteCacheUtil.hashMapIgniteCache = ignite.getOrCreateCache("engineCache");
@@ -78,7 +79,7 @@ public class IgniteCacheUtil {
         }
 
         set.add(value);
-        setCache.put(key,set);;
+        setCache.put(key, set);
     }
 
     public static <V> Set<V> getSet(String key) {
@@ -116,7 +117,7 @@ public class IgniteCacheUtil {
         }
 
         map.put(hashKey, hashValue);
-        hashMapIgniteCache.put(key,map);
+        hashMapIgniteCache.put(key, map);
     }
 
     public static <K, V> V getHashValue(String key, K hashKey) {
@@ -155,9 +156,23 @@ public class IgniteCacheUtil {
 
         map.remove(hashKey);
 
-        hashMapIgniteCache.put(key,map);
+        hashMapIgniteCache.put(key, map);
 
         return true;
     }
+
+    /**
+     * primitive
+     */
+    private static IgniteCache<String, Object> stringCacheObjectValue;
+
+    public static void addObjValue(String key, Object value) {
+        stringCacheObjectValue.put(key, value);
+    }
+
+    public static Object getObjValue(String key) {
+        return stringCacheObjectValue.get(key);
+    }
+
 }
 

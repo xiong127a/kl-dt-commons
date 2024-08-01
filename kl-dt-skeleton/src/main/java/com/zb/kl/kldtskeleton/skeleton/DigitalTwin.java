@@ -35,7 +35,7 @@ import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
 import com.zb.kl.kldtskeleton.managers.BaseManager;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
-import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper2;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.service.IPropertyProvider;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import com.zb.kl.kldtskeleton.utils.*;
@@ -113,7 +113,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      */
     private String hostAddress;
     private Map<String, AssociationEntity> associationEntityMap;
-    private static final DigitalTwinEntityMapper2 digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper2.class);
+    private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
 
     public DigitalTwin() {
     }

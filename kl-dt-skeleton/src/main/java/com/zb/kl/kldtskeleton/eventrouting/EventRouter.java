@@ -27,7 +27,8 @@ public class EventRouter {
     private static final EventRouter EVENT_ROUTER = new EventRouter();
 
     private static final Set<String> GROUP_SET = new HashSet<>();
-    private final IEventChannel iEventChannel = new RedisStreamChannel();
+//    private final IEventChannel iEventChannel = new RedisStreamChannel();
+    private final IEventChannel iEventChannel = new IgniteChannel();
     PlatformSubscriptionCollection platformSubscriptionCollection = new PlatformSubscriptionCollection();
 
     private EventRouter() {
@@ -93,7 +94,7 @@ public class EventRouter {
 
         String groupId = getGroupId(aspect, eventUid);
 
-        if (GROUP_SET.add(groupId + aspect.getDigitalTwin().getProcessCode())) {
+//        if (GROUP_SET.add(groupId + aspect.getDigitalTwin().getProcessCode())) {
 
             iEventChannel.subscribeEvent(subscriber, eventUid, groupId, (eventID, groupID, msg) -> {
                 try {
@@ -104,7 +105,7 @@ public class EventRouter {
                     log.error("AspectModel processEvent error !", e);
                 }
             });
-        }
+//        }
     }
 
     public void cancelSubByPublisher(PublisherReference publisher) {
