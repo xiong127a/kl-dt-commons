@@ -16,6 +16,7 @@ import org.apache.ignite.events.EventType;
 import org.apache.ignite.lang.IgniteBiPredicate;
 import org.apache.ignite.lang.IgnitePredicate;
 
+import java.io.Serial;
 import java.util.Map;
 import java.util.UUID;
 
@@ -49,20 +50,19 @@ public class IgniteChannel implements IEventChannel {
 
         IgnitePredicate<CacheEvent> filter = evt -> {
 
-            if (!eventUid.equals(evt.key())) {
-                return false;
+            if (eventUid.equals(evt.key()) && evt.node().isLocal()) {
+                log.warn("Aspect name : [{}] subscribe eventUid [{}] successful.", subscriber.getName(), eventUid);
+
+                return true;
             }
-            //TODO all node trigger need filter
 
-            System.out.println("remote event: " + evt.name());
-
-            log.warn("Aspect name : [{}] subscribe eventUid [{}] successful.", subscriber.getName(), eventUid);
-
-            return true;
+            return false;
         };
 
         // Subscribe to the cache events on all nodes where the cache is hosted.
-        UUID uuid = events.remoteListen(new IgniteBiPredicate<UUID, CacheEvent>() {
+        UUID uuid = events.remoteListen(new IgniteBiPredicate<>() {
+            @Serial
+            private static final long serialVersionUID = 8711010908693989142L;
 
             @Override
             public boolean apply(UUID uuid, CacheEvent e) {
