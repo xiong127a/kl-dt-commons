@@ -33,6 +33,11 @@ public final class ResourceManager extends BaseManager<ResourceModel, ResourceDe
     }
 
     @Override
+    protected ResourceModel checkExists(ResourceModel baseSkeleton) throws Exception {
+        return getEntity(baseSkeleton.getCode());
+    }
+
+    @Override
     public ResourceModel fromDocument(ResourceDefinition definition) throws Exception {
 
         if (null == definition) {
@@ -64,11 +69,6 @@ public final class ResourceManager extends BaseManager<ResourceModel, ResourceDe
                 LOG.error("Built-in resource[" + resourceDef.getName() + "] init failed.", e);
             }
         }
-    }
-
-    @Override
-    public ResourceModel getEntity(ResourceModel baseSkeleton) {
-        return getEntityCollection().get(baseSkeleton.getCode());
     }
 
     private enum Singleton {

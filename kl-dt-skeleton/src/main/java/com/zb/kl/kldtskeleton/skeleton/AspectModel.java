@@ -250,7 +250,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                     //数字系统id
                     String sourceEntityCode = this.getDigitalSystemID();
                     //TODO:
-                    IEventProvider eventProvider = DigitalSystemManager.getInstance().getEntityById(sourceEntityCode);
+                    IEventProvider eventProvider = DigitalSystemManager.getInstance().getEntity(sourceEntityCode);
                     if (null == eventProvider) {
 
                         DigitalSystemDefinition systemDefinition = InternalDigitalSystemManager.getInstance().get(sourceEntityCode);
@@ -1061,7 +1061,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
         if (null == subscriptDefins || subscriptDefins.isEmpty()) {
 
-            subscriptionDefinitionMap = null;
+            subscriptionDefinitionMap = Maps.newHashMap();
             return;
         }
 

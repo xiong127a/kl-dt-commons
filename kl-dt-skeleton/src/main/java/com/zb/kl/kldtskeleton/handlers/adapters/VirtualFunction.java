@@ -146,7 +146,7 @@ public final class VirtualFunction implements Function {
             DataSet serviceResult;
             if (target instanceof DigitalTwin digitalTwin) {
 
-                try (DigitalEntityReserver reserver = new DigitalEntityReserver(digitalTwin, getRelationCode())) {
+                try (DigitalEntityReserver reserver = new DigitalEntityReserver(digitalTwin.getAbilityCode(), digitalTwin.getCode(), getRelationCode())) {
 
                     serviceResult = target.executeService(name, values);
                 }

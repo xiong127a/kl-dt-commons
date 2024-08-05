@@ -18,8 +18,10 @@ import java.util.Set;
 @Slf4j
 @Service
 public class IgniteCacheUtil {
-    public static void delKey(String key) {
+    public static boolean delKey(String key) {
         stringCache.remove(key);
+
+        return true;
     }
 
     public static boolean containKey(String key) {

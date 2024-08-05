@@ -15,6 +15,8 @@ import org.mozilla.javascript.Scriptable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.Serial;
+
 
 /**
  * @date 2024/7/22 15:19
@@ -23,6 +25,8 @@ import org.slf4j.LoggerFactory;
  * @description
  **/
 public class AssociationEntityAdapter extends NativeJavaObject {
+    @Serial
+    private static final long serialVersionUID = 8642299708602890602L;
     private static final Logger LOG = LoggerFactory.getLogger(DigitalTwinAdapter.class);
     private static final DigitalTwinManager DIGITAL_TWIN_MANAGER = DigitalTwinManager.getInstance();
 
@@ -57,10 +61,7 @@ public class AssociationEntityAdapter extends NativeJavaObject {
         }
 
         String entityCode = firstRow.getStringValue("relationTwinCode");
-        DigitalTwin input = new DigitalTwin();
-        input.setCode(entityCode);
-        input.setAbilityCode(firstRow.getStringValue("abilityCode"));
-        DigitalTwin digitalTwin = DIGITAL_TWIN_MANAGER.getEntity(input);
+        DigitalTwin digitalTwin = DIGITAL_TWIN_MANAGER.getEntity(DigitalTwin.getAbilityTwinCodesAndSuffix(firstRow.getStringValue("abilityCode"), entityCode));
 
         if (null == digitalTwin) {
             LOG.error("Not obtain assign digital twin [{}] object", entityCode);
@@ -81,7 +82,7 @@ public class AssociationEntityAdapter extends NativeJavaObject {
                     LOG.debug("Found a service [{}] in entity [{}].", name, entityCode);
                 }
 
-                if (digitalTwin instanceof RemoteDigitalTwin remoteDigitalTwin){
+                if (digitalTwin instanceof RemoteDigitalTwin remoteDigitalTwin) {
                     RemoteFunction remoteFunction = new RemoteFunction(remoteDigitalTwin, name);
                     remoteFunction.setRelationCode(relationCode);
 

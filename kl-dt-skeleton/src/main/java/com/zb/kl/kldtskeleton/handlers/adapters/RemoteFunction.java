@@ -149,7 +149,7 @@ public final class RemoteFunction implements Function {
             }
 
             String responseStr;
-            try (DigitalEntityReserver reserver = new DigitalEntityReserver(target, getRelationCode())) {
+            try (DigitalEntityReserver reserver = new DigitalEntityReserver(target.getAbilityCode(), target.getCode(), getRelationCode())) {
 
                 requestParams.put("entityCode", ThreadLocalUtil.getEntityCode());
                 requestParams.put("abilityCode", ThreadLocalUtil.getAbilityCode());
