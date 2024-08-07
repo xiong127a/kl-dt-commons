@@ -5,7 +5,8 @@ import com.zb.kl.kldtcommons.common.exceptions.InvalidRequestException;
 import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
 import com.zb.kl.kldtmetadata.types.ModelType;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
-import com.zb.kl.kldtskeleton.utils.IgniteCacheUtil;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
+import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 
 import java.util.Map;
 
@@ -19,13 +20,25 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
      * Map<能力中心code-孪生体code-流程code，孪生体>
      */
     private final DigitalTwinCollection twinEntityCollections = new DigitalTwinCollection();
+    
+    private final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
 
     private DigitalTwinManager() {
         entityType = ModelType.DigitalTwin;
     }
 
+    private static volatile DigitalTwinManager SINGLETON;
+
     public static DigitalTwinManager getInstance() {
-        return SingletonHolder.SINGLETON;
+        if (null == SINGLETON){
+            synchronized (DigitalTwinManager.class){
+                if (null == SINGLETON){
+                    SINGLETON = new DigitalTwinManager();
+                }
+            }
+        }
+
+        return SINGLETON;
     }
 
     @Override
@@ -111,13 +124,13 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
         twinEntityCollections.remove(abilityTwinProcessCode);
         updateEntityCollections.remove(abilityTwinProcessCode);
 
-        boolean abilityTwinProcessCodeResult = IgniteCacheUtil.hashDel(abilityTwinProcessCode, hostAddress);
+        boolean abilityTwinProcessCodeResult = igniteCacheAble.hashDel(abilityTwinProcessCode, hostAddress);
         String twinIpKey = digitalTwin.getGateIpKey();
-        boolean twinIpResult = IgniteCacheUtil.hashDel(twinIpKey, digitalTwin.getId());
+        boolean twinIpResult = igniteCacheAble.hashDel(twinIpKey, digitalTwin.getId());
         String twinServiceKey = digitalTwin.getGateServiceKey();
-        boolean twinServiceResult = IgniteCacheUtil.hashDel(twinServiceKey, hostAddress);
+        boolean twinServiceResult = igniteCacheAble.hashDel(twinServiceKey, hostAddress);
         String twinDefinitionRedisKey = digitalTwin.getTwinDefinitionRedisKey();
-        boolean twinDefinitionResult = IgniteCacheUtil.delKey(twinDefinitionRedisKey);
+        boolean twinDefinitionResult = igniteCacheAble.delKey(twinDefinitionRedisKey);
 
         LOGGER.warn("Remove Engine create digital twin information for use. Key = [{}] hashKey = [{}] execute result = [{}]", abilityTwinProcessCode, digitalTwin.getCode(), abilityTwinProcessCodeResult);
         LOGGER.warn("Remove Gateway create digital twin information for use. Key = [{}] hashKey = [{}] execute result = [{}]", twinIpKey, digitalTwin.getId(), twinIpResult);
@@ -134,9 +147,4 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
     public Map<String, DigitalTwin> getEntityCollection() {
         return twinEntityCollections;
     }
-
-    private static final class SingletonHolder {
-        static final DigitalTwinManager SINGLETON = new DigitalTwinManager();
-    }
-
 }

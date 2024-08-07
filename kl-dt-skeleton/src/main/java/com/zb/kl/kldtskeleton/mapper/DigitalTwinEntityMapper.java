@@ -50,4 +50,5 @@ public interface DigitalTwinEntityMapper {
 
     long total(@Param("twinEntity") DigitalTwinEntity twinEntity);
 
+    Long countTwinEntity(@Param("arrangeTwinIdList") List<String> arrangeTwinIdList);
 }

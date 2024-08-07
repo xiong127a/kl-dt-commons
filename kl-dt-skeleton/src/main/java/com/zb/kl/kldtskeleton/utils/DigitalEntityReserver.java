@@ -24,6 +24,8 @@ import java.io.IOException;
 public class DigitalEntityReserver implements Closeable {
     private final LocalStoreInfo origin;
 
+    private final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
+
 
     public DigitalEntityReserver(LocalStoreInfo newStoreInfo) {
         this.origin = ThreadLocalUtil.getLocalStoreInfo();
@@ -59,7 +61,7 @@ public class DigitalEntityReserver implements Closeable {
                     if (StringUtils.isNotBlank(relationEntityCode)) {
                         storeInfoBuilder.entityCode(relationEntityCode);
 
-                        String entityDataId = IgniteCacheUtil.getString(Constant.RELATION_ENTITY_MAPPING_PRE + relationEntityCode);
+                        String entityDataId = igniteCacheAble.getString(Constant.RELATION_ENTITY_MAPPING_PRE + relationEntityCode);
                         if (StringUtils.isNotBlank(entityDataId)) {
                             storeInfoBuilder.entityDataId(entityDataId);
 

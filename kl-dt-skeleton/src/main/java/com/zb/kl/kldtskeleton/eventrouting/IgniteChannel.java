@@ -6,7 +6,7 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
 import com.zb.kl.kldtskeleton.service.IEventChannel;
-import com.zb.kl.kldtskeleton.utils.IgniteCacheUtil;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.ignite.Ignite;
@@ -34,6 +34,8 @@ public class IgniteChannel implements IEventChannel {
 
     private final Ignite ignite = SpringContextUtil.getBean(Ignite.class);
 
+    private final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
+
     @Override
     public void sendEventToChannel(DtEvent dtEvent) throws Exception {
         Map eventData = BeanUtil.copyProperties(dtEvent, Map.class, "eventData");
@@ -41,7 +43,7 @@ public class IgniteChannel implements IEventChannel {
             eventData.put("eventData", JSONUtilities.writeJSON(dtEvent.getEventData().toJSON()));
         }
 
-        IgniteCacheUtil.addObjValue(dtEvent.getEventUid(false), eventData);
+        igniteCacheAble.addObjValue(dtEvent.getEventUid(false), eventData);
     }
 
     @Override
