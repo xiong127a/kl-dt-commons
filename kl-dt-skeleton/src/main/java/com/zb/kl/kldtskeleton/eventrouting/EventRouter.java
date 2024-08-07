@@ -2,9 +2,10 @@ package com.zb.kl.kldtskeleton.eventrouting;
 
 import cn.hutool.core.collection.CollUtil;
 import com.google.common.collect.Sets;
+import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtmetadata.metadata.SubscriptionDefinition;
-import com.zb.kl.kldtskeleton.entity.*;
+import com.zb.kl.kldtskeleton.entity.DtEvent;
 import com.zb.kl.kldtskeleton.service.IEventChannel;
 import com.zb.kl.kldtskeleton.service.IEventObserver;
 import com.zb.kl.kldtskeleton.skeleton.AspectModel;
@@ -27,8 +28,7 @@ public class EventRouter {
     private static final EventRouter EVENT_ROUTER = new EventRouter();
 
     private static final Set<String> GROUP_SET = new HashSet<>();
-//    private final IEventChannel iEventChannel = new RedisStreamChannel();
-    private final IEventChannel iEventChannel = new IgniteChannel();
+    private static IEventChannel iEventChannel = null;
     PlatformSubscriptionCollection platformSubscriptionCollection = new PlatformSubscriptionCollection();
 
     private EventRouter() {
@@ -38,6 +38,18 @@ public class EventRouter {
 
     public static EventRouter getInstance() {
         return EVENT_ROUTER;
+    }
+
+    static {
+        try {
+            iEventChannel = Class.forName("com.zb.kl.eventrouting.IgniteChannel").asSubclass(IEventChannel.class).getDeclaredConstructor().newInstance();
+        } catch (ClassNotFoundException notFoundException) {
+            log.info("Only engine need implement this interface. Ignore it.");
+        } catch (Exception e) {
+            log.error("Init iEventChannel error.", e);
+
+            throw CommonException.error("Init iEventChannel error.", e);
+        }
     }
 
     public void initialize() {
@@ -96,15 +108,15 @@ public class EventRouter {
 
 //        if (GROUP_SET.add(groupId + aspect.getDigitalTwin().getProcessCode())) {
 
-            iEventChannel.subscribeEvent(subscriber, eventUid, groupId, (eventID, groupID, msg) -> {
-                try {
-                    DtEvent event = DtEvent.deserialize(msg);
-                    eventObserver.processEvent(event);
-                    //dispatchEvent(event);
-                } catch (Exception e) {
-                    log.error("AspectModel processEvent error !", e);
-                }
-            });
+        iEventChannel.subscribeEvent(subscriber, eventUid, groupId, (eventID, groupID, msg) -> {
+            try {
+                DtEvent event = DtEvent.deserialize(msg);
+                eventObserver.processEvent(event);
+                //dispatchEvent(event);
+            } catch (Exception e) {
+                log.error("AspectModel processEvent error !", e);
+            }
+        });
 //        }
     }
 
