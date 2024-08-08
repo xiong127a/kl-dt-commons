@@ -235,7 +235,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
 
     public void setEventDefinitionMap(List<EventDefinition> eventDefinitions) {
         if (CollUtil.isEmpty(eventDefinitions)) {
-            log.error("DigitalSystem setEventDefinitionMap error ! EventDefinitions cannot be blank !");
+            log.warn("EventDefinitions is blank. Not set eventDefinitionMap property.");
 
             return;
         }
