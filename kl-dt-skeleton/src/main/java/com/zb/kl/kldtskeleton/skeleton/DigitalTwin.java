@@ -7,13 +7,13 @@ import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Lists;
-import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import com.zb.kl.kldtcommons.entity.DigitalTwinRelation;
 import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
 import com.zb.kl.kldtcommons.utils.NetUtil;
 import com.zb.kl.kldtcommons.utils.RedisUtil;
@@ -29,6 +29,7 @@ import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
 import com.zb.kl.kldtmetadata.utils.EntityUtilities;
 import com.zb.kl.kldtskeleton.digital_system.definition.AbstractDigitalSystemAdapterProvider;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
+import com.zb.kl.kldtskeleton.entity.AssociationEntity;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.handlers.DigitalTwinInitScriptHandlerAble;
 import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
@@ -37,6 +38,7 @@ import com.zb.kl.kldtskeleton.managers.BaseManager;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper2;
+import com.zb.kl.kldtskeleton.mapper.RelationshipDefinitionMapper2;
 import com.zb.kl.kldtskeleton.service.IPropertyProvider;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
@@ -113,11 +115,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 //    private DigitalTwinInitScriptHandler initScriptHandler;
     private DigitalTwinInitScriptHandlerAble initScriptHandler;
     private DigitalTwinEntityMapper2 digitalTwinEntityMapper;
+    private RelationshipDefinitionMapper2 relationshipDefinitionMapper;
     private String abilityCode;
     /**
      * 孪生体所在节点ip
      */
     private String hostAddress;
+
+    private Map<String, AssociationEntity> associationEntityMap;
 
     public DigitalTwin() {
     }
@@ -183,52 +188,47 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return INNER_PROPERTIES.contains(name);
     }
 
-    public static DataSet getRelationEntityCode(String abilityCode, String sourceTwinCode,
-                                                String sourceEntityCode, String... targetTwinCode) throws Exception {
+    public static DataSet getRelationEntityCode(String abilityCode, String sourceTwinCode, List<String> relationCodes) throws Exception {
         try {
             DataSet dataSet = new DataSet();
+            dataSet.setDataSchema(new DataSchemaDefinition(Lists.newArrayList(
+                    new FieldDefinition("relationCode", "relationCode", "relationCode", DataType.STRING),
+                    new FieldDefinition("abilityCode", "abilityCode", "abilityCode", DataType.STRING),
+                    new FieldDefinition("twinCode", "twinCode", "twinCode", DataType.STRING),
+                    new FieldDefinition("entityCode", "entityCode", "entityCode", DataType.STRING),
+                    new FieldDefinition("relationTwinCode", "relationTwinCode", "relationTwinCode", DataType.STRING),
+                    new FieldDefinition("relationEntityCode", "relationEntityCode", "relationEntityCode", DataType.STRING))));
 
-            Object hashValue = RedisUtil.getHashValue(Constant.RELATION_ENTITY_PRE + abilityCode + ":" + sourceTwinCode, sourceEntityCode);
+            Object hashValue = RedisUtil.getHashValue(Constant.RELATION_ENTITY_PRE + abilityCode + ":" + sourceTwinCode, ThreadLocalUtil.getEntityCode());
+            if (null != hashValue) {
+                List<AssociationEntity> associationEntities = objectMapper.convertValue(hashValue, new TypeReference<>() {
+                });
 
-            List<Map<String, Object>> list;
-            if (null == hashValue) {
-                log.error("This twin relation entity is null !");
+                KVCollectionList kvCollections = new KVCollectionList();
 
-                return dataSet;
-            }
-            list = objectMapper.convertValue(hashValue, new TypeReference<>() {
-            });
+                if (null == relationCodes) {
+                    for (AssociationEntity association : associationEntities) {
+                        buildAssociationKvCollection(association, kvCollections);
+                    }
+                } else {
+                    for (String relationCode : relationCodes) {
+                        Optional<AssociationEntity> any = associationEntities.stream()
+                                .filter(associationEntity -> relationCode.equals(associationEntity.getRelationCode()))
+                                .findAny();
 
-            KVCollectionList kvCollections = new KVCollectionList();
-            KVCollection kvCollection;
-            if (null != targetTwinCode && targetTwinCode.length > 0) {
-                List<String> twinCodes = Lists.newArrayList(targetTwinCode);
+                        if (any.isEmpty()) {
+                            log.error("Twin code [{}] not contain relation code [{}] relationship", sourceTwinCode, relationCode);
 
-                for (Map<String, Object> map : list) {
-                    String code;
-                    if (twinCodes.contains(code = Convert.toStr(map.get(TWIN_CODE)))) {
-                        kvCollection = new KVCollection();
+                            throw CommonException.error(String.format("Twin code [%s] not contain relation code [%s] relationship", sourceTwinCode, relationCode));
+                        }
 
-                        kvCollection.put(TWIN_CODE, new BasicString(code));
-                        kvCollection.put(ENTITY_CODE, new BasicString(Convert.toStr(map.get(ENTITY_CODE))));
-                        kvCollections.add(kvCollection);
+                        AssociationEntity association = any.get();
+                        buildAssociationKvCollection(association, kvCollections);
                     }
                 }
-            } else {
-                for (Map<String, Object> map : list) {
-                    kvCollection = new KVCollection();
 
-                    kvCollection.put(TWIN_CODE, new BasicString(Convert.toStr(map.get(TWIN_CODE))));
-                    kvCollection.put(ENTITY_CODE, new BasicString(Convert.toStr(map.get(ENTITY_CODE))));
-                    kvCollections.add(kvCollection);
-                }
+                dataSet.setRows(kvCollections);
             }
-
-            DataSchemaDefinition schemaDefinition = new DataSchemaDefinition();
-
-            schemaDefinition.setFields(Lists.newArrayList(new FieldDefinition(TWIN_CODE, DataType.STRING.friendlyName()), new FieldDefinition(ENTITY_CODE, DataType.STRING.friendlyName())));
-            dataSet.setDataSchema(schemaDefinition);
-            dataSet.setRows(kvCollections);
 
             return dataSet;
         } catch (Exception e) {
@@ -236,6 +236,18 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Set twin relationship error. Error reason is [%s]", e.getMessage()));
         }
+    }
+
+    private static void buildAssociationKvCollection(AssociationEntity association, KVCollectionList kvCollections) {
+        KVCollection kvCollection = new KVCollection();
+        kvCollection.put("relationCode", new BasicString(association.getRelationCode()));
+        kvCollection.put("abilityCode", new BasicString(association.getAbilityCode()));
+        kvCollection.put("twinCode", new BasicString(association.getTwinCode()));
+        kvCollection.put("entityCode", new BasicString(association.getEntityCode()));
+        kvCollection.put("relationTwinCode", new BasicString(association.getRelationTwinCode()));
+        kvCollection.put("relationEntityCode", new BasicString(association.getRelationEntityCode()));
+
+        kvCollections.add(kvCollection);
     }
 
     @Override
@@ -722,12 +734,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         property.setTimeValue(aspectPropName, value, utcMillis);
     }
 
-    public DataSet executeRelationTwinService(String relationTwinCode, String serviceCode, KVCollection params) throws Exception {
+    public DataSet executeRelationTwinService(String relationTwinCode, String serviceCode, KVCollection params, String relationCode) throws Exception {
         DigitalTwin targetTwin = new DigitalTwin();
         targetTwin.setCode(relationTwinCode);
         targetTwin.setAbilityCode(abilityCode);
 
-        try (DigitalEntityReserver reserver = new DigitalEntityReserver(targetTwin)) {
+        try (DigitalEntityReserver reserver = new DigitalEntityReserver(targetTwin, relationCode)) {
             return digitalTwinManager.getEntity(targetTwin).executeService(serviceCode, params);
         }
     }
@@ -1008,8 +1020,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     @KLServiceDefinition(name = "setRelationEntityCode", description = "设置当前孪生体实体关联孪生体实体code")
     @KLServiceResult(name = "result", description = "template", dataType = "BOOLEAN")
-    public Boolean setRelationEntityCode(@KLServiceParameter(name = "twinCode", description = "关联孪生体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String twinCode,
-                                         @KLServiceParameter(name = "entityCode", description = "关联实体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode) throws Exception {
+    public Boolean setRelationEntityCode(@KLServiceParameter(name = "relationCode", description = "关系code", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationCode,
+                                         @KLServiceParameter(name = "relationTwinCode", description = "关联孪生体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationTwinCode,
+                                         @KLServiceParameter(name = "relationEntityCode", description = "关联实体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationEntityCode) throws Exception {
         try {
             EntityReferencesDefinition entityReferences = twinningDefinition.getEntityReferences();
 
@@ -1019,36 +1032,44 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "This digital twin entityReferences is null !");
             }
 
-            /*List<RelationshipDefinition> references = entityReferences.getReferences();
+            List<RelationshipDefinition> references = entityReferences.getReferences();
 
-            if (CollUtil.isEmpty(references) || !references.stream().map(RelationshipDefinition::getModelName).collect(Collectors.toList()).contains(twinCode)) {
-                log.error("This digital twin references is null or not relate {} twin !", twinCode);
+            if (CollUtil.isEmpty(references) || !references.stream().map(RelationshipDefinition::getModelCode).toList().contains(relationTwinCode)) {
+                log.error("This digital twin references is null or not relate {} twin !", relationTwinCode);
 
-                throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("This digital twin references is null or not relate %s twin !", twinCode));
-            }*/
+                throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("This digital twin references is null or not relate %s twin !", relationTwinCode));
+            }
+
+            if (null == relationshipDefinitionMapper) {
+                relationshipDefinitionMapper = Class.forName("com.zb.kl.mapper.RelationshipDefinitionMapperImpl").asSubclass(RelationshipDefinitionMapper2.class).getDeclaredConstructor().newInstance();
+            }
+
+            DigitalTwinRelation digitalTwinRelation = relationshipDefinitionMapper.getRelationShipByRelationCode(relationCode);
+
+            if (null == digitalTwinRelation || !digitalTwinRelation.getTwinRelationCode().equals(relationTwinCode)) {
+                log.error("Current relation code [{}] twin code [{}] non-correspondence. Please check relation code and set again.", relationCode, relationTwinCode);
+
+                throw CommonException.error(String.format("Current relation code [%s] twin code [%s] non-correspondence. Please check relation code and set again.", relationCode, relationTwinCode));
+            }
+
+            List<AssociationEntity> associations = Lists.newArrayList();
 
             Object hashValue = RedisUtil.getHashValue(Constant.RELATION_ENTITY_PRE + abilityCode + ":" + getCode(), ThreadLocalUtil.getEntityCode());
-
-            List<Map<String, Object>> list = Lists.newArrayList();
             if (null != hashValue) {
-                list = objectMapper.convertValue(hashValue, new TypeReference<>() {
+                associations = objectMapper.convertValue(hashValue, new TypeReference<>() {
                 });
             }
 
-            List<String> alreadyHasTwinCode = list.stream().map(map -> String.valueOf(map.get(TWIN_CODE))).collect(Collectors.toList());
+            associations.add(AssociationEntity.builder()
+                    .abilityCode(getAbilityCode())
+                    .relationCode(relationCode)
+                    .twinCode(getCode())
+                    .entityCode(ThreadLocalUtil.getEntityCode())
+                    .relationTwinCode(relationTwinCode)
+                    .relationEntityCode(relationEntityCode)
+                    .build());
 
-            if (alreadyHasTwinCode.contains(twinCode)) {
-                log.error("Already exist this twinCode !");
-
-                throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "Already exist this twinCode !");
-            }
-
-            Map<String, Object> map = Maps.newHashMap();
-            map.put(TWIN_CODE, twinCode);
-            map.put(ENTITY_CODE, entityCode);
-            list.add(map);
-
-            RedisUtil.addHashValue(Constant.RELATION_ENTITY_PRE + abilityCode + ":" + getCode(), ThreadLocalUtil.getEntityCode(), list);
+            RedisUtil.addHashValue(Constant.RELATION_ENTITY_PRE + abilityCode + ":" + getCode(), ThreadLocalUtil.getEntityCode(), associations);
 
             return Boolean.TRUE;
         } catch (Exception e) {
@@ -1060,16 +1081,16 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     @KLServiceDefinition(name = "getRelationEntityCode", description = "获取当前孪生体实体关联孪生体实体code")
     @KLServiceResult(name = "result", description = "template", dataType = "DATASET")
-    public DataSet getRelationEntityCode(@KLServiceParameter(name = "twinCode", description = "关联孪生体code,多个以逗号分割", dataType = "STRING", extraInfos = {"isRequired:true"}) String twinCode) throws Exception {
+    public DataSet getRelationEntityCode(@KLServiceParameter(name = "relationCode", description = "关系code,多个以逗号分割", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationCode) throws Exception {
 
-        List<String> twinCodes = Lists.newArrayList();
-        if (StrUtil.isNotBlank(twinCode)) {
-            if (twinCode.contains(",")) {
-                twinCodes = Arrays.asList(twinCode.split(","));
-            }
+        List<String> relationCodes;
+        if (relationCode.contains(",")) {
+            relationCodes = Arrays.asList(relationCode.split(","));
+        } else {
+            relationCodes = Lists.newArrayList(relationCode);
         }
 
-        return getRelationEntityCode(abilityCode, getCode(), ThreadLocalUtil.getEntityCode(), twinCodes.toArray(new String[0]));
+        return getRelationEntityCode(abilityCode, getCode(), relationCodes);
     }
 
     @KLServiceDefinition(name = "hasTwinEntity", description = "孪生体实体是否已存在")
@@ -1464,7 +1485,16 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return propName2AspectCollection;
     }
 
+    public Map<String, AssociationEntity> getAssociationEntityMap() {
+        return associationEntityMap;
+    }
+
+    public void setAssociationEntityMap(Map<String, AssociationEntity> associationEntityMap) {
+        this.associationEntityMap = associationEntityMap;
+    }
+
     private interface JSONPropertyValueParser<T1, T2, T3, T4, R> {
         R apply(T1 t1, T2 t2, T3 t3, T4 t4) throws Exception;
     }
+
 }

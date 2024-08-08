@@ -2,7 +2,7 @@ package com.zb.kl.kldtskeleton.handlers.adapters;
 
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
-import com.zb.kl.kldtskeleton.managers.RemoteDigitalTwin;
+import com.zb.kl.kldtskeleton.entity.AssociationEntity;
 import com.zb.kl.kldtskeleton.skeleton.AspectModel;
 import com.zb.kl.kldtskeleton.skeleton.BaseSkeleton;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
@@ -50,11 +50,6 @@ public final class JavaScriptWrapFactory extends WrapFactory {
             return new DtJSONArrayAdapter(scope, javaObject, staticType);
         }
 
-        if (javaObject instanceof RemoteDigitalTwin) {
-
-            return new RemoteDigitalTwinAdapter(scope, javaObject, staticType);
-        }
-
         if (javaObject instanceof DigitalTwin) {
 
             return new DigitalTwinAdapter(scope, javaObject, staticType);
@@ -92,6 +87,11 @@ public final class JavaScriptWrapFactory extends WrapFactory {
             Object[] args = {Long.valueOf(((DateTime) javaObject).getMillis())};
 
             return cx.newObject(scope, "Date", args);
+        }
+
+        if (javaObject instanceof AssociationEntity) {
+
+            return new AssociationEntityAdapter(scope, javaObject, staticType);
         }
 
         return new NativeJavaObject(scope, javaObject, staticType);

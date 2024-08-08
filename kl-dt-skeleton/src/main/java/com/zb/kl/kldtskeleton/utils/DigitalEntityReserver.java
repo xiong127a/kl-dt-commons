@@ -1,11 +1,13 @@
 package com.zb.kl.kldtskeleton.utils;
 
+import com.google.common.collect.Lists;
+import com.zb.kl.kldtcommons.common.Constant;
+import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.utils.RedisUtil;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
-import com.zb.kl.kldtcommons.common.Constant;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
@@ -29,7 +31,7 @@ public class DigitalEntityReserver implements Closeable {
         ThreadLocalUtil.setLocalStoreInfo(newStoreInfo);
     }
 
-    public DigitalEntityReserver(DigitalTwin digitalTwin) {
+    public DigitalEntityReserver(DigitalTwin digitalTwin, String relationCode) {
 
         this.origin = ThreadLocalUtil.getLocalStoreInfo();
         assert (StringUtils.equals(origin.getAbilityCode(), digitalTwin.getAbilityCode())) : "Ability center code lose control.";
@@ -42,7 +44,13 @@ public class DigitalEntityReserver implements Closeable {
         if (!StringUtils.equals(newTwinCode, originTwinCode)) {
 
             try {
-                DataSet dataSet = DigitalTwin.getRelationEntityCode(origin.getAbilityCode(), originTwinCode, origin.getEntityCode(), newTwinCode);
+                if (null == relationCode) {
+                    log.error("RelationCode cannot be blank. OriginTwinCode [{}] newTwinCode [{}]. Please check code.", originTwinCode, newTwinCode);
+
+                    throw CommonException.error(String.format("RelationCode cannot be blank. OriginTwinCode [%s] newTwinCode [%s]. Please check code.", originTwinCode, newTwinCode));
+                }
+
+                DataSet dataSet = DigitalTwin.getRelationEntityCode(origin.getAbilityCode(), originTwinCode, Lists.newArrayList(relationCode));
                 KVCollection firstRow = dataSet.getFirstRow();
                 if (null != firstRow) {
 
@@ -50,11 +58,11 @@ public class DigitalEntityReserver implements Closeable {
                             .abilityCode(origin.getAbilityCode())
                             .twinCode(newTwinCode);
 
-                    String entityCode = firstRow.getStringValue("entityCode");
-                    if (StringUtils.isNotBlank(entityCode)) {
-                        storeInfoBuilder.entityCode(entityCode);
+                    String relationEntityCode = firstRow.getStringValue("relationEntityCode");
+                    if (StringUtils.isNotBlank(relationEntityCode)) {
+                        storeInfoBuilder.entityCode(relationEntityCode);
 
-                        String entityDataId = RedisUtil.getValue(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode);
+                        String entityDataId = RedisUtil.getValue(Constant.RELATION_ENTITY_MAPPING_PRE + relationEntityCode);
                         if (StringUtils.isNotBlank(entityDataId)) {
                             storeInfoBuilder.entityDataId(entityDataId);
 
@@ -63,23 +71,23 @@ public class DigitalEntityReserver implements Closeable {
                             return;
                         } else {
                             //Not obtained entityCode mapping dataId
-                            log.error("Get twinCode [{}] relation entity code error ! Please set relate entity code first.", newTwinCode);
+                            log.error("Obtain twinCode [{}] relation entity code error ! Please set relate entity code first.", newTwinCode);
 
-                            throw new RuntimeException(String.format("Get twinCode [%s] relation entity code error ! Please set relate entity code first.", newTwinCode));
+                            throw new RuntimeException(String.format("Obtain twinCode [%s] relation entity code error ! Please set relate entity code first.", newTwinCode));
                         }
                     }
 
                 }
 
                 //Not obtained relate twin code
-                log.error("Get twinCode [{}] relation entity code error ! Please set relate entity code first.", newTwinCode);
+                log.error("Obtain twinCode [{}] relation entity code error ! Please set relate entity code first.", newTwinCode);
 
-                throw new RuntimeException(String.format("Get twinCode [%s] relation entity code error ! Please set relate entity code first.", newTwinCode));
+                throw new RuntimeException(String.format("Obtain twinCode [%s] relation entity code error ! Please set relate entity code first.", newTwinCode));
 
             } catch (Exception e) {
-                log.error("Get twinCode [{}] relation entity code error ! Please set relate entity code first.", newTwinCode, e);
+                log.error("Obtain twinCode [{}] relation entity code error ! Please set relate entity code first.", newTwinCode, e);
 
-                throw new RuntimeException(String.format("Get twinCode [%s] relation entity code error ! Please set relate entity code first.", newTwinCode), e);
+                throw new RuntimeException(String.format("Obtain twinCode [%s] relation entity code error ! Please set relate entity code first.", newTwinCode), e);
             }
         }
     }

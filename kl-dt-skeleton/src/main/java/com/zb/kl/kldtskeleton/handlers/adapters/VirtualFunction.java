@@ -25,6 +25,7 @@ public final class VirtualFunction implements Function {
 
     private final String name;
     private final IServiceProvider target;
+    private String relationCode;
 
     VirtualFunction(IServiceProvider target, String name) {
         this.target = target;
@@ -52,7 +53,7 @@ public final class VirtualFunction implements Function {
 
             /*1. parser the arguments*/
             List<FieldDefinition> parameters = serviceDefinition.getParameters();
-            if (parameters.size() > 0 && args.length > 0) {
+            if (!parameters.isEmpty() && args.length > 0) {
 
                 if (args.length != 1) {
 
@@ -143,9 +144,9 @@ public final class VirtualFunction implements Function {
 
             /*2. execute service*/
             DataSet serviceResult;
-            if (target instanceof DigitalTwin) {
+            if (target instanceof DigitalTwin digitalTwin) {
 
-                try (DigitalEntityReserver reserver = new DigitalEntityReserver((DigitalTwin) target)) {
+                try (DigitalEntityReserver reserver = new DigitalEntityReserver(digitalTwin, getRelationCode())) {
 
                     serviceResult = target.executeService(name, values);
                 }
@@ -311,4 +312,11 @@ public final class VirtualFunction implements Function {
         throw new UnsupportedOperationException();
     }
 
+    public void setRelationCode(String relationCode) {
+        this.relationCode = relationCode;
+    }
+
+    public String getRelationCode() {
+        return this.relationCode;
+    }
 }

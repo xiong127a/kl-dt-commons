@@ -5,8 +5,6 @@ import cn.hutool.http.HttpUtil;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Maps;
-import com.zb.kl.kldtskeleton.handlers.DSLConverter;
-import com.zb.kl.kldtskeleton.handlers.ValueConverter;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
@@ -15,6 +13,8 @@ import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
+import com.zb.kl.kldtskeleton.handlers.DSLConverter;
+import com.zb.kl.kldtskeleton.handlers.ValueConverter;
 import com.zb.kl.kldtskeleton.managers.RemoteDigitalTwin;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
@@ -33,6 +33,7 @@ public final class RemoteFunction implements Function {
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final String name;
     private final RemoteDigitalTwin target;
+    private String relationCode;
 
     RemoteFunction(RemoteDigitalTwin target, String name) {
         this.target = target;
@@ -57,7 +58,7 @@ public final class RemoteFunction implements Function {
 
             /*1. parser the arguments*/
             List<FieldDefinition> parameters = serviceDefinition.getParameters();
-            if (parameters.size() > 0 && args.length > 0) {
+            if (!parameters.isEmpty() && args.length > 0) {
 
                 if (args.length != 1) {
 
@@ -148,10 +149,10 @@ public final class RemoteFunction implements Function {
             }
 
             String responseStr;
-            try (DigitalEntityReserver reserver = new DigitalEntityReserver(target)) {
+            try (DigitalEntityReserver reserver = new DigitalEntityReserver(target, getRelationCode())) {
 
                 requestParams.put("entityCode", ThreadLocalUtil.getEntityCode());
-                requestParams.put("abilityId", ThreadLocalUtil.getAbilityCode());
+                requestParams.put("abilityCode", ThreadLocalUtil.getAbilityCode());
 
                 /*2. execute service*/
                 responseStr = HttpUtil.post(target.getHostAddress() + ":7667/kunlun/dt/api/entity/" + target.getCode() + "/Services/" + name, objectMapper.writeValueAsString(requestParams));
@@ -340,4 +341,11 @@ public final class RemoteFunction implements Function {
         throw new UnsupportedOperationException();
     }
 
+    public String getRelationCode() {
+        return relationCode;
+    }
+
+    public void setRelationCode(String relationCode) {
+        this.relationCode = relationCode;
+    }
 }
