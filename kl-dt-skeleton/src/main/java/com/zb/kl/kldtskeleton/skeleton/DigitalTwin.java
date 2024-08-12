@@ -313,7 +313,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         this.setStatus(DigitalTwinStatus.DISABLE.getCode());
 
         igniteCacheAble.addHashValue(getAbilityTwinProcessCodes(), hostAddress, DigitalTwinStatus.DISABLE.getCode());
-        igniteCacheAble.hashDel(getGateServiceKey(), hostAddress);
+        String gateServiceKey = getGateServiceKey();
+        boolean twinServiceResult = igniteCacheAble.hashDel(gateServiceKey, hostAddress);
+
+        log.warn("Remove Gateway execute service information for use. Key = [{}] hashKey = [{}] execute result = [{}]", gateServiceKey, hostAddress, twinServiceResult);
     }
 
     @Override
@@ -876,6 +879,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     public void setPropertyBindingDefinitionMap(List<PropertyBindingDefinition> bindingDocuments) {
         if (null == bindingDocuments || bindingDocuments.isEmpty()) {
+            propertyBindingDefinitionMap = Maps.newHashMap();
             return;
         }
 
@@ -888,6 +892,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     public void setServiceDefinitionMap(List<ServiceDefinition> serviceDefinitions) {
         if (null == serviceDefinitions || serviceDefinitions.isEmpty()) {
+
+            this.serviceDefinitionMap = Maps.newHashMap();
             return;
         }
 
@@ -1401,11 +1407,15 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     public void setAspectDefinitionMap(List<AspectDefinition> aspectDefinitions) {
+        Map<String, AspectDefinition> map = Maps.newHashMap();
+
         if (CollUtil.isNotEmpty(aspectDefinitions)) {
-            this.aspectDefinitionMap = aspectDefinitions.stream().collect(Collectors.toMap(AspectDefinition::getId, a -> a));
-        } else {
-            this.aspectDefinitionMap = Maps.newHashMap();
+            for (AspectDefinition aspectDefinition : aspectDefinitions) {
+                map.put(aspectDefinition.getId(), aspectDefinition);
+            }
         }
+
+        this.aspectDefinitionMap = map;
     }
 
     private interface JSONPropertyValueParser<T1, T2, T3, T4, R> {

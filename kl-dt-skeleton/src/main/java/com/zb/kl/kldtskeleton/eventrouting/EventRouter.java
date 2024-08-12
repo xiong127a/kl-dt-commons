@@ -4,7 +4,6 @@ import cn.hutool.core.collection.CollUtil;
 import com.google.common.collect.Sets;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
-import com.zb.kl.kldtmetadata.metadata.SubscriptionDefinition;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
 import com.zb.kl.kldtskeleton.service.IEventChannel;
 import com.zb.kl.kldtskeleton.service.IEventObserver;
@@ -175,10 +174,10 @@ public class EventRouter {
             }
         }
 
-        for (SubscriptionDefinition subscriptionDefinition : aspect.getSubscriptionDefinitions().values()) {
+        /*for (SubscriptionDefinition subscriptionDefinition : aspect.getSubscriptionDefinitions().values()) {
             String eventUid = subscriptionDefinition.generateEventUid(aspect.getDigitalSystemID());
             String groupId = getGroupId(aspect, eventUid);
             GROUP_SET.remove(groupId + aspect.getDigitalTwin().getProcessCode());
-        }
+        }*/
     }
 }

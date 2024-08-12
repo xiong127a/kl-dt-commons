@@ -285,7 +285,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 //                    EVENT_ROUTER.receiveEvent(new SubscriberReference(this), eventUid);
                 } catch (Exception e) {
                     LOG.error("Can't create event handler for AspectModel ["
-                            + getCode() + "]. Error Reason is [%]", e.getMessage());
+                            + getCode() + "]. Error Reason is [%s]", e.getMessage());
 
                     throw CommonException.error(String.format("Can't create event handler for AspectModel [%s]. Failed reason is [%s] ", getCode(), e.getMessage()));
                 }
