@@ -18,6 +18,7 @@ import com.zb.kl.kldtskeleton.handlers.ValueConverter;
 import com.zb.kl.kldtskeleton.managers.RemoteDigitalTwin;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
+import lombok.Setter;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.mozilla.javascript.*;
@@ -33,6 +34,7 @@ public final class RemoteFunction implements Function {
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final String name;
     private final RemoteDigitalTwin target;
+    @Setter
     private String relationCode;
 
     RemoteFunction(RemoteDigitalTwin target, String name) {
@@ -149,7 +151,7 @@ public final class RemoteFunction implements Function {
             }
 
             String responseStr;
-            try (DigitalEntityReserver reserver = new DigitalEntityReserver(target, getRelationCode())) {
+            try (DigitalEntityReserver reserver = new DigitalEntityReserver(target, relationCode)) {
 
                 requestParams.put("entityCode", ThreadLocalUtil.getEntityCode());
                 requestParams.put("abilityCode", ThreadLocalUtil.getAbilityCode());
@@ -339,13 +341,5 @@ public final class RemoteFunction implements Function {
     @Override
     public void put(final int index, final Scriptable start, final Object value) {
         throw new UnsupportedOperationException();
-    }
-
-    public String getRelationCode() {
-        return relationCode;
-    }
-
-    public void setRelationCode(String relationCode) {
-        this.relationCode = relationCode;
     }
 }

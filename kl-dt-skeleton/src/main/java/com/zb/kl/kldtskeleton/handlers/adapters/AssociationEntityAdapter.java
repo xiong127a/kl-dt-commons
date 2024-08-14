@@ -56,20 +56,20 @@ public class AssociationEntityAdapter extends NativeJavaObject {
             throw CommonException.error(String.format("Obtain twin code [%s] relation code [%s] error", association.getTwinCode(), relationCode), e);
         }
 
-        String entityCode = firstRow.getStringValue("relationTwinCode");
+        String relationTwinCode = firstRow.getStringValue("relationTwinCode");
         DigitalTwin input = new DigitalTwin();
-        input.setCode(entityCode);
+        input.setCode(relationTwinCode);
         input.setAbilityCode(firstRow.getStringValue("abilityCode"));
         DigitalTwin digitalTwin = DIGITAL_TWIN_MANAGER.getEntity(input);
 
         if (null == digitalTwin) {
-            LOG.error("Not obtain assign digital twin [{}] object", entityCode);
+            LOG.error("Not obtain assign digital twin [{}] object", relationTwinCode);
 
-            throw CommonException.error(String.format("Not obtain assign digital twin [%s] object", entityCode));
+            throw CommonException.error(String.format("Not obtain assign digital twin [%s] object", relationTwinCode));
         }
 
         if (LOG.isDebugEnabled()) {
-            LOG.debug("Getting [{}] from entity relations [{}].", name, entityCode);
+            LOG.debug("Getting [{}] from entity relations [{}].", name, relationTwinCode);
         }
 
         try {
@@ -78,7 +78,7 @@ public class AssociationEntityAdapter extends NativeJavaObject {
 
                 if (LOG.isDebugEnabled()) {
 
-                    LOG.debug("Found a service [{}] in entity [{}].", name, entityCode);
+                    LOG.debug("Found a service [{}] in entity [{}].", name, relationTwinCode);
                 }
 
                 if (digitalTwin instanceof RemoteDigitalTwin remoteDigitalTwin){
@@ -99,7 +99,7 @@ public class AssociationEntityAdapter extends NativeJavaObject {
             }
         } catch (Exception e) {
 
-            LOG.error("Get a property [" + name + "] in entity [" + entityCode + "] failed.", e);
+            LOG.error("Get a property [" + name + "] in entity [" + relationTwinCode + "] failed.", e);
             Context.throwAsScriptRuntimeEx(e);
         }
 
