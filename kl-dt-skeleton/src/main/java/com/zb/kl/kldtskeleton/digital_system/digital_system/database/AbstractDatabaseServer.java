@@ -264,6 +264,7 @@ public abstract class AbstractDatabaseServer implements DatabaseServer {
         for (int i = 0; i < columnCount; i++) {
             definition = new FieldDefinition();
             definition.setName(metaData.getColumnName(i + 1));
+            definition.setCode(metaData.getColumnName(i + 1));
 
             jdbcType = metaData.getColumnTypeName(i + 1);
 

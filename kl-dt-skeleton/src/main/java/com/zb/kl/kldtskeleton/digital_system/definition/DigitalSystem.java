@@ -5,6 +5,9 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.date.DateTime;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Maps;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
+import com.zb.kl.kldtcommons.enums.DbType;
 import com.zb.kl.kldtmetadata.metadata.*;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.ModelType;
@@ -19,9 +22,6 @@ import com.zb.kl.kldtskeleton.service.IEventProvider;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.BaseSkeleton;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
-import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
-import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
-import com.zb.kl.kldtcommons.enums.DbType;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
 import org.springframework.util.CollectionUtils;
@@ -155,7 +155,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
             init(connParam);
             initializeHandlers();
         } catch (Exception e) {
-            throw new RuntimeException("Digital system init error !");
+            throw new RuntimeException("Digital system init error !", e);
         }
     }
 
@@ -235,7 +235,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
 
     public void setEventDefinitionMap(List<EventDefinition> eventDefinitions) {
         if (CollUtil.isEmpty(eventDefinitions)) {
-            log.error("DigitalSystem setEventDefinitionMap error ! EventDefinitions cannot be blank !");
+            log.warn("EventDefinitions is blank. Not set eventDefinitionMap property.");
 
             return;
         }
