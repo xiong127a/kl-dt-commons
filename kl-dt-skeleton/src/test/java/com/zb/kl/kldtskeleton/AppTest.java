@@ -1,4 +1,4 @@
-package com.zb.kl;
+package com.zb.kl.kldtskeleton;
 
 import org.junit.Test;
 
