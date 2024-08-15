@@ -106,7 +106,7 @@ public abstract class AbstractServiceHandler implements IServiceHandler {
         DataSet dataSet = DigitalTwin.getRelationEntityCode(digitalTwin.getAbilityCode(), digitalTwin.getCode(), null);
 
         Map<String, Object> associationMap = Maps.newHashMap();
-        for (KVCollection kvCollection : dataSet.getRows()) {
+        for (KVCollection kvCollection : dataSet.getData()) {
             associationMap.put(kvCollection.getStringValue("relationCode"), AssociationEntity.builder()
                     .relationCode(kvCollection.getStringValue("relationCode"))
                     .abilityCode(kvCollection.getStringValue("abilityCode"))
