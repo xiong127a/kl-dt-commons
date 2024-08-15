@@ -56,7 +56,7 @@ public final class RemoteFunction implements Function {
             }
 
             /*0. transit tracking information */
-            Map<String, Object> requestParams = Maps.newHashMap();
+            KVCollection values = new KVCollection();
 
             /*1. parser the arguments*/
             List<FieldDefinition> parameters = serviceDefinition.getParameters();
@@ -103,7 +103,7 @@ public final class RemoteFunction implements Function {
                                         name, target.getCode(), paramName, convertedValue.getStringValue());
                             }
 
-                            requestParams.put(paramName, convertedValue.getValue());
+                            values.put(paramName, convertedValue);
                         }
 
                     } else {
@@ -144,14 +144,16 @@ public final class RemoteFunction implements Function {
                                         name, target.getCode(), paramName, convertedValue.getStringValue());
                             }
 
-                            requestParams.put(paramName, convertedValue.getValue());
+                            values.put(paramName, convertedValue);
                         }
                     }
                 }
             }
 
             String responseStr;
-            try (DigitalEntityReserver reserver = new DigitalEntityReserver(target, relationCode)) {
+            Map<String, Object> requestParams = Maps.newHashMap();
+            values.forEach((requestName,ibasicType) -> requestParams.put(requestName,ibasicType.getValue()));
+            try (DigitalEntityReserver reserver = new DigitalEntityReserver(target, relationCode, name, values)) {
 
                 requestParams.put("entityCode", ThreadLocalUtil.getEntityCode());
                 requestParams.put("abilityCode", ThreadLocalUtil.getAbilityCode());

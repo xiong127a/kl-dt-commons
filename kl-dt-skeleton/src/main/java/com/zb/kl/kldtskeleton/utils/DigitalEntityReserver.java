@@ -31,7 +31,7 @@ public class DigitalEntityReserver implements Closeable {
         ThreadLocalUtil.setLocalStoreInfo(newStoreInfo);
     }
 
-    public DigitalEntityReserver(DigitalTwin digitalTwin, String relationCode) {
+    public DigitalEntityReserver(DigitalTwin digitalTwin, String relationCode, String serviceCode, KVCollection values) {
 
         this.origin = ThreadLocalUtil.getLocalStoreInfo();
         assert (StringUtils.equals(origin.getAbilityCode(), digitalTwin.getAbilityCode())) : "Ability center code lose control.";
@@ -70,6 +70,25 @@ public class DigitalEntityReserver implements Closeable {
 
                             return;
                         } else {
+                            String addTwinEntity = "addTwinEntity";
+                            if (addTwinEntity.equals(serviceCode)) {
+                                String entityDataIdFiled = "entityDataId";
+                                entityDataId = values.getStringValue(entityDataIdFiled);
+
+                                if (null != entityDataId) {
+                                    storeInfoBuilder.entityDataId(entityDataId);
+
+                                    ThreadLocalUtil.setLocalStoreInfo(storeInfoBuilder.build());
+
+                                    return;
+                                } else {
+                                    //Not obtained entityCode mapping dataId
+                                    log.error("Obtain twinCode [{}] relation entity code error ! Please set relate entity code first.", newTwinCode);
+
+                                    throw new RuntimeException(String.format("Obtain twinCode [%s] relation entity code error ! Please set relate entity code first.", newTwinCode));
+                                }
+                            }
+
                             //Not obtained entityCode mapping dataId
                             log.error("Obtain twinCode [{}] relation entity code error ! Please set relate entity code first.", newTwinCode);
 

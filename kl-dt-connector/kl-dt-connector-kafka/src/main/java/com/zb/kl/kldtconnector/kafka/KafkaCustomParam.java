@@ -28,6 +28,8 @@ public class KafkaCustomParam implements Serializable {
 
     private String topicName;
 
+    private String password;
+
     private boolean sendMsgReceiveEventFlag;
 
 }

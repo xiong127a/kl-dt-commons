@@ -345,6 +345,15 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             aspectModel.cleanupEntity();
         }
 
+        for (PropertyBindingDefinition bindingDefinition : propertyBindingDefinitionMap.values()) {
+            String digitalSystemID = bindingDefinition.getDigitalSystemID();
+
+            if (StrUtil.isNotBlank(digitalSystemID)){
+//                NoahDigitalSystem noahDigitalSystem = new NoahDigitalSystem();
+//                digitalSystemManager.cleanupEntity(noahDigitalSystem);
+            }
+        }
+
         this.aspectDefinitionMap = null;
         this.parentName = null;
         this.twinningDefinition = null;
@@ -747,7 +756,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         targetTwin.setCode(relationTwinCode);
         targetTwin.setAbilityCode(abilityCode);
 
-        try (DigitalEntityReserver reserver = new DigitalEntityReserver(targetTwin, relationCode)) {
+        try (DigitalEntityReserver reserver = new DigitalEntityReserver(targetTwin, relationCode, serviceCode, params)) {
             return digitalTwinManager.getEntity(targetTwin).executeService(serviceCode, params);
         }
     }
