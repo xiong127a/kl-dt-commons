@@ -175,7 +175,7 @@ public final class AspectModelAdapter extends NativeJavaObject {
                     return;
                 }
 
-                List<FieldDefinition> fieldNames = table.getDataSchema().getFields();
+                List<FieldDefinition> fieldNames = table.getSchema().getFields();
                 if (fieldNames.isEmpty()) {
 
                     if (LOG.isDebugEnabled()) {

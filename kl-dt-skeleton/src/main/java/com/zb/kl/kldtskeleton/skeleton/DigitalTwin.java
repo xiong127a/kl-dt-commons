@@ -201,7 +201,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public static DataSet getRelationEntityCode(String abilityCode, String sourceTwinCode, List<String> relationCodes) throws Exception {
         try {
             DataSet dataSet = new DataSet();
-            dataSet.setDataSchema(new DataSchemaDefinition(Lists.newArrayList(
+            dataSet.setSchema(new DataSchemaDefinition(Lists.newArrayList(
                     new FieldDefinition("relationCode", "relationCode", "relationCode", DataType.STRING),
                     new FieldDefinition("abilityCode", "abilityCode", "abilityCode", DataType.STRING),
                     new FieldDefinition("twinCode", "twinCode", "twinCode", DataType.STRING),
@@ -237,7 +237,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     }
                 }
 
-                dataSet.setRows(kvCollections);
+                dataSet.setData(kvCollections);
             }
 
             return dataSet;

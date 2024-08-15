@@ -43,7 +43,7 @@ public class DataSet implements Serializable, Cloneable {
     public static DataSet fromFieldDefinitions(List<FieldDefinition> fields, DataSet dataSet) {
         DataSchemaDefinition schemaDefinition = new DataSchemaDefinition();
         schemaDefinition.setFields(fields);
-        dataSet.setDataSchema(schemaDefinition);
+        dataSet.setSchema(schemaDefinition);
 
         return dataSet;
     }
@@ -57,23 +57,23 @@ public class DataSet implements Serializable, Cloneable {
         if (null != jsonSchema) {
 
             schema = DataSchemaDefinition.fromJSON(jsonSchema);
-            dataset.setDataSchema(schema);
+            dataset.setSchema(schema);
         }
 
         JSONArray jsonData = jsonObj.getJSONArray(DATA_ELEMENT_NAME);
         if (null != jsonData) {
-            dataset.setRows(KVCollectionList.fromJSONTyped(jsonData, schema));
+            dataset.setData(KVCollectionList.fromJSONTyped(jsonData, schema));
         }
 
         return dataset;
     }
 
-    public DataSchemaDefinition getDataSchema() {
+    public DataSchemaDefinition getSchema() {
 
         return schema;
     }
 
-    public void setDataSchema(DataSchemaDefinition fields) {
+    public void setSchema(DataSchemaDefinition fields) {
 
         this.schema = fields;
     }
@@ -83,12 +83,12 @@ public class DataSet implements Serializable, Cloneable {
         return schema.getFields().size();
     }
 
-    public KVCollectionList getRows() {
+    public KVCollectionList getData() {
 
         return data;
     }
 
-    public void setRows(KVCollectionList data) {
+    public void setData(KVCollectionList data) {
 
         this.data = data;
         this.moveToFirst();
@@ -158,7 +158,7 @@ public class DataSet implements Serializable, Cloneable {
 
     public int addRowsFrom(DataSet table, Boolean clone) {
 
-        for (KVCollection row : table.getRows()) {
+        for (KVCollection row : table.getData()) {
 
             if (clone.booleanValue()) {
 
@@ -284,7 +284,7 @@ public class DataSet implements Serializable, Cloneable {
     public DataSet cloneStructure() {
 
         DataSet table = new DataSet();
-        table.setDataSchema(schema.clone());
+        table.setSchema(schema.clone());
 
         return table;
     }
@@ -331,7 +331,7 @@ public class DataSet implements Serializable, Cloneable {
 
         DataSet table = cloneStructure();
 
-        filters.resolveFields(table.getDataSchema());
+        filters.resolveFields(table.getSchema());
         for (KVCollection row : data) {
 
             if (!filters.evaluateFilter(row)) {

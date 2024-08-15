@@ -201,7 +201,7 @@ public class NoahDigitalSystem extends AbstractDigitalSystemAdapterProvider<Noah
     private DataSet convertToDataSet(DataSet dataSet, JSONArray jsonArray) {
         if (jsonArray != null && jsonArray.length() > 0) {
             try {
-                dataSet.setRows(KVCollectionList.fromJSONTyped(jsonArray, dataSet.getDataSchema()));
+                dataSet.setData(KVCollectionList.fromJSONTyped(jsonArray, dataSet.getSchema()));
             } catch (Exception e) {
                 e.printStackTrace();
             }

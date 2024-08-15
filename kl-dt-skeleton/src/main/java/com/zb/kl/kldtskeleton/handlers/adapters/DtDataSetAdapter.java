@@ -43,7 +43,7 @@ public final class DtDataSetAdapter extends NativeJavaObject {
     @Override
     public boolean has(int index, Scriptable start) {
 
-        return index >= 0 && index < getDataSet().getRows().size();
+        return index >= 0 && index < getDataSet().getData().size();
     }
 
     @Override
@@ -57,7 +57,7 @@ public final class DtDataSetAdapter extends NativeJavaObject {
 
         try {
 
-            getDataSet().getRows().remove(index);
+            getDataSet().getData().remove(index);
         } catch (RuntimeException e) {
 
             throw Context.throwAsScriptRuntimeEx(e);
@@ -71,7 +71,7 @@ public final class DtDataSetAdapter extends NativeJavaObject {
 
         try {
 
-            return cx.getWrapFactory().wrap(cx, this, getDataSet().getRows().get(index), null);
+            return cx.getWrapFactory().wrap(cx, this, getDataSet().getData().get(index), null);
         } catch (RuntimeException e) {
 
             throw Context.throwAsScriptRuntimeEx(e);
@@ -115,12 +115,12 @@ public final class DtDataSetAdapter extends NativeJavaObject {
 
             if (LOG.isDebugEnabled()) {
                 LOG.debug("In get, field [{}] was found with a value of [{}].", name,
-                        getDataSet().getRows().get(0).getStringValue(name));
+                        getDataSet().getData().get(0).getStringValue(name));
             }
 
             Context cx = Context.getCurrentContext();
 
-            return cx.getWrapFactory().wrap(cx, this, getDataSet().getRows().get(0).getValue(name), null);
+            return cx.getWrapFactory().wrap(cx, this, getDataSet().getData().get(0).getValue(name), null);
         } catch (RuntimeException e) {
 
             throw Context.throwAsScriptRuntimeEx(e);
@@ -256,7 +256,7 @@ public final class DtDataSetAdapter extends NativeJavaObject {
 
         try {
 
-            getDataSet().getRows().set(index, (KVCollection) Context.jsToJava(value, ScriptRuntime.ObjectClass));
+            getDataSet().getData().set(index, (KVCollection) Context.jsToJava(value, ScriptRuntime.ObjectClass));
         } catch (RuntimeException e) {
 
             Context.throwAsScriptRuntimeEx(e);

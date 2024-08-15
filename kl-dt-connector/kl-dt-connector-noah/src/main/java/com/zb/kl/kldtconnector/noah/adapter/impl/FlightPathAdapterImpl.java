@@ -137,7 +137,7 @@ public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectMod
             KVCollection kvCollection;
             for (ConsumerRecord<String, String> record : records) {
                 dataSet = new DataSet();
-                dataSet.setDataSchema(getDataSchemaDefinition());
+                dataSet.setSchema(getDataSchemaDefinition());
                 if (!StringUtils.hasText(message = record.value())) {
                     continue;
                 }

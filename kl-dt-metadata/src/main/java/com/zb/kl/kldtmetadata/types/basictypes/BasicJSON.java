@@ -40,7 +40,7 @@ public final class BasicJSON implements IBasicType<BasicJSON, JSONObject>, Clone
             if (it.getRowCount() > 0) {
                 KVCollection values = it.getRow(0);
 
-                for (FieldDefinition field : it.getDataSchema().getFields()) {
+                for (FieldDefinition field : it.getSchema().getFields()) {
 
                     String fieldName = field.getName();
                     Object value = values.getValue(fieldName);

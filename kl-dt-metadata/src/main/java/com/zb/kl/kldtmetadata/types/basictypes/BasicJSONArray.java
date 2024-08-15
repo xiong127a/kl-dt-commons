@@ -38,7 +38,7 @@ public final class BasicJSONArray implements IBasicType<BasicJSONArray, JSONArra
             if (it.getRowCount() > 0) {
                 KVCollection values = it.getRow(0);
 
-                for (FieldDefinition field : it.getDataSchema().getFields()) {
+                for (FieldDefinition field : it.getSchema().getFields()) {
                     JSONObject jsonObject = JSONUtilities.createJSON();
                     String fieldName = field.getName();
                     Object value = values.getValue(fieldName);

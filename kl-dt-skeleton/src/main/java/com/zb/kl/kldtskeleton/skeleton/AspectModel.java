@@ -1028,7 +1028,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             throw CommonException.error("Get dataSet rowCount error !");
         }
 
-        List<FieldDefinition> fields = dataSet.getDataSchema().getFields();
+        List<FieldDefinition> fields = dataSet.getSchema().getFields();
         KVCollection firstRow = dataSet.getFirstRow();
 
         String name;
@@ -1102,7 +1102,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             final DataSet dataSet = resultDataSet;
             if (null != dataSet) {
                 //数据中有指定唯一标识列则更新该数字模型关联的孪生体
-                dataSet.getDataSchema().getFields().stream().filter(fieldDefinition -> {
+                dataSet.getSchema().getFields().stream().filter(fieldDefinition -> {
 
                     PropertyDefinition propDef = getPropertyDefinition(fieldDefinition.getCode());
                     if (null == propDef) {
