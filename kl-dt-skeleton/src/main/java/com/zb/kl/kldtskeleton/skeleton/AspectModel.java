@@ -187,7 +187,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     public void cleanupEntity() {
         try {
             EVENT_ROUTER.cancelSubBySubscriber(new SubscriberReference(getCode(), getModelType(), this));
-        }catch (Exception e){
+        } catch (Exception e) {
             throw new RuntimeException(e);
         }
 
@@ -398,6 +398,11 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      */
     @Override
     public void setPropertyValue(String propertyName, IBasicType propertyValue) throws Exception {
+        if (null == propertyValue) {
+            LOG.error("Aspect code [{}] propertyName [{}] propertyValue is null, So ignore it.", getCode(), propertyName);
+
+            return;
+        }
 
         PropertyDefinition definition = propertyDefinitionMap.get(propertyName);
 

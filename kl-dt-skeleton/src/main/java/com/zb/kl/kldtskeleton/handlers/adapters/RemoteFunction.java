@@ -155,7 +155,12 @@ public final class RemoteFunction implements Function {
             values.forEach((requestName,ibasicType) -> requestParams.put(requestName,ibasicType.getValue()));
             try (DigitalEntityReserver reserver = new DigitalEntityReserver(target, relationCode, name, values)) {
 
-                requestParams.put("entityCode", ThreadLocalUtil.getEntityCode());
+                String entityCode = "entityCode";
+                if (!requestParams.containsKey(entityCode)){
+                    //It's check whether it has Entity code.
+                    requestParams.put("entityCode", ThreadLocalUtil.getEntityCode());
+                }
+
                 requestParams.put("abilityCode", ThreadLocalUtil.getAbilityCode());
 
                 /*2. execute service*/
