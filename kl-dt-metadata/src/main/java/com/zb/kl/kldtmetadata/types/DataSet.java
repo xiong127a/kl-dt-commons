@@ -207,14 +207,14 @@ public class DataSet implements Serializable, Cloneable {
         return getRowCount();
     }
 
-    public Boolean hasField(String name) {
+    public Boolean hasField(String code) {
 
-        return schema.hasField(name);
+        return schema.hasField(code);
     }
 
-    public FieldDefinition getField(String name) {
+    public FieldDefinition getField(String code) {
 
-        return schema.getFieldDefinition(name);
+        return schema.getFieldDefinition(code);
     }
 
     public KVCollection getRow(int index) {
@@ -389,12 +389,12 @@ public class DataSet implements Serializable, Cloneable {
         AndFilterCollection filter = new AndFilterCollection();
         for (FieldDefinition field : schema.getFields()) {
 
-            if (null == values.getPrimitive(field.getName())) {
+            if (null == values.getPrimitive(field.getCode())) {
 
                 continue;
             }
 
-            filter.addFilter(new RangeFilter(field.getName(), RangeFilter.Type.EQ, values.getValue(field.getName())));
+            filter.addFilter(new RangeFilter(field.getCode(), RangeFilter.Type.EQ, values.getValue(field.getCode())));
         }
 
         filterRows(filter);

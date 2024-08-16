@@ -33,18 +33,18 @@ public class FieldDefinition extends BaseObject implements Cloneable {
     public FieldDefinition() {
     }
 
-    public FieldDefinition(String name, String dataType) {
-        super(name);
+    public FieldDefinition(String code, String dataType) {
+        super(code);
         this.dataType = dataType;
     }
 
-    public FieldDefinition(String name, String description, String dataType) {
-        super(name, description);
+    public FieldDefinition(String code, String description, String dataType) {
+        super(code, description);
         this.dataType = dataType;
     }
 
-    public FieldDefinition(String name, String description, DataType dataType) {
-        super(name, description);
+    public FieldDefinition(String code, String description, DataType dataType) {
+        super(code, description);
         this.setDataType(dataType.name());
     }
 
@@ -58,8 +58,8 @@ public class FieldDefinition extends BaseObject implements Cloneable {
         this.dataType = dataType;
     }
 
-    public FieldDefinition(String name, DataType dataType) {
-        super(name, name);
+    public FieldDefinition(String code, DataType dataType) {
+        super(code, code);
         this.setDataType(dataType.name());
     }
 
@@ -136,7 +136,7 @@ public class FieldDefinition extends BaseObject implements Cloneable {
     }
 
     public FieldDefinition clone() {
-        FieldDefinition fd = new FieldDefinition(this.getName(), this.getDescription());
+        FieldDefinition fd = new FieldDefinition(this.getCode(), this.getDescription());
         fd.setDataType(this.getDataType());
         fd.setOrder(this.getOrder());
         return fd;
@@ -172,13 +172,13 @@ public class FieldDefinition extends BaseObject implements Cloneable {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         FieldDefinition that = (FieldDefinition) o;
-        return Objects.equals(dataType, that.dataType) && Objects.equals(getName(), that.getName());
+        return Objects.equals(dataType, that.dataType) && Objects.equals(getCode(), that.getCode());
     }
 
     @Override
     public int hashCode() {
 
-        return Objects.hash(dataType, getName());
+        return Objects.hash(dataType, getCode());
     }
 }
 

@@ -13,15 +13,16 @@ public abstract class BaseObject extends IdDefinition implements IBaseObject, Se
 
     public BaseObject() {
         this.name = "";
+        this.code = "";
         this.description = "";
     }
 
-    public BaseObject(String name) {
-        this.name = name;
+    public BaseObject(String code) {
+        this.code = code;
     }
 
-    public BaseObject(String name, String description) {
-        this.name = name;
+    public BaseObject(String code, String description) {
+        this.code = code;
         this.description = description;
     }
 
@@ -73,6 +74,7 @@ public abstract class BaseObject extends IdDefinition implements IBaseObject, Se
 
     public KVCollection toKVCollection() {
         KVCollection values = new KVCollection();
+        values.put("code", new BasicString(this.getCode()));
         values.put("name", new BasicString(this.getName()));
         values.put("description", new BasicString(this.getDescription()));
         return values;

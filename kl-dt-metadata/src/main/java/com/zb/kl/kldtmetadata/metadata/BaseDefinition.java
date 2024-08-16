@@ -58,7 +58,7 @@ public abstract class BaseDefinition extends BaseObject implements Cloneable {
     }
 
     public String alias() {
-        return String.format("%s::%s::%s", this.getId(), this.getName(), this.getModelType().name());
+        return String.format("%s::%s::%s", this.getId(), this.getCode(), this.getModelType().name());
     }
 
 
