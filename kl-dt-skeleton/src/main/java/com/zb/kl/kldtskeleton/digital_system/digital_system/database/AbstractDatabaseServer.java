@@ -287,7 +287,7 @@ public abstract class AbstractDatabaseServer implements DatabaseServer {
             row = new KVCollection();
 
             for (int i = 0; i < columnCount; i++) {
-                if (!StringUtils.hasText(jdbcType = jdbcTypes[i])) {
+                if (null == resultSet.getObject(i + 1) || !StringUtils.hasText(jdbcType = jdbcTypes[i])) {
                     continue;
                 }
 
@@ -333,58 +333,44 @@ public abstract class AbstractDatabaseServer implements DatabaseServer {
     private void convertType(ResultSet resultSet, KVCollection row, String jdbcType, String[] columnNames, int i) throws Exception {
         switch (jdbcType) {
             case JdbcType.BIT, JdbcType.BOOLEAN -> {
-                if (verify(resultSet, i)) return;
                 boolean booleanValue = resultSet.getBoolean(i + 1);
                 row.put(columnNames[i], new BasicBoolean(booleanValue));
             }
             case JdbcType.TINYINT, JdbcType.SMALLINT, JdbcType.MEDIUMINT, JdbcType.INT -> {
-                if (verify(resultSet, i)) return;
                 int intValue = resultSet.getInt(i + 1);
                 row.put(columnNames[i], new BasicInteger(intValue));
             }
             case JdbcType.BIGINT -> {
-                if (verify(resultSet, i)) return;
                 long longValue = resultSet.getLong(i + 1);
                 row.put(columnNames[i], new BasicLong(longValue));
             }
             case JdbcType.FLOAT -> {
-                if (verify(resultSet, i)) return;
                 float floatValue = resultSet.getFloat(i + 1);
                 row.put(columnNames[i], new BasicFloat(floatValue));
             }
             case JdbcType.DOUBLE -> {
-                if (verify(resultSet, i)) return;
                 double doubleValue = resultSet.getDouble(i + 1);
                 row.put(columnNames[i], new BasicDouble(doubleValue));
             }
             case JdbcType.CHAR, JdbcType.VARCHAR, JdbcType.LONGNVARCHAR, JdbcType.TEXT -> {
-                if (verify(resultSet, i)) return;
                 String stringValue = resultSet.getString(i + 1);
                 row.put(columnNames[i], new BasicString(stringValue));
             }
             case JdbcType.DATETIME -> {
-                if (verify(resultSet, i)) return;
                 Date dateValue = resultSet.getDate(i + 1);
                 row.put(columnNames[i], new BasicDatetime(dateValue.getTime()));
             }
             case JdbcType.TIMESTAMP -> {
-                if (verify(resultSet, i)) return;
                 Timestamp timestampValue = resultSet.getTimestamp(i + 1);
                 row.put(columnNames[i], new BasicTimestamp(timestampValue.getTime()));
             }
             case JdbcType.BLOB, JdbcType.BINARY, JdbcType.VARBINARY, JdbcType.LONGVARBINARY -> {
-                if (verify(resultSet, i)) return;
                 byte[] bytesValue = resultSet.getBytes(i + 1);
                 // IBasicType 暂无 byte array 实现
             }
             default -> {
             }
         }
-    }
-
-    private static boolean verify(ResultSet resultSet, int i) throws SQLException {
-        Object object = resultSet.getObject(i + 1);
-        return null == object;
     }
 
     /**
