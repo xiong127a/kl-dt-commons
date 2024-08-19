@@ -137,6 +137,7 @@ public class FieldDefinition extends BaseObject implements Cloneable {
 
     public FieldDefinition clone() {
         FieldDefinition fd = new FieldDefinition(this.getCode(), this.getDescription());
+        fd.setName(this.getName());
         fd.setDataType(this.getDataType());
         fd.setOrder(this.getOrder());
         return fd;

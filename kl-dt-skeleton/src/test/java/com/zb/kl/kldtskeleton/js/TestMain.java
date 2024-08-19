@@ -5,6 +5,7 @@ import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtskeleton.handlers.adapters.JavaScriptWrapFactory;
 import com.zb.kl.kldtskeleton.managers.ResourceManager;
 import com.zb.kl.kldtskeleton.js.JavaScriptErrorReporter;
+import org.apache.commons.lang3.RegExUtils;
 import org.json.JSONObject;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.Script;
@@ -69,8 +70,7 @@ public class TestMain {
 
         /* execute script*/
         Object result = compiledScript.exec(context, scope);
-        Object resultVar = scope.get("result", scope);
-        System.out.println(result+", "+resultVar);
+        System.out.println(result);
     }
 
 }
