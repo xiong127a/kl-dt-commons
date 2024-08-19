@@ -19,6 +19,7 @@ import org.slf4j.LoggerFactory;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
 
 
@@ -187,9 +188,24 @@ public class DataSet implements Serializable, Cloneable {
         data = new KVCollectionList();
     }
 
-    public void removeField(String field) throws Exception {
-
-        schema.getFields().remove(field);
+    public void removeField(String fieldCode) throws Exception {
+        if(fieldCode == null || fieldCode.isEmpty()){
+            return;
+        }
+        // 移除表头数据
+        Iterator<FieldDefinition> iterator = schema.getFields().iterator();
+        while (iterator.hasNext()) {
+            if(fieldCode.equals(iterator.next().getCode())){
+                iterator.remove();
+                break;
+            }
+        }
+        // 移除表头对应的值
+        if(data.getLength() > 0){
+            for(KVCollection row : data){
+                row.remove(fieldCode);
+            }
+        }
     }
 
     public Integer rowCount() throws Exception {
@@ -423,11 +439,11 @@ public class DataSet implements Serializable, Cloneable {
         AndFilterCollection filter = new AndFilterCollection();
         for (FieldDefinition field : schema.getFields()) {
 
-            if (null == values.getPrimitive(field.getName())) {
+            if (null == values.getPrimitive(field.getCode())) {
                 continue;
             }
 
-            filter.addFilter(new RangeFilter(field.getName(), RangeFilter.Type.EQ, values.getValue(field.getName())));
+            filter.addFilter(new RangeFilter(field.getCode(), RangeFilter.Type.EQ, values.getValue(field.getCode())));
         }
 
         return delete(filter);
@@ -473,7 +489,7 @@ public class DataSet implements Serializable, Cloneable {
     public void sort(JSONObject jsonObject) throws Exception {
 
         SortCollection sorts = new SortCollection();
-        sorts.addSort(new GenericSorter(jsonObject.getString("name"), jsonObject.optBoolean("ascending", true)));
+        sorts.addSort(new GenericSorter(jsonObject.getString("code"), jsonObject.optBoolean("ascending", true)));
 
         sortRows(sorts);
     }
