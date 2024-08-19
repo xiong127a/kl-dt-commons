@@ -287,7 +287,7 @@ public abstract class AbstractDatabaseServer implements DatabaseServer {
             row = new KVCollection();
 
             for (int i = 0; i < columnCount; i++) {
-                if (resultSet.wasNull() || !StringUtils.hasText(jdbcType = jdbcTypes[i])) {
+                if (null == resultSet.getObject(i + 1) || !StringUtils.hasText(jdbcType = jdbcTypes[i])) {
                     continue;
                 }
 
