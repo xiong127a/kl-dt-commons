@@ -3,6 +3,7 @@ package com.zb.kl.kldtskeleton.service;
 import com.zb.kl.kldtmetadata.metadata.SubscriptionDefinition;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
 
+import java.io.Serializable;
 import java.util.Map;
 
 /**
@@ -11,7 +12,7 @@ import java.util.Map;
  * @version 1.0
  * @description
  **/
-public interface IEventObserver {
+public interface IEventObserver extends Serializable {
     /**
      * 处理事件
      *

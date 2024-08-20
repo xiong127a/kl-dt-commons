@@ -4,6 +4,7 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
 import com.zb.kl.kldtskeleton.eventrouting.SubscriberReference;
 
+import java.io.Serializable;
 import java.util.Map;
 
 /**
@@ -12,7 +13,8 @@ import java.util.Map;
  * @version 1.0
  * @description
  **/
-public interface IEventChannel {
+
+public interface IEventChannel extends Serializable {
 
     /**
      * 发送事件到消息通道中
@@ -45,7 +47,7 @@ public interface IEventChannel {
      * @param <T2>
      * @param <T3>
      */
-    interface EventConsumer<T1, T2, T3> {
+    interface EventConsumer<T1, T2, T3> extends Serializable {
         void apply(T1 t1, T2 t2, T3 t3);
     }
 }

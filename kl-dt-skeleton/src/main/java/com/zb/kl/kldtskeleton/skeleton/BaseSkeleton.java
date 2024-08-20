@@ -1,15 +1,15 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
 import com.zb.kl.kldtmetadata.metadata.*;
-import com.zb.kl.kldtskeleton.handlers.AbstractServiceHandler;
-import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
-import com.zb.kl.kldtskeleton.service.IEventProvider;
-import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.ModelType;
 import com.zb.kl.kldtmetadata.types.OriginType;
 import com.zb.kl.kldtmetadata.types.ProcessType;
 import com.zb.kl.kldtmetadata.types.collections.ExtraInfoCollection;
+import com.zb.kl.kldtskeleton.handlers.AbstractServiceHandler;
+import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
+import com.zb.kl.kldtskeleton.service.IEventProvider;
+import com.zb.kl.kldtskeleton.service.IServiceProvider;
 
 import java.util.HashMap;
 import java.util.List;
@@ -225,7 +225,8 @@ public abstract class BaseSkeleton {
 
         IServiceHandler handler = null;
         if (ProcessType.JAVA.name().equalsIgnoreCase(serviceImpl.getProcessType())) {
-            handler = Class.forName("com.zb.kl.handlers.JavaServiceHandler").asSubclass(IServiceHandler.class).getDeclaredConstructor().newInstance();
+            handler = Class.forName("com.zb.kl.handlers.JavaServiceHandler").asSubclass(IServiceHandler.class)
+                    .getDeclaredConstructor().newInstance();
         } else if (ProcessType.JS.name().equalsIgnoreCase(serviceImpl.getProcessType())) {
             handler = Class.forName("com.zb.kl.handlers.JavaScriptServiceHandler")
                     .asSubclass(IServiceHandler.class).getDeclaredConstructor().newInstance();

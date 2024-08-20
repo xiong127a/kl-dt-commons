@@ -12,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.digest.DigestUtils;
 
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
 
@@ -84,7 +85,6 @@ public class EventRouter {
     }
 
     public void subscribe(PublisherReference publisher, SubscriberReference subscriber, String eventUid) throws StatusCodeException {
-
         IEventObserver eventObserver = subscriber.getEventObserver();
 
         String abilityCode;
@@ -111,11 +111,11 @@ public class EventRouter {
             try {
                 DtEvent event = DtEvent.deserialize(msg);
                 eventObserver.processEvent(event);
-                //dispatchEvent(event);
             } catch (Exception e) {
                 log.error("AspectModel processEvent error !", e);
             }
         });
+
 //        }
     }
 
@@ -134,30 +134,33 @@ public class EventRouter {
             return;
         }
 
-        for (Map.Entry<Long, AbilityCenterSubscriptionCollection> abilityCenterSubscriptionCollectionEntry : platformSubscriptionCollection.entrySet()) {
-
+        Iterator<Map.Entry<Long, AbilityCenterSubscriptionCollection>> entryIterator = platformSubscriptionCollection.entrySet().iterator();
+        while (entryIterator.hasNext()) {
+            Map.Entry<Long, AbilityCenterSubscriptionCollection> abilityCenterSubscriptionCollectionEntry = entryIterator.next();
             Long abilityCodeLong = abilityCenterSubscriptionCollectionEntry.getKey();
             AbilityCenterSubscriptionCollection abilityCenterSubscriptionCollection = abilityCenterSubscriptionCollectionEntry.getValue();
 
-            for (Map.Entry<PublisherReference, SubscriptionCollection> publisherReferenceSubscriptionCollectionEntry : abilityCenterSubscriptionCollection.entrySet()) {
-
+            Iterator<Map.Entry<PublisherReference, SubscriptionCollection>> publisherReferenceSubscriptionCollectionEntryIterator = abilityCenterSubscriptionCollection.entrySet().iterator();
+            if (publisherReferenceSubscriptionCollectionEntryIterator.hasNext()) {
+                Map.Entry<PublisherReference, SubscriptionCollection> publisherReferenceSubscriptionCollectionEntry = publisherReferenceSubscriptionCollectionEntryIterator.next();
                 PublisherReference publisherReference = publisherReferenceSubscriptionCollectionEntry.getKey();
                 SubscriptionCollection subscriptionCollection = publisherReferenceSubscriptionCollectionEntry.getValue();
 
-                for (Map.Entry<String, Set<SubscriberReference>> subscriberReferencesEntry : subscriptionCollection.entrySet()) {
-
+                Iterator<Map.Entry<String, Set<SubscriberReference>>> subscriberReferencesEntryIterator = subscriptionCollection.entrySet().iterator();
+                if (subscriberReferencesEntryIterator.hasNext()) {
+                    Map.Entry<String, Set<SubscriberReference>> subscriberReferencesEntry = subscriberReferencesEntryIterator.next();
                     String eventUid = subscriberReferencesEntry.getKey();
                     Set<SubscriberReference> subscriberReferences = subscriberReferencesEntry.getValue();
 
-                    for (SubscriberReference subscriberReference : subscriberReferences) {
+                    Iterator<SubscriberReference> subscriberReferenceIterator = subscriberReferences.iterator();
+                    if (subscriberReferenceIterator.hasNext()) {
+                        SubscriberReference subscriberReference = subscriberReferenceIterator.next();
 
                         if (subscriber.hashCode() == subscriberReference.hashCode() && subscriber.equals(subscriberReference)) {
                             subscriberReferences.remove(subscriber);
                             iEventChannel.cancelSubscribe(subscriber);
                         }
-
                     }
-
 
                     if (CollUtil.isEmpty(subscriberReferences)) {
                         subscriptionCollection.remove(eventUid);
