@@ -4,8 +4,6 @@ import cn.hutool.core.io.FileUtil;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtskeleton.handlers.adapters.JavaScriptWrapFactory;
 import com.zb.kl.kldtskeleton.managers.ResourceManager;
-import com.zb.kl.kldtskeleton.js.JavaScriptErrorReporter;
-import org.apache.commons.lang3.RegExUtils;
 import org.json.JSONObject;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.Script;
@@ -54,7 +52,7 @@ public class TestMain {
     public static void test() throws Exception {
 
         ResourceManager resourceManager = ResourceManager.getInstance();
-        resourceManager.getEntityById("DataSetUtils").initializeEntity();
+        resourceManager.getEntity("DataSetUtils").initializeEntity();
 
         String string = FileUtil.readString("C:\\Users\\1\\Desktop\\test.txt", "UTF-8");
         Context context = Context.enter();

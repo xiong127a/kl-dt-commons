@@ -49,7 +49,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.json.JSONObject;
 import org.mozilla.javascript.Scriptable;
-import org.mozilla.javascript.Scriptable;
 import org.redisson.api.RLock;
 
 import java.util.*;
@@ -64,7 +63,6 @@ import java.util.stream.Collectors;
 })
 @KLDigitalTwin(name = "DigitalTwin")
 public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IPropertyProvider {
-
     private static final String ADD_TWIN_ENTITY_SERVICE = "addTwinEntity";
     private static final String SET_ASPECT_PROP_VALUES_DESC = "Aspect property values in JSON format:\n"
             + "{\n"
@@ -86,18 +84,20 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     private final DigitalSystemManager digitalSystemManager = DigitalSystemManager.getInstance();
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
+    @Getter
     protected Map<String, PropertyBindingDefinition> propertyBindingDefinitionMap;
 
+    @Getter
     private Map<String, AspectDefinition> aspectDefinitionMap;
     /**
      * 流程id
      */
+    @Getter
+    @Setter
     private String processCode;
+    @Getter
+    @Setter
     private String parentName;
-    /**
-     * 是否对外提供服务
-     */
-    private boolean outsideService = false;
     /**
      * 孪生体状态:
      *      1-active,可以对外提供服务
@@ -108,21 +108,26 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @Getter
     @Setter
     private TwinningDefinition twinningDefinition;
+    @Getter
     private Map<String, PropertyDefinition> propertyDefinitionMap;
+    @Getter
     private Map<String, ServiceDefinition> serviceDefinitionMap;
+    @Getter
     private Map<String, ServiceImplementationDefinition> serviceImplementationDefinitionMap;
     /*DigitalTwin properties*/
+    @Getter
+    @Setter
     private LinkedHashMap<String, DigitalTwinProperty> propertyCollection;
     @Getter
+    @Setter
     private Map<String, AspectModel> propName2AspectCollection;
     /*Handler collection*/
-    private Map<String, IServiceHandler> serviceHandlerCollection;
-    //TODO init when initHandle and don't need execute when handle is blank
-//    private DigitalTwinInitScriptHandler initScriptHandler;
-    private DigitalTwinInitScriptHandlerAble initScriptHandler;
+    @Getter
     @Setter
-    private DigitalTwinEntityMapper2 digitalTwinEntityMapper;
-    private RelationshipDefinitionMapper2 relationshipDefinitionMapper;
+    private Map<String, IServiceHandler> serviceHandlerCollection;
+    private DigitalTwinInitScriptHandlerAble initScriptHandler;
+    @Getter
+    @Setter
     private String abilityCode;
     /**
      * 孪生体所在节点ip
@@ -130,6 +135,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @Getter
     @Setter
     private String hostAddress;
+    @Getter
+    @Setter
     private Map<String, AssociationEntity> associationEntityMap;
     private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
     private static final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
@@ -752,6 +759,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     public DataSet executeRelationTwinService(String relationTwinCode, String serviceCode, KVCollection params, String relationCode) throws Exception {
+        DigitalTwin targetTwin = new DigitalTwin();
+        targetTwin.setCode(relationTwinCode);
+        targetTwin.setAbilityCode(abilityCode);
 
         try (DigitalEntityReserver reserver = new DigitalEntityReserver(targetTwin, relationCode, serviceCode, params)) {
             return digitalTwinManager.getEntity(getAbilityTwinCodesAndSuffix(abilityCode, getCode())).executeService(serviceCode, params);
@@ -834,15 +844,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     /**
-     * Get the definition list, include those defined in parent template.
-     *
-     * @return The definition list
-     */
-    public Map<String, ServiceDefinition> getServiceDefinitions() {
-        return serviceDefinitionMap;
-    }
-
-    /**
      * Get the definition by name, include the one defined in parent template.
      *
      * @param serviceCode The name
@@ -851,10 +852,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @Override
     public ServiceDefinition getServiceDefinition(String serviceCode) {
         return serviceDefinitionMap.get(serviceCode);
-    }
-
-    public Map<String, ServiceImplementationDefinition> getServiceImplDefinitions() {
-        return serviceImplementationDefinitionMap;
     }
 
     public IServiceHandler getServiceHandler(String serviceCode) {
@@ -879,24 +876,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
     }
 
-    public Map<String, PropertyDefinition> getPropertyDefinitionMap() {
-        return propertyDefinitionMap;
-    }
-
     public void setPropertyDefinitionMap(List<PropertyDefinition> propertyDefinitions) {
         if (null == propertyDefinitions || propertyDefinitions.isEmpty()) {
             return;
         }
 
         this.propertyDefinitionMap = propertyDefinitions.stream().collect(Collectors.toMap(PropertyDefinition::getCode, p -> p));
-    }
-
-    public void setPropertyDefinitionMap(Map<String, PropertyDefinition> propertyDefinitionMap) {
-        this.propertyDefinitionMap = propertyDefinitionMap;
-    }
-
-    public Map<String, PropertyBindingDefinition> getPropertyBindingDefinitionMap() {
-        return propertyBindingDefinitionMap;
     }
 
     public void setPropertyBindingDefinitionMap(List<PropertyBindingDefinition> bindingDocuments) {
@@ -906,10 +891,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         this.propertyBindingDefinitionMap = bindingDocuments.stream().collect(Collectors.toMap(PropertyBindingDefinition::getCode, p -> p));
-    }
-
-    public Map<String, ServiceDefinition> getServiceDefinitionMap() {
-        return serviceDefinitionMap;
     }
 
     public void setServiceDefinitionMap(List<ServiceDefinition> serviceDefinitions) {
@@ -922,40 +903,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         this.serviceDefinitionMap = serviceDefinitions.stream().collect(Collectors.toMap(ServiceDefinition::getCode, p -> p));
     }
 
-    public void setServiceDefinitionMap(Map<String, ServiceDefinition> serviceDefinitionMap) {
-        this.serviceDefinitionMap = serviceDefinitionMap;
-    }
-
-    public Map<String, ServiceImplementationDefinition> getServiceImplementationDefinitionMap() {
-        return serviceImplementationDefinitionMap;
-    }
-
     public void setServiceImplementationDefinitionMap(List<ServiceImplementationDefinition> serviceImplementationDefinitions) {
         if (null == serviceImplementationDefinitions || serviceImplementationDefinitions.isEmpty()) {
             return;
         }
 
         this.serviceImplementationDefinitionMap = serviceImplementationDefinitions.stream().collect(Collectors.toMap(ServiceImplementationDefinition::getCode, p -> p));
-    }
-
-    public void setServiceImplementationDefinitionMap(Map<String, ServiceImplementationDefinition> serviceImplementationDefinitionMap) {
-        this.serviceImplementationDefinitionMap = serviceImplementationDefinitionMap;
-    }
-
-    public String getProcessCode() {
-        return processCode;
-    }
-
-    public void setProcessCode(String processCode) {
-        this.processCode = processCode;
-    }
-
-    public LinkedHashMap<String, DigitalTwinProperty> getPropertyCollection() {
-        return propertyCollection;
-    }
-
-    public void setPropertyCollection(LinkedHashMap<String, DigitalTwinProperty> propertyCollection) {
-        this.propertyCollection = propertyCollection;
     }
 
     protected void initializeProperties() {
@@ -1381,40 +1334,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return "DEFINITION:CODE:" + abilityCode + ":" + code;
     }
 
-    public String getAbilityCode() {
-        return abilityCode;
-    }
-
-    public void setAbilityCode(String abilityCode) {
-        this.abilityCode = abilityCode;
-    }
-
-    public String getParentName() {
-        return parentName;
-    }
-
-    public void setParentName(String parentName) {
-        this.parentName = parentName;
-    }
-
     public BaseManager<DigitalSystem, DigitalSystemDefinition> getDigitalSystemManager() {
         return digitalSystemManager;
-    }
-
-    public Map<String, AspectModel> getPropName2AspectCollection() {
-        return propName2AspectCollection;
-    }
-
-    public Map<String, AssociationEntity> getAssociationEntityMap() {
-        return associationEntityMap;
-    }
-
-    public void setAssociationEntityMap(Map<String, AssociationEntity> associationEntityMap) {
-        this.associationEntityMap = associationEntityMap;
-    }
-
-    public DigitalTwinEntityMapper2 getDigitalTwinEntityMapper() {
-        return digitalTwinEntityMapper;
     }
 
     public AspectDefinition getAspectDefinitionMap(String aspectId) {

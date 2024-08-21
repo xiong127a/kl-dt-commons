@@ -37,6 +37,8 @@ import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
+import lombok.Getter;
+import lombok.Setter;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -78,9 +80,6 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     protected AbstractDigitalSystemAdapterProvider provider;
     private AspectDefinition aspectDefinition;
     private Map<String, PropertyDefinition> propertyDefinitionMap;
-
-    /*AspectModel properties*/
-//    private LinkedHashMap<String, AspectProperty> propertyCollection;
     private Map<String, ServiceDefinition> serviceDefinitionsMap = new HashMap<>();
     private Map<String, ServiceImplementationDefinition> serviceImplementationDefinitionMap;
     private Map<String, SubscriptionDefinition> subscriptionDefinitionMap;
@@ -108,6 +107,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     /**
      * 数字系统id
      */
+    @Setter
+    @Getter
     private String digitalSystemID;
     private final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
 
@@ -1148,11 +1149,4 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         return eventHandlerCollection.get(eventUid);
     }
 
-    public String getDigitalSystemID() {
-        return digitalSystemID;
-    }
-
-    public void setDigitalSystemID(String digitalSystemID) {
-        this.digitalSystemID = digitalSystemID;
-    }
 }
