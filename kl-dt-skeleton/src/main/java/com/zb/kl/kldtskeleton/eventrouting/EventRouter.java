@@ -2,9 +2,9 @@ package com.zb.kl.kldtskeleton.eventrouting;
 
 import cn.hutool.core.collection.CollUtil;
 import com.google.common.collect.Sets;
+import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
-import com.zb.kl.kldtmetadata.metadata.SubscriptionDefinition;
-import com.zb.kl.kldtskeleton.entity.*;
+import com.zb.kl.kldtskeleton.entity.DtEvent;
 import com.zb.kl.kldtskeleton.service.IEventChannel;
 import com.zb.kl.kldtskeleton.service.IEventObserver;
 import com.zb.kl.kldtskeleton.skeleton.AspectModel;
@@ -28,7 +28,7 @@ public class EventRouter {
     private static final EventRouter EVENT_ROUTER = new EventRouter();
 
     private static final Set<String> GROUP_SET = new HashSet<>();
-    private final IEventChannel iEventChannel = new RedisStreamChannel();
+    private static IEventChannel iEventChannel = null;
     PlatformSubscriptionCollection platformSubscriptionCollection = new PlatformSubscriptionCollection();
 
     private EventRouter() {
@@ -38,6 +38,18 @@ public class EventRouter {
 
     public static EventRouter getInstance() {
         return EVENT_ROUTER;
+    }
+
+    static {
+        try {
+            iEventChannel = Class.forName("com.zb.kl.eventrouting.IgniteChannel").asSubclass(IEventChannel.class).getDeclaredConstructor().newInstance();
+        } catch (ClassNotFoundException notFoundException) {
+            log.info("Only engine need implement this interface. Ignore it.");
+        } catch (Exception e) {
+            log.error("Init iEventChannel error.", e);
+
+            throw CommonException.error("Init iEventChannel error.", e);
+        }
     }
 
     public void initialize() {
@@ -73,7 +85,6 @@ public class EventRouter {
     }
 
     public void subscribe(PublisherReference publisher, SubscriberReference subscriber, String eventUid) throws StatusCodeException {
-
         IEventObserver eventObserver = subscriber.getEventObserver();
 
         String abilityCode;
@@ -94,18 +105,18 @@ public class EventRouter {
 
         String groupId = getGroupId(aspect, eventUid);
 
-        if (GROUP_SET.add(groupId + aspect.getDigitalTwin().getProcessCode())) {
+//        if (GROUP_SET.add(groupId + aspect.getDigitalTwin().getProcessCode())) {
 
-            iEventChannel.subscribeEvent(subscriber, eventUid, groupId, (eventID, groupID, msg) -> {
-                try {
-                    DtEvent event = DtEvent.deserialize(msg);
-                    eventObserver.processEvent(event);
-                    //dispatchEvent(event);
-                } catch (Exception e) {
-                    log.error("AspectModel processEvent error !", e);
-                }
-            });
-        }
+        iEventChannel.subscribeEvent(subscriber, eventUid, groupId, (eventID, groupID, msg) -> {
+            try {
+                DtEvent event = DtEvent.deserialize(msg);
+                eventObserver.processEvent(event);
+            } catch (Exception e) {
+                log.error("AspectModel processEvent error !", e);
+            }
+        });
+
+//        }
     }
 
     public void cancelSubByPublisher(PublisherReference publisher) {
@@ -124,25 +135,25 @@ public class EventRouter {
         }
 
         Iterator<Map.Entry<Long, AbilityCenterSubscriptionCollection>> entryIterator = platformSubscriptionCollection.entrySet().iterator();
-        while (entryIterator.hasNext()){
+        while (entryIterator.hasNext()) {
             Map.Entry<Long, AbilityCenterSubscriptionCollection> abilityCenterSubscriptionCollectionEntry = entryIterator.next();
             Long abilityCodeLong = abilityCenterSubscriptionCollectionEntry.getKey();
             AbilityCenterSubscriptionCollection abilityCenterSubscriptionCollection = abilityCenterSubscriptionCollectionEntry.getValue();
 
             Iterator<Map.Entry<PublisherReference, SubscriptionCollection>> publisherReferenceSubscriptionCollectionEntryIterator = abilityCenterSubscriptionCollection.entrySet().iterator();
-            if (publisherReferenceSubscriptionCollectionEntryIterator.hasNext()){
+            if (publisherReferenceSubscriptionCollectionEntryIterator.hasNext()) {
                 Map.Entry<PublisherReference, SubscriptionCollection> publisherReferenceSubscriptionCollectionEntry = publisherReferenceSubscriptionCollectionEntryIterator.next();
                 PublisherReference publisherReference = publisherReferenceSubscriptionCollectionEntry.getKey();
                 SubscriptionCollection subscriptionCollection = publisherReferenceSubscriptionCollectionEntry.getValue();
 
                 Iterator<Map.Entry<String, Set<SubscriberReference>>> subscriberReferencesEntryIterator = subscriptionCollection.entrySet().iterator();
-                if (subscriberReferencesEntryIterator.hasNext()){
+                if (subscriberReferencesEntryIterator.hasNext()) {
                     Map.Entry<String, Set<SubscriberReference>> subscriberReferencesEntry = subscriberReferencesEntryIterator.next();
                     String eventUid = subscriberReferencesEntry.getKey();
                     Set<SubscriberReference> subscriberReferences = subscriberReferencesEntry.getValue();
 
                     Iterator<SubscriberReference> subscriberReferenceIterator = subscriberReferences.iterator();
-                    if (subscriberReferenceIterator.hasNext()){
+                    if (subscriberReferenceIterator.hasNext()) {
                         SubscriberReference subscriberReference = subscriberReferenceIterator.next();
 
                         if (subscriber.hashCode() == subscriberReference.hashCode() && subscriber.equals(subscriberReference)) {
@@ -166,10 +177,10 @@ public class EventRouter {
             }
         }
 
-        for (SubscriptionDefinition subscriptionDefinition : aspect.getSubscriptionDefinitions().values()) {
+        /*for (SubscriptionDefinition subscriptionDefinition : aspect.getSubscriptionDefinitions().values()) {
             String eventUid = subscriptionDefinition.generateEventUid(aspect.getDigitalSystemID());
             String groupId = getGroupId(aspect, eventUid);
             GROUP_SET.remove(groupId + aspect.getDigitalTwin().getProcessCode());
-        }
+        }*/
     }
 }

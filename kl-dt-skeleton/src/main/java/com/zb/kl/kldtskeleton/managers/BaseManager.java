@@ -107,23 +107,11 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
     /**
      * 创建对象交给管理器管理
      *
-     * @param baseSkeleton
+     * @param entityKey
      * @return
      */
-    public T getEntity(T baseSkeleton) {
-        if (null == baseSkeleton) {
-            return null;
-        }
-
-        return getEntityCollection().get(baseSkeleton.getId());
-    }
-
-    public T getEntityById(String id) {
-        if (null == id) {
-            return null;
-        }
-
-        return getEntityCollection().get(id);
+    public T getEntity(String entityKey) {
+        return getEntityCollection().get(entityKey);
     }
 
     /**
@@ -139,28 +127,24 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
     /**
      * 是否有该对象
      *
-     * @param baseSkeleton
+     * @param entityKey
      * @return
      */
-    public boolean hasEntity(T baseSkeleton) {
-        if (null == baseSkeleton) {
-            return false;
-        }
-
-        return getEntityCollection().containsKey(baseSkeleton.getId());
+    public boolean hasEntity(String entityKey) {
+        return getEntityCollection().containsKey(entityKey);
     }
 
     /**
      * 孪生体更新时，替换真正孪生体管理器中的孪生体
      *
-     * @param entity
+     * @param id
      * @throws Exception
      */
-    public void replaceEntity(T entity) throws Exception {
-        T t = updateEntityCollections.get(entity.getId());
+    public void replaceEntity(String id) throws Exception {
+        T t = updateEntityCollections.get(id);
 
         if (null != t) {
-            entityCollections.put(entity.getId(), t);
+            entityCollections.put(id, t);
         }
     }
 
@@ -175,15 +159,15 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
 
     /**
      * 从更新容器中获取实例
-     * @param baseSkeleton
+     * @param id
      * @return
      */
-    public T getPreEntity(T baseSkeleton) {
-        return getUpdateEntityCollections().get(baseSkeleton.getId());
+    public T getPreEntity(String id) {
+        return getUpdateEntityCollections().get(id);
     }
 
     protected T checkExists(T baseSkeleton) throws Exception {
-        T existingEntity = getEntity(baseSkeleton);
+        T existingEntity = getEntity(baseSkeleton.getId());
 
         if (existingEntity == null) {
             throw new InvalidRequestException(getModelType().name() + " " + baseSkeleton.getCode() + " Does Not Exist",
@@ -200,6 +184,10 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
      * @throws Exception
      */
     public void deleteEntity(T entity) throws Exception {
+        if (null == entity){
+            throw new NullPointerException("Delete entity cannot use null.");
+        }
+
         T oldEntity = checkExists(entity);
 
         if (oldEntity.isBuildIn()) {

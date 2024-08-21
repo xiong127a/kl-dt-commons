@@ -1,11 +1,12 @@
 package com.zb.kl.kldtskeleton.managers;
 
+import com.zb.kl.kldtcommons.common.RESTAPIConstants;
+import com.zb.kl.kldtcommons.common.exceptions.InvalidRequestException;
 import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
 import com.zb.kl.kldtmetadata.types.ModelType;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
-import com.zb.kl.kldtcommons.utils.RedisUtil;
-import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
-import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
+import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 
 import java.util.Map;
 
@@ -20,16 +21,24 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
      */
     private final DigitalTwinCollection twinEntityCollections = new DigitalTwinCollection();
 
-    /**
-     * Map<能力中心code-孪生体code-流程code，孪生体>
-     */
-//    private final Map<String, DigitalTwin> updateEntityCollections = new ConcurrentHashMap<>();
+    private final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
+
     private DigitalTwinManager() {
         entityType = ModelType.DigitalTwin;
     }
 
+    private static volatile DigitalTwinManager SINGLETON;
+
     public static DigitalTwinManager getInstance() {
-        return SingletonHolder.SINGLETON;
+        if (null == SINGLETON) {
+            synchronized (DigitalTwinManager.class) {
+                if (null == SINGLETON) {
+                    SINGLETON = new DigitalTwinManager();
+                }
+            }
+        }
+
+        return SINGLETON;
     }
 
     @Override
@@ -43,15 +52,7 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
 
     @Override
     public void createEntity(DigitalTwin entity) throws Exception {
-        String abilityTwinProcessCode = entity.getAbilityTwinProcessCode();
-
-        if (null == abilityTwinProcessCode) {
-            throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "Lack Necessity Msg eg Ability, Name, ProcessCode");
-        }
-
-        twinEntityCollections.put(abilityTwinProcessCode, entity);
-
-        LOGGER.info("Manager crateEntity completed, abilityTwinProcessCode = [{}], keys of entityCollection  = [{}]", abilityTwinProcessCode, twinEntityCollections.keySet());
+        twinEntityCollections.put(entity.getAbilityTwinProcessCodes(), entity);
     }
 
     /**
@@ -95,78 +96,61 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
 
     @Override
     public void preCreateEntity(DigitalTwin entity) {
-        String abilityTwinProcessCode = entity.getAbilityTwinProcessCode();
-        updateEntityCollections.put(abilityTwinProcessCode, entity);
+        updateEntityCollections.put(entity.getAbilityTwinProcessCodes(), entity);
     }
 
     @Override
-    public DigitalTwin getEntity(DigitalTwin digitalTwin) {
-        String getAbilityTwinCode = digitalTwin.getAbilityTwinCode();
+    public DigitalTwin getEntity(String entityKey) {
+        return twinEntityCollections.get(entityKey);
+    }
 
-        if (null == getAbilityTwinCode) {
-            LOGGER.warn("Lack Necessity Msg eg Entity, Ability, Name");
+    @Override
+    protected DigitalTwin checkExists(DigitalTwin digitalTwin) throws Exception {
+        DigitalTwin existingEntity = getEntity(digitalTwin.getAbilityTwinProcessCodes());
 
-            return null;
+        if (existingEntity == null) {
+            throw new InvalidRequestException(getModelType().name() + " " + digitalTwin.getCode() + " Does Not Exist",
+                    RESTAPIConstants.StatusCode.STATUS_NOT_FOUND);
         }
 
-        return twinEntityCollections.get(getAbilityTwinCode);
+        return existingEntity;
+    }
+
+    @Override
+    public void replaceEntity(String id) throws Exception {
+        DigitalTwin t = updateEntityCollections.get(id);
+
+        if (null != t) {
+            twinEntityCollections.put(id, t);
+        }
     }
 
     @Override
     public void deleteEntity(DigitalTwin digitalTwin) {
-        String abilityTwinProcessCode = digitalTwin.getAbilityTwinProcessCode();
+        String abilityTwinProcessCode = digitalTwin.getAbilityTwinProcessCodes();
         String hostAddress = digitalTwin.getHostAddress();
 
         twinEntityCollections.remove(abilityTwinProcessCode);
         updateEntityCollections.remove(abilityTwinProcessCode);
 
-        LOGGER.info("Manager deleteEntity completed, abilityTwinProcessCode = [{}], keys of entityCollection  = [{}]", abilityTwinProcessCode, twinEntityCollections.keySet());
+        boolean abilityTwinProcessCodeResult = igniteCacheAble.hashDel(abilityTwinProcessCode, hostAddress);
+        String twinIpKey = digitalTwin.getGateIpKey();
+        boolean twinIpResult = igniteCacheAble.hashDel(twinIpKey, digitalTwin.getId());
+        String twinDefinitionRedisKey = digitalTwin.getTwinDefinitionRedisKey();
+        boolean twinDefinitionResult = igniteCacheAble.delKey(twinDefinitionRedisKey);
 
-        RedisUtil.delete("DEFINITION:CODE:" + digitalTwin.getCode());
-        Long abilityAndTwinCodeResult = RedisUtil.hashDelete(abilityTwinProcessCode, hostAddress);
-        Long abilityAndProcessCodeResult = RedisUtil.hashDelete(digitalTwin.getAbilityAndProcessCode(), digitalTwin.getId());
-        Long abilityTwinCodeGatewayResult = RedisUtil.hashDelete(digitalTwin.getAbilityTwinCodeGateway(), hostAddress);
-        Long updateKeyResult = RedisUtil.hashDelete(digitalTwin.getUpdateKey(), hostAddress);
-
-        LOGGER.warn("Remove Engine create digital twin information for use. Key = [{}] hashKey = [{}] execute result = [{}]", abilityTwinProcessCode, digitalTwin.getCode(), abilityAndTwinCodeResult);
-        LOGGER.warn("Remove Gateway create digital twin information for use. Key = [{}] hashKey = [{}] execute result = [{}]", digitalTwin.getAbilityAndProcessCode(), digitalTwin.getId(), abilityAndProcessCodeResult);
-        LOGGER.warn("Remove Gateway execute service information for use. Key = [{}] hashKey = [{}] execute result = [{}]", digitalTwin.getAbilityTwinCodeGateway(), hostAddress, abilityTwinCodeGatewayResult);
-        LOGGER.warn("Remove Builder project update digital twin information for use. Key = [{}] hashKey = [{}] execute result = [{}]", digitalTwin.getUpdateKey(), hostAddress, updateKeyResult);
+        LOGGER.warn("Remove Engine create digital twin information for use. Key = [{}] hashKey = [{}] execute result = [{}]", abilityTwinProcessCode, digitalTwin.getCode(), abilityTwinProcessCodeResult);
+        LOGGER.warn("Remove Gateway create digital twin information for use. Key = [{}] hashKey = [{}] execute result = [{}]", twinIpKey, digitalTwin.getId(), twinIpResult);
+        LOGGER.warn("Remove twin definition. Key = [{}] execute result = [{}]", twinDefinitionRedisKey, twinDefinitionResult);
     }
 
     @Override
-    public boolean hasEntity(DigitalTwin digitalTwin) {
-        String abilityTwinProcessCode = digitalTwin.getAbilityTwinProcessCode();
-        if (null == abilityTwinProcessCode) {
-            LOGGER.warn("Lack Necessity Msg eg Entity, Ability, Name");
-
-            return false;
-        }
-
-        return twinEntityCollections.containsKey(abilityTwinProcessCode);
-    }
-
-    @Override
-    public void replaceEntity(DigitalTwin entity) {
-        String abilityTwinProcessCode = entity.getAbilityTwinProcessCode();
-
-        twinEntityCollections.put(abilityTwinProcessCode, entity);
-    }
-
-    @Override
-    public DigitalTwin getPreEntity(DigitalTwin entity) {
-        String abilityTwinProcessCode = entity.getAbilityTwinProcessCode();
-
-        return updateEntityCollections.get(abilityTwinProcessCode);
+    public boolean hasEntity(String entityKey) {
+        return twinEntityCollections.containsKey(entityKey);
     }
 
     @Override
     public Map<String, DigitalTwin> getEntityCollection() {
         return twinEntityCollections;
     }
-
-    private static final class SingletonHolder {
-        static final DigitalTwinManager SINGLETON = new DigitalTwinManager();
-    }
-
 }

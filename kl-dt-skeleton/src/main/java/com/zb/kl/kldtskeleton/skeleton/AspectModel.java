@@ -10,7 +10,6 @@ import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
-import com.zb.kl.kldtcommons.utils.RedisUtil;
 import com.zb.kl.kldtmetadata.metadata.*;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.DataSet;
@@ -24,9 +23,9 @@ import com.zb.kl.kldtmetadata.utils.EntityUtilities;
 import com.zb.kl.kldtskeleton.digital_system.definition.AbstractDigitalSystemAdapterProvider;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
-import com.zb.kl.kldtskeleton.entity.PublisherReference;
-import com.zb.kl.kldtskeleton.entity.SubscriberReference;
 import com.zb.kl.kldtskeleton.eventrouting.EventRouter;
+import com.zb.kl.kldtskeleton.eventrouting.PublisherReference;
+import com.zb.kl.kldtskeleton.eventrouting.SubscriberReference;
 import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.parser.managers.InternalDigitalSystemManager;
@@ -35,6 +34,8 @@ import com.zb.kl.kldtskeleton.service.IEventProvider;
 import com.zb.kl.kldtskeleton.service.IPropertyProvider;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
+import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -108,6 +109,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      * 数字系统id
      */
     private String digitalSystemID;
+    private final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
 
     public AspectModel() {
     }
@@ -250,7 +252,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                     //数字系统id
                     String sourceEntityCode = this.getDigitalSystemID();
                     //TODO:
-                    IEventProvider eventProvider = DigitalSystemManager.getInstance().getEntityById(sourceEntityCode);
+                    IEventProvider eventProvider = DigitalSystemManager.getInstance().getEntity(sourceEntityCode);
                     if (null == eventProvider) {
 
                         DigitalSystemDefinition systemDefinition = InternalDigitalSystemManager.getInstance().get(sourceEntityCode);
@@ -282,8 +284,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
 //                    EVENT_ROUTER.receiveEvent(new SubscriberReference(this), eventUid);
                 } catch (Exception e) {
-                    LOG.error("Can't create event handler for AspectModel ["
-                            + getCode() + "]. Error Reason is [%]", e.getMessage());
+                    LOG.error("Can't create event handler for AspectModel [{}]. Error Reason is [{}]", getCode(), e.getMessage());
 
                     throw CommonException.error(String.format("Can't create event handler for AspectModel [%s]. Failed reason is [%s] ", getCode(), e.getMessage()));
                 }
@@ -362,7 +363,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
         if (null == ThreadLocalUtil.getEntityCode()) {
 
-            Object propValJsonStr = RedisUtil.getHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName);
+            Object propValJsonStr = igniteCacheAble.getHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName);
             if (ObjectUtil.isNotEmpty(propValJsonStr)) {
 
                 DataType defDataType = DataType.lookup(definition.getDataType());
@@ -428,7 +429,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             }
 
             TimeValue newTimeValue = new TimeValue(System.currentTimeMillis(), newValue);
-            RedisUtil.addHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName, newTimeValue.serialize());
+            igniteCacheAble.addHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName, newTimeValue.serialize());
 
             return;
         } else if (definition.getIsEntityKey()) {
@@ -478,7 +479,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         LinkedHashMap<String, AspectProperty> propertyLinkedHashMap = propertyCollection.computeIfAbsent(ThreadLocalUtil.getEntityCode(), k -> Maps.newLinkedHashMap());
 
         //Aim at entity data already deleted, but memory data not deleted.
-        if (propertyDefinitions.size() != propertyLinkedHashMap.size() || !RedisUtil.hasHashKey(getEntityDataKey(), digitalTwinPropertyName + INIT_PROP_FLAG)) {
+        if (propertyDefinitions.size() != propertyLinkedHashMap.size() || !igniteCacheAble.hasHashKey(getEntityDataKey(), digitalTwinPropertyName + INIT_PROP_FLAG)) {
 
             String hashKey;
             //初始化数字模型内置属性
@@ -518,18 +519,18 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
                 propertyLinkedHashMap.put(propName, prop);
 
-                if (!RedisUtil.hasHashKey(getEntityDataKey(), digitalTwinPropertyName + INIT_PROP_FLAG) && null != prop.getTimeValue()) {
+                if (!igniteCacheAble.hasHashKey(getEntityDataKey(), digitalTwinPropertyName + INIT_PROP_FLAG) && null != prop.getTimeValue()) {
 
-                    if (null == RedisUtil.getHashValue(getEntityDataKey(), hashKey)) {
+                    if (null == igniteCacheAble.getHashValue(getEntityDataKey(), hashKey)) {
                         //Not need set if already has value, aim at data-driven
-                        RedisUtil.addHashValue(getEntityDataKey(), hashKey, prop.getTimeValue().serialize());
+                        igniteCacheAble.addHashValue(getEntityDataKey(), hashKey, prop.getTimeValue().serialize());
                     }
                 }
 
             }
-            if (!RedisUtil.hasHashKey(getEntityDataKey(), digitalTwinPropertyName + INIT_PROP_FLAG)) {
+            if (!igniteCacheAble.hasHashKey(getEntityDataKey(), digitalTwinPropertyName + INIT_PROP_FLAG)) {
 
-                RedisUtil.addHashValue(getEntityDataKey(), digitalTwinPropertyName + INIT_PROP_FLAG, INIT_PROP_FLAG);
+                igniteCacheAble.addHashValue(getEntityDataKey(), digitalTwinPropertyName + INIT_PROP_FLAG, INIT_PROP_FLAG);
             }
 
         }
@@ -540,7 +541,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
         AspectProperty aspectProperty = propertyCollection.get(ThreadLocalUtil.getEntityCode()).get(propertyName);
 
-        Object propValJsonStr = RedisUtil.getHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName);
+        Object propValJsonStr = igniteCacheAble.getHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName);
 
         if (ObjectUtil.isNotEmpty(propValJsonStr)) {
 
@@ -599,7 +600,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             return true;
         }
 
-        //return RedisUtil.hasHashKey(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName);
+        //return igniteCacheAble.hasHashKey(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName);
 
         if (null == getPropertyDefinitions() || getPropertyDefinitions().isEmpty()) {
             return false;
@@ -727,7 +728,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
             try (DigitalEntityReserver reserver = new DigitalEntityReserver(newStoreInfo)) {
 
-                RedisUtil.addHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName,
+                igniteCacheAble.addHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName,
                         new TimeValue(System.currentTimeMillis(), defValue).serialize());
             }
         } else {
@@ -822,7 +823,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         if (utcMillis >= oldTimestamp) {
             property.setTimeValue(newTimeValue);
 
-            RedisUtil.addHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName, newTimeValue.serialize());
+            igniteCacheAble.addHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName, newTimeValue.serialize());
         } else {
             String oldStrValue = oldTimeValue == null || oldTimeValue.getValue() == null ? "NULL" : oldTimeValue.getStringValue();
             String newStrValue = value == null || value.getValue() == null ? "null" : value.getStringValue();

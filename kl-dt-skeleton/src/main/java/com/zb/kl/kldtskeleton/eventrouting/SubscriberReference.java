@@ -1,9 +1,10 @@
-package com.zb.kl.kldtskeleton.entity;
+package com.zb.kl.kldtskeleton.eventrouting;
 
 import cn.hutool.core.util.StrUtil;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtmetadata.types.ModelType;
+import com.zb.kl.kldtskeleton.entity.EntityReference;
 import com.zb.kl.kldtskeleton.service.IEventObserver;
 import com.zb.kl.kldtskeleton.skeleton.AspectModel;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
