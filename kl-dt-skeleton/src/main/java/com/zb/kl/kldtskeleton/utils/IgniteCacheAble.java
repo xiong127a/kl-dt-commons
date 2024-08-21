@@ -38,6 +38,8 @@ public interface IgniteCacheAble {
 
     <K, V> Map<K, V> getHashEntries(String key);
 
+    <K, V> Set<K> getHashKeys(String key);
+
     <K, V> void put(String key, Map<K, V> map);
 
     <K> boolean hasHashKey(String key, K hashKey);

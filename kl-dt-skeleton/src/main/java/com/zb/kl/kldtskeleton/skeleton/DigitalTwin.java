@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.date.DateUtil;
 import com.alibaba.fastjson.JSON;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Lists;
@@ -122,6 +123,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @Setter
     private Map<String, AspectModel> propName2AspectCollection;
     /*Handler collection*/
+    @JsonIgnore
     @Getter
     @Setter
     private Map<String, IServiceHandler> serviceHandlerCollection;

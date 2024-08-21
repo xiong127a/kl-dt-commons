@@ -1,6 +1,7 @@
 package com.zb.kl.kldtskeleton.eventrouting;
 
 import cn.hutool.core.collection.CollUtil;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.google.common.collect.Sets;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
@@ -8,9 +9,11 @@ import com.zb.kl.kldtskeleton.entity.DtEvent;
 import com.zb.kl.kldtskeleton.service.IEventChannel;
 import com.zb.kl.kldtskeleton.service.IEventObserver;
 import com.zb.kl.kldtskeleton.skeleton.AspectModel;
+import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.digest.DigestUtils;
 
+import java.io.Serializable;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
@@ -23,8 +26,9 @@ import java.util.Set;
  * @description
  **/
 
+@Data
 @Slf4j
-public class EventRouter {
+public class EventRouter implements Serializable {
     private static final EventRouter EVENT_ROUTER = new EventRouter();
 
     private static final Set<String> GROUP_SET = new HashSet<>();
@@ -84,7 +88,7 @@ public class EventRouter {
                         + "-" + aspectModel.getDigitalTwinPropertyName());
     }
 
-    public void subscribe(PublisherReference publisher, SubscriberReference subscriber, String eventUid) throws StatusCodeException {
+    public void subscribe(PublisherReference publisher, SubscriberReference subscriber, String eventUid, String eventName) throws StatusCodeException {
         IEventObserver eventObserver = subscriber.getEventObserver();
 
         String abilityCode;
@@ -107,7 +111,7 @@ public class EventRouter {
 
 //        if (GROUP_SET.add(groupId + aspect.getDigitalTwin().getProcessCode())) {
 
-        iEventChannel.subscribeEvent(subscriber, eventUid, groupId, (eventID, groupID, msg) -> {
+        iEventChannel.subscribeEvent(subscriber, eventUid, groupId, eventName, (eventID, groupID, msg) -> {
             try {
                 DtEvent event = DtEvent.deserialize(msg);
                 eventObserver.processEvent(event);

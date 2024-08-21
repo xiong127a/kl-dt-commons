@@ -5,9 +5,10 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import org.json.JSONObject;
 
+import java.io.Serializable;
 import java.math.BigInteger;
 
-public enum DataType {
+public enum DataType implements Serializable {
     NOTHING(-1, "Nothing"),
     STRING(0, "String"),
     BOOLEAN(1, "Boolean"),

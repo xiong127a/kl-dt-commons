@@ -2,10 +2,11 @@ package com.zb.kl.kldtskeleton.entity;
 
 import com.zb.kl.kldtmetadata.types.ModelType;
 
+import java.io.Serializable;
 import java.util.Objects;
 
 
-public class EntityReference {
+public class EntityReference implements Serializable{
     private ModelType entityType;
     private String entityName;
     private String entityCode;

@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import com.zb.kl.kldtcommons.common.Constant;
@@ -37,8 +38,8 @@ import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,6 +49,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 
+@EqualsAndHashCode(callSuper = true)
+@Data
 @KLPropertyDefinitions(properties = {
         @KLPropertyDefinition(name = "name", description = "AspectModel name", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(name = "showName", description = "AspectModel show name", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
@@ -56,10 +59,8 @@ import java.util.stream.Collectors;
 @KLAspectModel(name = "AspectModel")
 public class AspectModel extends BaseSkeleton implements IServiceProvider, IPropertyProvider, IEventObserver {
     private static final Logger LOG = LoggerFactory.getLogger(AspectModel.class);
-
     private static final String INIT_PROP_FLAG = "init_prop_flag";
     private static final String DESCRIPTION = "description";
-
     private static final Set<String> INNER_PROPERTIES;
 
     private static final EventRouter EVENT_ROUTER;
@@ -80,21 +81,20 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     protected AbstractDigitalSystemAdapterProvider provider;
     private AspectDefinition aspectDefinition;
     private Map<String, PropertyDefinition> propertyDefinitionMap;
-    private Map<String, ServiceDefinition> serviceDefinitionsMap = new HashMap<>();
+    private Map<String, ServiceDefinition> serviceDefinitionsMap;
     private Map<String, ServiceImplementationDefinition> serviceImplementationDefinitionMap;
     private Map<String, SubscriptionDefinition> subscriptionDefinitionMap;
     /*Handler collection*/
+    @JsonIgnore
     private Map<String, IServiceHandler> serviceHandlerCollection;
+    @JsonIgnore
     /*Event handler collection. EventUid->Handler*/
     private Map<String, List<IServiceHandler>> eventHandlerCollection;
     /**
      * 被哪个孪生体持有
      */
+    @JsonIgnore
     private DigitalTwin digitalTwin;
-    /**
-     * 能力中心id
-     */
-    private String center;
     /**
      * 被孪生体绑定时，孪生体的属性名称
      */
@@ -107,9 +107,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     /**
      * 数字系统id
      */
-    @Setter
-    @Getter
     private String digitalSystemID;
+
     private final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
 
     public AspectModel() {
@@ -189,7 +188,16 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     @Override
     public void cleanupEntity() {
         try {
-            EVENT_ROUTER.cancelSubBySubscriber(new SubscriberReference(getCode(), getModelType(), this));
+            SubscriberReference subscriberReference = new SubscriberReference(getCode(), getModelType(), this);
+            Set<String> eventNames = Sets.newHashSet();
+            for (SubscriptionDefinition subscriptionDefinition : subscriptionDefinitionMap.values()) {
+                eventNames.add(subscriptionDefinition.getEventName());
+            }
+
+            if (CollUtil.isNotEmpty(eventNames)) {
+                subscriberReference.setEventNames(eventNames);
+                EVENT_ROUTER.cancelSubBySubscriber(subscriberReference);
+            }
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
@@ -225,7 +233,6 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     private void initializeSubscriptions() {
         try {
             //孪生体绑定的属性
-            List<PropertyBindingDefinition> propertyBindingDefinitionList = this.digitalTwin.getTwinningDefinition().getPropertyBindings();
             Class<? extends AspectModel> clazz = getSkeletonClass(aspectDefinition);
             if (null != eventHandlerCollection) {
                 LOG.warn("AspectModel [{}] [{}] event handler already initialized.", getCode(), eventHandlerCollection.size());
@@ -265,6 +272,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
                     }
 
+                    //DigitalSystem#KAFKA#20#KafkaMessageReceivedEvent
                     String eventUid = subscript.generateEventUid(sourceEntityCode);//DigitalSystem#KAFKA#37#dy1
 
                     IServiceHandler eventHandler = createEventHandler(subscript, eventProvider, clazz);
@@ -278,10 +286,10 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                     handlers.add(eventHandler);
 
                     //register to EventRouter
-                    EVENT_ROUTER.subscribe(
-                            new PublisherReference(subscript.getSourceEntity(), sourceEntityCode, subscript.getSourceType(), eventProvider),
+                    EVENT_ROUTER.subscribe(new PublisherReference(subscript.getSourceEntity(), sourceEntityCode, subscript.getSourceType(), eventProvider),
                             new SubscriberReference(getCode(), getModelType(), this),
-                            eventUid);
+                            eventUid,
+                            subscript.getEventName());
 
 //                    EVENT_ROUTER.receiveEvent(new SubscriberReference(this), eventUid);
                 } catch (Exception e) {
@@ -891,15 +899,6 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     /**
-     * Get the service definition list, include those defined in parent template.
-     *
-     * @return The service definition list
-     */
-    public Map<String, ServiceDefinition> getServiceDefinitions() {
-        return serviceDefinitionsMap;
-    }
-
-    /**
      * Get the service definition by service name, include the one defined in parent template.
      *
      * @param serviceCode The service name
@@ -910,10 +909,6 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         return serviceDefinitionsMap.get(serviceCode);
     }
 
-    public Map<String, ServiceImplementationDefinition> getServiceImplDefinitions() {
-        return serviceImplementationDefinitionMap;
-    }
-
     public IServiceHandler getServiceHandler(String serviceCode) {
         if (null == serviceHandlerCollection) {
             throw new RuntimeException("AspectModel[" + getCode() + "] service handler not initialize.");
@@ -922,25 +917,20 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         return serviceHandlerCollection.get(serviceCode);
     }
 
-    public Map<String, PropertyDefinition> getPropertyDefinitionMap() {
-        return propertyDefinitionMap;
+    public void setPropertyDefinitionMap(Map<String, PropertyDefinition> propertyDefinitionMap) {
+        this.propertyDefinitionMap = propertyDefinitionMap;
     }
 
     public void setPropertyDefinitionMap(List<PropertyDefinition> properties) {
         if (null == properties || properties.isEmpty()) {
-            this.propertyDefinitionMap = null;
             return;
         }
 
         propertyDefinitionMap = properties.stream().collect(Collectors.toMap(PropertyDefinition::getCode, p -> p));
     }
 
-    public void setPropertyDefinitionMap(Map<String, PropertyDefinition> propertyDefinitionMap) {
-        this.propertyDefinitionMap = propertyDefinitionMap;
-    }
-
-    public Map<String, ServiceDefinition> getServiceDefinitionsMap() {
-        return serviceDefinitionsMap;
+    public void setServiceDefinitionsMap(Map<String, ServiceDefinition> serviceDefinitionsMap) {
+        this.serviceDefinitionsMap = serviceDefinitionsMap;
     }
 
     public void setServiceDefinitionsMap(List<ServiceDefinition> serviceDefinitions) {
@@ -951,12 +941,9 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         serviceDefinitionsMap = serviceDefinitions.stream().collect(Collectors.toMap(ServiceDefinition::getCode, p -> p));
     }
 
-    public void setServiceDefinitionsMap(Map<String, ServiceDefinition> serviceDefinitionsMap) {
-        this.serviceDefinitionsMap = serviceDefinitionsMap;
-    }
 
-    public Map<String, ServiceImplementationDefinition> getServiceImplementationDefinitionMap() {
-        return serviceImplementationDefinitionMap;
+    public void setServiceImplementationDefinitionMap(Map<String, ServiceImplementationDefinition> serviceImplementationDefinitionMap) {
+        this.serviceImplementationDefinitionMap = serviceImplementationDefinitionMap;
     }
 
     public void setServiceImplementationDefinitionMap(List<ServiceImplementationDefinition> serviceImplementationDefinitions) {
@@ -967,52 +954,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         serviceImplementationDefinitionMap = serviceImplementationDefinitions.stream().collect(Collectors.toMap(ServiceImplementationDefinition::getCode, p -> p));
     }
 
-    public void setServiceImplementationDefinitionMap(Map<String, ServiceImplementationDefinition> serviceImplementationDefinitionMap) {
-        this.serviceImplementationDefinitionMap = serviceImplementationDefinitionMap;
-    }
-
-    public AspectDefinition getAspectDefinition() {
-        return aspectDefinition;
-    }
-
-    public void setAspectDefinition(AspectDefinition aspectDefinition) {
-        this.aspectDefinition = aspectDefinition;
-    }
-
-    public AbstractDigitalSystemAdapterProvider getProvider() {
-        return provider;
-    }
-
-    public void setProvider(AbstractDigitalSystemAdapterProvider provider) {
-        this.provider = provider;
-    }
-
-    public DigitalTwin getDigitalTwin() {
-        return digitalTwin;
-    }
-
-    public void setDigitalTwin(DigitalTwin digitalTwin) {
-        this.digitalTwin = digitalTwin;
-    }
-
     public void callBack(DataSet dataSet, String entityCodeColumnName) {
         setPropertyValue(dataSet, entityCodeColumnName);
-    }
-
-    public String getDigitalTwinPropertyName() {
-        return digitalTwinPropertyName;
-    }
-
-    public void setDigitalTwinPropertyName(String digitalTwinPropertyName) {
-        this.digitalTwinPropertyName = digitalTwinPropertyName;
-    }
-
-    public String getDigitalTwinPropertyId() {
-        return digitalTwinPropertyId;
-    }
-
-    public void setDigitalTwinPropertyId(String digitalTwinPropertyId) {
-        this.digitalTwinPropertyId = digitalTwinPropertyId;
     }
 
     /**
@@ -1098,7 +1041,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
         for (IServiceHandler handler : eventHandlers) {
 
-            DataSet resultDataSet = null;
+            DataSet resultDataSet;
             try {
                 resultDataSet = handler.processService(this, payLoad);
             } catch (Exception e) {

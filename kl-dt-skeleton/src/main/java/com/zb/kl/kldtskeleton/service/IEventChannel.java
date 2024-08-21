@@ -30,9 +30,10 @@ public interface IEventChannel extends Serializable {
      * @param subscriber
      * @param eventUid
      * @param groupId
+     * @param eventName
      * @param consumer
      */
-    void subscribeEvent(SubscriberReference subscriber, String eventUid, String groupId, EventConsumer<String, String, Map<Object, Object>> consumer) throws StatusCodeException;
+    void subscribeEvent(SubscriberReference subscriber, String eventUid, String groupId, String eventName, EventConsumer<String, String, Map<Object, Object>> consumer) throws StatusCodeException;
 
     /**
      * 取消通道订阅
@@ -47,7 +48,7 @@ public interface IEventChannel extends Serializable {
      * @param <T2>
      * @param <T3>
      */
-    interface EventConsumer<T1, T2, T3> extends Serializable {
+    interface EventConsumer<T1, T2, T3> extends Serializable{
         void apply(T1 t1, T2 t2, T3 t3);
     }
 }

@@ -1,6 +1,8 @@
 package com.zb.kl.kldtskeleton.eventrouting;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
+import com.google.common.collect.Lists;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtmetadata.types.ModelType;
@@ -12,7 +14,9 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 
 /**
@@ -27,6 +31,7 @@ import java.util.Objects;
 @Data
 public class SubscriberReference extends EntityReference {
     private IEventObserver eventObserver;
+    private Set<String> eventNames;
 
     public SubscriberReference(String entityName, ModelType entityType, IEventObserver observer) {
 
@@ -34,16 +39,30 @@ public class SubscriberReference extends EntityReference {
         this.eventObserver = observer;
     }
 
-    public String generateSubscriberId() throws StatusCodeException {
+    //The same model may subscribe to different events in the same digital system
+    public String generateSubscriberId(String eventName) throws StatusCodeException {
         if (eventObserver instanceof AspectModel aspect) {
             DigitalTwin digitalTwin = aspect.getDigitalTwin();
 
-            return StrUtil.join("#", digitalTwin.getAbilityCode(),  digitalTwin.getProcessCode(), digitalTwin.getCode(), aspect.getDigitalTwinPropertyName());
+            return StrUtil.join("#", digitalTwin.getAbilityCode(), digitalTwin.getProcessCode(), digitalTwin.getCode(), aspect.getDigitalTwinPropertyName(), eventName);
         } else {
             log.error("SubscriberReference generateSubscriberId error. IEventObserver not belong to AspectModel");
 
             throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "SubscriberReference generateSubscriberId error. IEventObserver not belong to AspectModel");
         }
+    }
+
+    public List<String> generateSubscriberIds() throws StatusCodeException {
+        List<String> result = Lists.newArrayList();
+        if (CollUtil.isNotEmpty(eventNames)) {
+
+            for (String eventName : eventNames) {
+                result.add(generateSubscriberId(eventName));
+            }
+        }
+
+        return result;
+
     }
 
     @Override
