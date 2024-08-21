@@ -1,5 +1,6 @@
-package com.zb.kl.kldtskeleton.entity;
+package com.zb.kl.kldtskeleton.eventrouting;
 
+import com.zb.kl.kldtskeleton.entity.EntityReference;
 import com.zb.kl.kldtskeleton.service.IEventProvider;
 import com.zb.kl.kldtmetadata.types.ModelType;
 import lombok.Data;
@@ -22,9 +23,8 @@ public class PublisherReference extends EntityReference {
 
     }
 
-    public PublisherReference(String name, ModelType type, IEventProvider provider) {
-
-        super(name, type);
+    public PublisherReference(String name, String sourceEntityCode, ModelType type, IEventProvider provider) {
+        super(name, sourceEntityCode, type);
         this.eventProvider = provider;
     }
 }

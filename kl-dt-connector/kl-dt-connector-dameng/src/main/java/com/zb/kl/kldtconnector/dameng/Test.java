@@ -27,7 +27,7 @@ public class Test {
         digitalSystem.init(connParam);
 
         DataSet dataSet = digitalSystem.select("KUNLUN", "t_static_coor", null);
-        System.out.println(dataSet.getRows());
+        System.out.println(dataSet.getData());
 
     }
 }

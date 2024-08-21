@@ -25,6 +25,11 @@ public class SubscriptionDefinition extends BaseObject {
     private String sourceEntity;
 
     /**
+     * 硬件源实例id
+     */
+    private String sourceEntityCode;
+
+    /**
      * 事件源实体类型
      */
     private ModelType sourceType;
@@ -72,13 +77,16 @@ public class SubscriptionDefinition extends BaseObject {
         this.abilityId = abilityId;
     }
 
-    public String generateEventUid() throws Exception {
+    public String generateEventUid(String sourceEntityCode) throws Exception {
 
-        return EventIDUtils.generateEventUid(null, sourceType, sourceEntity, eventName);
+        return EventIDUtils.generateEventUid(null, sourceType, sourceEntity, sourceEntityCode, eventName);
     }
 
     public String getSourceEntity() {
         return sourceEntity;
+    }
+    public String getSourceEntityCode() {
+        return sourceEntityCode;
     }
 
     public void setSourceEntity(String sourceEntity) {

@@ -19,6 +19,7 @@ import org.slf4j.LoggerFactory;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
 
 
@@ -43,7 +44,7 @@ public class DataSet implements Serializable, Cloneable {
     public static DataSet fromFieldDefinitions(List<FieldDefinition> fields, DataSet dataSet) {
         DataSchemaDefinition schemaDefinition = new DataSchemaDefinition();
         schemaDefinition.setFields(fields);
-        dataSet.setDataSchema(schemaDefinition);
+        dataSet.setSchema(schemaDefinition);
 
         return dataSet;
     }
@@ -57,23 +58,23 @@ public class DataSet implements Serializable, Cloneable {
         if (null != jsonSchema) {
 
             schema = DataSchemaDefinition.fromJSON(jsonSchema);
-            dataset.setDataSchema(schema);
+            dataset.setSchema(schema);
         }
 
         JSONArray jsonData = jsonObj.getJSONArray(DATA_ELEMENT_NAME);
         if (null != jsonData) {
-            dataset.setRows(KVCollectionList.fromJSONTyped(jsonData, schema));
+            dataset.setData(KVCollectionList.fromJSONTyped(jsonData, schema));
         }
 
         return dataset;
     }
 
-    public DataSchemaDefinition getDataSchema() {
+    public DataSchemaDefinition getSchema() {
 
         return schema;
     }
 
-    public void setDataSchema(DataSchemaDefinition fields) {
+    public void setSchema(DataSchemaDefinition fields) {
 
         this.schema = fields;
     }
@@ -83,12 +84,12 @@ public class DataSet implements Serializable, Cloneable {
         return schema.getFields().size();
     }
 
-    public KVCollectionList getRows() {
+    public KVCollectionList getData() {
 
         return data;
     }
 
-    public void setRows(KVCollectionList data) {
+    public void setData(KVCollectionList data) {
 
         this.data = data;
         this.moveToFirst();
@@ -158,7 +159,7 @@ public class DataSet implements Serializable, Cloneable {
 
     public int addRowsFrom(DataSet table, Boolean clone) {
 
-        for (KVCollection row : table.getRows()) {
+        for (KVCollection row : table.getData()) {
 
             if (clone.booleanValue()) {
 
@@ -187,9 +188,24 @@ public class DataSet implements Serializable, Cloneable {
         data = new KVCollectionList();
     }
 
-    public void removeField(String field) throws Exception {
-
-        schema.getFields().remove(field);
+    public void removeField(String fieldCode) throws Exception {
+        if(fieldCode == null || fieldCode.isEmpty()){
+            return;
+        }
+        // 移除表头数据
+        Iterator<FieldDefinition> iterator = schema.getFields().iterator();
+        while (iterator.hasNext()) {
+            if(fieldCode.equals(iterator.next().getCode())){
+                iterator.remove();
+                break;
+            }
+        }
+        // 移除表头对应的值
+        if(data.getLength() > 0){
+            for(KVCollection row : data){
+                row.remove(fieldCode);
+            }
+        }
     }
 
     public Integer rowCount() throws Exception {
@@ -207,14 +223,14 @@ public class DataSet implements Serializable, Cloneable {
         return getRowCount();
     }
 
-    public Boolean hasField(String name) {
+    public Boolean hasField(String code) {
 
-        return schema.hasField(name);
+        return schema.hasField(code);
     }
 
-    public FieldDefinition getField(String name) {
+    public FieldDefinition getField(String code) {
 
-        return schema.getFieldDefinition(name);
+        return schema.getFieldDefinition(code);
     }
 
     public KVCollection getRow(int index) {
@@ -284,7 +300,7 @@ public class DataSet implements Serializable, Cloneable {
     public DataSet cloneStructure() {
 
         DataSet table = new DataSet();
-        table.setDataSchema(schema.clone());
+        table.setSchema(schema.clone());
 
         return table;
     }
@@ -331,7 +347,7 @@ public class DataSet implements Serializable, Cloneable {
 
         DataSet table = cloneStructure();
 
-        filters.resolveFields(table.getDataSchema());
+        filters.resolveFields(table.getSchema());
         for (KVCollection row : data) {
 
             if (!filters.evaluateFilter(row)) {
@@ -389,12 +405,12 @@ public class DataSet implements Serializable, Cloneable {
         AndFilterCollection filter = new AndFilterCollection();
         for (FieldDefinition field : schema.getFields()) {
 
-            if (null == values.getPrimitive(field.getName())) {
+            if (null == values.getPrimitive(field.getCode())) {
 
                 continue;
             }
 
-            filter.addFilter(new RangeFilter(field.getName(), RangeFilter.Type.EQ, values.getValue(field.getName())));
+            filter.addFilter(new RangeFilter(field.getCode(), RangeFilter.Type.EQ, values.getValue(field.getCode())));
         }
 
         filterRows(filter);
@@ -423,11 +439,11 @@ public class DataSet implements Serializable, Cloneable {
         AndFilterCollection filter = new AndFilterCollection();
         for (FieldDefinition field : schema.getFields()) {
 
-            if (null == values.getPrimitive(field.getName())) {
+            if (null == values.getPrimitive(field.getCode())) {
                 continue;
             }
 
-            filter.addFilter(new RangeFilter(field.getName(), RangeFilter.Type.EQ, values.getValue(field.getName())));
+            filter.addFilter(new RangeFilter(field.getCode(), RangeFilter.Type.EQ, values.getValue(field.getCode())));
         }
 
         return delete(filter);
@@ -473,7 +489,7 @@ public class DataSet implements Serializable, Cloneable {
     public void sort(JSONObject jsonObject) throws Exception {
 
         SortCollection sorts = new SortCollection();
-        sorts.addSort(new GenericSorter(jsonObject.getString("name"), jsonObject.optBoolean("ascending", true)));
+        sorts.addSort(new GenericSorter(jsonObject.getString("code"), jsonObject.optBoolean("ascending", true)));
 
         sortRows(sorts);
     }

@@ -263,8 +263,9 @@ public abstract class AbstractDatabaseServer implements DatabaseServer {
         String[] jdbcTypes = new String[columnCount];
         for (int i = 0; i < columnCount; i++) {
             definition = new FieldDefinition();
-            definition.setName(metaData.getColumnName(i + 1));
-            definition.setCode(metaData.getColumnName(i + 1));
+            String columnName = metaData.getColumnName(i + 1);
+            definition.setName(columnName);
+            definition.setCode(columnName);
 
             jdbcType = metaData.getColumnTypeName(i + 1);
 
@@ -286,7 +287,7 @@ public abstract class AbstractDatabaseServer implements DatabaseServer {
             row = new KVCollection();
 
             for (int i = 0; i < columnCount; i++) {
-                if (resultSet.wasNull() || !StringUtils.hasText(jdbcType = jdbcTypes[i])) {
+                if (null == resultSet.getObject(i + 1) || !StringUtils.hasText(jdbcType = jdbcTypes[i])) {
                     continue;
                 }
 

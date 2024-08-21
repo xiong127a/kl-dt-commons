@@ -15,7 +15,7 @@ import com.zb.kl.kldtmetadata.types.OriginType;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
-import com.zb.kl.kldtskeleton.entity.PublisherReference;
+import com.zb.kl.kldtskeleton.eventrouting.PublisherReference;
 import com.zb.kl.kldtskeleton.eventrouting.EventRouter;
 import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
 import com.zb.kl.kldtskeleton.service.IEventProvider;
@@ -119,7 +119,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
      */
     @Override
     public String getCode() {
-        return this.connParam.getName();
+        return this.connParam == null ? "" : this.connParam.getName();
     }
 
     /**
@@ -278,7 +278,8 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
         DataSet eventData = DataSet.fromFieldDefinitions(fields, dataSet);
         DtEvent dtEvent = DtEvent.builder()
                 .eventName(eventDefinition.getCode())
-                .sourceEntity(digitalSystemCode)
+                .sourceCode(digitalSystemCode)
+                .sourceEntityCode(String.valueOf(getId()))
                 .sourceType(getModelType())
                 .eventTime(DateTime.now())
                 .eventData(eventData)

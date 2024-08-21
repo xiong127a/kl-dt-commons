@@ -1,12 +1,14 @@
 package com.zb.kl.kldtskeleton.entity;
 
 import com.zb.kl.kldtmetadata.types.ModelType;
-import lombok.EqualsAndHashCode;
 
-@EqualsAndHashCode
+import java.util.Objects;
+
+
 public class EntityReference {
     private ModelType entityType;
     private String entityName;
+    private String entityCode;
 
 
     public EntityReference() {
@@ -14,8 +16,9 @@ public class EntityReference {
         this.entityType = ModelType.Unknown;
     }
 
-    public EntityReference(String name, ModelType type) {
+    public EntityReference(String name, String entityCode, ModelType type) {
         this.entityName = name;
+        this.entityCode = entityCode;
         this.entityType = type;
     }
 
@@ -35,4 +38,16 @@ public class EntityReference {
         this.entityType = type;
     }
 
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        EntityReference that = (EntityReference) o;
+        return entityType.name().equals(that.entityType.name()) && Objects.equals(entityName, that.entityName) && Objects.equals(entityCode, that.entityCode);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(entityType.name(), entityName, entityCode);
+    }
 }

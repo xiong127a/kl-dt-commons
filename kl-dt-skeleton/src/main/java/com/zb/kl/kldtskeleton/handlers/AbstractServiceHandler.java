@@ -1,13 +1,21 @@
 package com.zb.kl.kldtskeleton.handlers;
 
 
+import com.google.common.collect.Maps;
 import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceImplementationDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
+import com.zb.kl.kldtskeleton.entity.AssociationEntity;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
+import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
+import org.mozilla.javascript.Context;
+import org.mozilla.javascript.Scriptable;
+import org.mozilla.javascript.ScriptableObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.util.Map;
 
 /**
  *  抽象服务处理器
@@ -88,4 +96,26 @@ public abstract class AbstractServiceHandler implements IServiceHandler {
     public void setProviderClazz(Class providerClazz) {
     }
 
+    /**
+     * Add AssociationEntities property to scope.
+     * @param digitalTwin
+     * @param scope
+     * @throws Exception
+     */
+    public static void addAssociationEntities(DigitalTwin digitalTwin, Scriptable scope) throws Exception {
+        DataSet dataSet = DigitalTwin.getRelationEntityCode(digitalTwin.getAbilityCode(), digitalTwin.getCode(), null);
+
+        Map<String, Object> associationMap = Maps.newHashMap();
+        for (KVCollection kvCollection : dataSet.getData()) {
+            associationMap.put(kvCollection.getStringValue("relationCode"), AssociationEntity.builder()
+                    .relationCode(kvCollection.getStringValue("relationCode"))
+                    .abilityCode(kvCollection.getStringValue("abilityCode"))
+                    .twinCode(kvCollection.getStringValue("twinCode"))
+                    .entityCode(kvCollection.getStringValue("entityCode"))
+                    .relationTwinCode(kvCollection.getStringValue("relationTwinCode"))
+                    .relationEntityCode(kvCollection.getStringValue("relationEntityCode")).build());
+        }
+
+        ScriptableObject.putProperty(scope, "AssociationEntities", Context.javaToJS(associationMap, scope));
+    }
 }

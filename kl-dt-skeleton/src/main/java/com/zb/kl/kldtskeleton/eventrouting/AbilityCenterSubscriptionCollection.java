@@ -1,4 +1,4 @@
-package com.zb.kl.kldtskeleton.entity;
+package com.zb.kl.kldtskeleton.eventrouting;
 
 import java.util.concurrent.ConcurrentHashMap;
 

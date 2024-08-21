@@ -73,6 +73,9 @@ public class DigitalTwinRelation implements Serializable {
     @TableField("twin_relation_code")
     private String twinRelationCode;
 
+    @TableField("twin_relation_name")
+    private String twinRelationName;
+
     @ApiModelProperty("相关孪生体")
     @TableField(exist = false)
     private String twinRelation;

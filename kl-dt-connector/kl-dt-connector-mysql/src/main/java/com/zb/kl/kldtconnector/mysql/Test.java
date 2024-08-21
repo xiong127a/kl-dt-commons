@@ -48,7 +48,7 @@ public class Test {
         condition.add(createCondition);
 
         DataSet dataSet = digitalSystem.select("kl_dt_models", "digital_thread_definition", condition);
-        System.out.println(dataSet.getRows());
+        System.out.println(dataSet.getData());
 
     }
 

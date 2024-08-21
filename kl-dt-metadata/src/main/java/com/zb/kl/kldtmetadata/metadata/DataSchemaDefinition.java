@@ -52,7 +52,7 @@ public class DataSchemaDefinition extends BaseDefinition implements Cloneable {
             return false;
         }
         for (FieldDefinition field : ds1.getFields()) {
-            FieldDefinition field2 = ds2.getFieldDefinition(field.getName());
+            FieldDefinition field2 = ds2.getFieldDefinition(field.getCode());
             if (field2 == null) {
                 return false;
             }
@@ -73,12 +73,12 @@ public class DataSchemaDefinition extends BaseDefinition implements Cloneable {
         return ModelType.DataSchema;
     }
 
-    public boolean hasField(String name) {
+    public boolean hasField(String code) {
         if (null == fields || fields.isEmpty()) {
             return false;
         }
         for (FieldDefinition def : fields) {
-            if (name.equals(def.getName())) {
+            if (code.equals(def.getCode())) {
                 return true;
             }
         }
@@ -89,12 +89,12 @@ public class DataSchemaDefinition extends BaseDefinition implements Cloneable {
         fields.add(field);
     }
 
-    public FieldDefinition getFieldDefinition(String name) {
+    public FieldDefinition getFieldDefinition(String code) {
         if (null == fields || fields.isEmpty()) {
             return null;
         }
         for (FieldDefinition def : fields) {
-            if (name.equals(def.getName())) {
+            if (code.equals(def.getCode())) {
                 return def;
             }
         }
@@ -135,12 +135,12 @@ public class DataSchemaDefinition extends BaseDefinition implements Cloneable {
             return false;
         }
         DataSchemaDefinition that = (DataSchemaDefinition) o;
-        return this.getName().equals(that.getName());
+        return this.getCode().equals(that.getCode());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(this.getName());
+        return Objects.hash(this.getCode());
     }
 }
 

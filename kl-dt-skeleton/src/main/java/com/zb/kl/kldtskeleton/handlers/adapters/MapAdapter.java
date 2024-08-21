@@ -30,10 +30,9 @@ public final class MapAdapter extends NativeJavaObject {
 
     @Override
     public Object get(String name, Scriptable start) {
-
         Object value = getMap().get(name);
-        if (value == null) {
 
+        if (value == null) {
             return super.get(name, start);
         }
 

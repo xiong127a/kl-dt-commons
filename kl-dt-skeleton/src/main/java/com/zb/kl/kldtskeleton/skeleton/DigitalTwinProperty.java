@@ -7,7 +7,8 @@ import com.zb.kl.kldtmetadata.metadata.PropertyDefinition;
 import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.TimeValue;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
-import com.zb.kl.kldtcommons.utils.RedisUtil;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
+import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -29,6 +30,7 @@ public class DigitalTwinProperty {
     private PropertyBindingDefinition bindingDocument;
     private AspectModel aspectModel;
     private DataType dataType;
+    private final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
 
     public DigitalTwinProperty(String entityName, PropertyDefinition definition, PropertyBindingDefinition bindingDocument, AspectModel aspectModel) {
         this.entityName = entityName;
@@ -65,7 +67,7 @@ public class DigitalTwinProperty {
 
                 //TODO:get value from redis by entityCode
 
-                Object value = RedisUtil.getHashValue(entityCode, aspectPropName);
+                Object value = igniteCacheAble.getHashValue(entityCode, aspectPropName);
 
                 if (null != value) {
                     return objectMapper.convertValue(value, TimeValue.class);
@@ -95,7 +97,7 @@ public class DigitalTwinProperty {
             String entityCode = ThreadLocalUtil.getEntityCode();
 
             //todo aspectPropName 是name吗
-            RedisUtil.addHashValue(entityCode, aspectPropName, objectMapper.writeValueAsString(new TimeValue(System.currentTimeMillis(), value)));
+            igniteCacheAble.addHashValue(entityCode, aspectPropName, objectMapper.writeValueAsString(new TimeValue(System.currentTimeMillis(), value)));
         }
     }
 

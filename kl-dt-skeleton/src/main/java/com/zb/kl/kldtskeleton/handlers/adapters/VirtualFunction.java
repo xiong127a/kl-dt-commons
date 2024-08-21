@@ -12,6 +12,7 @@ import com.zb.kl.kldtskeleton.handlers.ValueConverter;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
+import lombok.Setter;
 import org.json.JSONObject;
 import org.mozilla.javascript.*;
 import org.slf4j.Logger;
@@ -25,6 +26,8 @@ public final class VirtualFunction implements Function {
 
     private final String name;
     private final IServiceProvider target;
+
+    @Setter
     private String relationCode;
 
     VirtualFunction(IServiceProvider target, String name) {
@@ -146,7 +149,7 @@ public final class VirtualFunction implements Function {
             DataSet serviceResult;
             if (target instanceof DigitalTwin digitalTwin) {
 
-                try (DigitalEntityReserver reserver = new DigitalEntityReserver(digitalTwin, getRelationCode())) {
+                try (DigitalEntityReserver reserver = new DigitalEntityReserver(digitalTwin, relationCode, name, values)) {
 
                     serviceResult = target.executeService(name, values);
                 }
@@ -312,11 +315,4 @@ public final class VirtualFunction implements Function {
         throw new UnsupportedOperationException();
     }
 
-    public void setRelationCode(String relationCode) {
-        this.relationCode = relationCode;
-    }
-
-    public String getRelationCode() {
-        return this.relationCode;
-    }
 }

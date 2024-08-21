@@ -28,7 +28,7 @@ public class KVCollection extends HashMap<String, IBasicType> implements Cloneab
         KVCollection values = new KVCollection();
         for (FieldDefinition field : type.getFields()) {
 
-            Object oValue = jsonRow.opt(field.getName());
+            Object oValue = jsonRow.opt(field.getCode());
             if (oValue != null && oValue != JSONObject.NULL) {
 
                 IBasicType newValue = null;
@@ -39,14 +39,14 @@ public class KVCollection extends HashMap<String, IBasicType> implements Cloneab
 
                         continue;
                     }
-                    values.put(field.getName(), newValue);
+                    values.put(field.getCode(), newValue);
                 } catch (Exception eConvert) {
 
                     if (field.getDefaultValue() == null) {
                         continue;
                     }
 
-                    values.put(field.getName(), field.getDefaultValue());
+                    values.put(field.getCode(), field.getDefaultValue());
                 }
                 continue;
             }
@@ -56,68 +56,68 @@ public class KVCollection extends HashMap<String, IBasicType> implements Cloneab
                 continue;
             }
 
-            values.put(field.getName(), field.getDefaultValue());
+            values.put(field.getCode(), field.getDefaultValue());
         }
 
         return values;
     }
 
-    public Object getSerializedValue(String name) throws Exception {
+    public Object getSerializedValue(String code) throws Exception {
         Object value = null;
-        IBasicType primitiveType = this.get(name);
+        IBasicType primitiveType = this.get(code);
         if (null != primitiveType) {
             value = primitiveType.getSerializedValue();
         }
         return value;
     }
 
-    public void setValue(String name, IBasicType value) throws Exception {
-        this.put(name, value);
+    public void setValue(String code, IBasicType value) throws Exception {
+        this.put(code, value);
     }
 
     public void setValue(FieldDefinition field, Object value) throws Exception {
-        this.put(field.getName(), DataType.convertToPrimitive(value, field.getDataType()));
+        this.put(field.getCode(), DataType.convertToPrimitive(value, field.getDataType()));
     }
 
-    public void setValue(String name, Object value, DataType dataType) throws Exception {
-        this.put(name, DataType.convertToPrimitive(value, dataType));
+    public void setValue(String code, Object value, DataType dataType) throws Exception {
+        this.put(code, DataType.convertToPrimitive(value, dataType));
     }
 
-    public void setBooleanValue(String name, Object value) throws Exception {
-        this.setValue(name, value, DataType.BOOLEAN);
+    public void setBooleanValue(String code, Object value) throws Exception {
+        this.setValue(code, value, DataType.BOOLEAN);
     }
 
-    public void setNumberValue(String name, Object value) throws Exception {
-        this.setValue(name, value, DataType.DOUBLE);
+    public void setNumberValue(String code, Object value) throws Exception {
+        this.setValue(code, value, DataType.DOUBLE);
     }
 
-    public void setIntegerValue(String name, Object value) throws Exception {
-        this.setValue(name, value, DataType.INT);
+    public void setIntegerValue(String code, Object value) throws Exception {
+        this.setValue(code, value, DataType.INT);
     }
 
-    public void setLongValue(String name, Object value) throws Exception {
-        this.setValue(name, value, DataType.LONG);
+    public void setLongValue(String code, Object value) throws Exception {
+        this.setValue(code, value, DataType.LONG);
     }
 
-    public void setDataSetValue(String name, Object value) throws Exception {
-        this.setValue(name, value, DataType.DATASET);
+    public void setDataSetValue(String code, Object value) throws Exception {
+        this.setValue(code, value, DataType.DATASET);
     }
 
-    public void setDateTimeValue(String name, Object value) throws Exception {
-        this.setValue(name, value, DataType.DATETIME);
+    public void setDateTimeValue(String code, Object value) throws Exception {
+        this.setValue(code, value, DataType.DATETIME);
     }
 
-    public void setStringValue(String name, Object value) throws Exception {
-        this.setValue(name, value, DataType.STRING);
+    public void setStringValue(String code, Object value) throws Exception {
+        this.setValue(code, value, DataType.STRING);
     }
 
-    public void setJSONValue(String name, Object value) throws Exception {
-        this.setValue(name, value, DataType.JSON);
+    public void setJSONValue(String code, Object value) throws Exception {
+        this.setValue(code, value, DataType.JSON);
     }
 
-    public Object getValue(String name) {
-        if (this.containsKey(name)) {
-            IBasicType value = this.get(name);
+    public Object getValue(String code) {
+        if (this.containsKey(code)) {
+            IBasicType value = this.get(code);
             if (value != null) {
                 return value.getValue();
             }
@@ -126,9 +126,9 @@ public class KVCollection extends HashMap<String, IBasicType> implements Cloneab
         return null;
     }
 
-    public String getStringValue(String name) {
-        if (this.containsKey(name)) {
-            IBasicType value = this.get(name);
+    public String getStringValue(String code) {
+        if (this.containsKey(code)) {
+            IBasicType value = this.get(code);
             if (value != null) {
                 return value.getStringValue();
             }
@@ -137,8 +137,8 @@ public class KVCollection extends HashMap<String, IBasicType> implements Cloneab
         return null;
     }
 
-    public IBasicType getPrimitive(String name) {
-        return this.get(name);
+    public IBasicType getPrimitive(String code) {
+        return this.get(code);
     }
 
     @Override
@@ -176,8 +176,8 @@ public class KVCollection extends HashMap<String, IBasicType> implements Cloneab
         return true;
     }
 
-    public boolean has(String name) {
-        return this.containsKey(name);
+    public boolean has(String key) {
+        return this.containsKey(key);
     }
 
     public DataSet toDataSet() {

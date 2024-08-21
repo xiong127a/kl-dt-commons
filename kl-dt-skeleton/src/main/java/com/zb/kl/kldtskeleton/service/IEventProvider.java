@@ -13,6 +13,13 @@ import java.util.Map;
  * @description
  **/
 public interface IEventProvider {
+
+    /**
+     * 数字系统id
+     * @return
+     */
+    String getId();
+
     /***
      * 发送事件
      *
@@ -47,4 +54,5 @@ public interface IEventProvider {
      * @return
      */
     EventDefinition getEventDefinition(String eventName);
+
 }

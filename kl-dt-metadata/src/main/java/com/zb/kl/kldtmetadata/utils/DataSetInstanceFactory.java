@@ -24,7 +24,7 @@ public final class DataSetInstanceFactory {
             throw new Exception("No Data Schema Provided");
         }
         dt = new DataSet();
-        dt.setDataSchema(t.clone());
+        dt.setSchema(t.clone());
         return dt;
     }
 
@@ -86,7 +86,7 @@ public final class DataSetInstanceFactory {
         final DataSchemaDefinition t = new DataSchemaDefinition();
         t.addFieldDefinition(new FieldDefinition("value", value.getDataType().name()));
         final DataSet table = new DataSet();
-        table.setDataSchema(t);
+        table.setSchema(t);
         final KVCollection values = new KVCollection();
         values.put("value", value);
         table.addRow(values);

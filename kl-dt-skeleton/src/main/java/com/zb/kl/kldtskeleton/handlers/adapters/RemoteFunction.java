@@ -18,6 +18,7 @@ import com.zb.kl.kldtskeleton.handlers.ValueConverter;
 import com.zb.kl.kldtskeleton.managers.RemoteDigitalTwin;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
+import lombok.Setter;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.mozilla.javascript.*;
@@ -33,6 +34,7 @@ public final class RemoteFunction implements Function {
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final String name;
     private final RemoteDigitalTwin target;
+    @Setter
     private String relationCode;
 
     RemoteFunction(RemoteDigitalTwin target, String name) {
@@ -54,7 +56,7 @@ public final class RemoteFunction implements Function {
             }
 
             /*0. transit tracking information */
-            Map<String, Object> requestParams = Maps.newHashMap();
+            KVCollection values = new KVCollection();
 
             /*1. parser the arguments*/
             List<FieldDefinition> parameters = serviceDefinition.getParameters();
@@ -101,7 +103,7 @@ public final class RemoteFunction implements Function {
                                         name, target.getCode(), paramName, convertedValue.getStringValue());
                             }
 
-                            requestParams.put(paramName, convertedValue.getValue());
+                            values.put(paramName, convertedValue);
                         }
 
                     } else {
@@ -142,16 +144,23 @@ public final class RemoteFunction implements Function {
                                         name, target.getCode(), paramName, convertedValue.getStringValue());
                             }
 
-                            requestParams.put(paramName, convertedValue.getValue());
+                            values.put(paramName, convertedValue);
                         }
                     }
                 }
             }
 
             String responseStr;
-            try (DigitalEntityReserver reserver = new DigitalEntityReserver(target, getRelationCode())) {
+            Map<String, Object> requestParams = Maps.newHashMap();
+            values.forEach((requestName,ibasicType) -> requestParams.put(requestName,ibasicType.getValue()));
+            try (DigitalEntityReserver reserver = new DigitalEntityReserver(target, relationCode, name, values)) {
 
-                requestParams.put("entityCode", ThreadLocalUtil.getEntityCode());
+                String entityCode = "entityCode";
+                if (!requestParams.containsKey(entityCode)){
+                    //It's check whether it has Entity code.
+                    requestParams.put("entityCode", ThreadLocalUtil.getEntityCode());
+                }
+
                 requestParams.put("abilityCode", ThreadLocalUtil.getAbilityCode());
 
                 /*2. execute service*/
@@ -339,13 +348,5 @@ public final class RemoteFunction implements Function {
     @Override
     public void put(final int index, final Scriptable start, final Object value) {
         throw new UnsupportedOperationException();
-    }
-
-    public String getRelationCode() {
-        return relationCode;
-    }
-
-    public void setRelationCode(String relationCode) {
-        this.relationCode = relationCode;
     }
 }

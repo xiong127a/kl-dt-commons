@@ -68,7 +68,7 @@ public final class BasicDataSet implements IBasicType<BasicDataSet, DataSet>, Cl
 
     public int compare(DataSet v1, DataSet v2) {
         int result = 0;
-        if (!v1.getDataSchema().matches(v2.getDataSchema())) {
+        if (!v1.getSchema().matches(v2.getSchema())) {
             result = 1;
         }
         if (result == 0) {

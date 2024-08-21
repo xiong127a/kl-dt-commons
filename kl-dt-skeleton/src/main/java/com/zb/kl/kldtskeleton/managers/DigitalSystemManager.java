@@ -15,6 +15,10 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class DigitalSystemManager extends BaseManager<DigitalSystem, DigitalSystemDefinition> {
 
+    private static final class DigitalSystemManagerHolder {
+        static final DigitalSystemManager DIGITAL_SYSTEM_MANAGER = new DigitalSystemManager();
+    }
+
     public static DigitalSystemManager getInstance() {
         return DigitalSystemManagerHolder.DIGITAL_SYSTEM_MANAGER;
     }
@@ -30,13 +34,7 @@ public class DigitalSystemManager extends BaseManager<DigitalSystem, DigitalSyst
 
     @Override
     public void createEntity(DigitalSystem entity) throws Exception {
-        //todo 将code放入管理器中
+        //此处使用数字系统id作为唯一key，因为同一类型的连接可能有多个，如KAFKA连接可能有多个,topic不一样
         entityCollections.put(entity.getId(), entity);
-        entityCollections.put(entity.getDigitalSystemCode(), entity);
-
-    }
-
-    private static final class DigitalSystemManagerHolder {
-        static final DigitalSystemManager DIGITAL_SYSTEM_MANAGER = new DigitalSystemManager();
     }
 }
