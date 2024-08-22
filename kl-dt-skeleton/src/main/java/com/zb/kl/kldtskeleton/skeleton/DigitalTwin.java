@@ -1,8 +1,8 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.util.StrUtil;
 import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -40,12 +40,9 @@ import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.service.IPropertyProvider;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
-import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
-import com.zb.kl.kldtskeleton.utils.RedissonUtil;
-import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
+import com.zb.kl.kldtskeleton.utils.*;
 import lombok.Getter;
 import lombok.Setter;
-import com.zb.kl.kldtskeleton.utils.*;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.json.JSONObject;
@@ -878,6 +875,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
     }
 
+    public void setPropertyDefinitionMap(Map<String, PropertyDefinition> propertyDefinitionMap) {
+        this.propertyDefinitionMap = propertyDefinitionMap;
+    }
+
     public void setPropertyDefinitionMap(List<PropertyDefinition> propertyDefinitions) {
         if (null == propertyDefinitions || propertyDefinitions.isEmpty()) {
             return;
@@ -895,6 +896,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         this.propertyBindingDefinitionMap = bindingDocuments.stream().collect(Collectors.toMap(PropertyBindingDefinition::getCode, p -> p));
     }
 
+    public void setServiceDefinitionMap(Map<String, ServiceDefinition> serviceDefinitionMap) {
+        this.serviceDefinitionMap = serviceDefinitionMap;
+    }
+
     public void setServiceDefinitionMap(List<ServiceDefinition> serviceDefinitions) {
         if (null == serviceDefinitions || serviceDefinitions.isEmpty()) {
 
@@ -903,6 +908,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         this.serviceDefinitionMap = serviceDefinitions.stream().collect(Collectors.toMap(ServiceDefinition::getCode, p -> p));
+    }
+
+    public void setServiceImplementationDefinitionMap(Map<String, ServiceImplementationDefinition> serviceImplementationDefinitionMap) {
+        this.serviceImplementationDefinitionMap = serviceImplementationDefinitionMap;
     }
 
     public void setServiceImplementationDefinitionMap(List<ServiceImplementationDefinition> serviceImplementationDefinitions) {
@@ -988,19 +997,36 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             List<AssociationEntity> associations = Lists.newArrayList();
 
             Object hashValue = igniteCacheAble.getHashValue(Constant.RELATION_ENTITY_PRE + abilityCode + ":" + getCode(), ThreadLocalUtil.getEntityCode());
+            boolean handled = false;
             if (null != hashValue) {
                 associations = objectMapper.convertValue(hashValue, new TypeReference<>() {
                 });
+
+                for (AssociationEntity association : associations) {
+                    //Update twin relation code
+                    if (relationCode.equals(association.getRelationCode())) {
+                        association.setAbilityCode(getAbilityCode());
+                        association.setTwinCode(getCode());
+                        association.setEntityCode(ThreadLocalUtil.getEntityCode());
+                        association.setRelationTwinCode(relationTwinCode);
+                        association.setRelationEntityCode(relationEntityCode);
+
+                        handled = true;
+                        break;
+                    }
+                }
             }
 
-            associations.add(AssociationEntity.builder()
-                    .abilityCode(getAbilityCode())
-                    .relationCode(relationCode)
-                    .twinCode(getCode())
-                    .entityCode(ThreadLocalUtil.getEntityCode())
-                    .relationTwinCode(relationTwinCode)
-                    .relationEntityCode(relationEntityCode)
-                    .build());
+            if (!handled) {
+                associations.add(AssociationEntity.builder()
+                        .abilityCode(getAbilityCode())
+                        .relationCode(relationCode)
+                        .twinCode(getCode())
+                        .entityCode(ThreadLocalUtil.getEntityCode())
+                        .relationTwinCode(relationTwinCode)
+                        .relationEntityCode(relationEntityCode)
+                        .build());
+            }
 
             igniteCacheAble.addHashValue(Constant.RELATION_ENTITY_PRE + abilityCode + ":" + getCode(), ThreadLocalUtil.getEntityCode(), associations);
 
