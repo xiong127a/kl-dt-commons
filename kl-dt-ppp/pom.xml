@@ -20,7 +20,7 @@
     <dependencies>
         <dependency>
             <groupId>com.zb.kl</groupId>
-            <artifactId>kl-dt-base</artifactId>
+            <artifactId>kl-dt-metadata</artifactId>
         </dependency>
 
     </dependencies>

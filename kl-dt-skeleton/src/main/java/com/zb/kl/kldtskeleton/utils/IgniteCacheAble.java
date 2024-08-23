@@ -24,13 +24,13 @@ public interface IgniteCacheAble {
 
     <V> void addSet(String key, Set<V> value);
 
-    <V> void addSetValue(String key, V... values);
+    <V> void addSetValue(String key, V value);
 
     <V> Set<V> getSet(String key);
 
     <V> boolean isMember(String key, V value);
 
-    <V> void delSetValue(String key, V... values);
+    <V> void delSetValue(String key, V value);
 
     <K, V> void addHashValue(String key, K hashKey, V hashValue);
 

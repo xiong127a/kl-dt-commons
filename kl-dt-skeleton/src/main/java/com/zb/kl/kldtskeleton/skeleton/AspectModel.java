@@ -21,6 +21,7 @@ import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.EntityUtilities;
+import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
 import com.zb.kl.kldtskeleton.digital_system.definition.AbstractDigitalSystemAdapterProvider;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
@@ -62,21 +63,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     private static final String INIT_PROP_FLAG = "init_prop_flag";
     private static final String DESCRIPTION = "description";
     private static final Set<String> INNER_PROPERTIES;
-
     private static final EventRouter EVENT_ROUTER;
-
-    static {
-        INNER_PROPERTIES = new HashSet<>(3);
-        INNER_PROPERTIES.add("code");
-        INNER_PROPERTIES.add("name");
-        INNER_PROPERTIES.add(DESCRIPTION);
-
-        EVENT_ROUTER = EventRouter.getInstance();
-    }
-
-    /**
-     * Map<EntityId,Map<PropertyName,AspectProperty>>
-     */
+    //Map<EntityId,Map<PropertyName,AspectProperty>>
     private final Map<String, LinkedHashMap<String, AspectProperty>> propertyCollection = new ConcurrentHashMap<>();
     protected AbstractDigitalSystemAdapterProvider provider;
     private AspectDefinition aspectDefinition;
@@ -90,26 +78,26 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     @JsonIgnore
     /*Event handler collection. EventUid->Handler*/
     private Map<String, List<IServiceHandler>> eventHandlerCollection;
-    /**
-     * 被哪个孪生体持有
-     */
+    //被哪个孪生体持有
     @JsonIgnore
     private DigitalTwin digitalTwin;
-    /**
-     * 被孪生体绑定时，孪生体的属性名称
-     */
+    //被孪生体绑定时，孪生体的属性名称
     private String digitalTwinPropertyName;
-    /**
-     * 被孪生体绑定时，孪生体的属性Id
-     */
+    //被孪生体绑定时，孪生体的属性Id
     private String digitalTwinPropertyId;
-
-    /**
-     * 数字系统id
-     */
+    //数字系统id
     private String digitalSystemID;
-
     private final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
+    private final TSDBPersistence tsdbPersistence = SpringContextUtil.getBean(TSDBPersistence.class);
+
+    static {
+        INNER_PROPERTIES = new HashSet<>(3);
+        INNER_PROPERTIES.add("code");
+        INNER_PROPERTIES.add("name");
+        INNER_PROPERTIES.add(DESCRIPTION);
+
+        EVENT_ROUTER = EventRouter.getInstance();
+    }
 
     public AspectModel() {
     }
@@ -472,6 +460,9 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         internalSetProperty(property, propertyValue, utcMillis);
+
+        //entity attribute store
+        tsdbPersistence.save(ThreadLocalUtil.getEntityCode(),getDigitalTwinPropertyName(),propertyName,propertyValue,utcMillis);
     }
 
     /**
