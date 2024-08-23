@@ -11,6 +11,8 @@
         <module>kl-dt-base</module>
         <module>kl-dt-metadata</module>
         <module>kl-dt-skeleton</module>
+        <!-- 图数据库 -->
+        <module>kl-dt-ppp</module>
     </modules>
     <packaging>pom</packaging>
     <description>Kunlun digital twin platform</description>
@@ -101,6 +103,10 @@
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>com.zb.kl</groupId>
+            <artifactId>kl-dt-base</artifactId>
         </dependency>
 
     </dependencies>
