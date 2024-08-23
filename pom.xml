@@ -104,11 +104,6 @@
             <artifactId>lombok</artifactId>
             <optional>true</optional>
         </dependency>
-        <dependency>
-            <groupId>com.zb.kl</groupId>
-            <artifactId>kl-dt-base</artifactId>
-        </dependency>
-
     </dependencies>
 
     <dependencyManagement>
