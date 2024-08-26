@@ -1,0 +1,29 @@
+package com.zb.kl.kldtppp.entity.dto;
+
+import io.swagger.annotations.ApiModel;
+import io.swagger.annotations.ApiModelProperty;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.io.Serializable;
+
+/**
+ * 创建能力中心入参
+ */
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+@Data
+@ApiModel(value = "创建孪生体实体表入参", description = "创建孪生体实体表入参")
+public class TwinEntityCreateDto implements Serializable {
+
+    @ApiModelProperty(value = "能力中心code")
+    private String abilityCode;
+
+    @ApiModelProperty(value = "孪生体id")
+    private String twinId;
+
+
+}

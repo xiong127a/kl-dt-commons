@@ -129,6 +129,11 @@
                 <artifactId>kl-dt-metadata</artifactId>
                 <version>0.0.1-SNAPSHOT</version>
             </dependency>
+            <dependency>
+                <groupId>com.zb.kl</groupId>
+                <artifactId>kl-dt-ppp</artifactId>
+                <version>0.0.1-SNAPSHOT</version>
+            </dependency>
             <!-- drools规则引擎-START -->
             <dependency>
                 <groupId>org.kie</groupId>

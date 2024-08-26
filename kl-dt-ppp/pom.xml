@@ -8,8 +8,11 @@
         <artifactId>kl-dt-commons</artifactId>
         <version>0.0.1-SNAPSHOT</version>
     </parent>
-    <!-- 图数据库 -->
+
+    <!-- 数据持久扩展 -->
     <artifactId>kl-dt-ppp</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <name>kl-dt-ppp</name>
 
     <properties>
         <maven.compiler.source>17</maven.compiler.source>
