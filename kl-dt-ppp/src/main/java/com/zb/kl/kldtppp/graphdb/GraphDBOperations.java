@@ -19,7 +19,14 @@ public abstract class GraphDBOperations {
      * @param request
      * @return
      */
-public abstract Response createAbilityCenter(AbilityCenterCreateDto request);
+    public abstract Response createAbilityCenter(AbilityCenterCreateDto request);
+
+    /**
+     * 删除能力中心
+     * @param request
+     * @return
+     */
+    public abstract Response deleteAbilityCenter(AbilityCenterCreateDto request);
 
     /**
      * 创建孪生体实体
