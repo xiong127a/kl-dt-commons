@@ -5,6 +5,7 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import com.zb.kl.kldtcommons.common.Constant;
@@ -21,6 +22,8 @@ import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.EntityUtilities;
+import com.zb.kl.kldtppp.entity.dto.TSDBQueryDto;
+import com.zb.kl.kldtppp.entity.dto.TSDBSaveDto;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
 import com.zb.kl.kldtskeleton.digital_system.definition.AbstractDigitalSystemAdapterProvider;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
@@ -461,8 +464,17 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
         internalSetProperty(property, propertyValue, utcMillis);
 
-        //entity attribute store
-        tsdbPersistence.save(ThreadLocalUtil.getEntityCode(),getDigitalTwinPropertyName(),propertyName,propertyValue,utcMillis);
+        PropertyDefinition definition = propertyDefinitionMap.get(propertyName);
+
+        if (definition.getIsLogged()) {
+            tsdbPersistence.save(TSDBSaveDto.builder().abilityCode(digitalTwin.getAbilityCode())
+                    .entityCode(ThreadLocalUtil.getEntityCode())
+                    .entityPropCode(getDigitalTwinPropertyName())
+                    .aspectAttrCode(propertyName)
+                    .propertyValue(propertyValue)
+                    .millis(utcMillis)
+                    .build());
+        }
     }
 
     /**
@@ -1083,4 +1095,29 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         return eventHandlerCollection.get(eventUid);
     }
 
+    /*public DataSet getPropertyValueHis(String aspectPropCode, Long start, Long end) {
+        return tsdbPersistence.get(start, end, getDigitalTwin().getAbilityCode(),
+                ThreadLocalUtil.getEntityCode(), getDigitalTwinPropertyName(), getPropertyDefinition(aspectPropCode));
+    }*/
+
+    public DataSet getAspectPropertiesValueHis(Long start, Long end, String aspectPropertyCodes) {
+        List<PropertyDefinition> propertyList = Lists.newArrayList();
+        if (StrUtil.isNotBlank(aspectPropertyCodes)) {
+            List<String> aspectPropertyCodeList = Arrays.stream(aspectPropertyCodes.split(",")).toList();
+
+            for (String aspectPropertyCode : aspectPropertyCodeList) {
+                propertyList.add(propertyDefinitionMap.get(aspectPropertyCode));
+            }
+        } else {
+            propertyList.addAll(aspectDefinition.getProperties());
+        }
+
+        return tsdbPersistence.get(TSDBQueryDto.builder()
+                .start(start)
+                .end(end)
+                .abilityCode(getDigitalTwin().getAbilityCode())
+                .entityCode(ThreadLocalUtil.getEntityCode())
+                .entityPropCode(getDigitalTwinPropertyName())
+                .propertyDefinitions(propertyList).build());
+    }
 }
