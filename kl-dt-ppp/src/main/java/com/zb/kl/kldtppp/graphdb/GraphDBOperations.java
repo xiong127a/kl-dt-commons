@@ -29,6 +29,13 @@ public abstract Response createAbilityCenter(AbilityCenterCreateDto request);
     public abstract Response createTwinEntity(TwinEntityCreateDto request);
 
     /**
+     * 删除孪生体实体表
+     * @param request
+     * @return
+     */
+    public abstract Response deleteTwinEntity(TwinEntityCreateDto request);
+
+    /**
      * 创建孪生体实体关系表
      * @param request
      * @return
