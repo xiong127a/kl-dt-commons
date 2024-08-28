@@ -1,11 +1,13 @@
 package com.zb.kl.kldtcommons.utils;
 
 import cn.hutool.core.net.url.UrlBuilder;
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpResponse;
 import cn.hutool.http.Method;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
+import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletRequest;
 import java.io.BufferedReader;
@@ -118,11 +120,19 @@ public class HttpClient {
         return execute.body();   // 获取响应主体
     }
 
+    public String delete(String url){
+        return doExcuteHttp(UrlBuilder.of(url), Method.DELETE, null, false);
+    }
+
+    public String put(String url, Map<String, Object> paramsMap, boolean formFlag){
+        return doExcuteHttp(UrlBuilder.of(url), Method.PUT, paramsMap, formFlag);
+    }
+
     /**
      * 发送post请求
      */
-    public String post(String url, Map<String, Object> paramsMap, boolean formflag) {
-        return doExcuteHttp(UrlBuilder.of(url), Method.POST, paramsMap, formflag);
+    public String post(String url, Map<String, Object> paramsMap, boolean formFlag) {
+        return doExcuteHttp(UrlBuilder.of(url), Method.POST, paramsMap, formFlag);
     }
 
     /**
@@ -162,4 +172,31 @@ public class HttpClient {
         return get(url, null);
     }
 
+    /**
+     * MultipartFile转file
+     *
+     * @param multipartFile
+     * @return
+     */
+    public static File multiToFile(MultipartFile multipartFile) {
+        // 获取文件名
+        String fileName = multipartFile.getOriginalFilename();
+        if (StrUtil.isEmpty(fileName)) {
+            return null;
+        }
+        int index = fileName.lastIndexOf(".");
+        // 文件名称
+        String name = fileName.substring(0, index);
+        // 获取文件后缀
+        String prefix = fileName.substring(index);
+        // 若须要防止生成的临时文件重复,能够在文件名后添加随机码
+        try {
+            File file = File.createTempFile(name, prefix);
+            multipartFile.transferTo(file);
+            return file;
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
 }
