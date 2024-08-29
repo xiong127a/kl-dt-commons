@@ -22,11 +22,11 @@ public class TwinEntityRelaDataInsertDto implements Serializable {
     @ApiModelProperty(value = "能力中心code")
     private String abilityCode;
 
-    @ApiModelProperty(value = "孪生体id")
-    private String twinId;
+    @ApiModelProperty(value = "实体code")
+    private String entityCode;
 
-    @ApiModelProperty(value = "关联孪生体id")
-    private String relaTwinId;
+    @ApiModelProperty(value = "要关联的实体code")
+    private String relaEntityCode;
 
     @ApiModelProperty(value = "关联code")
     private String relationCode;
