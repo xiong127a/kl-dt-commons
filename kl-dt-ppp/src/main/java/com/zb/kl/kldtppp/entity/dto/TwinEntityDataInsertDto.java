@@ -32,7 +32,7 @@ public class TwinEntityDataInsertDto implements Serializable {
     @ApiModelProperty(value = "孪生体实体名称")
     private String entityName;
 
-    @ApiModelProperty(value = "孪生体属性id")
+    @ApiModelProperty(value = "孪生体属性列表")
     private List<TwinEntityPropertyDto> propertyList;
 
 }
