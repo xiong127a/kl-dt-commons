@@ -16,11 +16,17 @@ import java.io.Serializable;
 @NoArgsConstructor
 @AllArgsConstructor
 @Data
-@ApiModel(value = "孪生体实体关联数据保存入参", description = "孪生体实体关联数据保存入参")
+@ApiModel(value = "孪生体实体关联数据删除入参", description = "孪生体实体关联数据删除入参")
 public class TwinEntityRelaDataDeleteDto implements Serializable {
 
     @ApiModelProperty(value = "能力中心code")
     private String abilityCode;
+
+    @ApiModelProperty(value = "孪生体code")
+    private String twinCode;
+
+    @ApiModelProperty(value = "孪生体关联code,注意不是实体关联code")
+    private String twinRelationCode;
 
     @ApiModelProperty(value = "实体code")
     private String entityCode;

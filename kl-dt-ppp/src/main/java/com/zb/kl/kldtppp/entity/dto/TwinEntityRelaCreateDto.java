@@ -23,8 +23,11 @@ public class TwinEntityRelaCreateDto implements Serializable {
     @ApiModelProperty(value = "能力中心code")
     private String abilityCode;
 
-    @ApiModelProperty(value = "孪生体关联code")
-    private String relationCode;
+    @ApiModelProperty(value = "孪生体code")
+    private String twinCode;
+
+    @ApiModelProperty(value = "孪生体关联code,注意不是实体关联code")
+    private String twinRelationCode;
 
     @ApiModelProperty(value = "孪生体关联属性列表")
     private List<TwinEntityRelaPropDto> relaPropList;
