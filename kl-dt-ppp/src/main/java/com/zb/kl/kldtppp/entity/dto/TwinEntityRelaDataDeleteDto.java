@@ -25,6 +25,9 @@ public class TwinEntityRelaDataDeleteDto implements Serializable {
     @ApiModelProperty(value = "孪生体code")
     private String twinCode;
 
+    @ApiModelProperty(value = "要关联的孪生体code")
+    private String relaTwinCode;
+
     @ApiModelProperty(value = "孪生体关联code,注意不是实体关联code")
     private String twinRelationCode;
 
