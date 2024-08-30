@@ -8,6 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
+import java.util.List;
 
 /**
  * 创建能力中心入参
@@ -25,12 +26,6 @@ public class TwinEntityDataInsertDto implements Serializable {
     @ApiModelProperty(value = "孪生体id")
     private String twinId;
 
-    @ApiModelProperty(value = "孪生体编码")
-    private String twinCode;
-
-    @ApiModelProperty(value = "孪生体名称")
-    private String twinName;
-
     @ApiModelProperty(value = "孪生体实体编码")
     private String entityCode;
 
@@ -38,12 +33,6 @@ public class TwinEntityDataInsertDto implements Serializable {
     private String entityName;
 
     @ApiModelProperty(value = "孪生体属性id")
-    private String propertyId;
-
-    @ApiModelProperty(value = "孪生体属性code")
-    private String propertyCode;
-
-    @ApiModelProperty(value = "孪生体属性名称")
-    private String propertyName;
+    private List<TwinEntityPropertyDto> propertyList;
 
 }

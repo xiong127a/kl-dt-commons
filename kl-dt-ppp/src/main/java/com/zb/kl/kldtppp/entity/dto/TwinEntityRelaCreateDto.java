@@ -25,5 +25,4 @@ public class TwinEntityRelaCreateDto implements Serializable {
     @ApiModelProperty(value = "孪生体id")
     private String twinId;
 
-
 }

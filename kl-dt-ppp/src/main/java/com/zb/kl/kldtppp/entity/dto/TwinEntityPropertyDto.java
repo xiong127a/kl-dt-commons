@@ -24,4 +24,7 @@ public class TwinEntityPropertyDto implements Serializable {
     @ApiModelProperty(value = "属性名称")
     private String propertyName;
 
+    @ApiModelProperty(value = "属性值")
+    private String propertyValue;
+
 }
