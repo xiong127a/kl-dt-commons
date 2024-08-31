@@ -30,7 +30,7 @@ public class LocalStoreInfo implements Cloneable {
 
     public boolean isIntact() {
 
-        return StringUtils.isNoneBlank(entityCode, entityDataId, twinCode, abilityCode);
+        return StringUtils.isNoneBlank(entityCode, twinCode, abilityCode);
     }
 
     public boolean isDigitalTwinInfoIntact() {
@@ -48,11 +48,10 @@ public class LocalStoreInfo implements Cloneable {
         }
         LocalStoreInfo that = (LocalStoreInfo) o;
         boolean isSameEntity = StringUtils.equals(entityCode, that.entityCode)
-                //&& StringUtils.equals(entityDataId, that.entityDataId)
                 && StringUtils.equals(twinCode, that.twinCode)
                 && StringUtils.equals(abilityCode, that.abilityCode);
 
-        assert !isSameEntity || (StringUtils.equals(entityDataId, that.entityDataId)) : "Entity data ID is lost control.";
+        assert !isSameEntity : "Entity data ID is lost control.";
 
         return isSameEntity;
     }
@@ -60,7 +59,7 @@ public class LocalStoreInfo implements Cloneable {
     @Override
     public int hashCode() {
 
-        return Objects.hash(entityCode, entityDataId, twinCode, abilityCode);
+        return Objects.hash(entityCode, twinCode, abilityCode);
     }
 
     @Override

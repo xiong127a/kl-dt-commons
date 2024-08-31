@@ -179,7 +179,7 @@ public abstract class BaseSkeleton {
         if (ProcessType.JAVA.name().equalsIgnoreCase(serviceImplementation.getProcessType())) {
 //            handler = new JavaServiceHandler(reflectionClass);
 
-            AbstractServiceHandler abstractServiceHandler = Class.forName("com.zb.kl.handlers.JavaServiceHandler").asSubclass(AbstractServiceHandler.class).getDeclaredConstructor().newInstance();
+            AbstractServiceHandler abstractServiceHandler = Class.forName("com.zb.kl.kldtskeleton.js.JavaServiceHandler").asSubclass(AbstractServiceHandler.class).getDeclaredConstructor().newInstance();
 
             if (null != reflectionClass) {
                 abstractServiceHandler.setProviderClazz(reflectionClass);
