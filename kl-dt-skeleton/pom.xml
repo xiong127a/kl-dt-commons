@@ -12,7 +12,6 @@
 
     <artifactId>kl-dt-skeleton</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-
     <name>kl-dt-skeleton</name>
 
     <properties>
@@ -22,6 +21,10 @@
     </properties>
 
     <dependencies>
+        <dependency>
+            <groupId>joda-time</groupId>
+            <artifactId>joda-time</artifactId>
+        </dependency>
         <dependency>
             <groupId>junit</groupId>
             <artifactId>junit</artifactId>
