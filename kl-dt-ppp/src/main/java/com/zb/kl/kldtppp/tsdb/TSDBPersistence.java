@@ -27,30 +27,5 @@ public interface TSDBPersistence {
      */
     boolean save(TSDBSaveDto tsdbSaveDto);
 
-    /**
-     *  {
-     *     "start": 1346846400,
-     *     "end": 1346848401,
-     *     "queries": [
-     *         {
-     *             "metric": "sys.cpu.nice", // value = entityCode#entityPropCode#aspectAttrCode
-     *             "tags": {
-     *                 "host": "web01",
-     *                 "dc": "lga"
-     *             }
-     *         }
-     *     ]
-     *   }
-     *
-     * @param start
-     * @param end
-     * @param abilityCode
-     * @param entityCode
-     * @param entityPropCode
-     * @param aspectAttrDefinition
-     * @return
-     */
-//    DataSet get(long start, long end, String abilityCode, String entityCode, String entityPropCode, PropertyDefinition aspectAttrDefinition);
-
     DataSet get(TSDBQueryDto tsdbQueryDto);
 }

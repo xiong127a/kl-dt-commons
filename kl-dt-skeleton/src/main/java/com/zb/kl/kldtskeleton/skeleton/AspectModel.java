@@ -1095,11 +1095,6 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         return eventHandlerCollection.get(eventUid);
     }
 
-    /*public DataSet getPropertyValueHis(String aspectPropCode, Long start, Long end) {
-        return tsdbPersistence.get(start, end, getDigitalTwin().getAbilityCode(),
-                ThreadLocalUtil.getEntityCode(), getDigitalTwinPropertyName(), getPropertyDefinition(aspectPropCode));
-    }*/
-
     public DataSet getAspectPropertiesValueHis(Long start, Long end, String aspectPropertyCodes) {
         List<PropertyDefinition> propertyList = Lists.newArrayList();
         if (StrUtil.isNotBlank(aspectPropertyCodes)) {

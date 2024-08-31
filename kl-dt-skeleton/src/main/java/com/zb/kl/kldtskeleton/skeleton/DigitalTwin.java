@@ -1365,22 +1365,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return ((BasicFloat) getPropertyValue(prop, aspect)).getValue();
     }
 
-    /*@KLServiceDefinition(name = "getAspectPropertyValueHis", description = "获取数字模型字段某个时间段内的历史值")
-    @KLServiceResult(name = "result", description = "数字模型字段某个时间段内的历史值", dataType = "DATASET")
-    public DataSet getAspectPropertyValueHis(@KLServiceParameter(name = "twinPropCode", description = "孪生体属性编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String twinPropCode,
-                                             @KLServiceParameter(name = "aspectPropCode", description = "数字模型属性编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String aspectPropCode,
-                                             @KLServiceParameter(name = "start", description = "起始时间（时间的时间戳（秒））,", dataType = "LONG", extraInfos = {"isRequired:true"}) Long start,
-                                             @KLServiceParameter(name = "end", description = "结束时间（时间的时间戳（秒））", dataType = "LONG", extraInfos = {"isRequired:true"}) Long end) throws Exception {
-
-        if (!propName2AspectCollection.containsKey(twinPropCode)) {
-            log.error("Twin [{}] not contain property [{}].", getCode(), twinPropCode);
-
-            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Twin [%s] not contain property [%s].", getCode(), twinPropCode));
-        }
-
-        return propName2AspectCollection.get(twinPropCode).getPropertyValueHis(aspectPropCode, start, end);
-    }*/
-
     @KLServiceDefinition(name = "getAspectPropertiesValueHis", description = "获取数字模型所有字段某个时间段内的历史值")
     @KLServiceResult(name = "result", description = "获取数字模型所有字段某个时间段内的历史值", dataType = "DATASET")
     public DataSet getAspectPropertiesValueHis(@KLServiceParameter(name = "twinPropCode", description = "孪生体属性编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String twinPropCode,
