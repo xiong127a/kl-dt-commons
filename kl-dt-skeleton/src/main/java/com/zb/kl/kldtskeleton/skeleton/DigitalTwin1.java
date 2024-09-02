@@ -5,6 +5,8 @@ import com.zb.kl.kldtmetadata.types.basictypes.BasicDouble;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicInteger;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 
+import java.util.List;
+
 @KLPropertyDefinitions(properties = {
         @KLPropertyDefinition(name = "aspect1", description = "属性1", dataType = "ASPECT"),
         @KLPropertyDefinition(name = "aspect2", description = "属性2", dataType = "ASPECT")
@@ -15,6 +17,8 @@ import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 })
 @KLDigitalTwin(name = "DigitalTwin1")
 public class DigitalTwin1 extends DigitalTwin {
+
+    private List<DigitalTwin> children;
 
 
     @KLServiceDefinition(name = "parentService", description = "获取父节点的所有服务")

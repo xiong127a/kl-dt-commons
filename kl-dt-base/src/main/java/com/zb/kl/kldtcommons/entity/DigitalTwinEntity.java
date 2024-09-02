@@ -97,6 +97,24 @@ public class DigitalTwinEntity {
     private String description;
 
     /**
+     * 图片地址
+     */
+    @TableField("file_url")
+    private String fileUrl;
+
+    /**
+     * 组织id
+     */
+    @TableField("organization_id")
+    private String organizationId;
+
+    /**
+     * 实体类型 1-组织实体;2-孪生体实体;
+     */
+    @TableField("entity_type")
+    private Integer entityType;
+
+    /**
      * 生成方式:1-数据驱动生成;2-用户页面添加;
      */
     @TableField("generate_type")

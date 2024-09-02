@@ -145,6 +145,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public DigitalTwin() {
     }
 
+    public DigitalTwinEntityMapper getDigitalTwinEntityMapper(){
+        return digitalTwinEntityMapper;
+    }
+
     private static DigitalTwin createDigitalTwinInstance(TwinningDefinition document) throws Exception {
         Class<? extends DigitalTwin> skeleton = getSkeletonClass(document);
 
@@ -1072,17 +1076,17 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceDefinition(name = "addTwinEntity", description = "孪生体生成实体(手动)")
     @KLServiceResult(name = "result", description = "template", dataType = "BOOLEAN")
     public Boolean addTwinEntity(
+            @KLServiceParameter(name = "entityName", description = "实体名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityName,
             @KLServiceParameter(name = "entityCode", description = "实体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode,
             @KLServiceParameter(name = "description", description = "描述", dataType = "STRING", extraInfos = {"isRequired:false"}) String description,
-            @KLServiceParameter(name = "entityDataId", description = "实体唯一标识", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityDataId,
-            @KLServiceParameter(name = "entityName", description = "实体名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityName
+            @KLServiceParameter(name = "organizationId", description = "组织id", dataType = "STRING", extraInfos = {"isRequired:false"}) String organizationId,
+            @KLServiceParameter(name = "entityType", description = "实体类型 1-组织实体;2-孪生体实体", dataType = "INT", extraInfos = {"isRequired:true"}) Integer entityType
     ) throws Exception {
         if (!ThreadLocalUtil.isDigitalTwinInfoIntact()) {
 
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Execute environment is not intact[" + ThreadLocalUtil.print() + "] when add digital entity.");
         }
-
-        if (StringUtils.isBlank(entityCode) || StringUtils.isBlank(entityDataId) || StringUtils.isBlank(entityName)) {
+        if (StringUtils.isBlank(entityCode) || StringUtils.isBlank(entityName)) {
 
             throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "Params[entityCode, entityName, entityDataId] can't be null or empty!");
         }
@@ -1101,10 +1105,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 .abilityCode(abilityCode)
                 .twinCode(getCode())
                 .entityCode(entityCode)
-                .entityDataId(entityDataId)
+                /* TODO: 实体数据id 在新的产品设计中 将弃用  暂时使用twinCode代替*/
+                .entityDataId(getCode())
                 .build();
 
-        try (DigitalEntityReserver reserver = new DigitalEntityReserver(newStoreInfo)) {
+        try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
 
             Set<Map.Entry<String, DigitalTwinProperty>> entries = propertyCollection.entrySet();
             for (Map.Entry<String, DigitalTwinProperty> entry : entries) {
@@ -1114,7 +1119,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
 
             //脚本生成的实体id - 数字系统实体id
-            igniteCacheAble.addValue(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode, entityDataId);
+            igniteCacheAble.addValue(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode, getCode());
             igniteCacheAble.addSetValue(Constant.DIGITAL_TWIN_ENTITY_CODE, entityCode);
 
             DigitalTwinEntity digitalTwinEntity = DigitalTwinEntity.builder()
@@ -1123,14 +1128,16 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     .entityName(entityName)
                     .twinId(getId())
                     .twinCode(getCode())
-                    .twinName(getCode())
+                    .twinName(getName())
                     .abilityCode(abilityCode)
                     .processCode(processCode)
-                    .entityDataId(entityDataId)
+                    .entityDataId(getCode())
                     .generateType(1)
                     .createTime(DateUtil.date())
                     .updateTime(DateUtil.date())
                     .description(description)
+                    .organizationId(organizationId)
+                    .entityType(entityType)
                     .build();
 
             digitalTwinEntityMapper.save(digitalTwinEntity);
