@@ -3,19 +3,16 @@ package com.zb.kl.kldtskeleton.resource.entity;
 import cn.hutool.core.date.DateUtil;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
-import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLResources;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
-import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
+import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-
-import static com.baomidou.mybatisplus.extension.toolkit.Db.getById;
 
 /**
  * @Author: wyt
@@ -26,7 +23,7 @@ import static com.baomidou.mybatisplus.extension.toolkit.Db.getById;
 
 @Slf4j
 @KLResources(name = "DigitalTwinEntityService", description = "数字孪生体实体服务")
-public class DigitalTwinEntityService {
+public class DigitalTwinEntityService extends ResourceModel {
 
 
 
