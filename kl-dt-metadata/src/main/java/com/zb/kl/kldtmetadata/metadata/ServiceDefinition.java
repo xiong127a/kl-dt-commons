@@ -2,7 +2,7 @@ package com.zb.kl.kldtmetadata.metadata;
 
 import com.zb.kl.kldtmetadata.types.BaseObject;
 import com.zb.kl.kldtmetadata.types.DataType;
-import com.zb.kl.kldtmetadata.types.IOriginObject;
+import com.zb.kl.kldtmetadata.types.ISourceObject;
 import com.zb.kl.kldtmetadata.types.OriginType;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -20,7 +20,7 @@ import java.util.Map;
 @Data
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = true)
-public class ServiceDefinition extends BaseObject implements IOriginObject {
+public class ServiceDefinition extends BaseObject implements ISourceObject {
 
     private String category;
     private Boolean isAllowOverride;
@@ -34,8 +34,8 @@ public class ServiceDefinition extends BaseObject implements IOriginObject {
     private Map<String, Object> extraInfos;
     private long timestamp;
 
-    private OriginType originType;
-    private String originCode;
+    private String sourceType;
+    private String sourceCode;
 
     public FieldDefinition getParamDefinition(String paramName) {
         if (null == parameters || parameters.isEmpty() || StringUtils.isBlank(paramName)) {
@@ -49,23 +49,24 @@ public class ServiceDefinition extends BaseObject implements IOriginObject {
         return null;
     }
 
+
     @Override
-    public OriginType getOriginType() {
-        return originType;
+    public String getSourceType() {
+        return sourceType;
     }
 
     @Override
-    public void setOriginType(OriginType originType) {
-        this.originType = originType;
+    public void setSourceType(String sourceType) {
+        this.sourceType = sourceType;
     }
 
     @Override
-    public String getOriginCode() {
-        return originCode;
+    public String getSourceCode() {
+        return sourceCode;
     }
 
     @Override
-    public void setOriginCode(String originCode) {
-        this.originCode = originCode;
+    public void setSourceCode(String sourceCode) {
+        this.sourceCode = sourceCode;
     }
 }

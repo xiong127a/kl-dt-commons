@@ -1,13 +1,13 @@
 package com.zb.kl.kldtmetadata.metadata;
 
-import com.zb.kl.kldtmetadata.types.IOriginObject;
+import com.zb.kl.kldtmetadata.types.ISourceObject;
 import com.zb.kl.kldtmetadata.types.OriginType;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class PropertyDefinition extends FieldDefinition implements IOriginObject {
+public class PropertyDefinition extends FieldDefinition implements ISourceObject {
 
     private Boolean isLocalOnly = false;
     private Boolean isPrivate = false;
@@ -18,32 +18,30 @@ public class PropertyDefinition extends FieldDefinition implements IOriginObject
 
     private String sourceName;
     private String sourceType;
-
-    private OriginType originType;
-    private String originCode;
+    private String sourceCode;
 
     public PropertyDefinition() {
         // constructor
     }
 
     @Override
-    public OriginType getOriginType() {
-        return originType;
+    public String getSourceType() {
+        return sourceType;
     }
 
     @Override
-    public void setOriginType(OriginType originType) {
-        this.originType = originType;
+    public void setSourceType(String sourceType) {
+        this.sourceType = sourceType;
     }
 
     @Override
-    public String getOriginCode() {
-        return originCode;
+    public String getSourceCode() {
+        return sourceCode;
     }
 
     @Override
-    public void setOriginCode(String originCode) {
-        this.originCode = originCode;
+    public void setSourceCode(String sourceCode) {
+        this.sourceCode = sourceCode;
     }
 }
 
