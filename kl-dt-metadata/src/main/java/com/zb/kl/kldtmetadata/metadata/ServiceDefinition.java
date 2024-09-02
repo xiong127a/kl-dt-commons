@@ -2,6 +2,8 @@ package com.zb.kl.kldtmetadata.metadata;
 
 import com.zb.kl.kldtmetadata.types.BaseObject;
 import com.zb.kl.kldtmetadata.types.DataType;
+import com.zb.kl.kldtmetadata.types.IOriginObject;
+import com.zb.kl.kldtmetadata.types.OriginType;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
@@ -18,7 +20,7 @@ import java.util.Map;
 @Data
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = true)
-public class ServiceDefinition extends BaseObject {
+public class ServiceDefinition extends BaseObject implements IOriginObject {
 
     private String category;
     private Boolean isAllowOverride;
@@ -32,6 +34,9 @@ public class ServiceDefinition extends BaseObject {
     private Map<String, Object> extraInfos;
     private long timestamp;
 
+    private OriginType originType;
+    private String originCode;
+
     public FieldDefinition getParamDefinition(String paramName) {
         if (null == parameters || parameters.isEmpty() || StringUtils.isBlank(paramName)) {
             return null;
@@ -42,5 +47,25 @@ public class ServiceDefinition extends BaseObject {
             }
         }
         return null;
+    }
+
+    @Override
+    public OriginType getOriginType() {
+        return originType;
+    }
+
+    @Override
+    public void setOriginType(OriginType originType) {
+        this.originType = originType;
+    }
+
+    @Override
+    public String getOriginCode() {
+        return originCode;
+    }
+
+    @Override
+    public void setOriginCode(String originCode) {
+        this.originCode = originCode;
     }
 }

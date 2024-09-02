@@ -132,6 +132,8 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             propertyDocument.setCode(internalPropertyDefinition.name());
             propertyDocument.setDescription(internalPropertyDefinition.description());
             propertyDocument.setDataType(internalPropertyDefinition.dataType());
+            propertyDocument.setOriginType(OriginType.Builtin);
+            propertyDocument.setOriginCode(baseModelDocument.getCode());
 
             baseModelDocument.getProperties().add(propertyDocument);
         }
@@ -187,7 +189,8 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             serviceDocument.setCode(internalServiceDefinition.name());
             serviceDocument.setDescription(internalServiceDefinition.description());
             serviceDocument.setTimestamp(DateUtil.current());
-
+            serviceDocument.setOriginType(OriginType.Builtin);
+            serviceDocument.setOriginCode(baseModelDocument.getCode());
             Annotation[][] parameterAnnotations = m.getParameterAnnotations();
 
             int ordinal = 0;
