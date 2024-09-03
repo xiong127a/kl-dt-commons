@@ -229,8 +229,8 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             baseModelDocument.getServices().add(serviceDocument);
 
             ServiceImplementationDefinition serviceImplementation = new ServiceImplementationDefinition();
+            serviceImplementation.setCode(serviceDocument.getCode());
             serviceImplementation.setName(serviceDocument.getName());
-            serviceImplementation.setCode(serviceDocument.getName());
             serviceImplementation.setDescription(serviceDocument.getDescription());
             serviceImplementation.setProcessType("java");
 
