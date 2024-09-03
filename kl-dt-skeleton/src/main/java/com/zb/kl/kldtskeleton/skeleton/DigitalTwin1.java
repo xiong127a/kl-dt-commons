@@ -21,20 +21,22 @@ public class DigitalTwin1 extends DigitalTwin {
     private List<DigitalTwin> children;
 
 
-    @KLServiceDefinition(name = "parentService", description = "获取父节点的所有服务")
+    @KLServiceDefinition(code = "parentService", name = "parentService", description = "获取父节点的所有服务")
     public void parentService() throws Exception {
         System.out.println("服务调用成功");
     }
 
-    @KLServiceDefinition(name = "setAspectProp", description = "设置数字模型参数")
-    public void setAspectProp(@KLServiceParameter(name = "aspect", description = "属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String aspect,
-                              @KLServiceParameter(name = "prop", description = "Property name", dataType = "STRING", extraInfos = {"isRequired:true"}) String prop,
-                              @KLServiceParameter(name = "value", description = "Property name", dataType = "STRING", extraInfos = {"isRequired:true"}) IBasicType value) throws Exception {
+    @KLServiceDefinition(code = "setAspectProp", name = "setAspectProp", description = "设置数字模型参数")
+    public void setAspectProp(
+            @KLServiceParameter(code = "aspect", name = "aspect", description = "属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String aspect,
+            @KLServiceParameter(code = "prop", name = "prop", description = "Property name", dataType = "STRING", extraInfos = {"isRequired:true"}) String prop,
+            @KLServiceParameter(code = "value", name = "value", description = "Property name", dataType = "STRING", extraInfos = {"isRequired:true"}) IBasicType value
+    ) throws Exception {
         setPropertyValue(aspect, prop, value);
     }
 
-    @KLServiceDefinition(name = "sumAspectProp", description = "求和")
-    @KLServiceResult(name = "result", description = "template", dataType = "DOUBLE")
+    @KLServiceDefinition(code = "sumAspectProp", name = "sumAspectProp", description = "求和")
+    @KLServiceResult(code = "result", name = "result", description = "template", dataType = "DOUBLE")
     public Double sumAspectProp() throws Exception {
 //        IBasicType doubleProp = getPropertyValue("aspect2", "doubleProp");
 //        return  ((BasicDouble) doubleProp).getValue();

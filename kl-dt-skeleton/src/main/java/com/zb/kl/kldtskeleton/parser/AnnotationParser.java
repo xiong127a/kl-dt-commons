@@ -186,7 +186,7 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             ServiceDefinition serviceDocument = new ServiceDefinition();
 
             serviceDocument.setName(internalServiceDefinition.name());
-            serviceDocument.setCode(internalServiceDefinition.name());
+            serviceDocument.setCode(internalServiceDefinition.code());
             serviceDocument.setDescription(internalServiceDefinition.description());
             serviceDocument.setTimestamp(DateUtil.current());
             serviceDocument.setSourceType(OriginType.Builtin.name());
@@ -198,7 +198,7 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
                 for (Annotation annotation : annotations) {
                     if (annotation instanceof KLServiceParameter paramAnnotation) {
 
-                        FieldDefinition field = new FieldDefinition(paramAnnotation.name(), paramAnnotation.name(), paramAnnotation.description(), DataType.lookup(paramAnnotation.dataType()));
+                        FieldDefinition field = new FieldDefinition(paramAnnotation.code(), paramAnnotation.name(), paramAnnotation.description(), DataType.lookup(paramAnnotation.dataType()));
                         try {
                             ExtraInfoCollection extraInfoCollection = ExtraInfoCollection.fromArray(paramAnnotation.extraInfos(), DataType.lookup(field.getDataType()));
                             Map<String, Object> extraInfos = new HashMap<>();
@@ -221,7 +221,7 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             KLServiceResult internalResultDefinition = m.getAnnotation(KLServiceResult.class);
             if (internalResultDefinition != null) {
 
-                FieldDefinition result = new FieldDefinition(internalResultDefinition.name(), internalResultDefinition.name(), internalResultDefinition.description(), DataType.lookup(internalResultDefinition.dataType()));
+                FieldDefinition result = new FieldDefinition(internalResultDefinition.code(), internalResultDefinition.name(), internalResultDefinition.description(), DataType.lookup(internalResultDefinition.dataType()));
 
                 serviceDocument.setResult(result);
             }

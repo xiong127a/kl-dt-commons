@@ -17,24 +17,28 @@ import java.util.Arrays;
 public class DataSetUtils extends ResourceModel {
     private static final String INVALID_LOG = "Invalid Field Name In Filter: ";
 
-    @KLServiceDefinition(name = "createDataSet", description = "Create an empty DataSet")
-    @KLServiceResult(name = "result", description = "Resultant data", dataType = "DATASET")
+    @KLServiceDefinition(code = "createDataSet", name = "createDataSet", description = "Create an empty DataSet")
+    @KLServiceResult(code = "result", name = "result", description = "Resultant data", dataType = "DATASET")
     public DataSet createDataSet() {
 
         return new DataSet();
     }
 
-    @KLServiceDefinition(name = "fromJSON", description = "Convert JSON into a DataSet")
-    @KLServiceResult(name = "result", description = "Resultant data", dataType = "DATASET")
-    public DataSet fromJSON(@KLServiceParameter(name = "json", description = "JSON content", dataType = "JSON") JSONObject json) throws Exception {
+    @KLServiceDefinition(code = "fromJSON", name = "fromJSON", description = "Convert JSON into a DataSet")
+    @KLServiceResult(code = "result", name = "result", description = "Resultant data", dataType = "DATASET")
+    public DataSet fromJSON(
+            @KLServiceParameter(code = "json", name = "json", description = "JSON content", dataType = "JSON") JSONObject json
+    ) throws Exception {
 
         return DataSet.fromJSON(json);
         //return JSONObject.parseObject(JSONObject.toJSONString(json), DataSet.class);
     }
 
-    @KLServiceDefinition(name = "clone", description = "Clone a data set")
-    @KLServiceResult(name = "result", description = "Resultant data", dataType = "DATASET")
-    public DataSet clone(@KLServiceParameter(name = "dataset", description = "Data set to clone", dataType = "DATASET") DataSet dataset) throws Exception {
+    @KLServiceDefinition(code = "clone", name = "clone", description = "Clone a data set")
+    @KLServiceResult(code = "result", name = "result", description = "Resultant data", dataType = "DATASET")
+    public DataSet clone(
+            @KLServiceParameter(code = "dataset", name = "dataset", description = "Data set to clone", dataType = "DATASET") DataSet dataset
+    ) throws Exception {
 
         if (null != dataset) {
 
@@ -44,23 +48,22 @@ public class DataSetUtils extends ResourceModel {
         return new DataSet();
     }
 
-    @KLServiceDefinition(name = "topN", description = "Returns the top n rows")
-    @KLServiceResult(name = "result", description = "Resultant data set", dataType = "DATASET")
+    @KLServiceDefinition(code = "topN", name = "topN", description = "Returns the top n rows")
+    @KLServiceResult(code = "result", name = "result", description = "Resultant data set", dataType = "DATASET")
     public DataSet topN(
-            @KLServiceParameter(name = "dataset", description = "Data set to truncate", dataType = "DATASET") DataSet dataset,
-            @KLServiceParameter(name = "maxItems", description = "Number of rows to return", dataType = "INT", extraInfos = {"defaultValue:10"}) Integer maxItems) throws Exception {
-
+            @KLServiceParameter(code = "dataset", name = "dataset", description = "Data set to truncate", dataType = "DATASET") DataSet dataset,
+            @KLServiceParameter(code = "maxItems", name = "maxItems", description = "Number of rows to return", dataType = "INT", extraInfos = {"defaultValue:10"}
+            ) Integer maxItems) throws Exception {
         return dataset.topNToNewDataSet(maxItems.intValue());
     }
 
-    @KLServiceDefinition(name = "setFilter", description = "Set of values filter")
-    @KLServiceResult(name = "result", description = "Resultant data", dataType = "DATASET")
+    @KLServiceDefinition(code = "setFilter", name = "setFilter", description = "Set of values filter")
+    @KLServiceResult(code = "result", name = "result", description = "Resultant data", dataType = "DATASET")
     public DataSet setFilter(
-            @KLServiceParameter(name = "dataset", description = "Data set to filter", dataType = "DATASET") DataSet dataset,
-            @KLServiceParameter(name = "fieldCode", description = "Field code on which to filter", dataType = "STRING") String fieldCode,
-            @KLServiceParameter(name = "matchValues", description = "Semicolon separated list of values to match", dataType = "STRING") String matchValues,
-            @KLServiceParameter(name = "inclusive", description = "Include or exclude matching rows", dataType = "BOOLEAN", extraInfos = {"defaultValue:true"}) Boolean inclusive) throws Exception {
-
+            @KLServiceParameter(code = "dataset", name = "dataset", description = "Data set to filter", dataType = "DATASET") DataSet dataset,
+            @KLServiceParameter(code = "fieldCode", name = "fieldCode", description = "Field code on which to filter", dataType = "STRING") String fieldCode,
+            @KLServiceParameter(code = "matchValues", name = "matchValues", description = "Semicolon separated list of values to match", dataType = "STRING") String matchValues,
+            @KLServiceParameter(code = "inclusive", name = "inclusive", description = "Include or exclude matching rows", dataType = "BOOLEAN", extraInfos = {"defaultValue:true"}) Boolean inclusive) throws Exception {
         AndFilterCollection filters = new AndFilterCollection();
         if (dataset.getField(fieldCode) == null) {
 
@@ -72,13 +75,13 @@ public class DataSetUtils extends ResourceModel {
         return dataset.filterRowsToNewTable(filters);
     }
 
-    @KLServiceDefinition(name = "likeFilter", description = "Pattern matching filter")
-    @KLServiceResult(name = "result", description = "Resultant data", dataType = "DATASET")
+    @KLServiceDefinition(code = "likeFilter", name = "likeFilter", description = "Pattern matching filter")
+    @KLServiceResult(code = "result", name = "result", description = "Resultant data", dataType = "DATASET")
     public DataSet likeFilter(
-            @KLServiceParameter(name = "dataset", description = "Data set to filter", dataType = "DATASET") DataSet dataset,
-            @KLServiceParameter(name = "fieldCode", description = "Field code on which to filter", dataType = "STRING") String fieldCode,
-            @KLServiceParameter(name = "pattern", description = "Pattern to match", dataType = "STRING") String pattern,
-            @KLServiceParameter(name = "inclusive", description = "Include or exclude matching rows", dataType = "BOOLEAN", extraInfos = {"defaultValue:true"}) Boolean inclusive) throws Exception {
+            @KLServiceParameter(code = "dataset", name = "dataset", description = "Data set to filter", dataType = "DATASET") DataSet dataset,
+            @KLServiceParameter(code = "fieldCode", name = "fieldCode", description = "Field code on which to filter", dataType = "STRING") String fieldCode,
+            @KLServiceParameter(code = "pattern", name = "pattern", description = "Pattern to match", dataType = "STRING") String pattern,
+            @KLServiceParameter(code = "inclusive", name = "inclusive", description = "Include or exclude matching rows", dataType = "BOOLEAN", extraInfos = {"defaultValue:true"}) Boolean inclusive) throws Exception {
 
         AndFilterCollection filters = new AndFilterCollection();
         if (dataset.getField(fieldCode) == null) {
@@ -91,13 +94,13 @@ public class DataSetUtils extends ResourceModel {
         return dataset.filterRowsToNewTable(filters);
     }
 
-    @KLServiceDefinition(name = "regexFilter", description = "Pattern matching filter")
-    @KLServiceResult(name = "result", description = "Resultant data", dataType = "DATASET")
+    @KLServiceDefinition(code = "regexFilter", name = "regexFilter", description = "Pattern matching filter")
+    @KLServiceResult(code = "result", name = "result", description = "Resultant data", dataType = "DATASET")
     public DataSet regexFilter(
-            @KLServiceParameter(name = "dataset", description = "Data set to filter", dataType = "DATASET") DataSet dataset,
-            @KLServiceParameter(name = "fieldCode", description = "Field code on which to filter", dataType = "STRING") String fieldCode,
-            @KLServiceParameter(name = "pattern", description = "Pattern to match", dataType = "STRING") String pattern,
-            @KLServiceParameter(name = "inclusive", description = "Include or exclude matching rows", dataType = "BOOLEAN", extraInfos = {"defaultValue:true"}) Boolean inclusive) throws Exception {
+            @KLServiceParameter(code = "dataset", name = "dataset", description = "Data set to filter", dataType = "DATASET") DataSet dataset,
+            @KLServiceParameter(code = "fieldCode", name = "fieldCode", description = "Field code on which to filter", dataType = "STRING") String fieldCode,
+            @KLServiceParameter(code = "pattern", name = "pattern", description = "Pattern to match", dataType = "STRING") String pattern,
+            @KLServiceParameter(code = "inclusive", name = "inclusive", description = "Include or exclude matching rows", dataType = "BOOLEAN", extraInfos = {"defaultValue:true"}) Boolean inclusive) throws Exception {
 
         AndFilterCollection filters = new AndFilterCollection();
         if (dataset.getField(fieldCode) == null) {
@@ -110,14 +113,14 @@ public class DataSetUtils extends ResourceModel {
         return dataset.filterRowsToNewTable(filters);
     }
 
-    @KLServiceDefinition(name = "betweenFilter", description = "Range filter")
-    @KLServiceResult(name = "result", description = "Resultant data", dataType = "DATASET")
+    @KLServiceDefinition(code = "betweenFilter", name = "betweenFilter", description = "Range filter")
+    @KLServiceResult(code = "result", name = "result", description = "Resultant data", dataType = "DATASET")
     public DataSet betweenFilter(
-            @KLServiceParameter(name = "dataset", description = "Data set to filter", dataType = "DATASET") DataSet dataset,
-            @KLServiceParameter(name = "fieldCode", description = "Field code on which to filter", dataType = "STRING") String fieldCode,
-            @KLServiceParameter(name = "minValue", description = "Minimum value for range", dataType = "STRING") String minValue,
-            @KLServiceParameter(name = "maxValue", description = "Maximum value for range", dataType = "STRING") String maxValue,
-            @KLServiceParameter(name = "inclusive", description = "Include or exclude matching rows", dataType = "BOOLEAN", extraInfos = {"defaultValue:true"}) Boolean inclusive) throws Exception {
+            @KLServiceParameter(code = "dataset", name = "dataset", description = "Data set to filter", dataType = "DATASET") DataSet dataset,
+            @KLServiceParameter(code = "fieldCode", name = "fieldCode", description = "Field code on which to filter", dataType = "STRING") String fieldCode,
+            @KLServiceParameter(code = "minValue", name = "minValue", description = "Minimum value for range", dataType = "STRING") String minValue,
+            @KLServiceParameter(code = "maxValue", name = "maxValue", description = "Maximum value for range", dataType = "STRING") String maxValue,
+            @KLServiceParameter(code = "inclusive", name = "inclusive", description = "Include or exclude matching rows", dataType = "BOOLEAN", extraInfos = {"defaultValue:true"}) Boolean inclusive) throws Exception {
 
         AndFilterCollection filters = new AndFilterCollection();
         if (dataset.getField(fieldCode) == null) {
@@ -132,12 +135,12 @@ public class DataSetUtils extends ResourceModel {
         return dataset.filterRowsToNewTable(filters);
     }
 
-    @KLServiceDefinition(name = "geFilter", description = "Greater than or equal filter")
-    @KLServiceResult(name = "result", description = "Resultant data", dataType = "DATASET")
+    @KLServiceDefinition(code = "geFilter", name = "geFilter", description = "Greater than or equal filter")
+    @KLServiceResult(code = "result", name = "result", description = "Resultant data", dataType = "DATASET")
     public DataSet geFilter(
-            @KLServiceParameter(name = "dataset", description = "Data set to filter", dataType = "DATASET") DataSet dataset,
-            @KLServiceParameter(name = "fieldCode", description = "Field code on which to filter", dataType = "STRING") String fieldCode,
-            @KLServiceParameter(name = "value", description = "Value to compare", dataType = "STRING") String value) throws Exception {
+            @KLServiceParameter(code = "dataset", name = "dataset", description = "Data set to filter", dataType = "DATASET") DataSet dataset,
+            @KLServiceParameter(code = "fieldCode", name = "fieldCode", description = "Field code on which to filter", dataType = "STRING") String fieldCode,
+            @KLServiceParameter(code = "value", name = "value", description = "Value to compare", dataType = "STRING") String value) throws Exception {
 
         AndFilterCollection filters = new AndFilterCollection();
         if (dataset.getField(fieldCode) == null) {
@@ -150,12 +153,12 @@ public class DataSetUtils extends ResourceModel {
         return dataset.filterRowsToNewTable(filters);
     }
 
-    @KLServiceDefinition(name = "gtFilter", description = "Greater than filter")
-    @KLServiceResult(name = "result", description = "Resultant data", dataType = "DATASET")
+    @KLServiceDefinition(code = "gtFilter", name = "gtFilter", description = "Greater than filter")
+    @KLServiceResult(code = "result", name = "result", description = "Resultant data", dataType = "DATASET")
     public DataSet gtFilter(
-            @KLServiceParameter(name = "dataset", description = "Data set to filter", dataType = "DATASET") DataSet dataset,
-            @KLServiceParameter(name = "fieldCode", description = "Field code on which to filter", dataType = "STRING") String fieldCode,
-            @KLServiceParameter(name = "value", description = "Value to compare", dataType = "STRING") String value) throws Exception {
+            @KLServiceParameter(code = "dataset", name = "dataset", description = "Data set to filter", dataType = "DATASET") DataSet dataset,
+            @KLServiceParameter(code = "fieldCode", name = "fieldCode", description = "Field code on which to filter", dataType = "STRING") String fieldCode,
+            @KLServiceParameter(code = "value", name = "value", description = "Value to compare", dataType = "STRING") String value) throws Exception {
 
         AndFilterCollection filters = new AndFilterCollection();
         if (dataset.getField(fieldCode) == null) {
@@ -168,12 +171,12 @@ public class DataSetUtils extends ResourceModel {
         return dataset.filterRowsToNewTable(filters);
     }
 
-    @KLServiceDefinition(name = "leFilter", description = "Less than or equal filter")
-    @KLServiceResult(name = "result", description = "Resultant data", dataType = "DATASET")
+    @KLServiceDefinition(code = "leFilter", name = "leFilter", description = "Less than or equal filter")
+    @KLServiceResult(code = "result", name = "result", description = "Resultant data", dataType = "DATASET")
     public DataSet leFilter(
-            @KLServiceParameter(name = "dataset", description = "Data set to filter", dataType = "DATASET") DataSet dataset,
-            @KLServiceParameter(name = "fieldCode", description = "Field code on which to filter", dataType = "STRING") String fieldCode,
-            @KLServiceParameter(name = "value", description = "Value to compare", dataType = "STRING") String value) throws Exception {
+            @KLServiceParameter(code = "dataset", name = "dataset", description = "Data set to filter", dataType = "DATASET") DataSet dataset,
+            @KLServiceParameter(code = "fieldCode", name = "fieldCode", description = "Field code on which to filter", dataType = "STRING") String fieldCode,
+            @KLServiceParameter(code = "value", name = "value", description = "Value to compare", dataType = "STRING") String value) throws Exception {
 
         AndFilterCollection filters = new AndFilterCollection();
         if (dataset.getField(fieldCode) == null) {
@@ -186,12 +189,12 @@ public class DataSetUtils extends ResourceModel {
         return dataset.filterRowsToNewTable(filters);
     }
 
-    @KLServiceDefinition(name = "ltFilter", description = "Less than filter")
-    @KLServiceResult(name = "result", description = "Resultant data", dataType = "DATASET")
+    @KLServiceDefinition(code = "ltFilter", name = "ltFilter", description = "Less than filter")
+    @KLServiceResult(code = "result", name = "result", description = "Resultant data", dataType = "DATASET")
     public DataSet ltFilter(
-            @KLServiceParameter(name = "dataset", description = "Data set to filter", dataType = "DATASET") DataSet dataset,
-            @KLServiceParameter(name = "fieldCode", description = "Field code on which to filter", dataType = "STRING") String fieldCode,
-            @KLServiceParameter(name = "value", description = "Value to compare", dataType = "STRING") String value) throws Exception {
+            @KLServiceParameter(code = "dataset", name = "dataset", description = "Data set to filter", dataType = "DATASET") DataSet dataset,
+            @KLServiceParameter(code = "fieldCode", name = "fieldCode", description = "Field code on which to filter", dataType = "STRING") String fieldCode,
+            @KLServiceParameter(code = "value", name = "value", description = "Value to compare", dataType = "STRING") String value) throws Exception {
 
         AndFilterCollection filters = new AndFilterCollection();
         if (dataset.getField(fieldCode) == null) {
@@ -204,13 +207,13 @@ public class DataSetUtils extends ResourceModel {
         return dataset.filterRowsToNewTable(filters);
     }
 
-    @KLServiceDefinition(name = "eqFilter", description = "Equality filter with case sensitivity flag")
-    @KLServiceResult(name = "result", description = "Resultant data", dataType = "DATASET")
+    @KLServiceDefinition(code = "eqFilter", name = "eqFilter", description = "Equality filter with case sensitivity flag")
+    @KLServiceResult(code = "result", name = "result", description = "Resultant data", dataType = "DATASET")
     public DataSet eqFilter(
-            @KLServiceParameter(name = "dataset", description = "Data set to filter", dataType = "DATASET") DataSet dataset,
-            @KLServiceParameter(name = "fieldCode", description = "Field code on which to filter", dataType = "STRING") String fieldCode,
-            @KLServiceParameter(name = "value", description = "Value to compare", dataType = "STRING") String value,
-            @KLServiceParameter(name = "isCaseSensitive", description = "Flag to turn case sensitivity on/off", dataType = "BOOLEAN", extraInfos = {"defaultValue:false"}) Boolean isCaseSensitive) throws Exception {
+            @KLServiceParameter(code = "dataset", name = "dataset", description = "Data set to filter", dataType = "DATASET") DataSet dataset,
+            @KLServiceParameter(code = "fieldCode", name = "fieldCode", description = "Field code on which to filter", dataType = "STRING") String fieldCode,
+            @KLServiceParameter(code = "value", name = "value", description = "Value to compare", dataType = "STRING") String value,
+            @KLServiceParameter(code = "isCaseSensitive", name = "isCaseSensitive", description = "Flag to turn case sensitivity on/off", dataType = "BOOLEAN", extraInfos = {"defaultValue:false"}) Boolean isCaseSensitive) throws Exception {
 
         AndFilterCollection filters = new AndFilterCollection();
         if (dataset.getField(fieldCode) == null) {
@@ -223,12 +226,12 @@ public class DataSetUtils extends ResourceModel {
         return dataset.filterRowsToNewTable(filters);
     }
 
-    @KLServiceDefinition(name = "neFilter", description = "Not equal filter")
-    @KLServiceResult(name = "result", description = "Resultant data", dataType = "DATASET")
+    @KLServiceDefinition(code = "neFilter", name = "neFilter", description = "Not equal filter")
+    @KLServiceResult(code = "result", name = "result", description = "Resultant data", dataType = "DATASET")
     public DataSet neFilter(
-            @KLServiceParameter(name = "dataset", description = "Data set to filter", dataType = "DATASET") DataSet dataset,
-            @KLServiceParameter(name = "fieldCode", description = "Field code on which to filter", dataType = "STRING") String fieldCode,
-            @KLServiceParameter(name = "value", description = "Value to compare", dataType = "STRING") String value) throws Exception {
+            @KLServiceParameter(code = "dataset", name = "dataset", description = "Data set to filter", dataType = "DATASET") DataSet dataset,
+            @KLServiceParameter(code = "fieldCode", name = "fieldCode", description = "Field code on which to filter", dataType = "STRING") String fieldCode,
+            @KLServiceParameter(code = "value", name = "value", description = "Value to compare", dataType = "STRING") String value) throws Exception {
 
         AndFilterCollection filters = new AndFilterCollection();
         if (dataset.getField(fieldCode) == null) {

@@ -634,174 +634,6 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         return DataType.lookup(aspectProperty.getPropertyDefinition().getDataType());
     }
 
-    /**
-     * Get STRING value for the specified property
-     * @param propertyName property name
-     * @return the value
-     * @throws Exception the give property is not exist or internal error
-     */
-    @KLServiceDefinition(name = "GetStringPropertyValue", description = "Get STRING value for the specified property")
-    @KLServiceResult(name = "result", description = "Property value", dataType = "STRING")
-    public String GetStringPropertyValue(
-            @KLServiceParameter(name = "propertyName", description = "Property name", dataType = "STRING", extraInfos = {"isRequired:true"}) String propertyName,
-            @KLServiceParameter(name = "entityDataId", description = "Entity data id", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityDataId) throws Exception {
-
-        if (!hasProperty(propertyName)) {
-
-            LOG.warn("Property [{}] doesn't exist in aspect[{}]!", propertyName, getCode());
-
-            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Property[%s] doesn't exist in Aspect[%s]", propertyName, getCode()));
-        }
-
-        boolean chgToOtherDataGroup = StringUtils.isNotBlank(entityDataId);
-        if (chgToOtherDataGroup) {
-
-            LocalStoreInfo newStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
-            newStoreInfo.setEntityDataId(entityDataId);
-
-            try (DigitalEntityReserver reserver = new DigitalEntityReserver(newStoreInfo)) {
-
-                return (String) getPropertyValue(propertyName, DataType.STRING);
-            }
-        }
-
-        return (String) getPropertyValue(propertyName, DataType.STRING);
-    }
-
-    @KLServiceDefinition(name = "hasPropertyValue", description = "判断指定实体（数据唯一标识）属性面的指定属性是否有值.")
-    @KLServiceResult(name = "result", description = "Property value", dataType = "BOOLEAN")
-    public Boolean hasPropertyValue(
-            @KLServiceParameter(name = "propertyName", description = "Property name", dataType = "STRING", extraInfos = {"isRequired:true"}) String propertyName,
-            @KLServiceParameter(name = "entityDataId", description = "Entity data id", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityDataId) throws Exception {
-
-        if (!hasProperty(propertyName)) {
-
-            LOG.warn("Property [{}] doesn't exist in aspect[{}]!", propertyName, getCode());
-
-            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Property[%s] doesn't exist in Aspect[%s]", propertyName, getCode()));
-        }
-
-        boolean chgToOtherDataGroup = StringUtils.isNotBlank(entityDataId);
-        if (chgToOtherDataGroup) {
-
-            LocalStoreInfo newStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
-            newStoreInfo.setEntityDataId(entityDataId);
-
-            try (DigitalEntityReserver reserver = new DigitalEntityReserver(newStoreInfo)) {
-
-                return null != getPropertyValue(propertyName, DataType.STRING);
-            }
-        }
-
-        return null != getPropertyValue(propertyName, DataType.STRING);
-    }
-
-    /**
-     * Set value and timestamp for a property. The value of any data type can be set through string value.
-     * @param value property value's in <code>DataSet</code> format
-     * @throws Exception the give property is not exist or internal error
-     */
-    @KLServiceDefinition(name = "SetPropertyValue", description = "Set current property value and timestamp for a property")
-    public void setPropertyValue(
-            @KLServiceParameter(name = "propertyName", description = "Property name", dataType = "STRING", extraInfos = {"isRequired:true"}) String propertyName,
-            @KLServiceParameter(name = "timestamp", description = "Timestamp in milliseconds that defaults to the current time of the server", dataType = "LONG") Long timestamp,
-            @KLServiceParameter(name = "value", description = "Property value", dataType = "STRING", extraInfos = {"isRequired:true"}) String value,
-            @KLServiceParameter(name = "entityDataId", description = "Entity data id", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityDataId) throws Exception {
-
-        if (StringUtils.isBlank(propertyName)) {
-            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Parameter \"propertyName\" + must be set.");
-        }
-
-        PropertyDefinition definition = getPropertyDefinition(propertyName);
-
-        if (definition == null) {
-            throw new StatusCodeException(StatusCode.E_NOT_FOUND, "Property [" + propertyName + "] not found in [" + getCode() + "]");
-        }
-
-        long currentTime;
-
-        if (timestamp == null) {
-            currentTime = System.currentTimeMillis();
-        } else {
-            currentTime = timestamp;
-        }
-
-        IBasicType defValue = null;
-
-        if (null != value) {
-            defValue = DataType.convertToPrimitive(value, DataType.lookup(definition.getDataType()));
-        }
-
-        boolean chgToOtherDataGroup = StringUtils.isNotBlank(entityDataId);
-        if (chgToOtherDataGroup) {
-
-            LocalStoreInfo newStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
-            newStoreInfo.setEntityDataId(entityDataId);
-
-            try (DigitalEntityReserver reserver = new DigitalEntityReserver(newStoreInfo)) {
-
-                igniteCacheAble.addHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName,
-                        new TimeValue(System.currentTimeMillis(), defValue).serialize());
-            }
-        } else {
-            setPropertyValue(propertyName, defValue, currentTime);
-        }
-    }
-
-    /**
-     * Get the value of multiple specified properties
-     * @param propertyNames Comma-separated property names, and blank for all properties. For example : prop1,prop2
-     * @return the value
-     * @throws Exception the give property is not exist or internal error
-     */
-    @KLServiceDefinition(name = "GetMultiPropertyValue", description = "Get the value of multiple specified properties")
-    @KLServiceResult(name = "result", description = "Property values", dataType = "DATASET")
-    public DataSet getMultiPropertyValue(@KLServiceParameter(name = "propertyNames", description = "Comma-separated property names, and blank for all properties", dataType = "STRING") String propertyNames) throws Exception {
-        Set<String> names = null;
-        if (StringUtils.isNotBlank(propertyNames)) {
-            names = Sets.newHashSet(propertyNames.split(","));
-        }
-
-        return getPropertyValues(names);
-    }
-
-    protected DataSet getPropertyValues(Set<String> propertyNames) throws Exception {
-        DataSet result = new DataSet();
-
-        KVCollection values = new KVCollection();
-        if (null != propertyNames && !propertyNames.isEmpty()) {
-            for (String propertyName : propertyNames) {
-                if (StringUtils.isBlank(propertyName)) {
-                    continue;
-                }
-                AspectProperty prop = internalGetProperty(propertyName);
-
-                if (prop == null) {
-                    throw new StatusCodeException(StatusCode.E_NOT_FOUND, "Property [" + propertyName + "] not found in DigitalModel[" + getCode() + "]");
-                }
-
-                result.addField(prop.getPropertyDefinition());
-
-                IBasicType value = prop.getTimeValue().getValue();
-                values.put(propertyName, value);
-            }
-        } else {
-            for (PropertyDefinition propertyDefinition : propertyDefinitionMap.values()) {
-                if (INIT_PROP_FLAG.equalsIgnoreCase(propertyDefinition.getCode())) {
-                    //not need handle if it's INIT_PROP_FLAG
-                    continue;
-                }
-
-                result.addField(propertyDefinition);
-                values.put(propertyDefinition.getCode(), internalGetProperty(propertyDefinition.getCode()).getTimeValue().getValue());
-            }
-        }
-
-        result.addRow(values);
-
-        return result;
-    }
-
     protected void internalSetProperty(AspectProperty property, IBasicType value, long utcMillis) throws Exception {
 
         //TODO:set value to redis by entityCode
@@ -1114,5 +946,172 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                 .entityCode(ThreadLocalUtil.getEntityCode())
                 .entityPropCode(getDigitalTwinPropertyName())
                 .propertyDefinitions(propertyList).build());
+    }
+
+    protected DataSet getPropertyValues(Set<String> propertyNames) throws Exception {
+        DataSet result = new DataSet();
+
+        KVCollection values = new KVCollection();
+        if (null != propertyNames && !propertyNames.isEmpty()) {
+            for (String propertyName : propertyNames) {
+                if (StringUtils.isBlank(propertyName)) {
+                    continue;
+                }
+                AspectProperty prop = internalGetProperty(propertyName);
+
+                if (prop == null) {
+                    throw new StatusCodeException(StatusCode.E_NOT_FOUND, "Property [" + propertyName + "] not found in DigitalModel[" + getCode() + "]");
+                }
+
+                result.addField(prop.getPropertyDefinition());
+
+                IBasicType value = prop.getTimeValue().getValue();
+                values.put(propertyName, value);
+            }
+        } else {
+            for (PropertyDefinition propertyDefinition : propertyDefinitionMap.values()) {
+                if (INIT_PROP_FLAG.equalsIgnoreCase(propertyDefinition.getCode())) {
+                    //not need handle if it's INIT_PROP_FLAG
+                    continue;
+                }
+
+                result.addField(propertyDefinition);
+                values.put(propertyDefinition.getCode(), internalGetProperty(propertyDefinition.getCode()).getTimeValue().getValue());
+            }
+        }
+
+        result.addRow(values);
+
+        return result;
+    }
+
+    /**
+     * Get STRING value for the specified property
+     * @param propertyName property name
+     * @return the value
+     * @throws Exception the give property is not exist or internal error
+     */
+    @KLServiceDefinition(code = "GetStringPropertyValue", name = "获取数字模型指定字段值", description = "获取数字模型指定字段值")
+    @KLServiceResult(code = "result", name = "数字模型指定字段值", description = "数字模型指定字段值", dataType = "STRING")
+    public String GetStringPropertyValue(
+            @KLServiceParameter(code = "propertyName", name = "数字模型字段名称", description = "数字模型字段名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String propertyName,
+            @KLServiceParameter(code = "entityDataId", name = "实体数据id", description = "实体数据id", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityDataId) throws Exception {
+        if (!hasProperty(propertyName)) {
+
+            LOG.warn("Property [{}] doesn't exist in aspect[{}]!", propertyName, getCode());
+
+            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Property[%s] doesn't exist in Aspect[%s]", propertyName, getCode()));
+        }
+
+        boolean chgToOtherDataGroup = StringUtils.isNotBlank(entityDataId);
+        if (chgToOtherDataGroup) {
+
+            LocalStoreInfo newStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
+            newStoreInfo.setEntityDataId(entityDataId);
+
+            try (DigitalEntityReserver reserver = new DigitalEntityReserver(newStoreInfo)) {
+
+                return (String) getPropertyValue(propertyName, DataType.STRING);
+            }
+        }
+
+        return (String) getPropertyValue(propertyName, DataType.STRING);
+    }
+
+    @KLServiceDefinition(code = "hasPropertyValue", name = "判断数字模型指定字段是否有值", description = "判断指定实体（数据唯一标识）属性面的指定属性是否有值.")
+    @KLServiceResult(code = "result", name = "数字模型指定字段是否有值,有值返回true", description = "判断数字模型指定字段是否有值,如果有值返回true", dataType = "BOOLEAN")
+    public Boolean hasPropertyValue(
+            @KLServiceParameter(code = "propertyName", name = "propertyName", description = "数字模型字段名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String propertyName,
+            @KLServiceParameter(code = "entityDataId", name = "entityDataId", description = "实体数据id", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityDataId) throws Exception {
+        if (!hasProperty(propertyName)) {
+
+            LOG.warn("Property [{}] doesn't exist in aspect[{}]!", propertyName, getCode());
+
+            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Property[%s] doesn't exist in Aspect[%s]", propertyName, getCode()));
+        }
+
+        boolean chgToOtherDataGroup = StringUtils.isNotBlank(entityDataId);
+        if (chgToOtherDataGroup) {
+
+            LocalStoreInfo newStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
+            newStoreInfo.setEntityDataId(entityDataId);
+
+            try (DigitalEntityReserver reserver = new DigitalEntityReserver(newStoreInfo)) {
+
+                return null != getPropertyValue(propertyName, DataType.STRING);
+            }
+        }
+
+        return null != getPropertyValue(propertyName, DataType.STRING);
+    }
+
+    /**
+     * Set value and timestamp for a property. The value of any data type can be set through string value.
+     * @param value property value's in <code>DataSet</code> format
+     * @throws Exception the give property is not exist or internal error
+     */
+    @KLServiceDefinition(code = "SetPropertyValue", name = "给数字模型指定字段赋值", description = "给数字模型指定字段赋值")
+    public void setPropertyValue(
+            @KLServiceParameter(code = "propertyName", name = "数字模型字段名称", description = "数字模型字段名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String propertyName,
+            @KLServiceParameter(code = "timestamp", name = "时间戳(单位为毫秒)", description = "Timestamp in milliseconds that defaults to the current time of the server", dataType = "LONG") Long timestamp,
+            @KLServiceParameter(code = "value", name = "字段值", description = "字段值", dataType = "STRING", extraInfos = {"isRequired:true"}) String value,
+            @KLServiceParameter(code = "entityDataId", name = "实体数据id", description = "实体数据id", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityDataId) throws Exception {
+        if (StringUtils.isBlank(propertyName)) {
+            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Parameter \"propertyName\" + must be set.");
+        }
+
+        PropertyDefinition definition = getPropertyDefinition(propertyName);
+
+        if (definition == null) {
+            throw new StatusCodeException(StatusCode.E_NOT_FOUND, "Property [" + propertyName + "] not found in [" + getCode() + "]");
+        }
+
+        long currentTime;
+
+        if (timestamp == null) {
+            currentTime = System.currentTimeMillis();
+        } else {
+            currentTime = timestamp;
+        }
+
+        IBasicType defValue = null;
+
+        if (null != value) {
+            defValue = DataType.convertToPrimitive(value, DataType.lookup(definition.getDataType()));
+        }
+
+        boolean chgToOtherDataGroup = StringUtils.isNotBlank(entityDataId);
+        if (chgToOtherDataGroup) {
+
+            LocalStoreInfo newStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
+            newStoreInfo.setEntityDataId(entityDataId);
+
+            try (DigitalEntityReserver reserver = new DigitalEntityReserver(newStoreInfo)) {
+
+                igniteCacheAble.addHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName,
+                        new TimeValue(System.currentTimeMillis(), defValue).serialize());
+            }
+        } else {
+            setPropertyValue(propertyName, defValue, currentTime);
+        }
+    }
+
+    /**
+     * Get the value of multiple specified properties
+     * @param propertyNames Comma-separated property names, and blank for all properties. For example : prop1,prop2
+     * @return the value
+     * @throws Exception the give property is not exist or internal error
+     */
+    @KLServiceDefinition(code = "GetMultiPropertyValue", name = "获取数字模型多个指定字段值", description = "获取数字模型多个指定字段值")
+    @KLServiceResult(code = "result", name = "字段值", description = "字段值", dataType = "DATASET")
+    public DataSet getMultiPropertyValue(
+            @KLServiceParameter(code = "propertyNames", name = "数字模型字段名称", description = "数字模型字段名称,多个用英文逗号隔开,不传返回所有字段值", dataType = "STRING") String propertyNames
+    ) throws Exception {
+        Set<String> names = null;
+        if (StringUtils.isNotBlank(propertyNames)) {
+            names = Sets.newHashSet(propertyNames.split(","));
+        }
+
+        return getPropertyValues(names);
     }
 }

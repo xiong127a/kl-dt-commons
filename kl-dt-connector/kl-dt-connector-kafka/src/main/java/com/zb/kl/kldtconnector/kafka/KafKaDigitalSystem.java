@@ -67,9 +67,9 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
         return true;
     }
 
-    @KLServiceDefinition(name = "sendOne", description = "发送消息")
-    public void sendOne(@KLServiceParameter(name = "message", dataType = "JSON", extraInfos = {"isRequired: true"}) JSONObject object,
-                        @KLServiceParameter(name = "topic", dataType = "STRING", extraInfos = {"isRequired: false"}) String topic) throws Exception {
+    @KLServiceDefinition(code = "sendOne", name = "sendOne", description = "发送消息")
+    public void sendOne(@KLServiceParameter(code = "message", name = "message", dataType = "JSON", extraInfos = {"isRequired: true"}) JSONObject object,
+                        @KLServiceParameter(code = "topic", name = "topic", dataType = "STRING", extraInfos = {"isRequired: false"}) String topic) throws Exception {
         if (!this.checkParams(object)) {
             throw new RuntimeException("Parameter message cannot be empty!");
         }
@@ -81,10 +81,10 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
         this.kafkaMessageQueueServer.send(object.toString());
     }
 
-    @KLServiceDefinition(name = "sendTwo", description = "发送消息")
-    public void sendTwo(@KLServiceParameter(name = "message", dataType = "JSON", extraInfos = {"isRequired: true"}) JSONObject object,
-                        @KLServiceParameter(name = "topic", dataType = "STRING", extraInfos = {"isRequired: false"}) String topic,
-                        @KLServiceParameter(name = "key", dataType = "STRING", extraInfos = {"isRequired: true"}) String key) throws Exception {
+    @KLServiceDefinition(code = "sendTwo", name = "sendTwo", description = "发送消息")
+    public void sendTwo(@KLServiceParameter(code = "message", name = "message", dataType = "JSON", extraInfos = {"isRequired: true"}) JSONObject object,
+                        @KLServiceParameter(code = "topic", name = "topic", dataType = "STRING", extraInfos = {"isRequired: false"}) String topic,
+                        @KLServiceParameter(code = "key", name = "key", dataType = "STRING", extraInfos = {"isRequired: true"}) String key) throws Exception {
         if (!this.checkParams(object, key)) {
             throw new RuntimeException("Parameter message or key cannot be empty!");
         }
@@ -96,11 +96,11 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
         this.kafkaMessageQueueServer.send(key, object.toString());
     }
 
-    @KLServiceDefinition(name = "sendThree", description = "发送消息")
-    public void sendThree(@KLServiceParameter(name = "message", dataType = "JSON", extraInfos = {"isRequired: true"}) JSONObject object,
-                          @KLServiceParameter(name = "topic", dataType = "STRING", extraInfos = {"isRequired: false"}) String topic,
-                          @KLServiceParameter(name = "key", dataType = "STRING", extraInfos = {"isRequired: true"}) String key,
-                          @KLServiceParameter(name = "partition", dataType = "INT", extraInfos = {"isRequired: true"}) int partition) throws Exception {
+    @KLServiceDefinition(code = "sendThree", name = "sendThree", description = "发送消息")
+    public void sendThree(@KLServiceParameter(code = "message", name = "message", dataType = "JSON", extraInfos = {"isRequired: true"}) JSONObject object,
+                          @KLServiceParameter(code = "topic", name = "topic", dataType = "STRING", extraInfos = {"isRequired: false"}) String topic,
+                          @KLServiceParameter(code = "key", name = "key", dataType = "STRING", extraInfos = {"isRequired: true"}) String key,
+                          @KLServiceParameter(code = "partition", name = "partition", dataType = "INT", extraInfos = {"isRequired: true"}) int partition) throws Exception {
         if (!this.checkParams(object, key)) {
             throw new RuntimeException("Parameter message or key or partition cannot be empty!");
         }
@@ -112,12 +112,12 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
         this.kafkaMessageQueueServer.send(partition, key, object.toString());
     }
 
-    @KLServiceDefinition(name = "sendFour", description = "发送消息")
-    public void sendFour(@KLServiceParameter(name = "message", dataType = "JSON", extraInfos = {"isRequired: true"}) JSONObject object,
-                         @KLServiceParameter(name = "topic", dataType = "STRING", extraInfos = {"isRequired: false"}) String topic,
-                         @KLServiceParameter(name = "key", dataType = "STRING", extraInfos = {"isRequired: true"}) String key,
-                         @KLServiceParameter(name = "partition", dataType = "INT", extraInfos = {"isRequired: true"}) int partition,
-                         @KLServiceParameter(name = "timestamp", dataType = "LONG", extraInfos = {"isRequired: true"}) long timestamp) throws Exception {
+    @KLServiceDefinition(code = "sendFour", name = "sendFour", description = "发送消息")
+    public void sendFour(@KLServiceParameter(code = "message", name = "message", dataType = "JSON", extraInfos = {"isRequired: true"}) JSONObject object,
+                         @KLServiceParameter(code = "topic", name = "topic", dataType = "STRING", extraInfos = {"isRequired: false"}) String topic,
+                         @KLServiceParameter(code = "key", name = "key", dataType = "STRING", extraInfos = {"isRequired: true"}) String key,
+                         @KLServiceParameter(code = "partition", name = "partition", dataType = "INT", extraInfos = {"isRequired: true"}) int partition,
+                         @KLServiceParameter(code = "timestamp", name = "timestamp", dataType = "LONG", extraInfos = {"isRequired: true"}) long timestamp) throws Exception {
         if (!this.checkParams(object, key)) {
             throw new RuntimeException("Parameter message or key or partition or timestamp cannot be empty!");
         }

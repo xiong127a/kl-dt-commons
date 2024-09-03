@@ -26,35 +26,34 @@ import org.apache.commons.lang3.StringUtils;
 public class DigitalTwinEntityService extends ResourceModel {
 
 
-
-    @KLServiceDefinition(name = "addOrganizationEntity", description = "添加组织实体")
-    @KLServiceResult(name = "result", description = "添加组织实体", dataType = "BOOLEAN")
+    @KLServiceDefinition(code = "addOrganizationEntity", name = "添加组织实体", description = "添加组织实体")
+    @KLServiceResult(code = "result", name = "添加组织实体操作结果", description = "添加组织实体操作结果", dataType = "BOOLEAN")
     public Boolean addOrganizationEntity(
-                                        @KLServiceParameter(name = "entityName", description = "实体名称", dataType = "STRING") String entityName,
-                                        @KLServiceParameter(name = "entityCode", description = "实体编码", dataType = "STRING") String entityCode,
-                                        @KLServiceParameter(name = "twinCode", description = "孪生体code", dataType = "STRING") String twinCode,
-                                        @KLServiceParameter(name = "organizationId", description = "上级组织", dataType = "STRING") String organizationId,
-                                        @KLServiceParameter(name = "description", description = "描述", dataType = "STRING") String description,
-                                        @KLServiceParameter(name = "abilityCode", description = "能力code", dataType = "STRING") String abilityCode,
-                                        @KLServiceParameter(name = "entityType", description = "实体类型 1-组织实体;2-孪生体实体", dataType = "INT") Integer entityType,
-                                        @KLServiceParameter(name = "relationCode", description = "关系code", dataType = "STRING") String relationCode) {
+            @KLServiceParameter(code = "entityName", name = "实体名称", description = "实体名称", dataType = "STRING") String entityName,
+            @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING") String entityCode,
+            @KLServiceParameter(code = "twinCode", name = "孪生体code", description = "孪生体code", dataType = "STRING") String twinCode,
+            @KLServiceParameter(code = "organizationId", name = "上级组织", description = "上级组织", dataType = "STRING") String organizationId,
+            @KLServiceParameter(code = "description", name = "描述", description = "描述", dataType = "STRING") String description,
+            @KLServiceParameter(code = "abilityCode", name = "能力code", description = "能力code", dataType = "STRING") String abilityCode,
+            @KLServiceParameter(code = "entityType", name = "实体类型 1-组织实体;2-孪生体实体", description = "实体类型 1-组织实体;2-孪生体实体", dataType = "INT") Integer entityType,
+            @KLServiceParameter(code = "relationCode", name = "关系code", description = "关系code", dataType = "STRING") String relationCode) {
 
         DigitalTwin digitalTwin = verificationData(entityName, entityCode, twinCode, abilityCode);
         try {
             // 初始化实体属性值，并持久化实体对象
             digitalTwin.addTwinEntity(entityName, entityCode, description, organizationId, entityType);
-            if(entityType == 2){
+            if (entityType == 2) {
                 // 设置当前孪生体实体关联孪生体实体code
                 digitalTwin.setRelationEntityCode(relationCode, twinCode, entityCode);
             }
-        }catch (Exception e){
+        } catch (Exception e) {
             log.error("addOrganizationEntity 添加组织孪生体程序异常", e);
             throw new RuntimeException("addOrganizationEntity 添加组织孪生体程序异常", e);
         }
         return true;
     }
 
-    public DigitalTwin verificationData(String entityName, String entityCode, String twinCode, String abilityCode){
+    public DigitalTwin verificationData(String entityName, String entityCode, String twinCode, String abilityCode) {
         if (StringUtils.isEmpty(entityName)) {
             throw new RuntimeException("addOrganizationEntity entityName 参数不能为null");
         }
@@ -70,25 +69,25 @@ public class DigitalTwinEntityService extends ResourceModel {
         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(DigitalTwin.getAbilityTwinCodesAndSuffix(abilityCode, twinCode));
         if (null == digitalTwin) {
             log.error("没有当前孪生体 {}", twinCode);
-            throw new RuntimeException("没有当前孪生体 "+twinCode);
+            throw new RuntimeException("没有当前孪生体 " + twinCode);
         }
         if (!DigitalTwinStatus.START.getCode().equals(digitalTwin.getStatus())) {
             log.error("The digitalTwin status = [{}], It's Off-line state  !", digitalTwin.getStatus());
-            throw new RuntimeException("The digitalTwin "+twinCode+" status = "+digitalTwin.getStatus()+", It's Off-line state  !");
+            throw new RuntimeException("The digitalTwin " + twinCode + " status = " + digitalTwin.getStatus() + ", It's Off-line state  !");
         }
         return digitalTwin;
     }
 
-    @KLServiceDefinition(name = "updateOrganizationEntity", description = "添加组织实体")
-    @KLServiceResult(name = "result", description = "编辑组织实体", dataType = "BOOLEAN")
+    @KLServiceDefinition(code = "updateOrganizationEntity", name = "编辑组织实体", description = "添加组织实体")
+    @KLServiceResult(code = "result", name = "编辑组织实体操作结果", description = "编辑组织实体操作结果", dataType = "BOOLEAN")
     public Boolean updateOrganizationEntity(
-                                        @KLServiceParameter(name = "entityId", description = "实体id", dataType = "STRING") String entityId,
-                                        @KLServiceParameter(name = "entityName", description = "实体名称", dataType = "STRING") String entityName,
-                                         @KLServiceParameter(name = "entityCode", description = "实体编码", dataType = "STRING") String entityCode,
-                                         @KLServiceParameter(name = "twinCode", description = "生体code", dataType = "STRING") String twinCode,
-                                         @KLServiceParameter(name = "organizationId", description = "上级组织", dataType = "STRING") String organizationId,
-                                         @KLServiceParameter(name = "description", description = "描述", dataType = "STRING") String description,
-                                         @KLServiceParameter(name = "abilityCode", description = "能力code", dataType = "STRING") String abilityCode) {
+            @KLServiceParameter(code = "entityId", name = "实体id", description = "实体id", dataType = "STRING") String entityId,
+            @KLServiceParameter(code = "entityName", name = "实体名称", description = "实体名称", dataType = "STRING") String entityName,
+            @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING") String entityCode,
+            @KLServiceParameter(code = "twinCode", name = "孪生体code", description = "孪生体code", dataType = "STRING") String twinCode,
+            @KLServiceParameter(code = "organizationId", name = "上级组织", description = "上级组织", dataType = "STRING") String organizationId,
+            @KLServiceParameter(code = "description", name = "描述", description = "描述", dataType = "STRING") String description,
+            @KLServiceParameter(code = "abilityCode", name = "能力中心code", description = "能力中心code", dataType = "STRING") String abilityCode) {
 
         if (StringUtils.isEmpty(entityId)) {
             throw new RuntimeException("addOrganizationEntity entityId 参数不能为null");
@@ -96,8 +95,8 @@ public class DigitalTwinEntityService extends ResourceModel {
         DigitalTwin digitalTwin = verificationData(entityName, entityCode, twinCode, abilityCode);
         DigitalTwinEntityMapper mapper = digitalTwin.getDigitalTwinEntityMapper();
         DigitalTwinEntity entity = mapper.getById(entityId);
-        if (null == entity){
-            throw new RuntimeException("没有当前孪生体 "+entityId+"-"+entityCode);
+        if (null == entity) {
+            throw new RuntimeException("没有当前孪生体 " + entityId + "-" + entityCode);
         }
         entity.setEntityCode(entityCode);
         entity.setEntityName(entityName);

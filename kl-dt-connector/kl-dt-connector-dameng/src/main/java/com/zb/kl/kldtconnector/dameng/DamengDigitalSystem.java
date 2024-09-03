@@ -1,13 +1,13 @@
 package com.zb.kl.kldtconnector.dameng;
 
-import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
-import com.zb.kl.kldtskeleton.digital_system.digital_system.database.DatabaseDigitalSystemConnParam;
-import com.zb.kl.kldtskeleton.digital_system.digital_system.database.DatabaseServer;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalSystem;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
 import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
+import com.zb.kl.kldtskeleton.digital_system.digital_system.database.DatabaseDigitalSystemConnParam;
+import com.zb.kl.kldtskeleton.digital_system.digital_system.database.DatabaseServer;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.json.JSONObject;
@@ -41,13 +41,14 @@ public class DamengDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConn
         return true;
     }
 
-    @KLServiceDefinition(name = "select", description = "查询数据列表")
-    @KLServiceResult(name = "result", dataType = "DataSet")
-    public DataSet select(@KLServiceParameter(name = "database", dataType = "STRING", extraInfos = {"isRequired: true"}) String database,
-                          @KLServiceParameter(name = "tableName", dataType = "STRING", extraInfos = {"isRequired: true"}) String tableName,
-                          @KLServiceParameter(name = "condition", dataType = "ARRAY", extraInfos = {"isRequired: false"},
-                                  description = "[{\"column\": \"column1\"; \"value\": \"%value1%\"; \"type\": 1,\"condition\": \"like\"}]")
-                          List<JSONObject> condition) throws Exception {
+    @KLServiceDefinition(code = "select", name = "select", description = "查询数据列表")
+    @KLServiceResult(code = "select", name = "select", dataType = "DataSet")
+    public DataSet select(
+            @KLServiceParameter(code = "select", name = "select", dataType = "STRING", extraInfos = {"isRequired: true"}) String database,
+            @KLServiceParameter(code = "tableName", name = "tableName", dataType = "STRING", extraInfos = {"isRequired: true"}) String tableName,
+            @KLServiceParameter(code = "condition", name = "condition", dataType = "ARRAY", extraInfos = {"isRequired: false"},
+                    description = "[{\"column\": \"column1\"; \"value\": \"%value1%\"; \"type\": 1,\"condition\": \"like\"}]")
+            List<JSONObject> condition) throws Exception {
 
         if (!this.checkParams(database, tableName)) {
             throw new RuntimeException("Parameter database or tableName cannot be empty!");
@@ -56,15 +57,16 @@ public class DamengDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConn
         return this.databaseServer.select(database, tableName, this.jsonArrayToListMap(condition));
     }
 
-    @KLServiceDefinition(name = "selectPage", description = "分页查询数据列表")
-    @KLServiceResult(name = "result", dataType = "DataSet")
-    public DataSet selectPage(@KLServiceParameter(name = "database", dataType = "STRING", extraInfos = {"isRequired: true"}) String database,
-                              @KLServiceParameter(name = "tableName", dataType = "STRING", extraInfos = {"isRequired: true"}) String tableName,
-                              @KLServiceParameter(name = "currentPage", dataType = "LONG", extraInfos = {"isRequired: true"}) long currentPage,
-                              @KLServiceParameter(name = "pageSize", dataType = "LONG", extraInfos = {"isRequired: true"}) long pageSize,
-                              @KLServiceParameter(name = "condition", dataType = "JSON", extraInfos = {"isRequired: false"},
-                                      description = "[{\"column\": \"column1\"; \"value\": \"%value1%\"; \"type\": 1,\"condition\": \"like\"}]")
-                              List<JSONObject> condition) throws Exception {
+    @KLServiceDefinition(code = "selectPage", name = "selectPage", description = "分页查询数据列表")
+    @KLServiceResult(code = "result", name = "result", dataType = "DataSet")
+    public DataSet selectPage(
+            @KLServiceParameter(code = "database", name = "database", dataType = "STRING", extraInfos = {"isRequired: true"}) String database,
+            @KLServiceParameter(code = "tableName", name = "tableName", dataType = "STRING", extraInfos = {"isRequired: true"}) String tableName,
+            @KLServiceParameter(code = "currentPage", name = "currentPage", dataType = "LONG", extraInfos = {"isRequired: true"}) long currentPage,
+            @KLServiceParameter(code = "pageSize", name = "pageSize", dataType = "LONG", extraInfos = {"isRequired: true"}) long pageSize,
+            @KLServiceParameter(code = "condition", name = "condition", dataType = "JSON", extraInfos = {"isRequired: false"},
+                    description = "[{\"column\": \"column1\"; \"value\": \"%value1%\"; \"type\": 1,\"condition\": \"like\"}]")
+            List<JSONObject> condition) throws Exception {
 
         if (!this.checkParams(database, tableName)) {
             throw new RuntimeException("Parameter database or tableName cannot be empty!");
@@ -73,14 +75,15 @@ public class DamengDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConn
         return this.databaseServer.selectPage(database, tableName, currentPage, pageSize, this.jsonArrayToListMap(condition));
     }
 
-    @KLServiceDefinition(name = "selectSpecialColumn", description = "查询数据列表 指定列")
-    @KLServiceResult(name = "result", dataType = "DataSet")
-    public DataSet selectSpecialColumn(@KLServiceParameter(name = "database", dataType = "STRING", extraInfos = {"isRequired: true"}) String database,
-                                       @KLServiceParameter(name = "tableName", dataType = "STRING", extraInfos = {"isRequired: true"}) String tableName,
-                                       @KLServiceParameter(name = "columns", dataType = "STRING", extraInfos = {"isRequired: true"}) String columns,
-                                       @KLServiceParameter(name = "condition", dataType = "JSON", extraInfos = {"isRequired: false"},
-                                               description = "[{\"column\": \"column1\"; \"value\": \"%value1%\"; \"type\": 1,\"condition\": \"like\"}]")
-                                       List<JSONObject> condition) throws Exception {
+    @KLServiceDefinition(code = "selectSpecialColumn", name = "selectSpecialColumn", description = "查询数据列表 指定列")
+    @KLServiceResult(code = "result", name = "result", dataType = "DataSet")
+    public DataSet selectSpecialColumn(
+            @KLServiceParameter(code = "database", name = "database", dataType = "STRING", extraInfos = {"isRequired: true"}) String database,
+            @KLServiceParameter(code = "tableName", name = "tableName", dataType = "STRING", extraInfos = {"isRequired: true"}) String tableName,
+            @KLServiceParameter(code = "columns", name = "columns", dataType = "STRING", extraInfos = {"isRequired: true"}) String columns,
+            @KLServiceParameter(code = "condition", name = "condition", dataType = "JSON", extraInfos = {"isRequired: false"},
+                    description = "[{\"column\": \"column1\"; \"value\": \"%value1%\"; \"type\": 1,\"condition\": \"like\"}]")
+            List<JSONObject> condition) throws Exception {
 
         if (!this.checkParams(database, tableName, columns)) {
             throw new RuntimeException("Parameter database or tableName or columns cannot be empty!");
@@ -89,16 +92,17 @@ public class DamengDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConn
         return this.databaseServer.selectSpecialColumn(database, tableName, columns, this.jsonArrayToListMap(condition));
     }
 
-    @KLServiceDefinition(name = "selectPageSpecialColumn", description = "分页查询数据列表 指定列")
-    @KLServiceResult(name = "result", dataType = "DataSet")
-    public DataSet selectPageSpecialColumn(@KLServiceParameter(name = "database", dataType = "STRING", extraInfos = {"isRequired: true"}) String database,
-                                           @KLServiceParameter(name = "tableName", dataType = "STRING", extraInfos = {"isRequired: true"}) String tableName,
-                                           @KLServiceParameter(name = "columns", dataType = "STRING", extraInfos = {"isRequired: true"}) String columns,
-                                           @KLServiceParameter(name = "currentPage", dataType = "LONG", extraInfos = {"isRequired: true"}) long currentPage,
-                                           @KLServiceParameter(name = "pageSize", dataType = "LONG", extraInfos = {"isRequired: true"}) long pageSize,
-                                           @KLServiceParameter(name = "condition", dataType = "JSON", extraInfos = {"isRequired: false"},
-                                                   description = "[{\"column\": \"column1\"; \"value\": \"%value1%\"; \"type\": 1,\"condition\": \"like\"}]")
-                                           List<JSONObject> condition) throws Exception {
+    @KLServiceDefinition(code = "selectPageSpecialColumn", name = "selectPageSpecialColumn", description = "分页查询数据列表 指定列")
+    @KLServiceResult(code = "result", name = "result", dataType = "DataSet")
+    public DataSet selectPageSpecialColumn(
+            @KLServiceParameter(code = "database", name = "database", dataType = "STRING", extraInfos = {"isRequired: true"}) String database,
+            @KLServiceParameter(code = "tableName", name = "tableName", dataType = "STRING", extraInfos = {"isRequired: true"}) String tableName,
+            @KLServiceParameter(code = "columns", name = "columns", dataType = "STRING", extraInfos = {"isRequired: true"}) String columns,
+            @KLServiceParameter(code = "currentPage", name = "currentPage", dataType = "LONG", extraInfos = {"isRequired: true"}) long currentPage,
+            @KLServiceParameter(code = "pageSize", name = "pageSize", dataType = "LONG", extraInfos = {"isRequired: true"}) long pageSize,
+            @KLServiceParameter(code = "condition", name = "condition", dataType = "JSON", extraInfos = {"isRequired: false"},
+                    description = "[{\"column\": \"column1\"; \"value\": \"%value1%\"; \"type\": 1,\"condition\": \"like\"}]")
+            List<JSONObject> condition) throws Exception {
 
         if (!this.checkParams(database, tableName, columns)) {
             throw new RuntimeException("Parameter database or tableName or columns cannot be empty!");
@@ -108,10 +112,11 @@ public class DamengDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConn
                 this.jsonArrayToListMap(condition));
     }
 
-    @KLServiceDefinition(name = "selectBySql", description = "查询数据列表 根据 sql")
-    @KLServiceResult(name = "result", dataType = "DataSet")
-    public DataSet selectBySql(@KLServiceParameter(name = "database", dataType = "STRING", extraInfos = {"isRequired: true"}) String database,
-                               @KLServiceParameter(name = "sql", dataType = "STRING", extraInfos = {"isRequired: true"}) String sql) throws Exception {
+    @KLServiceDefinition(code = "selectBySql", name = "selectBySql", description = "查询数据列表 根据 sql")
+    @KLServiceResult(code = "result", name = "result", dataType = "DataSet")
+    public DataSet selectBySql(
+            @KLServiceParameter(code = "database", name = "database", dataType = "STRING", extraInfos = {"isRequired: true"}) String database,
+            @KLServiceParameter(code = "sql", name = "sql", dataType = "STRING", extraInfos = {"isRequired: true"}) String sql) throws Exception {
 
         if (!this.checkParams(database, sql)) {
             throw new RuntimeException("Parameter database or sql cannot be empty!");
@@ -120,12 +125,13 @@ public class DamengDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConn
         return this.databaseServer.selectBySql(database, sql);
     }
 
-    @KLServiceDefinition(name = "selectPageBySql", description = "分页查询数据列表 根据 sql")
-    @KLServiceResult(name = "result", dataType = "DataSet")
-    public DataSet selectPageBySql(@KLServiceParameter(name = "database", dataType = "STRING", extraInfos = {"isRequired: true"}) String database,
-                                   @KLServiceParameter(name = "sql", dataType = "STRING", extraInfos = {"isRequired: true"}) String sql,
-                                   @KLServiceParameter(name = "currentPage", dataType = "LONG", extraInfos = {"isRequired: true"}) long currentPage,
-                                   @KLServiceParameter(name = "pageSize", dataType = "LONG", extraInfos = {"isRequired: true"}) long pageSize) throws Exception {
+    @KLServiceDefinition(code = "selectPageBySql", name = "selectPageBySql", description = "分页查询数据列表 根据 sql")
+    @KLServiceResult(code = "result", name = "result", dataType = "DataSet")
+    public DataSet selectPageBySql(
+            @KLServiceParameter(code = "database", name = "database", dataType = "STRING", extraInfos = {"isRequired: true"}) String database,
+            @KLServiceParameter(code = "sql", name = "sql", dataType = "STRING", extraInfos = {"isRequired: true"}) String sql,
+            @KLServiceParameter(code = "currentPage", name = "currentPage", dataType = "LONG", extraInfos = {"isRequired: true"}) long currentPage,
+            @KLServiceParameter(code = "pageSize", name = "pageSize", dataType = "LONG", extraInfos = {"isRequired: true"}) long pageSize) throws Exception {
 
         if (!this.checkParams(database, sql)) {
             throw new RuntimeException("Parameter database or sql cannot be empty!");

@@ -8,6 +8,8 @@ import java.lang.annotation.Target;
 @Target(ElementType.PARAMETER)
 @Retention(RetentionPolicy.RUNTIME)
 public @interface KLServiceParameter {
+    String code();
+
     String name();
 
     String description() default "";

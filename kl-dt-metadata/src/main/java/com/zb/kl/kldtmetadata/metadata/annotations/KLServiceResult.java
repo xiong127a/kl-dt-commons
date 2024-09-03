@@ -9,6 +9,8 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface KLServiceResult {
 
+    String code();
+
     String name() default "";
 
     String description() default "";

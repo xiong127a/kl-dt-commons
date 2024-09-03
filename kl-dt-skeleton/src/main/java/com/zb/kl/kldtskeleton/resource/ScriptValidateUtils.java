@@ -1,6 +1,7 @@
 package com.zb.kl.kldtskeleton.resource;
 
 
+import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLResources;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
@@ -14,7 +15,6 @@ import com.zb.kl.kldtmetadata.utils.DataSchemaDefinitionFactory;
 import com.zb.kl.kldtmetadata.utils.DataSetInstanceFactory;
 import com.zb.kl.kldtskeleton.handlers.JavaScriptServiceHandlerAble;
 import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
-import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import org.mozilla.javascript.EvaluatorException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,9 +29,11 @@ public class ScriptValidateUtils extends ResourceModel {
     public static Logger LOG = LoggerFactory.getLogger(ScriptValidateUtils.class);
     private JavaScriptServiceHandlerAble javaScriptServiceHandler;
 
-    @KLServiceDefinition(name = "validate", description = "Validate script syntax")
-    @KLServiceResult(name = "result", description = "Result of compilation", dataType = "DATASET", extraInfos = {"dataSchema:GenericResult"})
-    public DataSet validate(@KLServiceParameter(name = "script", description = "Script content", dataType = "STRING") final String script) throws Exception {
+    @KLServiceDefinition(code = "validate", name = "validate", description = "Validate script syntax")
+    @KLServiceResult(code = "result", name = "result", description = "Result of compilation", dataType = "DATASET", extraInfos = {"dataSchema:GenericResult"})
+    public DataSet validate(
+            @KLServiceParameter(code = "script", name = "script", description = "Script content", dataType = "STRING") final String script
+    ) throws Exception {
         final DataSet dataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.CHECK_SCRIPT_RESULT);
         final KVCollection result = new KVCollection();
         try {
@@ -57,9 +59,11 @@ public class ScriptValidateUtils extends ResourceModel {
         return dataSet;
     }
 
-    @KLServiceDefinition(name = "validateStrict", description = "Strict validate script syntax, returns with the line and column number")
-    @KLServiceResult(name = "result", description = "Result of compilation", dataType = "DATASET", extraInfos = {"dataSchema:ScriptServiceResult"})
-    public DataSet validateStrict(@KLServiceParameter(name = "script", description = "Script content", dataType = "STRING") final String script) throws Exception {
+    @KLServiceDefinition(code = "validateStrict", name = "validateStrict", description = "Strict validate script syntax, returns with the line and column number")
+    @KLServiceResult(code = "result", name = "result", description = "Result of compilation", dataType = "DATASET", extraInfos = {"dataSchema:ScriptServiceResult"})
+    public DataSet validateStrict(
+            @KLServiceParameter(code = "script", name = "script", description = "Script content", dataType = "STRING") final String script
+    ) throws Exception {
         final DataSet dataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.CHECK_SCRIPT_WITH_ROW_COL_RESULT);
         KVCollection result;
         try {

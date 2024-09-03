@@ -1,5 +1,11 @@
 package com.zb.kl.kldtconnector.noah;
 
+import com.zb.kl.kldtcommons.utils.HttpClient;
+import com.zb.kl.kldtconnector.noah.adapter.FlightPathAdapter;
+import com.zb.kl.kldtconnector.noah.adapter.FlightPlanAdapter;
+import com.zb.kl.kldtconnector.noah.adapter.impl.BaseAdapter;
+import com.zb.kl.kldtconnector.noah.adapter.impl.FlightPathAdapterImpl;
+import com.zb.kl.kldtconnector.noah.adapter.impl.FlightPlanAdapterImpl;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
@@ -11,12 +17,6 @@ import com.zb.kl.kldtskeleton.digital_system.checker.NoahDigitalSystemChecker;
 import com.zb.kl.kldtskeleton.digital_system.definition.AbstractDigitalSystemAdapterProvider;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystemAdapter;
-import com.zb.kl.kldtcommons.utils.HttpClient;
-import com.zb.kl.kldtconnector.noah.adapter.FlightPathAdapter;
-import com.zb.kl.kldtconnector.noah.adapter.FlightPlanAdapter;
-import com.zb.kl.kldtconnector.noah.adapter.impl.BaseAdapter;
-import com.zb.kl.kldtconnector.noah.adapter.impl.FlightPathAdapterImpl;
-import com.zb.kl.kldtconnector.noah.adapter.impl.FlightPlanAdapterImpl;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.json.JSONArray;
@@ -136,10 +136,10 @@ public class NoahDigitalSystem extends AbstractDigitalSystemAdapterProvider<Noah
         }
     }
 
-    @KLServiceDefinition(name = "pageServiceRecords", description = "Paging for records.")
-    @KLServiceResult(name = "result", description = "Resultant data", dataType = "DATASET")
+    @KLServiceDefinition(code = "pageServiceRecords", name = "pageServiceRecords", description = "Paging for records.")
+    @KLServiceResult(code = "result", name = "result", description = "Resultant data", dataType = "DATASET")
     public DataSet pageServiceRecords(
-            @KLServiceParameter(name = "params", description = "JSON content. eg. {\"serviceId\":1,\"current\":1,\"size\":10}", dataType = "JSON", extraInfos = {"isRequired:true"}) JSONObject params) {
+            @KLServiceParameter(code = "params", name = "params", description = "JSON content. eg. {\"serviceId\":1,\"current\":1,\"size\":10}", dataType = "JSON", extraInfos = {"isRequired:true"}) JSONObject params) {
         logger.info("enter NoahDigitalSystem.pageServiceRecords() params = " + params.toString());
         DigitalSystemAdapter adapter = this.getDigitalSystemAdapter(FlightPlanAdapter.class);
         NoahDigitalSystemConnParam connParam = getConnParam();
@@ -159,25 +159,25 @@ public class NoahDigitalSystem extends AbstractDigitalSystemAdapterProvider<Noah
         return dataSet;
     }
 
-    @KLServiceDefinition(name = "getServiceRequest", description = "Gets the service request parameter format.")
-    @KLServiceResult(name = "result", description = "Resultant data", dataType = "DATASET")
+    @KLServiceDefinition(code = "getServiceRequest", name = "getServiceRequest", description = "Gets the service request parameter format.")
+    @KLServiceResult(code = "result", name = "result", description = "Resultant data", dataType = "DATASET")
     public DataSet getServiceRequest(
-            @KLServiceParameter(name = "serviceId", description = "Service id.", dataType = "INT", extraInfos = {"isRequired:true"}) int serviceId) {
+            @KLServiceParameter(code = "serviceId", name = "serviceId", description = "Service id.", dataType = "INT", extraInfos = {"isRequired:true"}) int serviceId) {
         return null;
     }
 
-    @KLServiceDefinition(name = "getServiceResponse", description = "Gets the service response metadata.")
-    @KLServiceResult(name = "result", description = "Resultant data", dataType = "DATASET")
+    @KLServiceDefinition(code = "getServiceResponse", name = "getServiceResponse", description = "Gets the service response metadata.")
+    @KLServiceResult(code = "result", name = "result", description = "Resultant data", dataType = "DATASET")
     public DataSet getServiceResponse(
-            @KLServiceParameter(name = "serviceId", description = "Service id.", dataType = "INT", extraInfos = {"isRequired:true"}) int serviceId) {
+            @KLServiceParameter(code = "serviceId", name = "serviceId", description = "Service id.", dataType = "INT", extraInfos = {"isRequired:true"}) int serviceId) {
         return null;
     }
 
-    @KLServiceDefinition(name = "listFlightPlanPage", description = "Get flight planning information.")
-    @KLServiceResult(name = "result", description = "Resultant data", dataType = "DATASET")
+    @KLServiceDefinition(code = "listFlightPlanPage", name = "listFlightPlanPage", description = "Get flight planning information.")
+    @KLServiceResult(code = "result", name = "result", description = "Resultant data", dataType = "DATASET")
     public DataSet listFlightPlanPage(
-            @KLServiceParameter(name = "current", description = "页数 current:1", dataType = "INT", extraInfos = {"isRequired:true"}) int current,
-            @KLServiceParameter(name = "size", description = "单页大小 size:1", dataType = "INT", extraInfos = {"isRequired:true"}) int size) {
+            @KLServiceParameter(code = "current", name = "current", description = "页数 current:1", dataType = "INT", extraInfos = {"isRequired:true"}) int current,
+            @KLServiceParameter(code = "size", name = "size", description = "单页大小 size:1", dataType = "INT", extraInfos = {"isRequired:true"}) int size) {
         logger.info("enter NoahDigitalSystem.listFlightPlanPage() current = " + current + ", size = " + size);
 
         DigitalSystemAdapter adapter = this.getDigitalSystemAdapter(FlightPlanAdapter.class);
