@@ -492,7 +492,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         internalSetProperty(property, aspectPropName, propertyValue, utcMillis);
 
+        List<TwinEntityPropertyDto> propertyList = Lists.newArrayList(
+                TwinEntityPropertyDto.builder()
+                        .propertyCode(propertyName + "-" + aspectPropName)
+                        .propertyValue(propertyValue.getStringValue())
+                        .build()
+        );
 
+        saveOrUpdateTwinEntityIntoGraph(propertyList);
     }
 
     private Map<String, DigitalTwinProperty> getProperties() {
@@ -1496,11 +1503,31 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     }
 
-    @KLServiceDefinition(code = "getRelationEntitiesByEntityCode", name = "根据孪生体实体编码查询所有关联孪生体实体信息", description = "根据孪生体实体编码查询所有关联孪生体实体信息")
+    @KLServiceDefinition(code = "getRelaEntitiesByRelaCodes", name = "根据关系编码集合查询所有关联孪生体实体信息", description = "根据关系编码集合查询所有关联孪生体实体信息")
     @KLServiceResult(code = "result", name = "所有关联实体编码", description = "所有关联实体编码", dataType = "DATASET")
-    public DataSet getRelationEntityCodeByEntityCode(
-            @KLServiceParameter(code = "", name = "twinEntityCode", description = "孪生体实体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String twinEntityCode
+    public DataSet getRelaEntitiesByRelaCodes(
+            @KLServiceParameter(code = "relationCodes", name = "关系编码,多个以英文逗号隔开,不传返回全部", description = "关系编码,多个以英文逗号隔开,不传返回全部",
+                    dataType = "STRING", extraInfos = {"isRequired:true"}) String relationCodes
     ) throws Exception {
+        String entityCode = ThreadLocalUtil.getEntityCode();
+        TwinEntityRelaDataQueryDto relaDataQueryDto = TwinEntityRelaDataQueryDto.builder()
+                .abilityCode(abilityCode)
+                .twinCode(getCode())
+                .entityCode(entityCode)
+                .twinRelationCode(relationCodes)
+                .build();
+
+        String url = HTTP_PREFIX + hostAddress + ":" + SpringContextUtil.getBean(NebulaUrlConfig.class).getGetRelaEntityInfo();
+        String responseStr = HttpUtil.post(url, objectMapper.writeValueAsString(relaDataQueryDto));
+        Map<String, Object> responseMap = objectMapper.readValue(responseStr, new TypeReference<>() {
+        });
+        String code = "code";
+        if (Response.COMMON_FAILED == Convert.toInt(responseMap.get(code))) {
+            log.error("Insert entity data into nebula graph error [errorMsg={}].", responseMap.get("message"));
+
+            throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, String.format("Insert entity data into nebula graph error [errorMsg=%s].", responseMap.get("message")));
+        }
+
         return new DataSet();
     }
     //================================================Entity operation END====================================================//

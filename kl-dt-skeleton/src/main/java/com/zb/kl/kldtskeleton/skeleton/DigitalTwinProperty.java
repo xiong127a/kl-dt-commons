@@ -90,7 +90,6 @@ public class DigitalTwinProperty {
                 return;
             }
 
-
             aspectModel.setPropertyValue(aspectPropName, value, utcMillis);
         } else {
             //TODO:set value to redis by entityCode

@@ -165,8 +165,8 @@ public class HttpClientUtils extends ResourceModel {
         return HttpUtilities.putJSON(url, content, username, password, headers, ignoreSSLErrors, withCookies, timeout, useNTLM, workstation, domain, useProxy, proxyHost, proxyPort, proxyScheme);
     }
 
-    @KLServiceDefinition(code = "", name = "putText", description = "Load text content from a URL via HTTP PUT")
-    @KLServiceResult(code = "", name = "result", description = "Loaded content as a string", dataType = "STRING")
+    @KLServiceDefinition(code = "putText", name = "putText", description = "Load text content from a URL via HTTP PUT")
+    @KLServiceResult(code = "result", name = "result", description = "Loaded content as a string", dataType = "STRING")
     public String putText(
             @KLServiceParameter(code = "url", name = "url", description = "URL to load", dataType = "STRING") final String url,
             @KLServiceParameter(code = "content", name = "content", description = "Posted content as string", dataType = "STRING") final String content,
