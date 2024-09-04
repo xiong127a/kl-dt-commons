@@ -121,6 +121,18 @@ public class DigitalTwinEntity {
     private Integer generateType;
 
     /**
+     * 关系code
+     */
+    @TableField("RELATION_CODE")
+    private String relationCode;
+
+    /**
+     * 关系code
+     */
+    @TableField("RELATION_Name")
+    private String relationName;
+
+    /**
      * 创建时间
      */
     @JsonFormat(pattern = DatePattern.NORM_DATETIME_PATTERN, timezone = "Asia/Shanghai")
@@ -133,4 +145,10 @@ public class DigitalTwinEntity {
     @JsonFormat(pattern = DatePattern.NORM_DATETIME_PATTERN, timezone = "Asia/Shanghai")
     @TableField("update_time")
     private Date updateTime;
+
+    @TableField(exist = false)
+    private String imageUrl;
+
+    @TableField(exist = false)
+    private String organizationName;
 }
