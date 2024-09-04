@@ -47,10 +47,10 @@ public class InternalResourceManager extends InternalModelManager<String, Resour
         }
     }
 
-    public static void main(String[] args) {
-        InternalResourceManager internalResourceManager = InternalResourceManager.getInstance();
-        internalResourceManager.init();
-    }
+//    public static void main(String[] args) {
+//        InternalResourceManager internalResourceManager = InternalResourceManager.getInstance();
+//        internalResourceManager.init();
+//    }
 
 
 }
