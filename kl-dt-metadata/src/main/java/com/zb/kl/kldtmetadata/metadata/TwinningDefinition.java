@@ -3,6 +3,7 @@ package com.zb.kl.kldtmetadata.metadata;
 import com.alibaba.fastjson.JSON;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLUnvalid;
 import com.zb.kl.kldtmetadata.types.ModelType;
+import com.zb.kl.kldtmetadata.types.OriginType;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
@@ -93,16 +94,18 @@ public class TwinningDefinition extends BaseModelDefinition {
         List<PropertyDefinition> baseProps = base.getProperties();
         List<PropertyDefinition> properties = this.getProperties();
         Set<String> collect = this.getProperties().stream().map(PropertyDefinition::getName).collect(Collectors.toSet());
-        if (null != properties && !properties.isEmpty()) {
+        if (!properties.isEmpty()) {
             properties.parallelStream().forEachOrdered(prop -> {
                 prop.setSourceName(this.getName());
-                prop.setSourceType(getModelType().name());
+                prop.setSourceCode(model.getCode());
+                prop.setSourceType(OriginType.UserDef.name());
                 model.getProperties().add(prop);
             });
         }
         if (null != baseProps && !baseProps.isEmpty()) {
             baseProps.parallelStream().forEachOrdered(prop -> {
                 if (!collect.contains(prop.getName())) {
+                    prop.setSourceType(OriginType.Extension.name());
                     model.getProperties().add(prop);
                 }
             });
@@ -112,6 +115,8 @@ public class TwinningDefinition extends BaseModelDefinition {
         List<ServiceDefinition> serviceDefinitions = this.getServices();
         if (null != serviceDefinitions && !serviceDefinitions.isEmpty()) {
             serviceDefinitions.parallelStream().forEachOrdered(prop -> {
+                prop.setSourceCode(model.getCode());
+                prop.setSourceType(OriginType.UserDef.name());
                 model.getServices().add(prop);
             });
         }
@@ -119,6 +124,7 @@ public class TwinningDefinition extends BaseModelDefinition {
         if (null != baseServiceDefinitions && !baseServiceDefinitions.isEmpty()) {
             baseServiceDefinitions.parallelStream().forEachOrdered(prop -> {
                 if (!serviceCollect.contains(prop.getName())) {
+                    prop.setSourceType(OriginType.Extension.name());
                     model.getServices().add(prop);
                 }
             });
