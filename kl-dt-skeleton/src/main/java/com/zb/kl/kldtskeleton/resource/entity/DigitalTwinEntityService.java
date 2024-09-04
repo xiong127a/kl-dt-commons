@@ -115,7 +115,8 @@ public class DigitalTwinEntityService extends ResourceModel {
             @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING") String entityCode,
             @KLServiceParameter(code = "organizationId", name = "上级组织", description = "上级组织", dataType = "STRING") String organizationId,
             @KLServiceParameter(code = "description", name = "描述", description = "描述", dataType = "STRING") String description,
-            @KLServiceParameter(code = "relationCode", name = "关系code", description = "关系code", dataType = "STRING") String relationCode) {
+            @KLServiceParameter(code = "relationCode", name = "关系code", description = "关系code", dataType = "STRING") String relationCode,
+            @KLServiceParameter(code = "relationName", name = "关系名称", description = "关系名称", dataType = "STRING") String relationName) {
 
         if (StringUtils.isEmpty(entityId)) {
             throw new RuntimeException("addOrganizationEntity entityId 参数不能为null");
@@ -133,6 +134,7 @@ public class DigitalTwinEntityService extends ResourceModel {
         entity.setDescription(description);
         entity.setOrganizationId(organizationId);
         entity.setRelationCode(relationCode);
+        entity.setRelationName(relationName);
         digitalTwinEntityMapper.update(entity);
         return true;
     }
