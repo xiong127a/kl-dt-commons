@@ -58,6 +58,7 @@ import org.redisson.api.RLock;
 
 import javax.validation.constraints.NotNull;
 import java.util.*;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -499,7 +500,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                         .build()
         );
 
-        saveOrUpdateTwinEntityIntoGraph(propertyList);
+        saveOrUpdateTwinEntityIntoGraph(ThreadLocalUtil.getEntityCode(), propertyList);
     }
 
     private Map<String, DigitalTwinProperty> getProperties() {
@@ -1170,7 +1171,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
                         //Delete entity relation from nebula graph
                         if (StrUtil.isNotBlank(relationCode)) {
-                            deleteEntityRelationFromGraph(relationCode, relationEntityCode);
+                            deleteEntityRelationFromGraph(relationCode, relationTwinCode, relationEntityCode);
                         }
 
                         handled = true;
@@ -1191,11 +1192,28 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                         .relationEntityName(relationTwinEntity.getEntityName())
                         .build());
             }
+            //Insert entity data into nebula graph
+            DigitalTwinEntity twinEntity = digitalTwinEntityMapper.queryEntityByCode(relationEntityCode);
+            ArrayList<TwinEntityPropertyDto> propList = Lists.newArrayList(TwinEntityPropertyDto.builder()
+                            .propertyCode("code")
+                            .propertyValue(twinEntity.getTwinCode())
+                            .build(),
+                    TwinEntityPropertyDto.builder()
+                            .propertyCode("name")
+                            .propertyValue(twinEntity.getTwinName())
+                            .build(),
+                    TwinEntityPropertyDto.builder()
+                            .propertyCode("entity_code")
+                            .propertyValue(twinEntity.getEntityCode())
+                            .build(),
+                    TwinEntityPropertyDto.builder()
+                            .propertyCode("entity_name")
+                            .propertyValue(twinEntity.getEntityName())
+                            .build());
+            saveOrUpdateTwinEntityIntoGraph(relationEntityCode, propList);
 
             //Insert entity relation data into nebula graph
-            if (StrUtil.isNotBlank(relationCode)) {
-                saveEntityRelationIntoGraph(relationCode, relationEntityCode);
-            }
+            saveEntityRelationIntoGraph(relationCode, relationTwinCode, relationEntityCode);
 
             refreshTwinScope(associations);
 
@@ -1225,9 +1243,16 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             List<AssociationEntity> associations = objectMapper.convertValue(hashValue, new TypeReference<>() {
             });
 
+            List<AssociationEntity> willRemoveAssociation = associations.stream().filter(new Predicate<AssociationEntity>() {
+                @Override
+                public boolean test(AssociationEntity association) {
+                    return relationCode.equals(association.getRelationCode());
+                }
+            }).toList();
+
             List<AssociationEntity> removedAssociations = associations.stream().filter(association -> !relationCode.equals(association.getRelationCode())).toList();
 
-            deleteEntityRelationFromGraph(relationCode, relationEntityCode);
+            deleteEntityRelationFromGraph(relationCode, willRemoveAssociation.get(0).getRelationTwinCode(), relationEntityCode);
 
             refreshTwinScope(removedAssociations);
         } catch (Exception e) {
@@ -1258,6 +1283,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceResult(code = "result", name = "操作结果", description = "操作结果", dataType = "NOTHING")
     public void saveEntityRelationIntoGraph(
             @KLServiceParameter(code = "relationCode", name = "关系编码", description = "关系编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationCode,
+            @KLServiceParameter(code = "relationTwinCode", name = "关联孪生体编码", description = "关联孪生体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationTwinCode,
             @KLServiceParameter(code = "relationEntityCode", name = "关联的实体编码", description = "关联的实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationEntityCode
     ) throws Exception {
         List<TwinEntityRelaPropDto> propDtoArrayList = Lists.newArrayList(TwinEntityRelaPropDto.builder()
@@ -1267,7 +1293,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         TwinEntityRelaDataInsertDto relaDataInsertDto = TwinEntityRelaDataInsertDto.builder()
                 .abilityCode(abilityCode)
                 .twinCode(getCode())
-                .relaTwinCode(relationCode)
+                .relaTwinCode(relationTwinCode)
                 .twinRelationCode(relationCode)
                 .entityCode(ThreadLocalUtil.getEntityCode())
                 .relaEntityCode(relationEntityCode)
@@ -1290,12 +1316,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceResult(code = "result", name = "操作结果", description = "操作结果", dataType = "NOTHING")
     public void deleteEntityRelationFromGraph(
             @KLServiceParameter(code = "relationCode", name = "关系编码", description = "关系编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationCode,
+            @KLServiceParameter(code = "relationTwinCode", name = "关联孪生体编码", description = "关联孪生体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationTwinCode,
             @KLServiceParameter(code = "relationEntityCode", name = "关联的实体编码", description = "关联的实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationEntityCode
     ) throws Exception {
         //Delete entity relation from nebula graph
         TwinEntityRelaDataDeleteDto relaDataDeleteDto = TwinEntityRelaDataDeleteDto.builder()
                 .abilityCode(abilityCode)
                 .twinCode(getCode())
+                .relaTwinCode(relationTwinCode)
                 .entityCode(ThreadLocalUtil.getEntityCode())
                 .relaEntityCode(relationEntityCode)
                 .twinRelationCode(relationCode)
@@ -1317,11 +1345,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceResult(code = "result", name = "更新结果", description = "更新结果", dataType = "NOTHING")
     public void updateEntityRelationOfGraph(
             @KLServiceParameter(code = "relationCode", name = "关系编码", description = "关系编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationCode,
+            @KLServiceParameter(code = "relationTwinCode", name = "关联孪生体编码", description = "关联孪生体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationTwinCode,
             @KLServiceParameter(code = "relationEntityCode", name = "关联的实体编码", description = "关联的实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationEntityCode
     ) throws Exception {
-        deleteEntityRelationFromGraph(relationCode, relationEntityCode);
+        deleteEntityRelationFromGraph(relationCode, relationTwinCode, relationEntityCode);
 
-        saveEntityRelationIntoGraph(relationCode, relationEntityCode);
+        saveEntityRelationIntoGraph(relationCode, relationTwinCode, relationEntityCode);
     }
 
     @KLServiceDefinition(code = "getRelationInfoByRelationCode", name = "根据关系编码查询关系信息", description = "根据关系编码查询关系信息")
@@ -1404,10 +1433,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             List<TwinEntityPropertyDto> propertyList = Lists.newArrayList();
             for (String innerProperty : INNER_PROPERTIES) {
-                propertyList.add(TwinEntityPropertyDto.builder().propertyCode(innerProperty).propertyValue(getPropertyValue(innerProperty).getStringValue()).build());
+                propertyList.add(TwinEntityPropertyDto.builder()
+                        .propertyCode(innerProperty)
+                        .propertyValue(getPropertyValue(innerProperty).getStringValue())
+                        .build());
             }
 
-            saveOrUpdateTwinEntityIntoGraph(propertyList);
+            saveOrUpdateTwinEntityIntoGraph(ThreadLocalUtil.getEntityCode(), propertyList);
 
             log.info("Add twin entity completed [DigitalTwinEntity = {}].", objectMapper.writeValueAsString(digitalTwinEntity));
         }
@@ -1457,9 +1489,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceDefinition(code = "saveOrUpdateTwinEntityIntoGraph", name = "生成孪生体实体时,向图数据库TAG中新增一条数据", description = "生成孪生体实体时,向图数据库TAG中新增一条数据")
     @KLServiceResult(code = "result", name = "操作结果", description = "操作结果", dataType = "NOTHING")
     public void saveOrUpdateTwinEntityIntoGraph(
+            @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode,
             @KLServiceParameter(code = "propertyList", name = "属性集合", description = "属性集合", dataType = "JSON_ARRAY", extraInfos = {"isRequired:true"}) List<TwinEntityPropertyDto> propertyList
     ) throws Exception {
-        String entityCode = ThreadLocalUtil.getEntityCode();
         DigitalTwinEntity twinEntity = digitalTwinEntityMapper.queryEntityByCode(entityCode);
 
         List<TwinEntityPropertyDto> propList = Lists.newArrayList();
@@ -1503,21 +1535,20 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     }
 
-    @KLServiceDefinition(code = "getRelaEntitiesByRelaCodes", name = "根据关系编码集合查询所有关联孪生体实体信息", description = "根据关系编码集合查询所有关联孪生体实体信息")
+    @KLServiceDefinition(code = "getRelaEntitiesByRelaCode", name = "根据关系编码查询关联孪生体实体信息", description = "根据关系编码查询关联孪生体实体信息")
     @KLServiceResult(code = "result", name = "所有关联实体编码", description = "所有关联实体编码", dataType = "DATASET")
-    public DataSet getRelaEntitiesByRelaCodes(
-            @KLServiceParameter(code = "relationCodes", name = "关系编码,多个以英文逗号隔开,不传返回全部", description = "关系编码,多个以英文逗号隔开,不传返回全部",
-                    dataType = "STRING", extraInfos = {"isRequired:true"}) String relationCodes
+    public DataSet getRelaEntitiesByRelaCode(
+            @KLServiceParameter(code = "relationCode", name = "关系编码", description = "关系编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationCode
     ) throws Exception {
         String entityCode = ThreadLocalUtil.getEntityCode();
         TwinEntityRelaDataQueryDto relaDataQueryDto = TwinEntityRelaDataQueryDto.builder()
                 .abilityCode(abilityCode)
                 .twinCode(getCode())
                 .entityCode(entityCode)
-                .twinRelationCode(relationCodes)
+                .twinRelationCode(relationCode)
                 .build();
 
-        String url = HTTP_PREFIX + hostAddress + ":" + SpringContextUtil.getBean(NebulaUrlConfig.class).getGetRelaEntityInfo();
+        String url = HTTP_PREFIX + hostAddress + ":" + SpringContextUtil.getBean(NebulaUrlConfig.class).getGetRelaEntityCode();
         String responseStr = HttpUtil.post(url, objectMapper.writeValueAsString(relaDataQueryDto));
         Map<String, Object> responseMap = objectMapper.readValue(responseStr, new TypeReference<>() {
         });
@@ -1528,7 +1559,17 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, String.format("Insert entity data into nebula graph error [errorMsg=%s].", responseMap.get("message")));
         }
 
-        return new DataSet();
+        DataSet dataSet = new DataSet(new DataSchemaDefinition(Lists.newArrayList(
+                new FieldDefinition("relationTwinCode", "关联孪生体编码", "关联孪生体编码", DataType.STRING)
+        )));
+
+        KVCollection kvCollection = new KVCollection();
+        List<Map<String, Object>> dataList = objectMapper.convertValue(responseMap.get("data"), new TypeReference<>() {
+        });
+        kvCollection.put("relationTwinCode", new BasicString(Convert.toStr(dataList.get(0).get("entity_code"))));
+        dataSet.addRow(kvCollection);
+
+        return dataSet;
     }
     //================================================Entity operation END====================================================//
 
