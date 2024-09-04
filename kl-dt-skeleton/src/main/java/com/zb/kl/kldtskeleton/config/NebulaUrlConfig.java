@@ -38,6 +38,6 @@ public class NebulaUrlConfig {
     @Value("${nebula.url.deleteTwinEntityRelaData:}")
     private String deleteTwinEntityRelaDataUrl;
 
-    @Value("${nebula.url.getRelaEntityInfo:}")
-    private String getRelaEntityInfo;
+    @Value("${nebula.url.getRelaEntityCode:}")
+    private String getRelaEntityCode;
 }
