@@ -59,4 +59,8 @@ public interface DigitalTwinEntityMapper {
     int countTwinEntityByRelation(@Param("idList") List<String> idList);
 
     void deleteTwinEntityById(@Param("idList") List<String> idList);
+
+    Long countByCode(@Param("entityCode") String entityCode);
+
+    Long countByName(@Param("entityName") String entityName);
 }
