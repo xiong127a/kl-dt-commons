@@ -33,6 +33,9 @@ public class TwinEntityQuery implements Serializable {
     @ApiModelProperty("编排孪生体id")
     private String arrangeTwinId;
 
+    @ApiModelProperty("组织id")
+    private String organizationId;
+
     @ApiModelProperty("当前页数")
     private Long pageNo;
 
