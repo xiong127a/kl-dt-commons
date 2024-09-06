@@ -177,9 +177,9 @@ public abstract class BaseSkeleton {
         IServiceHandler handler = null;
 
         if (ProcessType.JAVA.name().equalsIgnoreCase(serviceImplementation.getProcessType())) {
-//            handler = new JavaServiceHandler(reflectionClass);
 
-            AbstractServiceHandler abstractServiceHandler = Class.forName("com.zb.kl.handlers.JavaServiceHandler").asSubclass(AbstractServiceHandler.class).getDeclaredConstructor().newInstance();
+            AbstractServiceHandler abstractServiceHandler = Class.forName("com.zb.kl.handlers.JavaServiceHandler")
+                    .asSubclass(AbstractServiceHandler.class).getDeclaredConstructor().newInstance();
 
             if (null != reflectionClass) {
                 abstractServiceHandler.setProviderClazz(reflectionClass);
@@ -187,14 +187,13 @@ public abstract class BaseSkeleton {
 
             handler = abstractServiceHandler;
         } else if (ProcessType.JS.name().equalsIgnoreCase(serviceImplementation.getProcessType())) {
-            //TODO need newInstance object
-//            handler = JavaScriptServiceHandler.class.getDeclaredConstructor().newInstance();
-            handler = Class.forName("com.zb.kl.handlers.JavaScriptServiceHandler").asSubclass(IServiceHandler.class).getDeclaredConstructor().newInstance();
+
+            handler = Class.forName("com.zb.kl.handlers.JavaScriptServiceHandler")
+                    .asSubclass(IServiceHandler.class).getDeclaredConstructor().newInstance();
         } else if (ProcessType.DROOLS.name().equalsIgnoreCase(serviceImplementation.getProcessType())) {
-            //TODO need newInstance object
-            //drools规则处理器
-//            handler = DroolsServiceHandler.class.getDeclaredConstructor().newInstance();
-            handler = Class.forName("com.zb.kl.handlers.DroolsServiceHandler").asSubclass(IServiceHandler.class).getDeclaredConstructor().newInstance();
+
+            handler = Class.forName("com.zb.kl.handlers.DroolsServiceHandler")
+                    .asSubclass(IServiceHandler.class).getDeclaredConstructor().newInstance();
         }
 
         if (handler != null) {

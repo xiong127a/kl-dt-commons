@@ -166,11 +166,11 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
         return getUpdateEntityCollections().get(id);
     }
 
-    protected T checkExists(T baseSkeleton) throws Exception {
-        T existingEntity = getEntity(baseSkeleton.getId());
+    protected T checkExists(String entityKey) throws Exception {
+        T existingEntity = getEntity(entityKey);
 
         if (existingEntity == null) {
-            throw new InvalidRequestException(getModelType().name() + " " + baseSkeleton.getCode() + " Does Not Exist",
+            throw new InvalidRequestException(getModelType().name() + " " + entityKey + " Does Not Exist",
                     RESTAPIConstants.StatusCode.STATUS_NOT_FOUND);
         }
 
@@ -180,21 +180,21 @@ public abstract class BaseManager<T extends BaseSkeleton, D extends BaseDefiniti
     /**
      * 删除特定数字线程中的孪生体
      *
-     * @param entity 包含twinId,ability
+     * @param entityKey
      * @throws Exception
      */
-    public void deleteEntity(T entity) throws Exception {
-        if (null == entity){
+    public void deleteEntity(String entityKey) throws Exception {
+        if (null == entityKey){
             throw new NullPointerException("Delete entity cannot use null.");
         }
 
-        T oldEntity = checkExists(entity);
+        T oldEntity = checkExists(entityKey);
 
         if (oldEntity.isBuildIn()) {
-            throw new Exception("Cannot delete system entity [" + entity.getCode() + "]");
+            throw new Exception("Cannot delete system entity [" + entityKey + "]");
         }
 
-        getEntityCollection().remove(entity.getId());
+        getEntityCollection().remove(entityKey);
     }
 
     public Map<String, T> getEntityCollection() {

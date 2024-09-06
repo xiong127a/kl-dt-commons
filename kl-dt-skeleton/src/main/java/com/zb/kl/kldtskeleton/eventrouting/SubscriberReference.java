@@ -44,7 +44,7 @@ public class SubscriberReference extends EntityReference {
         if (eventObserver instanceof AspectModel aspect) {
             DigitalTwin digitalTwin = aspect.getDigitalTwin();
 
-            return StrUtil.join("#", digitalTwin.getAbilityCode(), digitalTwin.getProcessCode(), digitalTwin.getCode(), aspect.getDigitalTwinPropertyName(), eventName);
+            return StrUtil.join("#", digitalTwin.getAbilityCode(), digitalTwin.getCode(), aspect.getDigitalTwinPropertyName(), eventName);
         } else {
             log.error("SubscriberReference generateSubscriberId error. IEventObserver not belong to AspectModel");
 

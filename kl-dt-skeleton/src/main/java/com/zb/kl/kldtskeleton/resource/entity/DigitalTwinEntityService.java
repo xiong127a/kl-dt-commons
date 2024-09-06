@@ -9,7 +9,6 @@ import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicBoolean;
-import com.zb.kl.kldtmetadata.types.basictypes.BasicInteger;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.DataSchemaDefinitionFactory;
@@ -56,16 +55,16 @@ public class DigitalTwinEntityService extends ResourceModel {
 
         final DataSet dataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.CHECK_SCRIPT_RESULT);
 
-        if(digitalTwinEntityMapper.countByCode(entityCode) > 0){
-            dataSet.addRow(buildResult(false, "entityCode = "+entityCode+" 已存在"));
+        if (digitalTwinEntityMapper.countByCode(entityCode) > 0) {
+            dataSet.addRow(buildResult(false, "entityCode = " + entityCode + " 已存在"));
             return dataSet;
         }
-        if(digitalTwinEntityMapper.countByName(entityName) > 0){
-            dataSet.addRow(buildResult(false, "entityName = "+entityName+" 已存在"));
+        if (digitalTwinEntityMapper.countByName(entityName) > 0) {
+            dataSet.addRow(buildResult(false, "entityName = " + entityName + " 已存在"));
             return dataSet;
         }
 
-        String id  = UUID.randomUUID().toString();
+        String id = UUID.randomUUID().toString();
         DigitalTwinEntity digitalTwinEntity = DigitalTwinEntity.builder()
                 .id(id)
                 .entityCode(entityCode)
@@ -117,7 +116,7 @@ public class DigitalTwinEntityService extends ResourceModel {
         if (StringUtils.isEmpty(abilityCode)) {
             throw new RuntimeException("addOrganizationEntity abilityCode 参数不能为null");
         }
-        DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(DigitalTwin.getAbilityTwinCodesAndSuffix(abilityCode, twinCode));
+        DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
         if (null == digitalTwin) {
             log.error("没有当前孪生体 {}", twinCode);
             throw new RuntimeException("没有当前孪生体 " + twinCode);
@@ -152,15 +151,15 @@ public class DigitalTwinEntityService extends ResourceModel {
 //            throw new RuntimeException("没有当前孪生体 " + entityId + "-" + entityCode);
 //        }
         DigitalTwinEntity entity = digitalTwinEntityMapper.getById(entityId);
-        if(!entity.getEntityName().equals(entityName)){
-            if(digitalTwinEntityMapper.countByName(entityName) > 0){
-                dataSet.addRow(buildResult(false, "entityName = "+entityName+" 已存在"));
+        if (!entity.getEntityName().equals(entityName)) {
+            if (digitalTwinEntityMapper.countByName(entityName) > 0) {
+                dataSet.addRow(buildResult(false, "entityName = " + entityName + " 已存在"));
                 return dataSet;
             }
         }
-        if(!entity.getEntityCode().equals(entityCode)){
-            if(digitalTwinEntityMapper.countByCode(entityCode) > 0){
-                dataSet.addRow(buildResult(false, "entityCode = "+entityCode+" 已存在"));
+        if (!entity.getEntityCode().equals(entityCode)) {
+            if (digitalTwinEntityMapper.countByCode(entityCode) > 0) {
+                dataSet.addRow(buildResult(false, "entityCode = " + entityCode + " 已存在"));
                 return dataSet;
             }
         }

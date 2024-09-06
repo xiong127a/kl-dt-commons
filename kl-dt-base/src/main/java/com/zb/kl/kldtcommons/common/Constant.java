@@ -9,19 +9,16 @@ public class Constant {
 
     public static final String SIGN_0 = ":";
     public static final String SIGN_1 = "//";
-    public static final String MODEL_TYPE = "modelType";
-    public static final String ASPECT_MODEL = "AspectModel";
-    public static final String DIGITAL_TWIN = "DigitalTwin";
     //redis,存储初始化后的孪生体服务所在机器IP
     public static final String DT_GATEWAY_CLUSTER = "dt_gateway_cluster_";
     /**
      * 已创建孪生体实体code
      */
-    public static final String DIGITAL_TWIN_ENTITY_CODE = "DIGITAL:TWIN:ENTITY:CODE";
+    public static final String DIGITAL_TWIN_ENTITY_CODE = "ENTITY:CODE";
     /**
      * 已创建孪生体code
      */
-    public static final String DIGITAL_TWIN_CREATED_CODE = "DIGITAL:TWIN:CREATED:CODE";
+    public static final String DIGITAL_TWIN_CREATED_CODE = "TWIN:CODE";
     /**
      * 孪生体更新时刘成使用数据
      */
@@ -45,7 +42,9 @@ public class Constant {
     /**
      * 孪生体 定义
      */
-    public static final String DEFINITION_CODE = "DEFINITION:CODE:";
+    public static final String DEFINITION_CODE = "TWIN:DEFINITION:";
+    public static final String DIGITAL_TWIN = "DIGITAL:TWIN:";
+    public static final String DIGITAL_SYSTEM = "DIGITAL:SYSTEM:";
     //kl-dt-engine成功状态为100000，不是0
     public static final Integer ENGINE_SUCCESS_CODE = 100000;
 

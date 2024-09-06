@@ -2,7 +2,6 @@ package com.zb.kl.kldtskeleton.handlers.adapters;
 
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
-import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.entity.AssociationEntity;
 import com.zb.kl.kldtskeleton.skeleton.AspectModel;
 import com.zb.kl.kldtskeleton.skeleton.BaseSkeleton;
@@ -59,10 +58,6 @@ public final class JavaScriptWrapFactory extends WrapFactory {
         if (javaObject instanceof AspectModel) {
 
             return new AspectModelAdapter(scope, javaObject, staticType);
-        }
-
-        if (javaObject instanceof DigitalSystem<?>) {
-            return new DigitalSystemAdapter(scope, javaObject, staticType);
         }
 
         if (javaObject instanceof BaseSkeleton) {

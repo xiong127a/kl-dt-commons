@@ -23,7 +23,7 @@ public enum DigitalTwinStatus {
     DISABLE(4, "Disable", "不可用状态"),
     STOP(5, "Stop", "Digital已经收到stop请求。所有的后端处理进程将被终结");
 
-    private Integer code;
-    private String status;
-    private String description;
+    private final Integer code;
+    private final String status;
+    private final String description;
 }

@@ -33,32 +33,29 @@ import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
 import com.zb.kl.kldtmetadata.utils.EntityUtilities;
 import com.zb.kl.kldtppp.entity.dto.*;
 import com.zb.kl.kldtskeleton.config.NebulaUrlConfig;
-import com.zb.kl.kldtskeleton.digital_system.definition.AbstractDigitalSystemAdapterProvider;
-import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.entity.AssociationEntity;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.handlers.AbstractServiceHandler;
-import com.zb.kl.kldtskeleton.handlers.DigitalTwinInitScriptHandlerAble;
 import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
 import com.zb.kl.kldtskeleton.managers.BaseManager;
-import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.mapper.TwinRelationMapper;
 import com.zb.kl.kldtskeleton.service.IPropertyProvider;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
-import com.zb.kl.kldtskeleton.utils.*;
+import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
+import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
+import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.json.JSONObject;
 import org.mozilla.javascript.Scriptable;
-import org.redisson.api.RLock;
 
 import javax.validation.constraints.NotNull;
 import java.util.*;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -81,18 +78,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     private static final Set<String> INNER_PROPERTIES;
     private static final ObjectMapper objectMapper = new ObjectMapper();
     private static final String HTTP_PREFIX = "http://";
-    private final DigitalSystemManager digitalSystemManager = DigitalSystemManager.getInstance();
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
     @Getter
     protected Map<String, PropertyBindingDefinition> propertyBindingDefinitionMap;
     @Getter
     private Map<String, AspectDefinition> aspectDefinitionMap;
-    /**
-     * 流程id
-     */
-    @Getter
-    @Setter
-    private String processCode;
     @Getter
     @Setter
     private String parentName;
@@ -124,7 +114,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @Getter
     @Setter
     private Map<String, IServiceHandler> serviceHandlerCollection;
-    private DigitalTwinInitScriptHandlerAble initScriptHandler;
     @Getter
     @Setter
     private String abilityCode;
@@ -291,75 +280,34 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public final void initializeEntity() {
         initializeProperties();
 
-        try {
-            initScriptHandler = Class.forName("com.zb.kl.handlers.DigitalTwinInitScriptHandler")
-                    .asSubclass(DigitalTwinInitScriptHandlerAble.class).getDeclaredConstructor().newInstance();
-        } catch (Exception e) {
-            log.error("Init DigitalTwinInitScriptHandler instance error", e);
-
-            throw CommonException.error(String.format("Init DigitalTwinInitScriptHandler instance error. Error reason is [%s]", e.getMessage()));
-        }
-
-        initScriptHandler.initializeHandler(getTwinningDefinition().getSource());
-
         initializeHandlers();
-
-        this.setStatus(DigitalTwinStatus.INITIALIZE_ENTITY.getCode());
     }
 
     public void startDigitalTwin() {
-        String abilityTwinProcessCodes = getAbilityTwinProcessCodes();
-        //查看孪生体是否存在之前的状态
-        if (igniteCacheAble.hasHashKey(abilityTwinProcessCodes, hostAddress)) {
-            Integer digitalTwinStatus = igniteCacheAble.getHashValue(getAbilityTwinProcessCodes(), hostAddress);
-
-            if (null != digitalTwinStatus) {
-                this.setStatus(digitalTwinStatus);
-            }
-        } else {
-            this.setStatus(DigitalTwinStatus.START.getCode());
-
-            //执行引擎重启时恢复孪生体状态
-            igniteCacheAble.addHashValue(abilityTwinProcessCodes, hostAddress, DigitalTwinStatus.START.getCode());
-            log.info("Add cache info for engine restart use Key[abilityCode-twinCode-processCode] = [{}] hashKey[hostAddress] = [{}] value[twinStatus] = [{}] ",
-                    abilityTwinProcessCodes, hostAddress, DigitalTwinStatus.START.getCode());
-
-            //网关使用该数据查询调用孪生体服务节点ip，网关恢复时使用该数据进行重建
-            String twinIpKey = getGateIpKey();
-            igniteCacheAble.addHashValue(twinIpKey, getId(), hostAddress);
-            log.info("Add cache info for gateway restart use Key[gateway:twinIp:abilityCode_twinCode] = [{}] hashKey[twinId] = [{}] value[hostAddress] = [{}] ",
-                    twinIpKey, getId(), hostAddress);
-
-            //孪生体跨节点调用时使用（仅保存可提供服务的孪生体ip）
-            String twinServiceKey = getGateServiceKey();
-            igniteCacheAble.addHashValue(twinServiceKey, hostAddress, processCode);
-            log.info("Add cache info for gateway provide service Key[gateway:twinService:abilityCode_twinCode] = [{}] hashKey[hostAddress] = [{}] value[processCode] = [{}] ",
-                    twinServiceKey, hostAddress, processCode);
-        }
+        //1.孪生体跨节点调用时使用
+        //2.服务重启时恢复孪生体使用
+        String twinCodeCacheKey = getTwinCodeCacheKey();
+        igniteCacheAble.addHashValue(twinCodeCacheKey, hostAddress, null);
+        log.info("Add twin cache [key={} value={}].", twinCodeCacheKey, hostAddress);
     }
 
     public void stopDigitalTwin() {
         this.setStatus(DigitalTwinStatus.DISABLE.getCode());
 
-        igniteCacheAble.hashDel(getAbilityTwinProcessCodes(), hostAddress);
-        igniteCacheAble.hashDel(getGateServiceKey(), hostAddress);
+        igniteCacheAble.delKey(getTwinCodeCacheKey());
     }
 
     public void onLineDigitalTwin() {
         this.setStatus(DigitalTwinStatus.START.getCode());
-
-        igniteCacheAble.addHashValue(getAbilityTwinProcessCodes(), hostAddress, DigitalTwinStatus.START.getCode());
-        igniteCacheAble.addHashValue(getGateServiceKey(), hostAddress, processCode);
     }
 
     public void offLineDigitalTwin() {
         this.setStatus(DigitalTwinStatus.DISABLE.getCode());
 
-        igniteCacheAble.addHashValue(getAbilityTwinProcessCodes(), hostAddress, DigitalTwinStatus.DISABLE.getCode());
-        String gateServiceKey = getGateServiceKey();
-        boolean twinServiceResult = igniteCacheAble.hashDel(gateServiceKey, hostAddress);
+        String twinCodeCacheKey = getTwinCodeCacheKey();
+        boolean removedTwinCodeCacheResult = igniteCacheAble.delKey(twinCodeCacheKey);
 
-        log.warn("Remove Gateway execute service information for use. Key = [{}] hashKey = [{}] execute result = [{}]", gateServiceKey, hostAddress, twinServiceResult);
+        log.warn("Remove Gateway execute service information for use. Key = [{}] hashKey = [{}] execute result = [{}]", twinCodeCacheKey, hostAddress, removedTwinCodeCacheResult);
     }
 
     @Override
@@ -385,15 +333,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         for (AspectModel aspectModel : propName2AspectCollection.values()) {
             aspectModel.cleanupEntity();
-        }
-
-        for (PropertyBindingDefinition bindingDefinition : propertyBindingDefinitionMap.values()) {
-            String digitalSystemID = bindingDefinition.getDigitalSystemID();
-
-            if (StrUtil.isNotBlank(digitalSystemID)) {
-//                NoahDigitalSystem noahDigitalSystem = new NoahDigitalSystem();
-//                digitalSystemManager.cleanupEntity(noahDigitalSystem);
-            }
         }
 
         this.aspectDefinitionMap = null;
@@ -719,7 +658,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         targetTwin.setAbilityCode(abilityCode);
 
         try (DigitalEntityReserver reserver = new DigitalEntityReserver(targetTwin, relationCode, serviceCode, params)) {
-            return digitalTwinManager.getEntity(getAbilityTwinCodesAndSuffix(abilityCode, getCode())).executeService(serviceCode, params);
+            return digitalTwinManager.getEntity(getCode()).executeService(serviceCode, params);
         }
     }
 
@@ -892,22 +831,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 AspectModel aspectModel;
                 try {
                     AspectDefinition aspectDefinition = getAspectDefinitionMap(bindingDocument.getAspectId());
-                    aspectModel = AspectModel.fromDocument(aspectDefinition);
 
+                    aspectModel = AspectModel.fromDocument(aspectDefinition);
                     aspectModel.setDigitalTwin(this);
                     aspectModel.setDigitalTwinPropertyId(bindingDocument.getId());
                     aspectModel.setDigitalTwinPropertyName(propertyName);
-
-                    String digitalSystemID = bindingDocument.getDigitalSystemID();
-                    if (StrUtil.isNotBlank(digitalSystemID)) {
-
-                        DigitalSystem digitalSystem = digitalSystemManager.getEntity(digitalSystemID);
-                        aspectModel.setDigitalSystemID(digitalSystemID);
-                        if (digitalSystem instanceof AbstractDigitalSystemAdapterProvider) {
-                            aspectModel.setProvider((AbstractDigitalSystemAdapterProvider) digitalSystemManager.getEntity(digitalSystemID));
-                        }
-                    }
-
                     aspectModel.initializeEntity();
                 } catch (Exception e) {
                     log.error("Digital twin initialize properties, use aspectModel definition create aspectModel error !", e);
@@ -949,76 +877,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return dataSet;
     }
 
-    public void setPropertyValue(String propertyName, DataSet dataSet, String entityCodeColumnName) {
-        String entityCode;
-        String entityDataId = ThreadLocalUtil.getEntityDataId();
-
-        try {
-            entityCode = initScriptHandler.generateDigitalEntityID(this);
-            if (StrUtil.isBlank(entityCode)) {
-                log.warn("Not acquire entityCode ! dataSet = [{}]", dataSet.toJSON());
-
-                return;
-            }
-
-            ThreadLocalUtil.setEntityCode(entityCode);
-            log.info("Get entityCode completed, the entityCode = [{}]", entityCode);
-
-            if (igniteCacheAble.isMember(Constant.DIGITAL_TWIN_ENTITY_CODE, entityCode)) {
-                log.warn("DigitalTwinEntityId already exist in Redis! entityDataId = [{}]", entityCode);
-
-                return;
-            }
-        } catch (Exception e) {
-            log.error("Execute init script code Error !");
-
-            return;
-        }
-
-        //1.获取分布式时锁
-        RLock lock = RedissonUtil.getRedissonClient().getLock(twinningDefinition.getCentre() + "_" + getCode());
-        try {
-            if (null != lock) {
-                lock.lock();
-            }
-            //2.double check
-            if (igniteCacheAble.isMember(Constant.DIGITAL_TWIN_ENTITY_CODE, entityCode)) {
-                log.warn("DigitalTwinEntityId already exist in Redis! entityDataId = [{}]", entityCode);
-
-                return;
-            }
-
-            //脚本生成的实体id - 数字系统实体id
-            igniteCacheAble.addValue(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode, entityDataId);
-            igniteCacheAble.addSetValue(Constant.DIGITAL_TWIN_ENTITY_CODE, entityCode);
-
-            DigitalTwinEntity digitalTwinEntity = DigitalTwinEntity.builder()
-                    .id(UUID.randomUUID().toString())
-                    .entityCode(entityCode)
-                    .entityName(entityCode)
-                    .twinId(getId())
-                    .twinCode(getCode())
-                    .twinName(getCode())
-                    .abilityCode(abilityCode)
-                    .processCode(processCode)
-                    .entityDataId(entityDataId)
-                    .entityDataColumnName(entityCodeColumnName)
-                    .generateType(0)
-                    .twinPropName(propertyName)
-                    .build();
-
-            digitalTwinEntityMapper.save(digitalTwinEntity);
-
-            log.info("DigitalTwinEntityId persistence to DB completed ! digitalTwinEntity = [{}]", JSON.toJSONString(digitalTwinEntity));
-        } catch (Exception e) {
-            log.error("NewInstance digitalTwinEntityMapper error !", e);
-        } finally {
-            if (null != lock) {
-                lock.unlock();
-            }
-        }
-    }
-
     public AspectModel getAspectModel(String propertyName) {
         DigitalTwinProperty twinProperty = propertyCollection.get(propertyName);
 
@@ -1029,12 +887,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return null;
     }
 
-    public String getGateIpKey() {
-        return "gateway:twinIp:" + abilityCode + ":" + processCode;
+    public static String getTwinCodeCacheKey(String twinCode) {
+        return Constant.DIGITAL_TWIN + twinCode;
     }
 
-    public String getGateServiceKey() {
-        return "gateway:twinService:" + abilityCode + ":" + getCode();
+    public String getTwinCodeCacheKey() {
+        return getTwinCodeCacheKey(getCode());
     }
 
     /**
@@ -1045,28 +903,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return Constant.DIGITAL_TWIN_ENTITY_PRE + getCode() + ":" + ThreadLocalUtil.getEntityCode();
     }
 
-    public String getAbilityTwinProcessCodes() {
-        return getAbilityTwinProcessCodes(abilityCode, getCode(), processCode);
-    }
-
-    public static String getAbilityTwinProcessCodes(String abilityCode, String twinCode, String processCode) {
-        return StrUtil.join(":", abilityCode, twinCode, processCode);
-    }
-
-    public static String getAbilityTwinCodesAndSuffix(String abilityCode, String twinCode) {
-        return abilityCode + ":" + twinCode + ":";
-    }
-
-    public String getTwinDefinitionRedisKey() {
-        return getTwinDefinitionRedisKey(abilityCode, getCode());
-    }
-
-    public static String getTwinDefinitionRedisKey(Object abilityCode, String code) {
-        return "DEFINITION:CODE:" + abilityCode + ":" + code;
-    }
-
-    public BaseManager<DigitalSystem, DigitalSystemDefinition> getDigitalSystemManager() {
-        return digitalSystemManager;
+    public static String getTwinDefinitionRedisKey(String code) {
+        return Constant.DEFINITION_CODE + code;
     }
 
     public AspectDefinition getAspectDefinitionMap(String aspectId) {
@@ -1243,12 +1081,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             List<AssociationEntity> associations = objectMapper.convertValue(hashValue, new TypeReference<>() {
             });
 
-            List<AssociationEntity> willRemoveAssociation = associations.stream().filter(new Predicate<AssociationEntity>() {
-                @Override
-                public boolean test(AssociationEntity association) {
-                    return relationCode.equals(association.getRelationCode());
-                }
-            }).toList();
+            List<AssociationEntity> willRemoveAssociation = associations.stream().filter(association -> relationCode.equals(association.getRelationCode())).toList();
 
             List<AssociationEntity> removedAssociations = associations.stream().filter(association -> !relationCode.equals(association.getRelationCode())).toList();
 
@@ -1419,7 +1252,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     .twinCode(getCode())
                     .twinName(getName())
                     .abilityCode(abilityCode)
-                    .processCode(processCode)
                     .entityDataId(getCode())
                     .generateType(1)
                     .createTime(DateUtil.date())

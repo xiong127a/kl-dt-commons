@@ -33,8 +33,8 @@ public final class ResourceManager extends BaseManager<ResourceModel, ResourceDe
     }
 
     @Override
-    protected ResourceModel checkExists(ResourceModel baseSkeleton) throws Exception {
-        return getEntity(baseSkeleton.getCode());
+    protected ResourceModel checkExists(String resourceCode) throws Exception {
+        return getEntity(resourceCode);
     }
 
     @Override

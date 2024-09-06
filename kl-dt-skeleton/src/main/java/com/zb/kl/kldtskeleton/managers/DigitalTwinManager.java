@@ -2,6 +2,8 @@ package com.zb.kl.kldtskeleton.managers;
 
 import com.zb.kl.kldtcommons.common.RESTAPIConstants;
 import com.zb.kl.kldtcommons.common.exceptions.InvalidRequestException;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
 import com.zb.kl.kldtmetadata.types.ModelType;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
@@ -52,7 +54,7 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
 
     @Override
     public void createEntity(DigitalTwin entity) throws Exception {
-        twinEntityCollections.put(entity.getAbilityTwinProcessCodes(), entity);
+        twinEntityCollections.put(entity.getCode(), entity);
     }
 
     /**
@@ -96,20 +98,20 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
 
     @Override
     public void preCreateEntity(DigitalTwin entity) {
-        updateEntityCollections.put(entity.getAbilityTwinProcessCodes(), entity);
+        updateEntityCollections.put(entity.getCode(), entity);
     }
 
     @Override
-    public DigitalTwin getEntity(String entityKey) {
-        return twinEntityCollections.get(entityKey);
+    public DigitalTwin getEntity(String twinCode) {
+        return twinEntityCollections.get(twinCode);
     }
 
     @Override
-    protected DigitalTwin checkExists(DigitalTwin digitalTwin) throws Exception {
-        DigitalTwin existingEntity = getEntity(digitalTwin.getAbilityTwinProcessCodes());
+    protected DigitalTwin checkExists(String twinCode) throws Exception {
+        DigitalTwin existingEntity = getEntity(twinCode);
 
         if (existingEntity == null) {
-            throw new InvalidRequestException(getModelType().name() + " " + digitalTwin.getCode() + " Does Not Exist",
+            throw new InvalidRequestException(getModelType().name() + " " + twinCode + " Does Not Exist",
                     RESTAPIConstants.StatusCode.STATUS_NOT_FOUND);
         }
 
@@ -117,31 +119,32 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
     }
 
     @Override
-    public void replaceEntity(String id) throws Exception {
-        DigitalTwin t = updateEntityCollections.get(id);
+    public void replaceEntity(String twinCode) throws Exception {
+        DigitalTwin digitalTwin = updateEntityCollections.get(twinCode);
 
-        if (null != t) {
-            twinEntityCollections.put(id, t);
+        if (null == digitalTwin) {
+            LOGGER.error("From UpdateEntityCollections obtain pre created twin [twinCode={}] failed. Please check process.", twinCode);
+
+            throw StatusCodeException.error(StatusCode.E_NOT_FOUND,
+                    String.format("From UpdateEntityCollections obtain pre created twin [%s] failed. Please check process.", twinCode));
         }
+
+        twinEntityCollections.put(twinCode, digitalTwin);
     }
 
     @Override
-    public void deleteEntity(DigitalTwin digitalTwin) {
-        String abilityTwinProcessCode = digitalTwin.getAbilityTwinProcessCodes();
-        String hostAddress = digitalTwin.getHostAddress();
+    public void deleteEntity(String twinCode) {
+        twinEntityCollections.remove(twinCode);
+        updateEntityCollections.remove(twinCode);
 
-        twinEntityCollections.remove(abilityTwinProcessCode);
-        updateEntityCollections.remove(abilityTwinProcessCode);
+        String twinCodeCacheKey = DigitalTwin.getTwinCodeCacheKey(twinCode);
+        boolean removedTwinCodeCacheResult = igniteCacheAble.delKey(twinCodeCacheKey);
 
-        boolean abilityTwinProcessCodeResult = igniteCacheAble.hashDel(abilityTwinProcessCode, hostAddress);
-        String twinIpKey = digitalTwin.getGateIpKey();
-        boolean twinIpResult = igniteCacheAble.hashDel(twinIpKey, digitalTwin.getId());
-        String twinDefinitionRedisKey = digitalTwin.getTwinDefinitionRedisKey();
+        String twinDefinitionRedisKey = DigitalTwin.getTwinDefinitionRedisKey(twinCode);
         boolean twinDefinitionResult = igniteCacheAble.delKey(twinDefinitionRedisKey);
 
-        LOGGER.warn("Remove Engine create digital twin information for use. Key = [{}] hashKey = [{}] execute result = [{}]", abilityTwinProcessCode, digitalTwin.getCode(), abilityTwinProcessCodeResult);
-        LOGGER.warn("Remove Gateway create digital twin information for use. Key = [{}] hashKey = [{}] execute result = [{}]", twinIpKey, digitalTwin.getId(), twinIpResult);
-        LOGGER.warn("Remove twin definition. Key = [{}] execute result = [{}]", twinDefinitionRedisKey, twinDefinitionResult);
+        LOGGER.warn("Removed twin service cache [twinCode={}] completed.", removedTwinCodeCacheResult);
+        LOGGER.warn("Remove twin definition cache [twinCode={}] completed.", twinDefinitionResult);
     }
 
     @Override

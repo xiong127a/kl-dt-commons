@@ -61,7 +61,7 @@ public class AssociationEntityAdapter extends NativeJavaObject {
         }
 
         String entityCode = firstRow.getStringValue("relationTwinCode");
-        DigitalTwin digitalTwin = DIGITAL_TWIN_MANAGER.getEntity(DigitalTwin.getAbilityTwinCodesAndSuffix(firstRow.getStringValue("abilityCode"), entityCode));
+        DigitalTwin digitalTwin = DIGITAL_TWIN_MANAGER.getEntity(entityCode);
 
         if (null == digitalTwin) {
             LOG.error("Not obtain assign digital twin [{}] object", entityCode);

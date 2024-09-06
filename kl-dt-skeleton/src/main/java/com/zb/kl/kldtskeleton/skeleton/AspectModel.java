@@ -173,7 +173,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
         initializeServiceHandlers();
 
-        initializeSubscriptions();
+        //Remove subscriptions
+        //initializeSubscriptions();
     }
 
     @Override
@@ -836,10 +837,6 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     public void setPropertyValue(DataSet dataSet, String entityCodeColumnName) {
 
         setPropertyValue(dataSet);
-
-        if (null != digitalTwin) {
-            digitalTwin.setPropertyValue(digitalTwinPropertyName, dataSet, entityCodeColumnName);
-        }
     }
 
     protected void setSubscriptionDefinitionsMap(List<SubscriptionDefinition> subscriptDefins) {

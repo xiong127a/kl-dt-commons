@@ -5,6 +5,7 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.date.DateTime;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Maps;
+import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.enums.DbType;
@@ -86,12 +87,14 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
             return digitalSystem;
         } catch (ClassNotFoundException e) {
             log.error("ClassNotFoundException error !", e);
+
+            throw CommonException.error("ClassNotFoundException error !", e);
         } catch (InstantiationException | IllegalAccessException | InvocationTargetException |
                  NoSuchMethodException e) {
             log.error("Class new instance error !", e);
-        }
 
-        return null;
+            throw CommonException.error("Class new instance error !", e);
+        }
     }
 
     public Class<T> getTypeClass() {
