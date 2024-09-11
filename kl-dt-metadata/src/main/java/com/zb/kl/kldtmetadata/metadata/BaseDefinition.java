@@ -27,7 +27,8 @@ public abstract class BaseDefinition extends BaseObject implements Cloneable {
     private String skeleton;
 
     private ModelType modelType = getModelType();
-    private long lastModifiedTimestamp;    private OriginType originType = getOriginType();
+    private long lastModifiedTimestamp;
+    private OriginType originType = getOriginType();
     @JsonIgnore
     @JSONField(serialize = false, deserialize = false)
     private transient ClassLoader classLoader;

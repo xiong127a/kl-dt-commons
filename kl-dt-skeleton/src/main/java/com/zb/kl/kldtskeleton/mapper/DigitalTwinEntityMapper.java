@@ -63,4 +63,6 @@ public interface DigitalTwinEntityMapper {
     Long countByCode(@Param("entityCode") String entityCode);
 
     Long countByName(@Param("entityName") String entityName);
+
+    List<DigitalTwinEntity> getAllElementTwin();
 }

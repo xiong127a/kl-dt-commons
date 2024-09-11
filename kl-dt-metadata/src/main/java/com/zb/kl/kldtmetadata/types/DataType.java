@@ -10,7 +10,9 @@ import java.math.BigInteger;
 
 public enum DataType implements Serializable {
     NOTHING(-1, "Nothing"),
+
     STRING(0, "String"),
+
     BOOLEAN(1, "Boolean"),
     CHAR(2, "Char"),
     BYTE(3, "Byte"),
@@ -40,8 +42,12 @@ public enum DataType implements Serializable {
     BIGINTEGER_ARRAY(27, "BigInteger_Array"),
     TIMESTAMP_ARRAY(28, "Timestamp_Array"),
     JSON_ARRAY(29, "Json_Array"),
-    ARRAY(30, "Array");
+    ARRAY(30, "Array"),
+    POINT(31, "Point"),
+    LINESTRING(32, "LineString"),
+    POLYGON(33, "Polygon"),
 
+    ;
     private static final String CONVERSION_EXCEPTION = "Unable To Convert From ";
     private final int _code;
     private final String _friendlyName;
@@ -127,12 +133,8 @@ public enum DataType implements Serializable {
                     return BasicBiginteger.convertFromObject(data);
                 case TIMESTAMP:
                     return BasicTimestamp.convertFromObject(data);
-       /* case DATETIME :
-          return BasicDatetime.convertFromObject(data);*/
                 case DATASET:
                     return BasicDataSet.convertFromObject(data);
-        /*case VARIANT :
-          return BasicVariant.convertFromObject(data);*/
                 case JSON:
                     return BasicJSON.convertFromObject(data);
                 case STRING_ARRAY:
@@ -159,7 +161,13 @@ public enum DataType implements Serializable {
                     return BasicArray.convertFromObject(data, TIMESTAMP, Long.class);
                 case JSON_ARRAY:
                     return BasicArray.convertFromObject(data, JSON, JSONObject.class);
-                //return BasicJSONArray.convertFromObject(data);
+                case POINT:
+                    return BasicPoint.convertFromObject(data);
+                case LINESTRING:
+                    return BasicLineString.convertFromObject(data);
+                case POLYGON:
+                    return BasicPolygon.convertFromObject(data);
+
                 default:
                     return BasicString.convertFromObject(data);
             }
