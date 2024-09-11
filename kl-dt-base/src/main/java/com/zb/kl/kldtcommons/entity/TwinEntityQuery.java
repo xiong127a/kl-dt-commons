@@ -36,9 +36,9 @@ public class TwinEntityQuery implements Serializable {
     @ApiModelProperty("组织id")
     private String organizationId;
 
-    @ApiModelProperty("当前页数")
+    @ApiModelProperty(value = "当前页数", example = "1")
     private Long pageNo;
 
-    @ApiModelProperty("每页显示条数")
+    @ApiModelProperty(value = "每页显示条数", example = "10")
     private Long pageSize;
 }

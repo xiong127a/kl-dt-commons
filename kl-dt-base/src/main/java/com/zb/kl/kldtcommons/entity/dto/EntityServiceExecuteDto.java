@@ -14,7 +14,7 @@ import lombok.Data;
 @ApiModel("实体服务执行传输对象")
 @Data
 public class EntityServiceExecuteDto {
-    @ApiModelProperty("能力中心编码")
+    @ApiModelProperty(value = "能力中心编码", example = "14396105435168")
     private Long abilityCode;
 
     @ApiModelProperty("孪生体编码")

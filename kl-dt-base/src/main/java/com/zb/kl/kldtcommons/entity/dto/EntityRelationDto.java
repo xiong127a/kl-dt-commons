@@ -1,5 +1,6 @@
 package com.zb.kl.kldtcommons.entity.dto;
 
+import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -11,6 +12,7 @@ import lombok.EqualsAndHashCode;
  * @description
  **/
 
+@ApiModel("实体关系删除传输对象")
 @EqualsAndHashCode(callSuper = true)
 @Data
 public class EntityRelationDto extends EntityServiceExecuteDto {
