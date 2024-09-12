@@ -1112,7 +1112,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return getRelationEntityCode(abilityCode, getCode(), relationCodes);
     }
 
-    @KLServiceDefinition(code = "insertEntityRelationIntoGraph", name = "设置孪生体关系时,向图数据库Edge Type中新增一条数据", description = "设置孪生体关系时,向图数据库Edge Type中新增一条数据")
+    @KLServiceDefinition(code = "saveEntityRelationIntoGraph", name = "设置孪生体关系时,向图数据库Edge Type中新增一条数据", description = "设置孪生体关系时,向图数据库Edge Type中新增一条数据")
     @KLServiceResult(code = "result", name = "操作结果", description = "操作结果", dataType = "NOTHING")
     public void saveEntityRelationIntoGraph(
             @KLServiceParameter(code = "relationCode", name = "关系编码", description = "关系编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationCode,
