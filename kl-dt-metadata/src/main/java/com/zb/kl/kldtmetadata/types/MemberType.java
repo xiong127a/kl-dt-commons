@@ -1,5 +1,7 @@
 package com.zb.kl.kldtmetadata.types;
 
+import javax.management.relation.Relation;
+
 /**
  * 成员类型
  *
@@ -35,5 +37,20 @@ public enum MemberType {
     /**
      * 参数，包含返回值
      */
-    Field
+    Field,
+
+    /**
+     * 关系
+     */
+    Relation,
+
+    /**
+     * 孪生体
+     */
+    DigitalTwin,
+
+    /**
+     * 孪生体实体
+     */
+    Entity
 }

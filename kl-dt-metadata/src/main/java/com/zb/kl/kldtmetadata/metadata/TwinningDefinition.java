@@ -65,7 +65,7 @@ public class TwinningDefinition extends BaseModelDefinition {
     public TwinningDefinition build(TwinningDefinition base) {
 
         if (base == null) {
-            log.warn("The build parameter cannot be null");
+            log.warn("The build parameter cannot be null.");
             return null;
         }
 
@@ -75,13 +75,13 @@ public class TwinningDefinition extends BaseModelDefinition {
         // 继承血缘
 //        model.setLineages(base.getLineages() + "->" + this.getName());
         if (StringUtils.isBlank(parentId)) {
-            model.setLineages(this.getName());
+            model.setLineages(this.getCode());
         } else {
-            model.setLineages(base.getLineages() + "->" + this.getName());
+            model.setLineages(base.getLineages() + "->" + this.getCode());
             model.getEntityReferences().getLineages().addAll(base.getEntityReferences().getLineages());
             // TODO 父孪生体模型关系是否继承
         }
-        model.getEntityReferences().getLineages().add(this.getName());
+        model.getEntityReferences().getLineages().add(this.getCode());
         model.getEntityReferences().getReferences().addAll(this.getEntityReferences().getReferences());
         model.setParentId(parentId);
 
@@ -89,6 +89,25 @@ public class TwinningDefinition extends BaseModelDefinition {
             model.setSkeleton(base.getSkeleton());
         } else {
             model.setSkeleton(this.getSkeleton());
+        }
+        // merge the RelationshipDefinition
+        List<RelationshipDefinition> references = this.getEntityReferences().getReferences();
+        List<RelationshipDefinition> baseReferences = base.getEntityReferences().getReferences();
+        Set<String> collectRelationshipSet = references.stream().map(RelationshipDefinition::getModelCode).collect(Collectors.toSet());
+        if (!references.isEmpty()) {
+            references.parallelStream().forEachOrdered(e -> {
+                e.setSourceType(OriginType.UserDef.name());
+                e.setSourceCode(model.getCode());
+                model.getEntityReferences().getReferences().add(e);
+            });
+        }
+        if (null != baseReferences && !baseReferences.isEmpty()) {
+            baseReferences.parallelStream().forEachOrdered(e -> {
+                if (!collectRelationshipSet.contains(e.getModelCode())) {
+                    e.setSourceType(OriginType.Extension.name());
+                    model.getEntityReferences().getReferences().add(e);
+                }
+            });
         }
         // merge the PropertyDocument
         List<PropertyDefinition> baseProps = base.getProperties();

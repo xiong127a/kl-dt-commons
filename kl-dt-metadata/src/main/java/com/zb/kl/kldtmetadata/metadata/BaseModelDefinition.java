@@ -40,6 +40,9 @@ public class BaseModelDefinition extends BaseDefinition {
     @KLUnvalid
     private List<SubscriptionDefinition> subscriptions = new ArrayList<>();
 
+    @KLUnvalid
+    private List<EventDefinition> events = new ArrayList<>();
+
     @Override
     public ModelType getModelType() {
         return null;

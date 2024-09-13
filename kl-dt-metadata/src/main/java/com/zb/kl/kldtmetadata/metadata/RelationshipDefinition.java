@@ -1,5 +1,6 @@
 package com.zb.kl.kldtmetadata.metadata;
 
+import com.zb.kl.kldtmetadata.types.ISourceObject;
 import com.zb.kl.kldtmetadata.types.MemberType;
 import com.zb.kl.kldtmetadata.types.ModelType;
 import com.zb.kl.kldtmetadata.types.RelationshipType;
@@ -12,7 +13,7 @@ import java.io.Serializable;
  * @author qianyue
  * @since 2024-03-11
  */
-public class RelationshipDefinition implements Serializable {
+public class RelationshipDefinition implements ISourceObject, Serializable {
 
     /**
      * 模型id
@@ -33,6 +34,16 @@ public class RelationshipDefinition implements Serializable {
      * 关系类型
      */
     private RelationshipType relationshipType;
+
+    /**
+     * 来源类型（Unknown：未知, Builtin：内置, UserDef：自定义, Extension：扩展或继承）
+     */
+    private String sourceType;
+
+    /**
+     * 来源模型code（关联model_information表code），可能会有内置模型code
+     */
+    private String sourceCode;
 
     /**
      * 成员类型
@@ -90,5 +101,25 @@ public class RelationshipDefinition implements Serializable {
 
     public void setMemberName(String memberName) {
         this.memberName = memberName;
+    }
+
+    @Override
+    public String getSourceType() {
+        return sourceType;
+    }
+
+    @Override
+    public void setSourceType(String sourceType) {
+        this.sourceType = sourceType;
+    }
+
+    @Override
+    public String getSourceCode() {
+        return sourceCode;
+    }
+
+    @Override
+    public void setSourceCode(String sourceCode) {
+        this.sourceCode = sourceCode;
     }
 }

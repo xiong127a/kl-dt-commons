@@ -21,7 +21,7 @@ public enum EventType {
     /**
      * 用户自定义事件
      */
-    UDE,
+    USER_DEF,
 
     /**
      * 告警事件
