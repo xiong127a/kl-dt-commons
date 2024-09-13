@@ -46,12 +46,10 @@ public enum DataType implements Serializable {
     POINT(31, "Point"),
     LINESTRING(32, "LineString"),
     POLYGON(33, "Polygon"),
-    PNG(34, "PNG"),
-    JPEG(35, "JPEG"),
-    JPG(36, "JPG"),
-    MP4(37, "MP4"),
-    AVI(38, "AVI"),
-    WMS(39, "WMS"),
+    FILE(34, "FILE"),
+    IMAGE(35, "IMAGE"),
+    AUDIO(36, "AUDIO"),
+    VIDEO(37, "VIDEO"),
 
     ;
     private static final String CONVERSION_EXCEPTION = "Unable To Convert From ";
@@ -173,6 +171,11 @@ public enum DataType implements Serializable {
                     return BasicLineString.convertFromObject(data);
                 case POLYGON:
                     return BasicPolygon.convertFromObject(data);
+                case FILE:
+                case IMAGE:
+                case AUDIO:
+                case VIDEO:
+                    return BasicJSON.convertFromObject(data);
 
                 default:
                     return BasicString.convertFromObject(data);

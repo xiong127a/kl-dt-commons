@@ -91,8 +91,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     private final TSDBPersistence tsdbPersistence = SpringContextUtil.getBean(TSDBPersistence.class);
     private static final MinioAble minioComponent = SpringContextUtil.getBean(MinioAble.class);
     //unstructured type
-    private final List<String> structuredTypes = Lists.newArrayList(DataType.JPEG.name(), DataType.JPG.name(), DataType.PNG.name(),
-            DataType.MP4.name(), DataType.AVI.name(), DataType.WMS.name());
+    private final List<String> structuredTypes = Lists.newArrayList(DataType.FILE.name(), DataType.IMAGE.name(), DataType.AUDIO.name(), DataType.VIDEO.name());
 
     static {
         INNER_PROPERTIES = new HashSet<>(3);
@@ -637,8 +636,6 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     protected void internalSetProperty(AspectProperty property, IBasicType value, long utcMillis) throws Exception {
-
-        //TODO:set value to redis by entityCode
         PropertyDefinition definition = property.getPropertyDefinition();
         String propertyName = definition.getCode();
 
@@ -962,16 +959,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                 }
 
                 result.addField(prop.getPropertyDefinition());
-
-                IBasicType value = prop.getTimeValue().getValue();
-
-                String dataType = prop.getPropertyDefinition().getDataType();
-                if (!structuredTypes.contains(dataType)) {
-                    values.put(propertyName, value);
-                } else {
-                    String downloadUrl = minioComponent.getObjectUrl("digital-twin-multimedia", value.getStringValue(), 7);
-                    values.put(propertyName, new BasicString(downloadUrl));
-                }
+                values.put(propertyName, prop.getTimeValue().getValue());
             }
         } else {
             for (PropertyDefinition propertyDefinition : propertyDefinitionMap.values()) {
@@ -983,16 +971,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                 AspectProperty prop = internalGetProperty(propertyDefinition.getCode());
 
                 result.addField(propertyDefinition);
-
-                IBasicType value = prop.getTimeValue().getValue();
-
-                String dataType = prop.getPropertyDefinition().getDataType();
-                if (!structuredTypes.contains(dataType)) {
-                    values.put(propertyDefinition.getCode(), value);
-                } else {
-                    String downloadUrl = minioComponent.getObjectUrl("digital-twin-multimedia", value.getStringValue(), 7);
-                    values.put(propertyDefinition.getCode(), new BasicString(downloadUrl));
-                }
+                values.put(propertyDefinition.getCode(), prop.getTimeValue().getValue());
             }
         }
 

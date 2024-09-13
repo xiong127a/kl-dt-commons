@@ -92,10 +92,8 @@ public class DigitalTwinProperty {
 
             aspectModel.setPropertyValue(aspectPropName, value, utcMillis);
         } else {
-            //TODO:set value to redis by entityCode
             String entityCode = ThreadLocalUtil.getEntityCode();
 
-            //todo aspectPropName 是name吗
             igniteCacheAble.addHashValue(entityCode, aspectPropName, objectMapper.writeValueAsString(new TimeValue(System.currentTimeMillis(), value)));
         }
     }
