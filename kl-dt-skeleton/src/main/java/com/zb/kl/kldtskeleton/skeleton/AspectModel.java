@@ -38,10 +38,7 @@ import com.zb.kl.kldtskeleton.service.IEventObserver;
 import com.zb.kl.kldtskeleton.service.IEventProvider;
 import com.zb.kl.kldtskeleton.service.IPropertyProvider;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
-import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
-import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
-import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
-import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
+import com.zb.kl.kldtskeleton.utils.*;
 import lombok.Getter;
 import lombok.Setter;
 import org.apache.commons.lang3.StringUtils;
@@ -92,6 +89,10 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     private String digitalSystemID;
     private final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
     private final TSDBPersistence tsdbPersistence = SpringContextUtil.getBean(TSDBPersistence.class);
+    private static final MinioAble minioComponent = SpringContextUtil.getBean(MinioAble.class);
+    //unstructured type
+    private final List<String> structuredTypes = Lists.newArrayList(DataType.JPEG.name(), DataType.JPG.name(), DataType.PNG.name(),
+            DataType.MP4.name(), DataType.AVI.name(), DataType.WMS.name());
 
     static {
         INNER_PROPERTIES = new HashSet<>(3);
@@ -963,7 +964,14 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                 result.addField(prop.getPropertyDefinition());
 
                 IBasicType value = prop.getTimeValue().getValue();
-                values.put(propertyName, value);
+
+                String dataType = prop.getPropertyDefinition().getDataType();
+                if (!structuredTypes.contains(dataType)) {
+                    values.put(propertyName, value);
+                } else {
+                    String downloadUrl = minioComponent.getObjectUrl("digital-twin-multimedia", value.getStringValue(), 7);
+                    values.put(propertyName, new BasicString(downloadUrl));
+                }
             }
         } else {
             for (PropertyDefinition propertyDefinition : propertyDefinitionMap.values()) {
@@ -972,8 +980,19 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                     continue;
                 }
 
+                AspectProperty prop = internalGetProperty(propertyDefinition.getCode());
+
                 result.addField(propertyDefinition);
-                values.put(propertyDefinition.getCode(), internalGetProperty(propertyDefinition.getCode()).getTimeValue().getValue());
+
+                IBasicType value = prop.getTimeValue().getValue();
+
+                String dataType = prop.getPropertyDefinition().getDataType();
+                if (!structuredTypes.contains(dataType)) {
+                    values.put(propertyDefinition.getCode(), value);
+                } else {
+                    String downloadUrl = minioComponent.getObjectUrl("digital-twin-multimedia", value.getStringValue(), 7);
+                    values.put(propertyDefinition.getCode(), new BasicString(downloadUrl));
+                }
             }
         }
 

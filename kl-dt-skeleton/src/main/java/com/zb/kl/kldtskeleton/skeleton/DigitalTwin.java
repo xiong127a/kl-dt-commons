@@ -43,10 +43,7 @@ import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.mapper.TwinRelationMapper;
 import com.zb.kl.kldtskeleton.service.IPropertyProvider;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
-import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
-import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
-import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
-import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
+import com.zb.kl.kldtskeleton.utils.*;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
@@ -129,6 +126,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
     private static final TwinRelationMapper relationMapper = SpringContextUtil.getBean(TwinRelationMapper.class);
     private static final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
+    private static final MinioAble minioComponent = SpringContextUtil.getBean(MinioAble.class);
     private Map<DigitalTwin, Scriptable> digitalTwinScriptableMap = Maps.newHashMap();
 
     public DigitalTwin() {
@@ -1119,7 +1117,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "relationTwinCode", name = "关联孪生体编码", description = "关联孪生体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationTwinCode,
             @KLServiceParameter(code = "relationEntityCode", name = "关联的实体编码", description = "关联的实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationEntityCode
     ) throws Exception {
-        List<TwinEntityRelaPropDto> propDtoArrayList = Lists.newArrayList(TwinEntityRelaPropDto.builder()
+        /*List<TwinEntityRelaPropDto> propDtoArrayList = Lists.newArrayList(TwinEntityRelaPropDto.builder()
                 .entityRelaPropCode("relationCode")
                 .entityRelaPropValue(relationCode).build());
 
@@ -1142,7 +1140,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             log.error("Insert entity relation data into nebula graph error [errorMsg={}].", responseMap.get("message"));
 
             throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, String.format("Insert entity relation data into nebula graph error [errorMsg=%s].", responseMap.get("message")));
-        }
+        }*/
     }
 
     @KLServiceDefinition(code = "deleteEntityRelationFromGraph", name = "删除孪生体实体关联实体时,从图数据库Edge Type中删除对应数据", description = "删除孪生体实体关联实体时,从图数据库Edge Type中删除对应数据")
@@ -1153,7 +1151,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "relationEntityCode", name = "关联的实体编码", description = "关联的实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationEntityCode
     ) throws Exception {
         //Delete entity relation from nebula graph
-        TwinEntityRelaDataDeleteDto relaDataDeleteDto = TwinEntityRelaDataDeleteDto.builder()
+        /*TwinEntityRelaDataDeleteDto relaDataDeleteDto = TwinEntityRelaDataDeleteDto.builder()
                 .abilityCode(abilityCode)
                 .twinCode(getCode())
                 .relaTwinCode(relationTwinCode)
@@ -1171,7 +1169,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             log.error("Delete entity relation from nebula graph error [errorMsg={}].", responseMap.get("message"));
 
             throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, String.format("Delete entity relation from nebula graph error [errorMsg=%s].", responseMap.get("message")));
-        }
+        }*/
     }
 
     @KLServiceDefinition(code = "updateEntityRelationOfGraph", name = "更新图数据库Edge Type中孪生体实体关系数据", description = "更新图数据库Edge Type中孪生体实体关系数据")
@@ -1324,7 +1322,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode,
             @KLServiceParameter(code = "propertyList", name = "属性集合", description = "属性集合", dataType = "JSON_ARRAY", extraInfos = {"isRequired:true"}) List<TwinEntityPropertyDto> propertyList
     ) throws Exception {
-        DigitalTwinEntity twinEntity = digitalTwinEntityMapper.queryEntityByCode(entityCode);
+        /*DigitalTwinEntity twinEntity = digitalTwinEntityMapper.queryEntityByCode(entityCode);
 
         List<TwinEntityPropertyDto> propList = Lists.newArrayList();
         for (Object propertyDtoJSON : propertyList) {
@@ -1356,7 +1354,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             log.error("Insert entity data into nebula graph error [errorMsg={}].", responseMap.get("message"));
 
             throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, String.format("Insert entity data into nebula graph error [errorMsg=%s].", responseMap.get("message")));
-        }
+        }*/
     }
 
     @KLServiceDefinition(code = "deleteTwinEntityFromGraph", name = "删除孪生体实体时,从图数据库TAG中删除对应数据", description = "删除孪生体实体时,从图数据库TAG中删除对应数据")
@@ -1446,6 +1444,17 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         setPropertyValue(propertyName, aspectPropName, defValue, currentTime);
     }
 
+    @KLServiceDefinition(code = "setNonStructuralValue", name = "设置非结构化属性值", description = "设置非结构化属性值")
+    @KLServiceResult(code = "result", name = "设置结果", description = "设置结果", dataType = "NOTHING")
+    public void setNonStructuralValue(
+            @KLServiceParameter(code = "propertyCode", name = "孪生体属性名称", description = "孪生体属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String propertyCode,
+            @KLServiceParameter(code = "aspectPropCode", name = "数字模型字段名称", description = "数字模型字段名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String aspectPropCode,
+            @KLServiceParameter(code = "value", name = "非结构化数据存储地址值", description = "非结构化数据存储地址值", dataType = "STRING", extraInfos = {"isRequired:true"}) String value,
+            @KLServiceParameter(code = "timestamp", name = "时间戳", description = "时间戳（单位毫秒）", dataType = "TIMESTAMP") Long timestamp
+    ) throws Exception {
+        setPropertyValue(propertyCode, aspectPropCode, value, timestamp);
+    }
+
     @KLServiceDefinition(code = "setPropertyValues", name = "给孪生体某个属性的多个数字模型字段赋值", description = "给孪生体某个属性的多个数字模型字段赋值")
     public void setPropertyValues(
             @KLServiceParameter(code = "propertyName", name = "孪生体属性", description = "孪生体属性", dataType = "STRING", extraInfos = {"isRequired:true"}) String propertyName,
@@ -1502,6 +1511,18 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "aspect", name = "aspect", description = "数字模型属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String aspect
     ) throws Exception {
         return ((BasicFloat) getPropertyValue(prop, aspect)).getValue();
+    }
+
+    @KLServiceDefinition(code = "getNonStructuralValue", name = "获取非结构化属性值", description = "设置非结构化属性值")
+    @KLServiceResult(code = "result", name = "设置结果", description = "设置结果", dataType = "STRING")
+    public String getNonStructuralValue(
+            @KLServiceParameter(code = "prop", name = "prop", description = "孪生体属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String prop,
+            @KLServiceParameter(code = "aspect", name = "aspect", description = "数字模型属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String aspect
+    ) throws Exception {
+        String nonStructuralAddress = ((BasicString) getPropertyValue(prop, aspect)).getValue();
+
+        //TODO bucketName could auto obtain.
+        return minioComponent.getObjectUrl("digital-twin-multimedia", nonStructuralAddress, 7);
     }
 
     @KLServiceDefinition(code = "getAspectPropertiesValueHis", name = "获取孪生体某个属性上,数字模型所有字段某个时间段内的历史值", description = "获取孪生体某个属性上,数字模型所有字段某个时间段内的历史值")

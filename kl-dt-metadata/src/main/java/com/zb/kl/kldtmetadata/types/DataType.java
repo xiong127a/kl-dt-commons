@@ -1,8 +1,8 @@
 package com.zb.kl.kldtmetadata.types;
 
-import com.zb.kl.kldtmetadata.types.basictypes.*;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
+import com.zb.kl.kldtmetadata.types.basictypes.*;
 import org.json.JSONObject;
 
 import java.io.Serializable;
@@ -46,6 +46,12 @@ public enum DataType implements Serializable {
     POINT(31, "Point"),
     LINESTRING(32, "LineString"),
     POLYGON(33, "Polygon"),
+    PNG(34, "PNG"),
+    JPEG(35, "JPEG"),
+    JPG(36, "JPG"),
+    MP4(37, "MP4"),
+    AVI(38, "AVI"),
+    WMS(39, "WMS"),
 
     ;
     private static final String CONVERSION_EXCEPTION = "Unable To Convert From ";

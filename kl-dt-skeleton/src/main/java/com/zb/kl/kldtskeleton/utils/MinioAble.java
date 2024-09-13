@@ -1,0 +1,29 @@
+package com.zb.kl.kldtskeleton.utils;
+
+import com.zb.kl.kldtcommons.entity.dto.MinIoUploadResDTO;
+import io.minio.ObjectWriteResponse;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.InputStream;
+
+/**
+ * @date 2024/9/12 19:27
+ * @author chenghuikang
+ * @version 1.0
+ * @description
+ **/
+public interface MinioAble {
+    String MINIO_BUCKET_FILE_PATH = "ability-file/";
+
+    MinIoUploadResDTO upload(MultipartFile multipartFile, String bucketName, String directory) throws Exception;
+
+    String getObjectUrl(String bucketName, String objectName, Integer expiry);
+
+    void removeObject(String bucketName, String fileName);
+
+    ObjectWriteResponse putObject(String bucketName, MultipartFile multipartFile);
+
+    ObjectWriteResponse putObject(String bucketName, String objectName, InputStream in, String contentType);
+
+    InputStream getObject(String bucketName, String objectName);
+}
