@@ -27,25 +27,19 @@ import java.util.stream.Collectors;
 @EqualsAndHashCode(callSuper = true)
 public class TwinningDefinition extends BaseModelDefinition {
 
-//  private Long entity_id;
-//
-//  private String className;
-//
-//  private String implementedShapes;
-//
-//  private String baseTemplate;
-//
-//  private String owner;
-//
-//  private Boolean isSystem;
-
     @KLUnvalid
     public static String text = "{\"id\":\"DigitalTwin-2\",\"name\":\"twinbody2\",\"description\":\"孪生体\",\"type\":\"DigitalTwin\",\"origin\":\"UserDef\",\"parentId\":\"DigitalTwin1\",\"template\":\"DigitalTwin1\",\"iconUrl\":\"iconUrl\",\"version\":\"V1\",\"lastModifiedTimestamp\":123456789,\"entityReferences\":{\"lineage\":[],\"reference\":[]},\"configurationTables\":{},\"properties\":[{\"name\":\"aspect2_2\",\"description\":\"属性2\",\"dataType\":\"ASPECT\",\"ordinal\":0,\"dataSchema\":\"\",\"isLocalOnly\":true,\"isPrivate\":true,\"isReadOnly\":true,\"isPersistent\":true,\"isLogged\":true,\"extraInfo\":{}},{\"name\":\"aspect2_3\",\"description\":\"属性3\",\"dataType\":\"ASPECT\",\"ordinal\":0,\"dataSchema\":\"\",\"isLocalOnly\":true,\"isPrivate\":true,\"isReadOnly\":true,\"isPersistent\":true,\"isLogged\":true,\"extraInfo\":{}}],\"propertyBindings\":[{\"name\":\"aspect2_2\",\"aspectID\":\"Aspect-2\",\"digitalSystemID\":\"digitalSystemID-2\",\"description\":\"数字模型2\",\"extraInfo\":{}},{\"name\":\"aspect2_3\",\"aspectID\":\"Aspect-3\",\"digitalSystemID\":\"digitalSystemID-3\",\"description\":\"数字模型3\",\"extraInfo\":{}}],\"alertDefinitions\":[],\"services\":[{\"name\":\"sumAll\",\"isLocalOnly\":true,\"allowOverride\":false,\"asyncExec\":false,\"description\":\"求和\",\"category\":\"\",\"parameters\":[],\"results\":{\"name\":\"sumResult\",\"description\":\"\",\"dataType\":\"DOUBLE\",\"order\":\"\"},\"resultSchema\":\"\",\"extraInfos\":{}}],\"serviceImplementations\":[{\"name\":\"sumAll\",\"description\":\"求和\",\"processType\":\"js\",\"extraInfos\":{\"code\":\"result = thiz.sumAspectProp() + thiz.getDouPropertyValue({\\\"aspect\\\":\\\"aspect2_2\\\", \\\"prop\\\":\\\"doubleProp\\\"})+ thiz.getFloPropertyValue({\\\"aspect\\\":\\\"aspect2_3\\\", \\\"prop\\\":\\\"floatProp\\\" });\"}}],\"eventDefinitions\":[],\"subscriptionDefinitions\":[],\"resources\":{}}";
     @Deprecated
     private String displayName;
     private String parentId;
     private String lineages;
+
     private List<PropertyBindingDefinition> propertyBindings = new ArrayList<>();
+
+    /**
+     * 事件集合
+     */
+    private List<EventDefinition> events;
 
     public static TwinningDefinition from(String text) {
         return JSON.parseObject(text, TwinningDefinition.class);
@@ -180,6 +174,23 @@ public class TwinningDefinition extends BaseModelDefinition {
                 }
             });
         }
+        // 合并事件定义
+        Set<String> eventCollect = this.getEvents().stream().map(EventDefinition::getName).collect(Collectors.toSet());
+        List<EventDefinition> eventDefinitions = this.getEvents();
+        if (null != eventDefinitions && !eventDefinitions.isEmpty()) {
+            eventDefinitions.parallelStream().forEachOrdered(prop -> {
+                model.getEvents().add(prop);
+            });
+        }
+        List<EventDefinition> baseEventDefinitions = base.getEvents();
+        if (null != baseEventDefinitions && !baseEventDefinitions.isEmpty()) {
+            baseEventDefinitions.parallelStream().forEachOrdered(prop -> {
+                if (!eventCollect.contains(prop.getName())) {
+                    model.getEvents().add(prop);
+                }
+            });
+        }
+
         return model;
     }
 }

@@ -8,13 +8,13 @@ import com.zb.kl.kldtmetadata.types.OriginType;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.ExtraInfoCollection;
 import com.zb.kl.kldtskeleton.skeleton.BaseSkeleton;
+import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import lombok.extern.slf4j.Slf4j;
+import org.jetbrains.annotations.NotNull;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 
 @Slf4j
 public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseModelDefinition> {
@@ -238,5 +238,44 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
 
         }
     }
+
+    public List<EventDefinition> baseEventDefinition(Class<? extends T> clazz) {
+        KLEventDefinitions eventDefinitions = clazz.getAnnotation(KLEventDefinitions.class);
+        if (Objects.isNull(eventDefinitions)) {
+            return null;
+        }
+        List<EventDefinition> eventDefinitionsList = new ArrayList<>();
+        for (KLEventDefinition internalEventDefinition : eventDefinitions.events()) {
+            EventDefinition eventDefinition = new EventDefinition();
+            eventDefinition.setName(internalEventDefinition.name());
+            eventDefinition.setCode(internalEventDefinition.code());
+            eventDefinition.setDescription(internalEventDefinition.description());
+            eventDefinition.setCategory(internalEventDefinition.category());
+            eventDefinition.setType(internalEventDefinition.type());
+            eventDefinition.setKind(internalEventDefinition.kind());
+
+            List<FieldDefinition> fields = getFieldDefinitions(internalEventDefinition);
+            eventDefinition.setFields(fields);
+            eventDefinitionsList.add(eventDefinition);
+        }
+        return eventDefinitionsList;
+    }
+
+    @NotNull
+    private static List<FieldDefinition> getFieldDefinitions(KLEventDefinition internalEventDefinition) {
+        List<FieldDefinition> fields = new ArrayList<>();
+        for (KLFieldDefinition internalFieldDefinition : internalEventDefinition.fields()) {
+            FieldDefinition fieldDefinition = new FieldDefinition();
+            fieldDefinition.setName(internalFieldDefinition.name());
+            fieldDefinition.setCode(internalFieldDefinition.code());
+            fieldDefinition.setDescription(internalFieldDefinition.description());
+            fieldDefinition.setDataType(internalFieldDefinition.dataType());
+            // TODO 扩展信息
+            fieldDefinition.setOrder(internalFieldDefinition.ordinal());
+            fields.add(fieldDefinition);
+        }
+        return fields;
+    }
+
 
 }

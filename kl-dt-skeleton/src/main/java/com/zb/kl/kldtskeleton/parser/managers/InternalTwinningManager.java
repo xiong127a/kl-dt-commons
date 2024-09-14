@@ -39,6 +39,12 @@ public class InternalTwinningManager extends InternalModelManager<String, Twinni
         return singleton;
     }
 
+    public static void main(String[] args) {
+        InternalTwinningManager manager = InternalTwinningManager.getInstance();
+        System.out.println(manager.getCacheMap());
+    }
+
+
     @PostConstruct
     public void init() {
 //        String packagePath = "com.zb.kl";

@@ -6,6 +6,9 @@ import com.zb.kl.kldtmetadata.types.ISourceObject;
 import com.zb.kl.kldtmetadata.types.MemberType;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.AccessLevel;
+import lombok.experimental.Accessors;
+import lombok.experimental.FieldDefaults;
 
 import java.util.List;
 
@@ -17,27 +20,39 @@ import java.util.List;
  */
 @Setter
 @Getter
+@Accessors(chain = true)
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class EventDefinition extends BaseObject implements ISourceObject {
 
     /**
      * 内置BUILTIN、用户自定义USER_DEF
      */
-    private EventType eventType = EventType.UNKNOWN;
-
-    /**
-     * 告警ALERT、事件EVENT
-     */
-    private String category;
+    EventType eventType = EventType.UNKNOWN;
 
     /**
      * 属性、服务、关系、孪生体、孪生体实体
      */
-    private MemberType memberType;
+    MemberType memberType;
 
-    private List<FieldDefinition> fields;
+    String sourceType;
+    String sourceCode;
+    /**
+     * 事件分类，ALERT、EVENT
+     */
+    String category;
+    /**
+     * 事件定义类型，BUILT-IN、USER-DEF
+     */
+    String kind;
+    /**
+     * 内置事件类型，PROPERTY、RELATION、SERVICE、DIGITALTWIN、ENTITY
+     */
+    String type;
+    /**
+     * 事件字段定义
+     */
+    List<FieldDefinition> fields;
 
-    private String sourceType;
-    private String sourceCode;
 
     @Override
     public String getSourceType() {
@@ -58,4 +73,6 @@ public class EventDefinition extends BaseObject implements ISourceObject {
     public void setSourceCode(String sourceCode) {
         this.sourceCode = sourceCode;
     }
+
+
 }

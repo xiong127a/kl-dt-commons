@@ -28,9 +28,9 @@ import java.util.concurrent.Executors;
  * @description: kafka digital system
  */
 @KLEventDefinitions(events = {
-        @KLEventDefinition(name = "KafkaMessageReceivedEvent",
+        @KLEventDefinition(code = "KafkaMessageReceivedEvent", name = "KafkaMessageReceivedEvent", kind = "USER-DEF",
                 fields = {
-                        @KLFieldDefinition(name = "kafkaMessage", dataType = "STRING", ordinal = 0)
+                        @KLFieldDefinition(code = "kafkaMessage", name = "kafkaMessage", dataType = "STRING", ordinal = 0)
                 })
 })
 @KLDigitalSystem(name = "KAFKA")
@@ -173,7 +173,7 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
             if (!StringUtils.hasText(message = record.value())) {
                 continue;
             }
-            System.out.println(message);
+            logger.debug("Receive message: " + message);
 
             row = new KVCollection();
             row.put(KAFKA_MESSAGE, new BasicString(message));

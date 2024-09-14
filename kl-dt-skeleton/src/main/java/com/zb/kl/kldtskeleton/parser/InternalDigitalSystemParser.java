@@ -2,11 +2,7 @@ package com.zb.kl.kldtskeleton.parser;
 
 import com.zb.kl.kldtmetadata.metadata.DigitalSystemDefinition;
 import com.zb.kl.kldtmetadata.metadata.EventDefinition;
-import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalSystem;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLEventDefinition;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLEventDefinitions;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLFieldDefinition;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import lombok.extern.slf4j.Slf4j;
 import org.reflections.Reflections;
@@ -70,33 +66,14 @@ public class InternalDigitalSystemParser extends AnnotationParser<DigitalSystem,
 
     @Override
     public void fillEventDefinition(DigitalSystemDefinition baseModelDocument, Class<? extends DigitalSystem> clazz) {
-        KLEventDefinitions eventDefinitions = clazz.getAnnotation(KLEventDefinitions.class);
-        if (Objects.isNull(eventDefinitions)) {
+        List<EventDefinition> eventDefinitionList = baseEventDefinition(clazz);
+        if(eventDefinitionList == null){
             return;
         }
-        for (KLEventDefinition internalEventDefinition : eventDefinitions.events()) {
-
-            EventDefinition eventDefinition = new EventDefinition();
-            eventDefinition.setName(internalEventDefinition.name());
-            eventDefinition.setCode(internalEventDefinition.name());
-            eventDefinition.setDescription(internalEventDefinition.description());
-            List<FieldDefinition> fields = new ArrayList<>();
-            for (KLFieldDefinition internalFieldDefinition : internalEventDefinition.fields()) {
-                FieldDefinition fieldDefinition = new FieldDefinition();
-                fieldDefinition.setName(internalFieldDefinition.name());
-                fieldDefinition.setCode(internalFieldDefinition.name());
-                fieldDefinition.setDescription(internalFieldDefinition.description());
-                fieldDefinition.setDataType(internalFieldDefinition.dataType());
-                // TODO 扩展信息
-                fieldDefinition.setOrder(internalFieldDefinition.ordinal());
-                fields.add(fieldDefinition);
-            }
-            eventDefinition.setFields(fields);
-            if (baseModelDocument.getEvents() == null) {
-                baseModelDocument.setEvents(new ArrayList<>());
-            }
-            baseModelDocument.getEvents().add(eventDefinition);
+        if (baseModelDocument.getEvents() == null) {
+            baseModelDocument.setEvents(new ArrayList<>());
         }
+        baseModelDocument.setEvents(eventDefinitionList);
     }
 
 

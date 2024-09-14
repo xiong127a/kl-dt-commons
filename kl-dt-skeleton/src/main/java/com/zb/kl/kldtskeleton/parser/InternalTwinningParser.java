@@ -1,10 +1,7 @@
 package com.zb.kl.kldtskeleton.parser;
 
-import com.zb.kl.kldtmetadata.metadata.PropertyBindingDefinition;
-import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLPropertyBinding;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLPropertyBindings;
+import com.zb.kl.kldtmetadata.metadata.*;
+import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.ModelType;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import lombok.extern.slf4j.Slf4j;
@@ -115,6 +112,18 @@ public class InternalTwinningParser extends AnnotationParser<DigitalTwin, Twinni
             return null;
         }
         return klAspectModel.name();
+    }
+
+    @Override
+    public void fillEventDefinition(TwinningDefinition twinningDocument, Class<? extends DigitalTwin> clazz) {
+        List<EventDefinition> eventDefinitionList = baseEventDefinition(clazz);
+        if(eventDefinitionList == null){
+            return;
+        }
+        if (twinningDocument.getEvents() == null) {
+            twinningDocument.setEvents(new ArrayList<>());
+        }
+        twinningDocument.setEvents(eventDefinitionList);
     }
 
 }

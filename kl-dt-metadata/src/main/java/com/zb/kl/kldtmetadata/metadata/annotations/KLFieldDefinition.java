@@ -10,6 +10,8 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface KLFieldDefinition {
 
+    String code();
+
     String name() default "";
 
     String description() default "";

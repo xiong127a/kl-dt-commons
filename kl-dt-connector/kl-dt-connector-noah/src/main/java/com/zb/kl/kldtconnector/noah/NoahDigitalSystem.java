@@ -34,28 +34,34 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
  */
 @KLEventDefinitions(events = {
         @KLEventDefinition(
+                code = "FlightPathDataEvent",
                 name = "FlightPathDataEvent",
                 description = "Flight path data event",
+                kind = "USER-DEF",
                 fields = {
                         @KLFieldDefinition(
+                                code = "flightId",
                                 name = "flightId",
                                 description = "Flight id, entity Unique identifier",
                                 dataType = "STRING",
                                 ordinal = 0
                         ),
                         @KLFieldDefinition(
+                                code = "longitude",
                                 name = "longitude",
                                 description = "longitude",
                                 dataType = "DOUBLE",
                                 ordinal = 1
                         ),
                         @KLFieldDefinition(
+                                code = "latitude",
                                 name = "latitude",
                                 description = "latitude",
                                 dataType = "DOUBLE",
                                 ordinal = 2
                         ),
                         @KLFieldDefinition(
+                                code = "height",
                                 name = "height",
                                 description = "height",
                                 dataType = "DOUBLE",
@@ -64,8 +70,10 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
                 }
         ),
         @KLEventDefinition(
+                code = "FlightPlanDataEvent",
                 name = "FlightPlanDataEvent",
-                description = "Flight plan data event."
+                description = "Flight plan data event.",
+                kind = "USER-DEF"
         )
 })
 @KLDigitalSystem(name = "NOAH")

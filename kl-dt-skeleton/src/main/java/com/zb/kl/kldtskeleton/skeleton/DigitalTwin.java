@@ -62,6 +62,16 @@ import java.util.stream.Collectors;
         @KLPropertyDefinition(name = "description", description = "DigitalTwin description", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(name = "parentName", description = "Parent name of the DigitalTwin", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"})
 })
+@KLEventDefinitions(events = {
+        @KLEventDefinition(code = "EVENT_EntityDateChange", name = "实体属性变化事件",
+                description = "当实体属性只发生变化时，系统将根据变化条件自动触发该事件",
+                kind = "BUILT-IN", type = "PROPERTY",
+                fields = {
+                        @KLFieldDefinition(code = "propertyCode", name = "属性编码", dataType = "STRING", description = "值发生变化的属性编码", ordinal = 1),
+                        @KLFieldDefinition(code = "oldValue", name = "旧值", dataType = "DATASET", description = "变化前的属性值", ordinal = 2),
+                        @KLFieldDefinition(code = "newValue", name = "新值", dataType = "DATASET", description = "变化后的属性值", ordinal = 3)
+                })
+})
 @KLDigitalTwin(name = "DigitalTwin")
 public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IPropertyProvider {
     private static final String ADD_TWIN_ENTITY_SERVICE = "addTwinEntity";
