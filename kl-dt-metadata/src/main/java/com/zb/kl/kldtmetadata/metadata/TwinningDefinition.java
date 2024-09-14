@@ -175,21 +175,24 @@ public class TwinningDefinition extends BaseModelDefinition {
             });
         }
         // 合并事件定义
-        Set<String> eventCollect = this.getEvents().stream().map(EventDefinition::getName).collect(Collectors.toSet());
-        List<EventDefinition> eventDefinitions = this.getEvents();
-        if (null != eventDefinitions && !eventDefinitions.isEmpty()) {
-            eventDefinitions.parallelStream().forEachOrdered(prop -> {
-                model.getEvents().add(prop);
-            });
-        }
-        List<EventDefinition> baseEventDefinitions = base.getEvents();
-        if (null != baseEventDefinitions && !baseEventDefinitions.isEmpty()) {
-            baseEventDefinitions.parallelStream().forEachOrdered(prop -> {
-                if (!eventCollect.contains(prop.getName())) {
+        if(this.getEvents() != null){
+            Set<String> eventCollect = this.getEvents().stream().map(EventDefinition::getName).collect(Collectors.toSet());
+            List<EventDefinition> eventDefinitions = this.getEvents();
+            if (null != eventDefinitions && !eventDefinitions.isEmpty()) {
+                eventDefinitions.parallelStream().forEachOrdered(prop -> {
                     model.getEvents().add(prop);
-                }
-            });
+                });
+            }
+            List<EventDefinition> baseEventDefinitions = base.getEvents();
+            if (null != baseEventDefinitions && !baseEventDefinitions.isEmpty()) {
+                baseEventDefinitions.parallelStream().forEachOrdered(prop -> {
+                    if (!eventCollect.contains(prop.getName())) {
+                        model.getEvents().add(prop);
+                    }
+                });
+            }
         }
+
 
         return model;
     }
