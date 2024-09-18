@@ -45,6 +45,11 @@ public class Constant {
     public static final String DEFINITION_CODE = "TWIN:DEFINITION:";
     public static final String DIGITAL_TWIN = "DIGITAL:TWIN:";
     public static final String DIGITAL_SYSTEM = "DIGITAL:SYSTEM:";
+    /**
+     * 公共领域code
+     */
+    public static final String PUBLIC_DOMAIN_CODE = "public_domain_code";
+
     //kl-dt-engine成功状态为100000，不是0
     public static final Integer ENGINE_SUCCESS_CODE = 100000;
 

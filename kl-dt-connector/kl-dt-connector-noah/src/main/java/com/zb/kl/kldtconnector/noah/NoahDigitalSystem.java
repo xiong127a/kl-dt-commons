@@ -36,7 +36,7 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
                 code = "FlightPathDataEvent",
                 name = "FlightPathDataEvent",
                 description = "Flight path data event",
-                category = EventCategory.EVENT, kind = EventKind.USER_DEF, type = EventType.UNKNOWN,
+                category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.PROPERTY,
                 fields = {
                         @KLFieldDefinition(
                                 code = "flightId",
@@ -72,7 +72,7 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
                 code = "FlightPlanDataEvent",
                 name = "FlightPlanDataEvent",
                 description = "Flight plan data event.",
-                category = EventCategory.EVENT, kind = EventKind.USER_DEF, type = EventType.UNKNOWN
+                category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.PROPERTY
         )
 })
 @KLDigitalSystem(name = "NOAH")

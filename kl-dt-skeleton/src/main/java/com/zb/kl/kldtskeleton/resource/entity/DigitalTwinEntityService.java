@@ -63,47 +63,24 @@ public class DigitalTwinEntityService extends ResourceModel {
             dataSet.addRow(buildResult(false, "entityName = " + entityName + " 已存在"));
             return dataSet;
         }
-
         String id = UUID.randomUUID().toString();
-        DigitalTwinEntity digitalTwinEntity = DigitalTwinEntity.builder()
-                .id(id)
-                .entityCode(entityCode)
-                .entityName(entityName)
-                .twinId(getId())
-                .twinCode(twinCode)
-                .twinName(twinName)
-                .abilityCode(abilityCode)
-//                .processCode(processCode)
-                .entityDataId(twinCode)
-                .generateType(1)
-                .createTime(DateUtil.date())
-                .updateTime(DateUtil.date())
-                .description(description)
-                .organizationId(organizationId)
-                .entityType(entityType)
-                .relationCode(relationCode)
-                .relationName(relationName)
-                .build();
-        digitalTwinEntityMapper.save(digitalTwinEntity);
-
-
-//        DigitalTwin digitalTwin = verificationData(entityName, entityCode, twinCode, abilityCode);
-//        try {
-//            // 初始化实体属性值，并持久化实体对象
-//            digitalTwin.addTwinEntity(entityName, entityCode, description, organizationId, entityType);
-//            if (entityType == 2) {
-//                // 设置当前孪生体实体关联孪生体实体code
-//                digitalTwin.setRelationEntityCode(relationCode, twinCode, entityCode);
-//            }
-//        } catch (Exception e) {
-//            log.error("addOrganizationEntity 添加组织孪生体程序异常", e);
-//            throw new RuntimeException("addOrganizationEntity 添加组织孪生体程序异常", e);
-//        }
+        DigitalTwin digitalTwin = verificationData(entityName, entityCode, twinCode);
+        try {
+            // 初始化实体属性值，并持久化实体对象
+            digitalTwin.addTwinEntity(entityName, entityCode, description, organizationId, abilityCode, entityType, relationCode, relationName, id);
+            if (entityType == 2) {
+                // 设置当前孪生体实体关联孪生体实体code
+                digitalTwin.setRelationEntityCode(relationCode, twinCode, entityCode);
+            }
+        } catch (Exception e) {
+            log.error("addOrganizationEntity 添加组织孪生体程序异常", e);
+            throw new RuntimeException("addOrganizationEntity 添加组织孪生体程序异常", e);
+        }
         dataSet.addRow(buildResult(true, id));
         return dataSet;
     }
 
-    public DigitalTwin verificationData(String entityName, String entityCode, String twinCode, String abilityCode) {
+    public DigitalTwin verificationData(String entityName, String entityCode, String twinCode) {
         if (StringUtils.isEmpty(entityName)) {
             throw new RuntimeException("addOrganizationEntity entityName 参数不能为null");
         }
@@ -113,9 +90,9 @@ public class DigitalTwinEntityService extends ResourceModel {
         if (StringUtils.isEmpty(twinCode)) {
             throw new RuntimeException("addOrganizationEntity twinCode 参数不能为null");
         }
-        if (StringUtils.isEmpty(abilityCode)) {
-            throw new RuntimeException("addOrganizationEntity abilityCode 参数不能为null");
-        }
+//        if (StringUtils.isEmpty(abilityCode)) {
+//            throw new RuntimeException("addOrganizationEntity abilityCode 参数不能为null");
+//        }
         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
         if (null == digitalTwin) {
             log.error("没有当前孪生体 {}", twinCode);
@@ -144,12 +121,6 @@ public class DigitalTwinEntityService extends ResourceModel {
         if (StringUtils.isEmpty(entityId)) {
             throw new RuntimeException("addOrganizationEntity entityId 参数不能为null");
         }
-//        DigitalTwin digitalTwin = verificationData(entityName, entityCode, twinCode, abilityCode);
-//        DigitalTwinEntityMapper mapper = digitalTwin.getDigitalTwinEntityMapper();
-//        DigitalTwinEntity entity = mapper.getById(entityId);
-//        if (null == entity) {
-//            throw new RuntimeException("没有当前孪生体 " + entityId + "-" + entityCode);
-//        }
         DigitalTwinEntity entity = digitalTwinEntityMapper.getById(entityId);
         if (!entity.getEntityName().equals(entityName)) {
             if (digitalTwinEntityMapper.countByName(entityName) > 0) {
