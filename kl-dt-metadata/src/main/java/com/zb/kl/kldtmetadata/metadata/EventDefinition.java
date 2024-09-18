@@ -1,9 +1,6 @@
 package com.zb.kl.kldtmetadata.metadata;
 
-import com.zb.kl.kldtmetadata.types.BaseObject;
-import com.zb.kl.kldtmetadata.types.EventType;
-import com.zb.kl.kldtmetadata.types.ISourceObject;
-import com.zb.kl.kldtmetadata.types.MemberType;
+import com.zb.kl.kldtmetadata.types.*;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.AccessLevel;
@@ -25,35 +22,28 @@ import java.util.List;
 public class EventDefinition extends BaseObject implements ISourceObject {
 
     /**
-     * 内置BUILTIN、用户自定义USER_DEF
-     */
-    EventType eventType = EventType.UNKNOWN;
-
-    /**
      * 属性、服务、关系、孪生体、孪生体实体
      */
-    MemberType memberType;
-
-    String sourceType;
-    String sourceCode;
+    MemberType memberType = MemberType.Property;
     /**
      * 事件分类，ALERT、EVENT
      */
-    String category;
+    EventCategory category;
     /**
      * 事件定义类型，BUILT-IN、USER-DEF
      */
-    String kind;
+    EventKind kind;
     /**
      * 内置事件类型，PROPERTY、RELATION、SERVICE、DIGITALTWIN、ENTITY
      */
-    String type;
+    EventType type = EventType.UNKNOWN;
     /**
      * 事件字段定义
      */
     List<FieldDefinition> fields;
 
-
+    String sourceType;
+    String sourceCode;
     @Override
     public String getSourceType() {
         return sourceType;

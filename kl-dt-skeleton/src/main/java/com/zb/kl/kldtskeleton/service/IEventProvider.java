@@ -30,16 +30,6 @@ public interface IEventProvider {
      */
     void fireEvent(String eventCode, DateTime dateTime, DataSet dataSet) throws Exception;
 
-    /***
-     * 发送事件
-     *
-     * @param eventDefinition
-     * @param dateTime
-     * @param dataSet
-     * @throws Exception
-     */
-    void fireEvent(EventDefinition eventDefinition, DateTime dateTime, DataSet dataSet) throws Exception;
-
     /**
      * 获取事件定义列表
      *
