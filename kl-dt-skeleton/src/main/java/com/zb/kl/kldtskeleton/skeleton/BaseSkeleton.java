@@ -210,7 +210,7 @@ public abstract class BaseSkeleton {
                                                  IEventProvider eventProvider, Class reflectionClass) throws Exception {
         String sourceEntity = subscriptDef.getSourceEntity();
         String sourceEntityCode = subscriptDef.getSourceEntityCode();
-        ModelType sourceType = subscriptDef.getSourceType();
+        ModelType sourceType = subscriptDef.getSourceModelType();
         EventDefinition eventDef = eventProvider.getEventDefinition(subscriptDef.getEventName());
 
         if (null == eventDef) {

@@ -278,7 +278,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                     handlers.add(eventHandler);
 
                     //register to EventRouter
-                    EVENT_ROUTER.subscribe(new PublisherReference(subscript.getSourceEntity(), sourceEntityCode, subscript.getSourceType(), eventProvider),
+                    EVENT_ROUTER.subscribe(new PublisherReference(subscript.getSourceEntity(), sourceEntityCode, subscript.getSourceModelType(), eventProvider),
                             new SubscriberReference(getCode(), getModelType(), this),
                             eventUid,
                             subscript.getEventName());

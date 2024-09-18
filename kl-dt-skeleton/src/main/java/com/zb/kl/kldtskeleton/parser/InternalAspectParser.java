@@ -76,7 +76,7 @@ public class InternalAspectParser extends AnnotationParser<AspectModel, AspectDe
             subscriptionDefinition.setCode(internalSubscriptionDefinition.name());
             subscriptionDefinition.setDescription(internalSubscriptionDefinition.description());
             subscriptionDefinition.setSourceEntity(internalSubscriptionDefinition.sourceEntity());
-            subscriptionDefinition.setSourceType(internalSubscriptionDefinition.sourceType());
+            subscriptionDefinition.setSourceModelType(internalSubscriptionDefinition.sourceType());
             subscriptionDefinition.setEventName(internalSubscriptionDefinition.eventName());
             subscriptionDefinition.setHandler(internalSubscriptionDefinition.handler());
             baseModelDocument.getSubscriptions().add(subscriptionDefinition);
