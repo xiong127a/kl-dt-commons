@@ -274,14 +274,13 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
         fireEvent(eventDefinition, dateTime, dataSet);
     }
 
-    @Override
-    public void fireEvent(EventDefinition eventDefinition, DateTime dateTime, DataSet dataSet) throws Exception {
+    private void fireEvent(EventDefinition eventDefinition, DateTime dateTime, DataSet dataSet) throws Exception {
         List<FieldDefinition> fields = eventDefinition.getFields();
 
         DataSet eventData = DataSet.fromFieldDefinitions(fields, dataSet);
         DtEvent dtEvent = DtEvent.builder()
-                .eventName(eventDefinition.getCode())
-                .sourceCode(digitalSystemCode)
+                .abilityCode(digitalSystemCode)
+                .eventCode(eventDefinition.getCode())
                 .sourceEntityCode(String.valueOf(getId()))
                 .sourceType(getModelType())
                 .eventTime(DateTime.now())

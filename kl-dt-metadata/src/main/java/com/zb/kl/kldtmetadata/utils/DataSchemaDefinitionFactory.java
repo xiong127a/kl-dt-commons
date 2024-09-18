@@ -34,6 +34,8 @@ public final class DataSchemaDefinitionFactory {
     private static final String DESCRIPTION = "description";
     private static final String STATUS = "status";
 
+    private static final String EVENT_DATA = "eventData";
+
     private static final Map<String, DataSchemaDefinition> DATA_SCHEMA_DEFINITION_MAP = new HashMap<>();
 
     static {
@@ -154,6 +156,15 @@ public final class DataSchemaDefinitionFactory {
         ds.addFieldDefinition(new FieldDefinition(STATUS, DataType.STRING));
         ds.setName(SHAPE_MODEL_LIST);
         DATA_SCHEMA_DEFINITION_MAP.put(SHAPE_MODEL_LIST, ds);
+
+
+        // initialize CHECK_SCRIPT_RESULT
+        ds = new DataSchemaDefinition();
+        ds.addFieldDefinition(new FieldDefinition("propertyCode", "孪生体属性编码", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("oldValue", "变化前的属性值", DataType.VARIANT));
+        ds.addFieldDefinition(new FieldDefinition("newValue", "变化后的属性值", DataType.VARIANT));
+        ds.setName(EVENT_DATA);
+        DATA_SCHEMA_DEFINITION_MAP.put(EVENT_DATA, ds);
     }
 
     private DataSchemaDefinitionFactory() {

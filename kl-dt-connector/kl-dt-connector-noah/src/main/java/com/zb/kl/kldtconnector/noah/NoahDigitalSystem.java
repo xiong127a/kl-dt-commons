@@ -9,8 +9,7 @@ import com.zb.kl.kldtconnector.noah.adapter.impl.FlightPlanAdapterImpl;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
-import com.zb.kl.kldtmetadata.types.DataSet;
-import com.zb.kl.kldtmetadata.types.DataType;
+import com.zb.kl.kldtmetadata.types.*;
 import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
 import com.zb.kl.kldtskeleton.digital_system.checker.DigitalSystemCheckerProvider;
 import com.zb.kl.kldtskeleton.digital_system.checker.NoahDigitalSystemChecker;
@@ -37,7 +36,7 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
                 code = "FlightPathDataEvent",
                 name = "FlightPathDataEvent",
                 description = "Flight path data event",
-                kind = "USER-DEF",
+                category = EventCategory.EVENT, kind = EventKind.USER_DEF, type = EventType.UNKNOWN,
                 fields = {
                         @KLFieldDefinition(
                                 code = "flightId",
@@ -73,7 +72,7 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
                 code = "FlightPlanDataEvent",
                 name = "FlightPlanDataEvent",
                 description = "Flight plan data event.",
-                kind = "USER-DEF"
+                category = EventCategory.EVENT, kind = EventKind.USER_DEF, type = EventType.UNKNOWN
         )
 })
 @KLDigitalSystem(name = "NOAH")

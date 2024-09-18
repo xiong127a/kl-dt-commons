@@ -5,8 +5,7 @@ import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.EventDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
-import com.zb.kl.kldtmetadata.types.DataSet;
-import com.zb.kl.kldtmetadata.types.DataType;
+import com.zb.kl.kldtmetadata.types.*;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
@@ -28,7 +27,8 @@ import java.util.concurrent.Executors;
  * @description: kafka digital system
  */
 @KLEventDefinitions(events = {
-        @KLEventDefinition(code = "KafkaMessageReceivedEvent", name = "KafkaMessageReceivedEvent", kind = "USER-DEF",
+        @KLEventDefinition(code = "KafkaMessageReceivedEvent", name = "KafkaMessageReceivedEvent",
+                category = EventCategory.EVENT, kind = EventKind.BUILT_IN, type = EventType.SERVICE,
                 fields = {
                         @KLFieldDefinition(code = "kafkaMessage", name = "kafkaMessage", dataType = "STRING", ordinal = 0)
                 })
@@ -179,7 +179,7 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
             row.put(KAFKA_MESSAGE, new BasicString(message));
             dataSet.addRow(row);
 
-            this.fireEvent(dataEvent, DateTime.now(), dataSet);
+            this.fireEvent(KAFKA_MESSAGE_RECEIVED_EVENT, DateTime.now(), dataSet);
         }
     }
 

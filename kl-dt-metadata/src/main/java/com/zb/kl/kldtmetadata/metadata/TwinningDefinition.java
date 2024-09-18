@@ -179,9 +179,7 @@ public class TwinningDefinition extends BaseModelDefinition {
             Set<String> eventCollect = this.getEvents().stream().map(EventDefinition::getName).collect(Collectors.toSet());
             List<EventDefinition> eventDefinitions = this.getEvents();
             if (null != eventDefinitions && !eventDefinitions.isEmpty()) {
-                eventDefinitions.parallelStream().forEachOrdered(prop -> {
-                    model.getEvents().add(prop);
-                });
+                eventDefinitions.parallelStream().forEachOrdered(prop -> model.getEvents().add(prop));
             }
             List<EventDefinition> baseEventDefinitions = base.getEvents();
             if (null != baseEventDefinitions && !baseEventDefinitions.isEmpty()) {

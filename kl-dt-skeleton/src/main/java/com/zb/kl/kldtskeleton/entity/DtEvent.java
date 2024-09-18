@@ -38,11 +38,9 @@ public class DtEvent implements Serializable {
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private static final String EVENT_DATA = "eventData";
 
-    String abilityId;
+    String abilityCode;
 
-    String eventName;
-
-    String sourceCode;
+    String eventCode;
 
     String sourceEntityCode;
 
@@ -88,9 +86,10 @@ public class DtEvent implements Serializable {
     public KVCollection getPayload() {
 
         KVCollection payload = new KVCollection();
-        payload.put("eventName", new BasicString(eventName));
+        payload.put("abilityCode", new BasicString(abilityCode));
+        payload.put("eventCode", new BasicString(eventCode));
         payload.put("eventTime", new BasicTimestamp(eventTime.getTime()));
-        payload.put("entityName", new BasicString(sourceEntityCode));
+        payload.put("sourceEntityCode", new BasicString(sourceEntityCode));
         payload.put("entityType", new BasicString(sourceType.name()));
         payload.put(EVENT_DATA, new BasicDataSet(eventData));
 
@@ -102,14 +101,14 @@ public class DtEvent implements Serializable {
      *
      * @return
      */
-    public String getEventUid(boolean hasAbilityId) throws Exception {
+    public String getEventUid(boolean hasAbilityCode) throws Exception {
 
-        if (hasAbilityId) {
+        if (hasAbilityCode) {
 
-            return EventIDUtils.generateEventUid(abilityId, sourceType, sourceCode, sourceEntityCode, eventName);
+            return EventIDUtils.generateEventUid(abilityCode, sourceType, eventCode, sourceEntityCode, null);
         }
 
-        return EventIDUtils.generateEventUid(null, sourceType, sourceCode, sourceEntityCode, eventName);
+        return EventIDUtils.generateEventUid(null, sourceType, eventCode, sourceEntityCode, null);
     }
 
     /**
@@ -120,9 +119,8 @@ public class DtEvent implements Serializable {
     public String serialize() {
         JSONObject jsonObject = new JSONObject();
 
-        jsonObject.put("abilityId", abilityId);
-        jsonObject.put("eventName", eventName);
-        jsonObject.put("sourceEntity", sourceCode);
+        jsonObject.put("abilityCode", abilityCode);
+        jsonObject.put("eventCode", eventCode);
         jsonObject.put("sourceEntityCode", sourceEntityCode);
         jsonObject.put("sourceType", sourceType);
         jsonObject.put("eventTime", eventTime);
