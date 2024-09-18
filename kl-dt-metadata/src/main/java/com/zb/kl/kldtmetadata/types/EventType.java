@@ -15,7 +15,10 @@ public enum EventType {
     PROPERTY,
     RELATION,
     SERVICE,
-    DIGITALTWIN,
+    EVENT,
+    SUBSCRIBE,
+    DIGITAL_TWIN,
     ENTITY
+
 
 }

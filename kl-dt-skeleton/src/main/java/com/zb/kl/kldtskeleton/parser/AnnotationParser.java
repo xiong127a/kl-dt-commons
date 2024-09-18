@@ -251,8 +251,8 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             eventDefinition.setCode(internalEventDefinition.code());
             eventDefinition.setDescription(internalEventDefinition.description());
             eventDefinition.setCategory(internalEventDefinition.category());
-            eventDefinition.setType(internalEventDefinition.type());
-            eventDefinition.setKind(internalEventDefinition.kind());
+            eventDefinition.setEventType(internalEventDefinition.eventType());
+            eventDefinition.setOriginType(internalEventDefinition.originType());
 
             List<FieldDefinition> fields = getFieldDefinitions(internalEventDefinition);
             eventDefinition.setFields(fields);

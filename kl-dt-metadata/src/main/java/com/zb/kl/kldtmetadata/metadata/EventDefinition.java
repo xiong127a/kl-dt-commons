@@ -22,21 +22,17 @@ import java.util.List;
 public class EventDefinition extends BaseObject implements ISourceObject {
 
     /**
-     * 属性、服务、关系、孪生体、孪生体实体
-     */
-    MemberType memberType = MemberType.Property;
-    /**
      * 事件分类，ALERT、EVENT
      */
     EventCategory category;
     /**
      * 事件定义类型，BUILT-IN、USER-DEF
      */
-    EventKind kind;
+    OriginType originType;
     /**
-     * 内置事件类型，PROPERTY、RELATION、SERVICE、DIGITALTWIN、ENTITY
+     * 内置事件类型，PROPERTY、RELATION、SERVICE、EVENT、SUBSCRIBE、DIGITAL_TWIN、ENTITY
      */
-    EventType type = EventType.UNKNOWN;
+    EventType eventType = EventType.UNKNOWN;
     /**
      * 事件字段定义
      */

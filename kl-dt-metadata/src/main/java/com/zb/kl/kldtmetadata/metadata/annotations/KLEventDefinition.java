@@ -3,6 +3,7 @@ package com.zb.kl.kldtmetadata.metadata.annotations;
 import com.zb.kl.kldtmetadata.types.EventCategory;
 import com.zb.kl.kldtmetadata.types.EventKind;
 import com.zb.kl.kldtmetadata.types.EventType;
+import com.zb.kl.kldtmetadata.types.OriginType;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -37,12 +38,12 @@ public @interface KLEventDefinition {
     /**
      * 事件定义类型，BUILT-IN、USER-DEF
      */
-    EventKind kind() default EventKind.BUILT_IN;
+    OriginType originType() default OriginType.Builtin;
 
     /**
      * 内置事件类型，PROPERTY、RELATION、SERVICE、DIGITALTWIN、ENTITY
      */
-    EventType type() default EventType.UNKNOWN;
+    EventType eventType() default EventType.UNKNOWN;
 
     KLFieldDefinition[] fields() default {};
 
