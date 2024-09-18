@@ -18,12 +18,19 @@ import java.util.Map;
  * @author qianyue
  * @since 2024-04-15
  */
+@Getter
+@Setter
 public class SubscriptionDefinition extends BaseObject implements ISourceObject {
 
     /**
      * 事件源code
      */
     private String eventCode;
+
+    /**
+     * 事件源名称
+     */
+    private String eventName;
 
     /**
      * 是否启用生效
@@ -86,11 +93,6 @@ public class SubscriptionDefinition extends BaseObject implements ISourceObject 
     private String sourceProperty;
 
     /**
-     * 事件源名称
-     */
-    private String eventName;
-
-    /**
      * 非属性告警或事件变化时，此字段为null
      */
     private String alertName;
@@ -110,92 +112,9 @@ public class SubscriptionDefinition extends BaseObject implements ISourceObject 
      */
     private Map<String, Object> extraInfos;
 
-    public String getAbilityId() {
-        return abilityId;
-    }
-
-    public void setAbilityId(String abilityId) {
-        this.abilityId = abilityId;
-    }
-
     public String generateEventUid(String sourceEntityCode) throws Exception {
 
         return EventIDUtils.generateEventUid(null, sourceModelType, sourceEntity, sourceEntityCode, eventName);
-    }
-
-    public String getSourceEntity() {
-        return sourceEntity;
-    }
-    public String getSourceEntityCode() {
-        return sourceEntityCode;
-    }
-
-    public void setSourceEntity(String sourceEntity) {
-        this.sourceEntity = sourceEntity;
-    }
-
-    public ModelType getSourceModelType() {
-        return sourceModelType;
-    }
-
-    public void setSourceModelType(ModelType sourceModelType) {
-        this.sourceModelType = sourceModelType;
-    }
-
-    public String getSourceProperty() {
-        return sourceProperty;
-    }
-
-    public void setSourceProperty(String sourceProperty) {
-        this.sourceProperty = sourceProperty;
-    }
-
-    public boolean isEnabled() {
-        return enabled;
-    }
-
-    public void setEnabled(boolean enabled) {
-        this.enabled = enabled;
-    }
-
-    public String getEventName() {
-        return eventName;
-    }
-
-    public void setEventName(String eventName) {
-        this.eventName = eventName;
-    }
-
-    public String getAlertName() {
-        return alertName;
-    }
-
-    public void setAlertName(String alertName) {
-        this.alertName = alertName;
-    }
-
-    public ProcessType getProcessType() {
-        return processType;
-    }
-
-    public void setProcessType(ProcessType processType) {
-        this.processType = processType;
-    }
-
-    public Map<String, Object> getExtraInfos() {
-        return extraInfos;
-    }
-
-    public void setExtraInfos(Map<String, Object> extraInfos) {
-        this.extraInfos = extraInfos;
-    }
-
-    public String getHandler() {
-        return handler;
-    }
-
-    public void setHandler(String handler) {
-        this.handler = handler;
     }
 
     public ServiceImplementationDefinition buildServiceImplDefinition() {
@@ -234,7 +153,7 @@ public class SubscriptionDefinition extends BaseObject implements ISourceObject 
 
     @Setter
     @Getter
-    static class Trigger {
+    public static class Trigger {
         /**
          * 事件源孪生体/数据源编码
          */
@@ -263,7 +182,7 @@ public class SubscriptionDefinition extends BaseObject implements ISourceObject 
 
     @Setter
     @Getter
-    static class Subscriber {
+    public static class Subscriber {
         /**
          * 订阅者实体集类型（ALL、STATIC、RULE）
          */
@@ -282,7 +201,7 @@ public class SubscriptionDefinition extends BaseObject implements ISourceObject 
 
     @Setter
     @Getter
-    static class Callback {
+    public static class Callback {
         /**
          * 回调处理器类型（JS、DIGITAL_THREAD、RULE）
          */
