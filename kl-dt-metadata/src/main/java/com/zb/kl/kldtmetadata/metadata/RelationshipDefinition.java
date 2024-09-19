@@ -1,9 +1,8 @@
 package com.zb.kl.kldtmetadata.metadata;
 
-import com.zb.kl.kldtmetadata.types.ISourceObject;
-import com.zb.kl.kldtmetadata.types.MemberType;
-import com.zb.kl.kldtmetadata.types.ModelType;
-import com.zb.kl.kldtmetadata.types.RelationshipType;
+import com.zb.kl.kldtmetadata.types.*;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.io.Serializable;
 
@@ -13,7 +12,9 @@ import java.io.Serializable;
  * @author qianyue
  * @since 2024-03-11
  */
-public class RelationshipDefinition implements ISourceObject, Serializable {
+@Setter
+@Getter
+public class RelationshipDefinition extends BaseObject implements ISourceObject, Serializable {
 
     /**
      * 模型id
@@ -21,9 +22,14 @@ public class RelationshipDefinition implements ISourceObject, Serializable {
     private String modelId;
 
     /**
-     * 模型名字
+     * 模型code
      */
     private String modelCode;
+
+    /**
+     * 模型名字
+     */
+    private String modelName;
 
     /**
      * 模型类型
@@ -31,9 +37,19 @@ public class RelationshipDefinition implements ISourceObject, Serializable {
     private ModelType modelType;
 
     /**
+     * 连接类型（1-1、1-N、N-1、M-M）
+     */
+    private String linkType;
+
+    /**
+     * 可见性（0-隐藏、1-突出）
+     */
+    private Boolean visible;
+
+    /**
      * 关系类型
      */
-    private RelationshipType relationshipType;
+    private RelationshipType relationshipType = RelationshipType.UNKNOWN;
 
     /**
      * 来源类型（Unknown：未知, Builtin：内置, UserDef：自定义, Extension：扩展或继承）
@@ -54,54 +70,6 @@ public class RelationshipDefinition implements ISourceObject, Serializable {
      * 成员名字
      */
     private String memberName;
-
-    public String getModelId() {
-        return modelId;
-    }
-
-    public void setModelId(String modelId) {
-        this.modelId = modelId;
-    }
-
-    public String getModelCode() {
-        return modelCode;
-    }
-
-    public void setModelCode(String modelCode) {
-        this.modelCode = modelCode;
-    }
-
-    public ModelType getModelType() {
-        return modelType;
-    }
-
-    public void setModelType(ModelType modelType) {
-        this.modelType = modelType;
-    }
-
-    public RelationshipType getRelationshipType() {
-        return relationshipType;
-    }
-
-    public void setRelationshipType(RelationshipType relationshipType) {
-        this.relationshipType = relationshipType;
-    }
-
-    public MemberType getMemberType() {
-        return memberType;
-    }
-
-    public void setMemberType(MemberType memberType) {
-        this.memberType = memberType;
-    }
-
-    public String getMemberName() {
-        return memberName;
-    }
-
-    public void setMemberName(String memberName) {
-        this.memberName = memberName;
-    }
 
     @Override
     public String getSourceType() {
