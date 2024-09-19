@@ -1,7 +1,9 @@
 package com.zb.kl.kldtskeleton.mapper;
 
 import com.baomidou.dynamic.datasource.annotation.DS;
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
@@ -14,7 +16,7 @@ import java.util.List;
  **/
 
 @DS("igniteBuilder")
-public interface DigitalTwinEntityMapper {
+public interface DigitalTwinEntityMapper extends BaseMapper<DigitalTwinEntity> {
     /**
      * 保存孪生体实体
      *
@@ -46,6 +48,8 @@ public interface DigitalTwinEntityMapper {
 
     List<DigitalTwinEntity> page(@Param("twinEntity") DigitalTwinEntity twinEntity, @Param("limitCount") Long limitCount, @Param("pageSize") Long pageSize);
 
+    List<DigitalTwinEntity> getDigitalTwinEntityList(@Param("twinEntity") TwinEntityQuery twinEntity);
+
     DigitalTwinEntity getById(@Param("id") String id);
 
     long total(@Param("twinEntity") DigitalTwinEntity twinEntity);
@@ -65,4 +69,5 @@ public interface DigitalTwinEntityMapper {
     Long countByName(@Param("entityName") String entityName);
 
     List<DigitalTwinEntity> getAllElementTwin();
+
 }

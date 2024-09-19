@@ -71,7 +71,7 @@ import java.util.stream.Collectors;
 @KLEventDefinitions(events = {
         @KLEventDefinition(code = "EVENT_EntityDataChange", name = "实体属性变化事件",
                 description = "当实体属性只发生变化时，系统将根据变化条件自动触发该事件",
-                category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.PROPERTY,
+                category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.SERVICE,
                 fields = {
                         @KLFieldDefinition(code = "propertyCode", name = "属性编码", dataType = "STRING", description = "值发生变化的属性编码", ordinal = 1),
                         @KLFieldDefinition(code = "oldValue", name = "旧值", dataType = "VARIANT", description = "变化前的属性值", ordinal = 2),
@@ -949,10 +949,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return Constant.DIGITAL_TWIN_ENTITY_PRE + getCode() + ":" + ThreadLocalUtil.getEntityCode();
     }
 
-    public static String getTwinDefinitionRedisKey(String code) {
-        return Constant.DEFINITION_CODE + code;
-    }
-
     public AspectDefinition getAspectDefinitionMap(String aspectId) {
         return aspectDefinitionMap.get(aspectId);
     }
@@ -1284,10 +1280,16 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceResult(code = "result", name = "生成孪生体实体结果", description = "生成孪生体实体成功时返回true", dataType = "BOOLEAN")
     public Boolean addTwinEntity(
             @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode,
-            @KLServiceParameter(code = "entityName", name = "实体名称", description = "实体名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityName,
             @KLServiceParameter(code = "description", name = "描述", description = "描述", dataType = "STRING", extraInfos = {"isRequired:false"}) String description,
+            @KLServiceParameter(code = "entityDataId", name = "entityDataId", description = "实体唯一标识", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityDataId,
+            @KLServiceParameter(code = "entityName", name = "实体名称", description = "实体名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityName,
             @KLServiceParameter(code = "organizationId", name = "组织id", description = "组织id", dataType = "STRING", extraInfos = {"isRequired:false"}) String organizationId,
-            @KLServiceParameter(code = "entityType", name = "实体类型 1-组织实体;2-孪生体实体", description = "实体类型 1-组织实体;2-孪生体实体", dataType = "INT", extraInfos = {"isRequired:true"}) Integer entityType
+            @KLServiceParameter(code = "abilityCode", name = "能力code", description = "能力code", dataType = "STRING", extraInfos = {"isRequired:false"}) String abilityCode,
+            @KLServiceParameter(code = "entityType", name = "实体类型 1-组织实体;2-孪生体实体", description = "实体类型 1-组织实体;2-孪生体实体",
+                    dataType = "INT", extraInfos = {"isRequired:false", "defaultValue:2"}) Integer entityType,
+            @KLServiceParameter(code = "relationCode", name = "关系code", description = "关系code", dataType = "STRING", extraInfos = {"isRequired:false"}) String relationCode,
+            @KLServiceParameter(code = "relationName", name = "关系名称", description = "关系名称", dataType = "STRING", extraInfos = {"isRequired:false"}) String relationName,
+            @KLServiceParameter(code = "entityId", name = "实体id", description = "实体唯一id", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityId
     ) throws Exception {
         if (!ThreadLocalUtil.isDigitalTwinInfoIntact()) {
 
@@ -1312,24 +1314,31 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 .twinCode(getCode())
                 .entityCode(entityCode)
                 /* TODO: 实体数据id 在新的产品设计中 将弃用  暂时使用twinCode代替*/
-                .entityDataId(getCode())
+                .entityDataId(entityCode)
                 .build();
 
         try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
-
-            Set<Map.Entry<String, DigitalTwinProperty>> entries = propertyCollection.entrySet();
-            for (Map.Entry<String, DigitalTwinProperty> entry : entries) {
-                DigitalTwinProperty twinProperty = entry.getValue();
-
-                twinProperty.getAspectModel().initBuildInProperties();
+            if(propertyCollection != null && !propertyCollection.isEmpty()){
+                Set<Map.Entry<String, DigitalTwinProperty>> entries = propertyCollection.entrySet();
+                for (Map.Entry<String, DigitalTwinProperty> entry : entries) {
+                    DigitalTwinProperty twinProperty = entry.getValue();
+                    twinProperty.getAspectModel().initBuildInProperties();
+                }
             }
 
             //脚本生成的实体id - 数字系统实体id
             igniteCacheAble.addValue(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode, getCode());
             igniteCacheAble.addSetValue(Constant.DIGITAL_TWIN_ENTITY_CODE, entityCode);
 
+            if(StrUtil.isEmpty(entityId)){
+                entityId = UUID.randomUUID().toString();
+            }
+            if(StrUtil.isEmpty(abilityCode)){
+                abilityCode = this.abilityCode;
+            }
+
             DigitalTwinEntity digitalTwinEntity = DigitalTwinEntity.builder()
-                    .id(UUID.randomUUID().toString())
+                    .id(entityId)
                     .entityCode(entityCode)
                     .entityName(entityName)
                     .twinId(getId())
@@ -1343,8 +1352,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     .description(description)
                     .organizationId(organizationId)
                     .entityType(entityType)
+                    .relationCode(relationCode)
+                    .relationName(relationName)
                     .build();
-
             digitalTwinEntityMapper.save(digitalTwinEntity);
 
             List<TwinEntityPropertyDto> propertyList = Lists.newArrayList();

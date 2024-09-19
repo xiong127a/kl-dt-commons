@@ -39,12 +39,13 @@ public class Constant {
      * 孪生体 实体code-数据code映射关系
      */
     public static final String RELATION_ENTITY_MAPPING_PRE = "ENTITY:DATA:MAPPING:";
-    /**
-     * 孪生体 定义
-     */
-    public static final String DEFINITION_CODE = "TWIN:DEFINITION:";
     public static final String DIGITAL_TWIN = "DIGITAL:TWIN:";
     public static final String DIGITAL_SYSTEM = "DIGITAL:SYSTEM:";
+    /**
+     * 公共领域code
+     */
+    public static final String PUBLIC_DOMAIN_CODE = "public_domain_code";
+
     //kl-dt-engine成功状态为100000，不是0
     public static final Integer ENGINE_SUCCESS_CODE = 100000;
 
