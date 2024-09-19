@@ -98,10 +98,6 @@ public class DigitalTwinEntityService extends ResourceModel {
             log.error("没有当前孪生体 {}", twinCode);
             throw new RuntimeException("没有当前孪生体 " + twinCode);
         }
-        if (!DigitalTwinStatus.START.getCode().equals(digitalTwin.getStatus())) {
-            log.error("The digitalTwin status = [{}], It's Off-line state  !", digitalTwin.getStatus());
-            throw new RuntimeException("The digitalTwin " + twinCode + " status = " + digitalTwin.getStatus() + ", It's Off-line state  !");
-        }
         return digitalTwin;
     }
 
