@@ -208,6 +208,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         entity.setId(document.getId());
         entity.setCode(document.getCode());
+        entity.setName(document.getName());
         entity.setDescription(document.getDescription());
         entity.setPropertyDefinitionMap(document.getProperties());
         entity.setPropertyBindingDefinitionMap(document.getPropertyBindings());
@@ -1293,7 +1294,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     dataType = "INT", extraInfos = {"isRequired:false", "defaultValue:2"}) Integer entityType,
             @KLServiceParameter(code = "relationCode", name = "关系code", description = "关系code", dataType = "STRING", extraInfos = {"isRequired:false"}) String relationCode,
             @KLServiceParameter(code = "relationName", name = "关系名称", description = "关系名称", dataType = "STRING", extraInfos = {"isRequired:false"}) String relationName,
-            @KLServiceParameter(code = "entityId", name = "实体id", description = "实体唯一id", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityId
+            @KLServiceParameter(code = "entityId", name = "实体id", description = "实体唯一id", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityId,
+            @KLServiceParameter(code = "twinName", name = "孪生体名称", description = "孪生体名称", dataType = "STRING", extraInfos = {"isRequired:false"}) String twinName
     ) throws Exception {
         if (!ThreadLocalUtil.isDigitalTwinInfoIntact()) {
 
@@ -1340,14 +1342,16 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             if(StrUtil.isEmpty(abilityCode)){
                 abilityCode = this.abilityCode;
             }
-
+            if(StrUtil.isEmpty(twinName)){
+                twinName = getName();
+            }
             DigitalTwinEntity digitalTwinEntity = DigitalTwinEntity.builder()
                     .id(entityId)
                     .entityCode(entityCode)
                     .entityName(entityName)
                     .twinId(getId())
                     .twinCode(getCode())
-                    .twinName(getName())
+                    .twinName(twinName)
                     .abilityCode(abilityCode)
                     .entityDataId(getCode())
                     .generateType(1)
