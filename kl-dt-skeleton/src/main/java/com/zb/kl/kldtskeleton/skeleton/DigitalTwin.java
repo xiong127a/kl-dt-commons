@@ -1283,12 +1283,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceDefinition(code = "addTwinEntity", name = "生成孪生体实体", description = "生成孪生体实体")
     @KLServiceResult(code = "result", name = "生成孪生体实体结果", description = "生成孪生体实体成功时返回true", dataType = "BOOLEAN")
     public Boolean addTwinEntity(
-            @KLServiceParameter(code = "entityName", name = "实体名称", description = "实体名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityName,
             @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode,
             @KLServiceParameter(code = "description", name = "描述", description = "描述", dataType = "STRING", extraInfos = {"isRequired:false"}) String description,
+            @KLServiceParameter(code = "entityDataId", name = "entityDataId", description = "实体唯一标识", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityDataId,
+            @KLServiceParameter(code = "entityName", name = "实体名称", description = "实体名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityName,
             @KLServiceParameter(code = "organizationId", name = "组织id", description = "组织id", dataType = "STRING", extraInfos = {"isRequired:false"}) String organizationId,
             @KLServiceParameter(code = "abilityCode", name = "能力code", description = "能力code", dataType = "STRING", extraInfos = {"isRequired:false"}) String abilityCode,
-            @KLServiceParameter(code = "entityType", name = "实体类型 1-组织实体;2-孪生体实体", description = "实体类型 1-组织实体;2-孪生体实体", dataType = "INT", extraInfos = {"isRequired:true"}) Integer entityType,
+            @KLServiceParameter(code = "entityType", name = "实体类型 1-组织实体;2-孪生体实体", description = "实体类型 1-组织实体;2-孪生体实体",
+                    dataType = "INT", extraInfos = {"isRequired:false", "defaultValue:2"}) Integer entityType,
             @KLServiceParameter(code = "relationCode", name = "关系code", description = "关系code", dataType = "STRING", extraInfos = {"isRequired:false"}) String relationCode,
             @KLServiceParameter(code = "relationName", name = "关系名称", description = "关系名称", dataType = "STRING", extraInfos = {"isRequired:false"}) String relationName,
             @KLServiceParameter(code = "entityId", name = "实体id", description = "实体唯一id", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityId

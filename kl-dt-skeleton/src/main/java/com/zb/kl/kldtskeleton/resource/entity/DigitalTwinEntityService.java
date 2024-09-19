@@ -67,7 +67,7 @@ public class DigitalTwinEntityService extends ResourceModel {
         DigitalTwin digitalTwin = verificationData(entityName, entityCode, twinCode);
         try {
             // 初始化实体属性值，并持久化实体对象
-            digitalTwin.addTwinEntity(entityName, entityCode, description, organizationId, abilityCode, entityType, relationCode, relationName, id);
+            digitalTwin.addTwinEntity(entityCode, description, null, entityName, organizationId, abilityCode, entityType, relationCode, relationName, id);
             if (entityType == 2) {
                 // 设置当前孪生体实体关联孪生体实体code
                 digitalTwin.setRelationEntityCode(relationCode, twinCode, entityCode);
