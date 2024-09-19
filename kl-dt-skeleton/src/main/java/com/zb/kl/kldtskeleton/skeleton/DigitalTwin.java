@@ -1322,10 +1322,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 .build();
 
         try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
-            Set<Map.Entry<String, DigitalTwinProperty>> entries = propertyCollection.entrySet();
-            for (Map.Entry<String, DigitalTwinProperty> entry : entries) {
-                DigitalTwinProperty twinProperty = entry.getValue();
-                twinProperty.getAspectModel().initBuildInProperties();
+            if(propertyCollection != null && !propertyCollection.isEmpty()){
+                Set<Map.Entry<String, DigitalTwinProperty>> entries = propertyCollection.entrySet();
+                for (Map.Entry<String, DigitalTwinProperty> entry : entries) {
+                    DigitalTwinProperty twinProperty = entry.getValue();
+                    twinProperty.getAspectModel().initBuildInProperties();
+                }
             }
 
             //脚本生成的实体id - 数字系统实体id
