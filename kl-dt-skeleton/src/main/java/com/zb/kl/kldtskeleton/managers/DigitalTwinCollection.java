@@ -48,7 +48,7 @@ public class DigitalTwinCollection extends ConcurrentHashMap<String, DigitalTwin
             String twinIp = Convert.toStr(ipSet.toArray(new Object[0])[0]);
             if (null != twinIp) {
                 RemoteDigitalTwin remoteDigitalTwin = new RemoteDigitalTwin();
-                String value = igniteCacheAble.getString(DigitalTwin.getTwinDefinitionRedisKey(Convert.toStr(twinCode)));
+                String value = igniteCacheAble.getString(Convert.toStr(twinCode));
 
                 if (null != value) {
                     try {

@@ -39,10 +39,6 @@ public class Constant {
      * 孪生体 实体code-数据code映射关系
      */
     public static final String RELATION_ENTITY_MAPPING_PRE = "ENTITY:DATA:MAPPING:";
-    /**
-     * 孪生体 定义
-     */
-    public static final String DEFINITION_CODE = "TWIN:DEFINITION:";
     public static final String DIGITAL_TWIN = "DIGITAL:TWIN:";
     public static final String DIGITAL_SYSTEM = "DIGITAL:SYSTEM:";
     /**
