@@ -71,7 +71,7 @@ import java.util.stream.Collectors;
 @KLEventDefinitions(events = {
         @KLEventDefinition(code = "EVENT_EntityDataChange", name = "实体属性变化事件",
                 description = "当实体属性只发生变化时，系统将根据变化条件自动触发该事件",
-                category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.PROPERTY,
+                category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.SERVICE,
                 fields = {
                         @KLFieldDefinition(code = "propertyCode", name = "属性编码", dataType = "STRING", description = "值发生变化的属性编码", ordinal = 1),
                         @KLFieldDefinition(code = "oldValue", name = "旧值", dataType = "VARIANT", description = "变化前的属性值", ordinal = 2),

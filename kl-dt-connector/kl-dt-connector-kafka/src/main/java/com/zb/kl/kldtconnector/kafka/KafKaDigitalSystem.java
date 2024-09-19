@@ -28,7 +28,7 @@ import java.util.concurrent.Executors;
  */
 @KLEventDefinitions(events = {
         @KLEventDefinition(code = "KafkaMessageReceivedEvent", name = "KafkaMessageReceivedEvent",
-                category = EventCategory.EVENT, kind = EventKind.BUILT_IN, type = EventType.SERVICE,
+                category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.PROPERTY,
                 fields = {
                         @KLFieldDefinition(code = "kafkaMessage", name = "kafkaMessage", dataType = "STRING", ordinal = 0)
                 })
