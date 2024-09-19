@@ -30,5 +30,9 @@ public enum RelationshipType {
     /**
      * 关联
      */
-    ASSOCIATION
+    ASSOCIATION,
+    /**
+     * 聚合
+     */
+    AGGREGATION
 }
