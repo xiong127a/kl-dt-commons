@@ -140,11 +140,7 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
         String twinCodeCacheKey = DigitalTwin.getTwinCodeCacheKey(twinCode);
         boolean removedTwinCodeCacheResult = igniteCacheAble.delKey(twinCodeCacheKey);
 
-        String twinDefinitionRedisKey = DigitalTwin.getTwinDefinitionRedisKey(twinCode);
-        boolean twinDefinitionResult = igniteCacheAble.delKey(twinDefinitionRedisKey);
-
         LOGGER.warn("Removed twin service cache [twinCode={}] completed.", removedTwinCodeCacheResult);
-        LOGGER.warn("Remove twin definition cache [twinCode={}] completed.", twinDefinitionResult);
     }
 
     @Override
