@@ -36,11 +36,6 @@ public class TwinningDefinition extends BaseModelDefinition {
 
     private List<PropertyBindingDefinition> propertyBindings = new ArrayList<>();
 
-    /**
-     * 事件集合
-     */
-    private List<EventDefinition> events;
-
     public static TwinningDefinition from(String text) {
         return JSON.parseObject(text, TwinningDefinition.class);
     }
@@ -85,6 +80,7 @@ public class TwinningDefinition extends BaseModelDefinition {
             model.setSkeleton(this.getSkeleton());
         }
         // merge the RelationshipDefinition
+        // 继承关系定义（排除隐式关系 如属性相关的数字模型）
         List<RelationshipDefinition> references = this.getEntityReferences().getReferences();
         List<RelationshipDefinition> baseReferences = base.getEntityReferences().getReferences();
         Set<String> collectRelationshipSet = references.stream().map(RelationshipDefinition::getModelCode).collect(Collectors.toSet());
@@ -174,18 +170,39 @@ public class TwinningDefinition extends BaseModelDefinition {
                 }
             });
         }
-        // 合并事件定义
+        // 继承事件定义
         if(this.getEvents() != null){
             Set<String> eventCollect = this.getEvents().stream().map(EventDefinition::getName).collect(Collectors.toSet());
             List<EventDefinition> eventDefinitions = this.getEvents();
             if (null != eventDefinitions && !eventDefinitions.isEmpty()) {
-                eventDefinitions.parallelStream().forEachOrdered(prop -> model.getEvents().add(prop));
+                eventDefinitions.parallelStream().forEachOrdered(prop -> {
+                    prop.setSourceCode(model.getCode());
+                    prop.setSourceType(OriginType.UserDef.name());
+                    model.getEvents().add(prop);
+                });
             }
             List<EventDefinition> baseEventDefinitions = base.getEvents();
             if (null != baseEventDefinitions && !baseEventDefinitions.isEmpty()) {
                 baseEventDefinitions.parallelStream().forEachOrdered(prop -> {
                     if (!eventCollect.contains(prop.getName())) {
+                        prop.setSourceType(OriginType.Extension.name());
                         model.getEvents().add(prop);
+                    }
+                });
+            }
+        }
+        // 继承订阅定义
+        if(this.getSubscriptions() != null){
+            Set<String> subscriptionCollect = this.getSubscriptions().stream().map(SubscriptionDefinition::getName).collect(Collectors.toSet());
+            List<SubscriptionDefinition> subscriptionDefinitions = this.getSubscriptions();
+            if (null != subscriptionDefinitions && !subscriptionDefinitions.isEmpty()) {
+                subscriptionDefinitions.parallelStream().forEachOrdered(prop -> model.getSubscriptions().add(prop));
+            }
+            List<SubscriptionDefinition> baseSubscriptionDefinitions = base.getSubscriptions();
+            if (null != baseSubscriptionDefinitions && !baseSubscriptionDefinitions.isEmpty()) {
+                baseSubscriptionDefinitions.parallelStream().forEachOrdered(prop -> {
+                    if (!subscriptionCollect.contains(prop.getName())) {
+                        model.getSubscriptions().add(prop);
                     }
                 });
             }
