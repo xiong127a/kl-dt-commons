@@ -64,7 +64,7 @@ public class DigitalEntityReserver implements Closeable {
                     if (StringUtils.isNotBlank(relationEntityCode)) {
                         storeInfoBuilder.entityCode(relationEntityCode);
 
-                        String entityDataId = RedisUtil.getValue(Constant.RELATION_ENTITY_MAPPING_PRE + relationEntityCode);
+                        String entityDataId = igniteCacheAble.getString(Constant.RELATION_ENTITY_MAPPING_PRE + relationEntityCode);
                         if (StringUtils.isNotBlank(entityDataId)) {
                             storeInfoBuilder.entityDataId(entityDataId);
 

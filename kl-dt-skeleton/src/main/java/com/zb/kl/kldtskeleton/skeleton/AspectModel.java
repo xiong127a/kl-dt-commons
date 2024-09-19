@@ -922,7 +922,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         return eventHandlerCollection.get(eventUid);
     }
 
-    public DataSet getAspectPropertiesValueHis(Long start, Long end, String aspectPropertyCodes) {
+    public DataSet getAspectPropertiesValueHis(Long start, Long end, boolean msResolution, String aggregator, String aspectPropertyCodes) {
         List<PropertyDefinition> propertyList = Lists.newArrayList();
         if (StrUtil.isNotBlank(aspectPropertyCodes)) {
             List<String> aspectPropertyCodeList = Arrays.stream(aspectPropertyCodes.split(",")).toList();
@@ -937,6 +937,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         return tsdbPersistence.get(TSDBQueryDto.builder()
                 .start(start)
                 .end(end)
+                .msResolution(msResolution)
+                .aggregator(aggregator)
                 .abilityCode(getDigitalTwin().getAbilityCode())
                 .entityCode(ThreadLocalUtil.getEntityCode())
                 .entityPropCode(getDigitalTwinPropertyName())

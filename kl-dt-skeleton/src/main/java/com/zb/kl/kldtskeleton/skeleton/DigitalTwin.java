@@ -1001,7 +1001,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @Override
     public void fireEvent(String eventCode, DateTime dateTime, DataSet dataSet) throws Exception {
         EventDefinition eventDefinition = getEventDefinition(eventCode);
-        if(eventDefinition == null){
+        if (eventDefinition == null) {
             return;
         }
         List<FieldDefinition> fields = eventDefinition.getFields();
@@ -1030,7 +1030,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @Override
     public EventDefinition getEventDefinition(String eventCode) {
         Map<String, EventDefinition> eventDefinitionMap = getEventDefinitions();
-        if(eventDefinitionMap == null){
+        if (eventDefinitionMap == null) {
             return null;
         }
         return eventDefinitionMap.get(eventCode);
@@ -1204,7 +1204,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "relationTwinCode", name = "关联孪生体编码", description = "关联孪生体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationTwinCode,
             @KLServiceParameter(code = "relationEntityCode", name = "关联的实体编码", description = "关联的实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationEntityCode
     ) throws Exception {
-        /*List<TwinEntityRelaPropDto> propDtoArrayList = Lists.newArrayList(TwinEntityRelaPropDto.builder()
+        List<TwinEntityRelaPropDto> propDtoArrayList = Lists.newArrayList(TwinEntityRelaPropDto.builder()
                 .entityRelaPropCode("relationCode")
                 .entityRelaPropValue(relationCode).build());
 
@@ -1227,7 +1227,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             log.error("Insert entity relation data into nebula graph error [errorMsg={}].", responseMap.get("message"));
 
             throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, String.format("Insert entity relation data into nebula graph error [errorMsg=%s].", responseMap.get("message")));
-        }*/
+        }
     }
 
     @KLServiceDefinition(code = "deleteEntityRelationFromGraph", name = "删除孪生体实体关联实体时,从图数据库Edge Type中删除对应数据", description = "删除孪生体实体关联实体时,从图数据库Edge Type中删除对应数据")
@@ -1238,7 +1238,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "relationEntityCode", name = "关联的实体编码", description = "关联的实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationEntityCode
     ) throws Exception {
         //Delete entity relation from nebula graph
-        /*TwinEntityRelaDataDeleteDto relaDataDeleteDto = TwinEntityRelaDataDeleteDto.builder()
+        TwinEntityRelaDataDeleteDto relaDataDeleteDto = TwinEntityRelaDataDeleteDto.builder()
                 .abilityCode(abilityCode)
                 .twinCode(getCode())
                 .relaTwinCode(relationTwinCode)
@@ -1256,7 +1256,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             log.error("Delete entity relation from nebula graph error [errorMsg={}].", responseMap.get("message"));
 
             throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, String.format("Delete entity relation from nebula graph error [errorMsg=%s].", responseMap.get("message")));
-        }*/
+        }
     }
 
     @KLServiceDefinition(code = "updateEntityRelationOfGraph", name = "更新图数据库Edge Type中孪生体实体关系数据", description = "更新图数据库Edge Type中孪生体实体关系数据")
@@ -1324,7 +1324,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 .build();
 
         try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
-            if(propertyCollection != null && !propertyCollection.isEmpty()){
+            if (propertyCollection != null && !propertyCollection.isEmpty()) {
                 Set<Map.Entry<String, DigitalTwinProperty>> entries = propertyCollection.entrySet();
                 for (Map.Entry<String, DigitalTwinProperty> entry : entries) {
                     DigitalTwinProperty twinProperty = entry.getValue();
@@ -1336,13 +1336,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             igniteCacheAble.addValue(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode, getCode());
             igniteCacheAble.addSetValue(Constant.DIGITAL_TWIN_ENTITY_CODE, entityCode);
 
-            if(StrUtil.isEmpty(entityId)){
+            if (StrUtil.isEmpty(entityId)) {
                 entityId = UUID.randomUUID().toString();
             }
-            if(StrUtil.isEmpty(abilityCode)){
+            if (StrUtil.isEmpty(abilityCode)) {
                 abilityCode = this.abilityCode;
             }
-            if(StrUtil.isEmpty(twinName)){
+            if (StrUtil.isEmpty(twinName)) {
                 twinName = getName();
             }
             DigitalTwinEntity digitalTwinEntity = DigitalTwinEntity.builder()
@@ -1426,7 +1426,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode,
             @KLServiceParameter(code = "propertyList", name = "属性集合", description = "属性集合", dataType = "JSON_ARRAY", extraInfos = {"isRequired:true"}) List<TwinEntityPropertyDto> propertyList
     ) throws Exception {
-        /*DigitalTwinEntity twinEntity = digitalTwinEntityMapper.queryEntityByCode(entityCode);
+        DigitalTwinEntity twinEntity = digitalTwinEntityMapper.queryEntityByCode(entityCode);
 
         List<TwinEntityPropertyDto> propList = Lists.newArrayList();
         for (Object propertyDtoJSON : propertyList) {
@@ -1444,7 +1444,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         TwinEntityDataInsertDto entityDataInsertDto = TwinEntityDataInsertDto.builder()
-                .abilityCode(abilityCode).twinCode(getCode())
+                .abilityCode(abilityCode)
+                .twinCode(getCode())
                 .entityCode(entityCode)
                 .entityName(twinEntity.getEntityName())
                 .propertyList(propList).build();
@@ -1458,7 +1459,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             log.error("Insert entity data into nebula graph error [errorMsg={}].", responseMap.get("message"));
 
             throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, String.format("Insert entity data into nebula graph error [errorMsg=%s].", responseMap.get("message")));
-        }*/
+        }
     }
 
     @KLServiceDefinition(code = "deleteTwinEntityFromGraph", name = "删除孪生体实体时,从图数据库TAG中删除对应数据", description = "删除孪生体实体时,从图数据库TAG中删除对应数据")
@@ -1612,7 +1613,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "twinPropCode", name = "孪生体属性编码", description = "孪生体属性编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String twinPropCode,
             @KLServiceParameter(code = "aspectPropertyCodes", name = "数字模型属性code,多个以英文逗号隔开", description = "数字模型属性code,多个以英文逗号隔开,为空时返回所有数字模型字段值", dataType = "STRING") String aspectPropertyCodes,
             @KLServiceParameter(code = "start", name = "起始时间(时间的时间戳(秒))", description = "起始时间(时间的时间戳(秒))", dataType = "LONG", extraInfos = {"isRequired:true"}) Long start,
-            @KLServiceParameter(code = "end", name = "结束时间(时间的时间戳(秒))", description = "结束时间(时间的时间戳(秒))", dataType = "LONG", extraInfos = {"isRequired:true"}) Long end
+            @KLServiceParameter(code = "end", name = "结束时间(时间的时间戳(秒))", description = "结束时间(时间的时间戳(秒))", dataType = "LONG", extraInfos = {"isRequired:true"}) Long end,
+            @KLServiceParameter(code = "msResolution", name = "是否毫秒，非必填，默认false", description = "是否毫秒，非必填，默认false", dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) Boolean msResolution,
+            @KLServiceParameter(code = "aggregator", name = "计算函数", description = "<avg|max|min|mult|sum|count|dev|median|ret|exp:(a+b+c)/3.0>，默认ret(数据原值数组)",
+                    dataType = "STRING", extraInfos = {"isRequired:true"}) String aggregator
     ) throws Exception {
         if (!propName2AspectCollection.containsKey(twinPropCode)) {
             log.error("Twin [{}] not contain property [{}].", getCode(), twinPropCode);
@@ -1620,19 +1624,22 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Twin [%s] not contain property [%s].", getCode(), twinPropCode));
         }
 
-        return propName2AspectCollection.get(twinPropCode).getAspectPropertiesValueHis(start, end, aspectPropertyCodes);
+        return propName2AspectCollection.get(twinPropCode).getAspectPropertiesValueHis(start, end, msResolution, aggregator, aspectPropertyCodes);
     }
 
     @KLServiceDefinition(code = "getPropertiesValueHis", name = "获取孪生体所有属性,关联的数字模型所有字段某个时间段内的历史值", description = "获取孪生体所有属性,关联的数字模型所有字段某个时间段内的历史值")
     @KLServiceResult(code = "result", name = "result", description = "孪生体所有属性关联的数字模型所有字段某个时间段内的历史值", dataType = "DATASET")
     public DataSet getPropertiesValueHis(
             @KLServiceParameter(code = "start", name = "时间的时间戳(秒))", description = "起始时间(时间的时间戳(秒))", dataType = "LONG", extraInfos = {"isRequired:true"}) Long start,
-            @KLServiceParameter(code = "end", name = "结束时间(时间的时间戳(秒))", description = "结束时间(时间的时间戳(秒))", dataType = "LONG", extraInfos = {"isRequired:true"}) Long end
+            @KLServiceParameter(code = "end", name = "结束时间(时间的时间戳(秒))", description = "结束时间(时间的时间戳(秒))", dataType = "LONG", extraInfos = {"isRequired:true"}) Long end,
+            @KLServiceParameter(code = "msResolution", name = "是否毫秒，非必填，默认false", description = "是否毫秒，非必填，默认false", dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) boolean msResolution,
+            @KLServiceParameter(code = "aggregator", name = "计算函数", description = "<avg|max|min|mult|sum|count|dev|median|ret|exp:(a+b+c)/3.0>，默认ret(数据原值数组)",
+                    dataType = "STRING", extraInfos = {"isRequired:false"}) String aggregator
     ) throws Exception {
         DataSet result = new DataSet();
         DataSet aspectDataSet;
         for (AspectModel aspectModel : propName2AspectCollection.values()) {
-            aspectDataSet = aspectModel.getAspectPropertiesValueHis(start, end, "");
+            aspectDataSet = aspectModel.getAspectPropertiesValueHis(start, end, msResolution, aggregator, "");
             result.addRowsFrom(aspectDataSet, Boolean.FALSE);
         }
 
