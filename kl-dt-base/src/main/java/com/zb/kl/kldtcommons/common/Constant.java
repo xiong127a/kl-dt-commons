@@ -42,6 +42,10 @@ public class Constant {
     public static final String DIGITAL_TWIN = "DIGITAL:TWIN:";
     public static final String DIGITAL_SYSTEM = "DIGITAL:SYSTEM:";
     /**
+     * 孪生体 定义
+     */
+    public static final String DEFINITION_CODE = "TWIN:DEFINITION:";
+    /**
      * 公共领域code
      */
     public static final String PUBLIC_DOMAIN_CODE = "public_domain_code";
