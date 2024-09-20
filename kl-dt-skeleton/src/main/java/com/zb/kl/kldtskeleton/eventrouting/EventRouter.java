@@ -230,6 +230,10 @@ public class EventRouter implements Serializable {
         }*/
     }
 
+    public void cancelSubscribeByTopic(String topic) {
+        iEventChannel.cancelSubscribe(topic);
+    }
+
     public void subscribe(String topic, DigitalTwin digitalTwin) {
         //以孪生体粒度向事件总线发起订阅（在订阅回调处理中遍历topic订阅者集合的processEvent方法）
         iEventChannel.subscribeEvent(topic, digitalTwin, new IEventChannel.EventConsumer<String, String, Map<Object, Object>>() {

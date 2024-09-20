@@ -7,6 +7,7 @@ import com.zb.kl.kldtmetadata.types.ProcessType;
 import com.zb.kl.kldtmetadata.utils.EventIDUtils;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,6 +21,7 @@ import java.util.Map;
  */
 @Getter
 @Setter
+@Slf4j
 public class SubscriptionDefinition extends BaseObject implements ISourceObject {
 
     /**
@@ -115,6 +117,16 @@ public class SubscriptionDefinition extends BaseObject implements ISourceObject 
     public String generateEventUid(String sourceEntityCode) throws Exception {
 
         return EventIDUtils.generateEventUid(null, sourceModelType, sourceEntity, sourceEntityCode, eventName);
+    }
+
+    public String generateTopic() {
+        if (null == trigger.triggerCode || null == eventCode) {
+            log.error("Generate event topic lack triggerCode eventCode");
+
+            return null;
+        }
+
+        return String.format("%s#%s", trigger.triggerCode, eventCode);
     }
 
     public ServiceImplementationDefinition buildServiceImplDefinition() {

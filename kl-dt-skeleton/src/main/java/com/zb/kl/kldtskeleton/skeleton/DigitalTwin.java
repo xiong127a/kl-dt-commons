@@ -51,10 +51,7 @@ import com.zb.kl.kldtskeleton.service.IEventObserver;
 import com.zb.kl.kldtskeleton.service.IEventProvider;
 import com.zb.kl.kldtskeleton.service.IPropertyProvider;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
-import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
-import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
-import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
-import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
+import com.zb.kl.kldtskeleton.utils.*;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
@@ -64,6 +61,8 @@ import org.mozilla.javascript.Scriptable;
 
 import javax.validation.constraints.NotNull;
 import java.util.*;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -166,6 +165,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     private static final TwinRelationMapper relationMapper = SpringContextUtil.getBean(TwinRelationMapper.class);
     private static final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
+
+    private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool();
 
     public DigitalTwin() {
     }
@@ -387,6 +388,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             aspectModel.cleanupEntity();
         }
 
+        for (SubscriptionDefinition subscriptionDefinition : subscriptionDefinitionMap.values()) {
+            EventRouter.getInstance().cancelSubscribeByTopic(subscriptionDefinition.generateTopic());
+        }
+
         this.aspectDefinitionMap = null;
         this.parentName = null;
         this.twinningDefinition = null;
@@ -447,19 +452,21 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 try {
                     EventRouter eventRouter = EventRouter.getInstance();
 
-                    IServiceHandler eventHandler = createEventHandler(subscript, this, clazz, objectMapper);
+                    IServiceHandler eventHandler = createEventHandler(subscript, null, clazz, objectMapper);
                     SubscriptionDefinition.Trigger trigger = subscript.getTrigger();
 
                     //TODO:
                     String topic = eventRouter.generateTopic(abilityCode, trigger.getTriggerCode(), subscript.getEventCode(), trigger.getMemberCode(),
                             null, subscript.getCode(), getCode(), null);
 
+                    //一个订阅者对应一个处理器
                     eventHandlerCollection.put(subscript.getCode(), eventHandler);
 
-                    //维护事件code与订阅者关系
+                    //一个事件对应多个订阅者
                     List<SubscriptionDefinition> subscriptionDefinitions = eventCodeSubscriptionsCollection.computeIfAbsent(subscript.getEventCode(), k -> Lists.newArrayList());
                     subscriptionDefinitions.add(subscript);
 
+                    //以孪生体维度订阅topic,孪生体收到消息后再分发到各个订阅实体上
                     if (subscribedTopics.add(topic)) {
                         eventRouter.subscribe(topic, this);
                     }
@@ -1096,7 +1103,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         List<FieldDefinition> fields = eventDefinition.getFields();
         DataSet eventData = DataSet.fromFieldDefinitions(fields, dataSet);
         DtEvent dtEvent = DtEvent.builder()
-                .abilityCode(abilityCode)
+                .abilityCode(ThreadLocalUtil.getAbilityCode())
                 .triggerCode(getCode())
                 .triggerEntityCode(ThreadLocalUtil.getEntityCode())
                 .eventCode(eventDefinition.getCode())
@@ -1136,15 +1143,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             return;
         }
 
-       /* List<IServiceHandler> eventHandlers = getEventHandlers(topic);
-        if (CollUtil.isEmpty(eventHandlers)) {
-            log.warn("DigitalTwin[{}] none handler for Event[{}]!", getCode(), topic);
-            return;
-        }*/
-
-        //TODO: 同一孪生体，多个订阅对应同一事件
         final List<DigitalTwinEntity> twinEntities = digitalTwinEntityMapper.listTwinEntitiesByTwinCode(getCode());
         String staticType = "STATIC";
+        //同一孪生体，多个订阅对应同一事件
         List<SubscriptionDefinition> subscriptionDefinitions = eventCodeSubscriptionsCollection.get(dtEvent.getEventCode());
         for (SubscriptionDefinition subDef : subscriptionDefinitions) {
 
@@ -1164,17 +1165,38 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             SubscriptionDefinition.Subscriber subscriber = subDef.getSubscriber();
             //TODO:未考虑RULE
             if (staticType.equals(subscriber.getEntitySetType())) {
-                List<DigitalTwinEntity> subscriptionEntitiesCode = twinEntities.stream()
+                List<DigitalTwinEntity> staticTwinEntities = twinEntities.stream()
                         .filter(digitalTwinEntity -> subscriber.getEntitySet().contains(digitalTwinEntity.getEntityCode()))
                         .toList();
 
-                for (DigitalTwinEntity twinEntity : subscriptionEntitiesCode) {
+                executeEventHandler(dtEvent, subDef, staticTwinEntities);
+
+                continue;
+            }
+
+            executeEventHandler(dtEvent, subDef, twinEntities);
+        }
+
+        log.warn("Process Event completed.");
+    }
+
+    private void executeEventHandler(DtEvent dtEvent, SubscriptionDefinition subDef, List<DigitalTwinEntity> staticTwinEntities) throws InterruptedException {
+        CountDownLatch countDownLatch = new CountDownLatch(staticTwinEntities.size());
+
+        poolExecutor.execute(() -> {
+            try {
+                for (DigitalTwinEntity twinEntity : staticTwinEntities) {
+                    if (!dtEvent.getAbilityCode().equals(twinEntity.getAbilityCode())) {
+                        log.warn("Event [{}] not belong to current subscription abilityCode [{}].", dtEvent.getAbilityCode(), twinEntity.getAbilityCode());
+
+                        continue;
+                    }
+
                     ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
                             .entityCode(twinEntity.getEntityCode())
                             .entityDataId(twinEntity.getEntityDataId())
                             .abilityCode(abilityCode)
                             .twinCode(getCode()).build());
-
 
                     IServiceHandler eventHandler = eventHandlerCollection.get(subDef.getCode());
                     try {
@@ -1185,10 +1207,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                         ThreadLocalUtil.clear();
                     }
                 }
+            } catch (Exception e) {
+                log.error("Execute event handler error", e);
+            } finally {
+                countDownLatch.countDown();
             }
-        }
+        });
 
-        log.warn("Process Event completed.");
+        countDownLatch.await();
     }
 
     @Override
@@ -1693,7 +1719,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         long currentTime;
-         if (timestamp == null) {
+        if (timestamp == null) {
             currentTime = System.currentTimeMillis();
         } else {
             currentTime = timestamp;

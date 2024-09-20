@@ -43,6 +43,8 @@ public interface IEventChannel extends Serializable {
      */
     void cancelSubscribe(SubscriberReference subscriber) throws StatusCodeException;
 
+    void cancelSubscribe(String topic);
+
     void subscribeEvent(String topic, DigitalTwin digitalTwin, EventConsumer<String, String, Map<Object,Object>> eventConsumer);
 
     /**
@@ -54,5 +56,4 @@ public interface IEventChannel extends Serializable {
     interface EventConsumer<T1, T2, T3> extends Serializable{
         void apply(T1 t1, T2 t2, T3 t3);
     }
-
 }
