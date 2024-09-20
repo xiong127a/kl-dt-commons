@@ -120,9 +120,9 @@ public class SubscriptionDefinition extends BaseObject implements ISourceObject 
     public ServiceImplementationDefinition buildServiceImplDefinition() {
 
         ServiceImplementationDefinition definition = new ServiceImplementationDefinition();
-        definition.setName(getName());
+        definition.setCode(getCode());
 
-        definition.setProcessType(getProcessType().name());
+        definition.setProcessType(callback.processType);
       /*Map<String, Object> map = new HashMap<>();
       map.put("code", service.getCode());
       definition.setExtraInfos(map);*/

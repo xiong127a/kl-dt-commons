@@ -5,6 +5,7 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
@@ -267,7 +268,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                     //DigitalSystem#KAFKA#20#KafkaMessageReceivedEvent
                     String eventUid = subscript.generateEventUid(sourceEntityCode);//DigitalSystem#KAFKA#37#dy1
 
-                    IServiceHandler eventHandler = createEventHandler(subscript, eventProvider, clazz);
+                    IServiceHandler eventHandler = createEventHandler(subscript, eventProvider, clazz, new ObjectMapper());
 
                     List<IServiceHandler> handlers = getEventHandlers(eventUid);
                     if (null == handlers) {

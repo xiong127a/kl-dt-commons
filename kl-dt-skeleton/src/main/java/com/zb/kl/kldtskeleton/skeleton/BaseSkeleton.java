@@ -1,5 +1,7 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtmetadata.metadata.*;
 import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.ModelType;
@@ -10,6 +12,7 @@ import com.zb.kl.kldtskeleton.handlers.AbstractServiceHandler;
 import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
 import com.zb.kl.kldtskeleton.service.IEventProvider;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.HashMap;
 import java.util.List;
@@ -206,36 +209,42 @@ public abstract class BaseSkeleton {
         return handler;
     }
 
-    protected IServiceHandler createEventHandler(SubscriptionDefinition subscriptDef,
-                                                 IEventProvider eventProvider, Class reflectionClass) throws Exception {
-        String sourceEntity = subscriptDef.getSourceEntity();
-        String sourceEntityCode = subscriptDef.getSourceEntityCode();
-        ModelType sourceType = subscriptDef.getSourceModelType();
-        EventDefinition eventDef = eventProvider.getEventDefinition(subscriptDef.getEventName());
+    protected IServiceHandler createEventHandler(SubscriptionDefinition subscriptDef, IEventProvider eventProvider,
+                                                 Class reflectionClass, ObjectMapper objectMapper) throws Exception {
+//        String sourceEntity = subscriptDef.getSourceEntity();
+//        String sourceEntityCode = subscriptDef.getSourceEntityCode();
+//        ModelType sourceType = subscriptDef.getSourceModelType();
+//        EventDefinition eventDef = eventProvider.getEventDefinition(subscriptDef.getEventCode());
 
-        if (null == eventDef) {
+        //TODO: 判断事件是否存在
+//        if (null == eventDef) {
 
-            throw new Exception("Unable to create event handler in entity[" + sourceType.name()
-                    + ":" + sourceEntity + "] for event[" + subscriptDef.generateEventUid(sourceEntityCode)
-                    + "], No event definition found.");
-        }
+//            throw new Exception("Unable to create event handler in entity[" + sourceType.name()
+//                    + ":" + sourceEntity + "] for event[" + subscriptDef.generateEventUid(sourceEntityCode)
+//                    + "], No event serviceImpl found.");
 
-        ServiceImplementationDefinition serviceImpl = subscriptDef.buildServiceImplDefinition();
+
+//            throw new RuntimeException("Unable to create event handler. No event definition found.");
+//        }
+
+        String processType = subscriptDef.getCallback().getProcessType();
 
         IServiceHandler handler = null;
-        if (ProcessType.JAVA.name().equalsIgnoreCase(serviceImpl.getProcessType())) {
-            handler = Class.forName("com.zb.kl.handlers.JavaServiceHandler").asSubclass(IServiceHandler.class)
-                    .getDeclaredConstructor().newInstance();
-        } else if (ProcessType.JS.name().equalsIgnoreCase(serviceImpl.getProcessType())) {
+        if (ProcessType.JAVA.name().equalsIgnoreCase(processType)) {
+            handler = Class.forName("com.zb.kl.handlers.JavaServiceHandler")
+                    .asSubclass(IServiceHandler.class).getDeclaredConstructor().newInstance();
+        } else if (ProcessType.JS.name().equalsIgnoreCase(processType)) {
             handler = Class.forName("com.zb.kl.handlers.JavaScriptServiceHandler")
                     .asSubclass(IServiceHandler.class).getDeclaredConstructor().newInstance();
-        } else if (ProcessType.DROOLS.name().equalsIgnoreCase(serviceImpl.getProcessType())) {
+        } else if (ProcessType.DROOLS.name().equalsIgnoreCase(processType)) {
             handler = Class.forName("com.zb.kl.handlers.DroolsServiceHandler")
                     .asSubclass(IServiceHandler.class).getDeclaredConstructor().newInstance();
         }
 
-        ServiceDefinition serviceDef = createServiceDefinition(eventDef, subscriptDef);
-        serviceDef.setName(serviceImpl.getName());
+        ServiceImplementationDefinition serviceImpl = createServiceImpl(subscriptDef, objectMapper);
+
+        ServiceDefinition serviceDef = createServiceDefinition();
+        serviceDef.setCode(serviceImpl.getCode());
 
         if (handler != null) {
             handler.setServiceDefinition(serviceDef);
@@ -247,8 +256,21 @@ public abstract class BaseSkeleton {
         return handler;
     }
 
-    private ServiceDefinition createServiceDefinition(final EventDefinition eventDef,
-                                                      final SubscriptionDefinition subscriptDef) {
+    @NotNull
+    private ServiceImplementationDefinition createServiceImpl(SubscriptionDefinition subscriptDef, ObjectMapper objectMapper) {
+        ServiceImplementationDefinition serviceImpl = new ServiceImplementationDefinition();
+        serviceImpl.setCode(subscriptDef.getCode());
+        serviceImpl.setProcessType(subscriptDef.getCallback().getProcessType());
+
+        Map<String, Object> callbackProcessor = objectMapper.convertValue(subscriptDef.getCallback(), new TypeReference<>() {
+        });
+        Map<String, Object> map = new HashMap<>();
+        map.put("source", callbackProcessor.get("processCode"));
+        serviceImpl.setExtraInfos(map);
+        return serviceImpl;
+    }
+
+    private ServiceDefinition createServiceDefinition() {
 
         ServiceDefinition serviceDef = new ServiceDefinition();
 
@@ -260,8 +282,6 @@ public abstract class BaseSkeleton {
         parameters.add(new FieldDefinition("eventData", "Event data", DataType.DATASET));
 
         serviceDef.setResult(new FieldDefinition("result", "The new data of AspectModel", DataType.DATASET));
-
-        serviceDef.setExtraInfos(subscriptDef.getExtraInfos());
 
         return serviceDef;
     }

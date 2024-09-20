@@ -46,10 +46,15 @@ import com.zb.kl.kldtskeleton.managers.BaseManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.mapper.TwinRelationMapper;
+import com.zb.kl.kldtskeleton.parser.managers.InternalTwinningManager;
+import com.zb.kl.kldtskeleton.service.IEventObserver;
 import com.zb.kl.kldtskeleton.service.IEventProvider;
 import com.zb.kl.kldtskeleton.service.IPropertyProvider;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
-import com.zb.kl.kldtskeleton.utils.*;
+import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
+import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
+import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
@@ -79,60 +84,11 @@ import java.util.stream.Collectors;
                 })
 })
 @KLDigitalTwin(name = "DigitalTwin")
-public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IPropertyProvider, IEventProvider, AttrOptionDynamic {
+public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IPropertyProvider, IEventProvider, AttrOptionDynamic, IEventObserver {
 
     @Getter
     final AttrOptions options = new AttrOptions();
 
-    private static final String ADD_TWIN_ENTITY_SERVICE = "addTwinEntity";
-
-    private static final String EVENT_ENTITY_DATA_CHANGE = "EVENT_EntityDataChange";
-    private static final String SET_ASPECT_PROP_VALUES_DESC = "Aspect property values in JSON format:\n"
-            + "{\n"
-            + "  \"<propertyName1>\": <value1>,\n"
-            + "  \"<propertyName2>\": <value2>\n"
-            + "  ...\n"
-            + "}";
-
-    private static final Set<String> INNER_PROPERTIES;
-    private static final ObjectMapper objectMapper = new ObjectMapper();
-    private static final String HTTP_PREFIX = "http://";
-    private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
-    @Getter
-    protected Map<String, PropertyBindingDefinition> propertyBindingDefinitionMap;
-    @Getter
-    private Map<String, AspectDefinition> aspectDefinitionMap;
-    @Getter
-    @Setter
-    private String parentName;
-    /**
-     * 孪生体状态:
-     *      1-active,可以对外提供服务
-     */
-    @Setter
-    @Getter
-    private Integer status;
-    @Getter
-    @Setter
-    private TwinningDefinition twinningDefinition;
-    @Getter
-    private Map<String, PropertyDefinition> propertyDefinitionMap;
-    @Getter
-    private Map<String, ServiceDefinition> serviceDefinitionMap;
-    @Getter
-    private Map<String, ServiceImplementationDefinition> serviceImplementationDefinitionMap;
-    /*DigitalTwin properties*/
-    @Getter
-    @Setter
-    private LinkedHashMap<String, DigitalTwinProperty> propertyCollection;
-    @Getter
-    @Setter
-    private Map<String, AspectModel> propName2AspectCollection;
-    /*Handler collection*/
-    @JsonIgnore
-    @Getter
-    @Setter
-    private Map<String, IServiceHandler> serviceHandlerCollection;
     @Getter
     @Setter
     private String abilityCode;
@@ -144,18 +100,74 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     private String hostAddress;
     @Getter
     @Setter
+    private String parentName;
+    /**
+     * 孪生体状态:
+     *      1-active,可以对外提供服务
+     */
+    @Setter
+    @Getter
+    private Integer status;
+
+    private static final String ADD_TWIN_ENTITY_SERVICE = "addTwinEntity";
+    private static final String EVENT_ENTITY_DATA_CHANGE = "EVENT_EntityDataChange";
+    private static final String HTTP_PREFIX = "http://";
+    private static final String SET_ASPECT_PROP_VALUES_DESC = """
+            Aspect property values in JSON format:
+            {
+              "<propertyName1>": <value1>,
+              "<propertyName2>": <value2>
+              ...
+            }""";
+
+    private static final ObjectMapper objectMapper = new ObjectMapper();
+
+    private static final Set<String> INNER_PROPERTIES;
+
+    /*DigitalTwin properties*/
+    @Getter
+    private Map<String, PropertyDefinition> propertyDefinitionMap;
+    @Getter
+    protected Map<String, PropertyBindingDefinition> propertyBindingDefinitionMap;
+    @Getter
+    @Setter
+    private LinkedHashMap<String, DigitalTwinProperty> propertyCollection;
+    @Getter
+    private Map<String, AspectDefinition> aspectDefinitionMap;
+    @Getter
+    @Setter
+    private Map<String, AspectModel> propName2AspectCollection;
+
+    @Getter
+    private Map<String, ServiceDefinition> serviceDefinitionMap;
+    @Getter
+    private Map<String, ServiceImplementationDefinition> serviceImplementationDefinitionMap;
+
+    /*Handler collection*/
+    @JsonIgnore
+    @Getter
+    @Setter
+    private Map<String, IServiceHandler> serviceHandlerCollection;
+    private Map<String, IServiceHandler> eventHandlerCollection;
+    private final Map<String, List<SubscriptionDefinition>> eventCodeSubscriptionsCollection = Maps.newHashMap();
+    @Getter
+    private Map<String, SubscriptionDefinition> subscriptionDefinitionMap;
+
+    @Getter
+    @Setter
+    private TwinningDefinition twinningDefinition;
+
+    /*JS context*/
+    @Getter
+    @Setter
     private Map<String, AssociationEntity> associationEntityMap;
+    private Map<DigitalTwin, Scriptable> digitalTwinScriptableMap = Maps.newHashMap();
     private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
     private static final TwinRelationMapper relationMapper = SpringContextUtil.getBean(TwinRelationMapper.class);
     private static final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
-    private static final MinioAble minioComponent = SpringContextUtil.getBean(MinioAble.class);
-    private Map<DigitalTwin, Scriptable> digitalTwinScriptableMap = Maps.newHashMap();
+    private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
 
     public DigitalTwin() {
-    }
-
-    public DigitalTwinEntityMapper getDigitalTwinEntityMapper() {
-        return digitalTwinEntityMapper;
     }
 
     static {
@@ -216,9 +228,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         entity.setServiceImplementationDefinitionMap(document.getServiceImplementations());
         entity.setTwinningDefinition(document);
         entity.setTemplateName(document.getParentId());
-        entity.setAbilityCode(document.getCentre());
+        entity.setSubscriptionDefinitionMap(document.getSubscriptions());
 
-        entity.option(DigitalTwinOption.EVENT_DEFINITION_MAP, entity.setEventDefinitionMap(document.getEvents()));
+//        entity.option(DigitalTwinOption.EVENT_DEFINITION_MAP, entity.setEventDefinitionMap(document.getEvents()));
+        List<EventDefinition> events = InternalTwinningManager.getInstance().getCacheMap().get("DigitalTwin").getEvents();
+        entity.option(DigitalTwinOption.EVENT_DEFINITION_MAP, entity.setEventDefinitionMap(events));
 
         String hostAddress = NetUtil.getFirstNonLoopbackAddress(true, false);
         entity.setHostAddress(hostAddress);
@@ -317,6 +331,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         initializeProperties();
 
         initializeHandlers();
+
+        initializeSubscriptions();
     }
 
     public void startDigitalTwin() {
@@ -399,6 +415,69 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             throw new RuntimeException(ex);
         }
+    }
+
+    private void initializeSubscriptions() {
+
+        Set<String> subscribedTopics = new HashSet<>();
+        try {
+            Class<? extends DigitalTwin> clazz = getSkeletonClass(twinningDefinition);
+            if (null != eventHandlerCollection) {
+                log.warn("DigitalTwin [{}] [{}] event handler already initialized.", getCode(), eventHandlerCollection.size());
+                return;
+            }
+
+            eventHandlerCollection = new HashMap<>();
+            if (CollUtil.isEmpty(subscriptionDefinitionMap)) {
+                log.warn("DigitalTwin [{}] none event handler need initialize.", getCode());
+                return;
+            }
+
+          /*  if (null == provider) {
+                LOG.warn("DigitalTwin [{}]: DigitalSystem not instanceof IEventProvider, initialize subscription will be ignore.", getCode());
+                return;
+            }*/
+
+            subscriptionDefinitionMap.values().forEach(subscript -> {
+                if (!subscript.isEnabled()) {
+                    log.warn("DigitalTwin [{}]'s Subscription[{}] disabled, initialize will be ignore.", getCode(), subscript.getCode());
+                    return;
+                }
+
+                try {
+                    EventRouter eventRouter = EventRouter.getInstance();
+
+                    IServiceHandler eventHandler = createEventHandler(subscript, this, clazz, objectMapper);
+                    SubscriptionDefinition.Trigger trigger = subscript.getTrigger();
+
+                    //TODO:
+                    String topic = eventRouter.generateTopic(abilityCode, trigger.getTriggerCode(), subscript.getEventCode(), trigger.getMemberCode(),
+                            null, subscript.getCode(), getCode(), null);
+
+                    eventHandlerCollection.put(subscript.getCode(), eventHandler);
+
+                    //维护事件code与订阅者关系
+                    List<SubscriptionDefinition> subscriptionDefinitions = eventCodeSubscriptionsCollection.computeIfAbsent(subscript.getEventCode(), k -> Lists.newArrayList());
+                    subscriptionDefinitions.add(subscript);
+
+                    if (subscribedTopics.add(topic)) {
+                        eventRouter.subscribe(topic, this);
+                    }
+
+                } catch (Exception e) {
+                    log.error("Can't create event handler for DigitalTwin [{}] [errorMsg={}]", getCode(), e.getMessage());
+
+                    throw CommonException.error(String.format("Can't create event handler for DigitalTwin [%s] [errorMsg=%s] ", getCode(), e.getMessage()));
+                }
+            });
+        } catch (Throwable ex) {
+            log.error("DigitalTwin [{}] initialize failed.", getCode());
+            throw new RuntimeException(ex);
+        }
+    }
+
+    private IServiceHandler getEventHandler(String topic) {
+        return eventHandlerCollection.get(topic);
     }
 
     /**
@@ -864,6 +943,16 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         this.serviceImplementationDefinitionMap = serviceImplementationDefinitions.stream().collect(Collectors.toMap(ServiceImplementationDefinition::getCode, p -> p));
     }
 
+    public void setSubscriptionDefinitionMap(List<SubscriptionDefinition> subscriptionDefinitions) {
+        if (CollUtil.isNotEmpty(subscriptionDefinitions)) {
+            this.subscriptionDefinitionMap = subscriptionDefinitions.stream().collect(Collectors.toMap(SubscriptionDefinition::getCode, s -> s));
+        }
+    }
+
+    public void setSubscriptionDefinitionMap(Map<String, SubscriptionDefinition> subscriptionDefinitionMap) {
+        this.subscriptionDefinitionMap = subscriptionDefinitionMap;
+    }
+
     protected void initializeProperties() {
         Map<String, PropertyDefinition> propertyDefinitions = getPropertyDefinitions();
         if (CollUtil.isEmpty(propertyDefinitions)) {
@@ -1008,6 +1097,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         DataSet eventData = DataSet.fromFieldDefinitions(fields, dataSet);
         DtEvent dtEvent = DtEvent.builder()
                 .abilityCode(abilityCode)
+                .triggerCode(getCode())
+                .triggerEntityCode(ThreadLocalUtil.getEntityCode())
                 .eventCode(eventDefinition.getCode())
                 .sourceEntityCode(ThreadLocalUtil.getEntityCode())
                 .sourceType(getModelType())
@@ -1031,9 +1122,78 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public EventDefinition getEventDefinition(String eventCode) {
         Map<String, EventDefinition> eventDefinitionMap = getEventDefinitions();
         if (eventDefinitionMap == null) {
+
             return null;
         }
         return eventDefinitionMap.get(eventCode);
+    }
+
+    @Override
+    public void processEvent(DtEvent dtEvent) throws Exception {
+        log.warn("Process event start...");
+
+        if (null == dtEvent) {
+            return;
+        }
+
+       /* List<IServiceHandler> eventHandlers = getEventHandlers(topic);
+        if (CollUtil.isEmpty(eventHandlers)) {
+            log.warn("DigitalTwin[{}] none handler for Event[{}]!", getCode(), topic);
+            return;
+        }*/
+
+        //TODO: 同一孪生体，多个订阅对应同一事件
+        final List<DigitalTwinEntity> twinEntities = digitalTwinEntityMapper.listTwinEntitiesByTwinCode(getCode());
+        String staticType = "STATIC";
+        List<SubscriptionDefinition> subscriptionDefinitions = eventCodeSubscriptionsCollection.get(dtEvent.getEventCode());
+        for (SubscriptionDefinition subDef : subscriptionDefinitions) {
+
+            //1. 事件源实体是否存在于triggerEntitySet
+            SubscriptionDefinition.Trigger trigger = subDef.getTrigger();
+            //TODO:未考虑RULE
+            if (staticType.equals(trigger.getEntitySetType())) {
+
+                if (!trigger.getEntitySet().contains(dtEvent.getTriggerEntityCode())) {
+                    log.warn("Subscription triggerEntitySet not contain dtEvent triggerEntityCode. Ignore it.");
+
+                    continue;
+                }
+            }
+
+            //2. 递归订阅者实体集合， 调用订阅处理器
+            SubscriptionDefinition.Subscriber subscriber = subDef.getSubscriber();
+            //TODO:未考虑RULE
+            if (staticType.equals(subscriber.getEntitySetType())) {
+                List<DigitalTwinEntity> subscriptionEntitiesCode = twinEntities.stream()
+                        .filter(digitalTwinEntity -> subscriber.getEntitySet().contains(digitalTwinEntity.getEntityCode()))
+                        .toList();
+
+                for (DigitalTwinEntity twinEntity : subscriptionEntitiesCode) {
+                    ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
+                            .entityCode(twinEntity.getEntityCode())
+                            .entityDataId(twinEntity.getEntityDataId())
+                            .abilityCode(abilityCode)
+                            .twinCode(getCode()).build());
+
+
+                    IServiceHandler eventHandler = eventHandlerCollection.get(subDef.getCode());
+                    try {
+                        DataSet resultDataSet = eventHandler.processService(this, dtEvent.getPayload());
+                    } catch (Exception e) {
+                        log.error("DigitalTwin[" + getCode() + "] handler Event[" + dtEvent.getEventCode() + "] failed!", e);
+                    } finally {
+                        ThreadLocalUtil.clear();
+                    }
+                }
+            }
+        }
+
+        log.warn("Process Event completed.");
+    }
+
+    @Override
+    public Map<String, SubscriptionDefinition> getSubscriptionDefinitions() {
+        return null;
     }
 
     private interface JSONPropertyValueParser<T1, T2, T3, T4, R> {
@@ -1533,7 +1693,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         long currentTime;
-        if (timestamp == null) {
+         if (timestamp == null) {
             currentTime = System.currentTimeMillis();
         } else {
             currentTime = timestamp;

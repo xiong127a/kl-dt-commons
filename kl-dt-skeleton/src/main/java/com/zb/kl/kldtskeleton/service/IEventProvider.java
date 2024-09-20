@@ -44,5 +44,4 @@ public interface IEventProvider {
      * @return
      */
     EventDefinition getEventDefinition(String eventName);
-
 }

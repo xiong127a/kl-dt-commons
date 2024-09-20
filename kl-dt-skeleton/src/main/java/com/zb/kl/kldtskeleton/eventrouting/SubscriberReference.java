@@ -9,11 +9,11 @@ import com.zb.kl.kldtmetadata.types.ModelType;
 import com.zb.kl.kldtskeleton.entity.EntityReference;
 import com.zb.kl.kldtskeleton.service.IEventObserver;
 import com.zb.kl.kldtskeleton.skeleton.AspectModel;
-import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import java.io.Serial;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -30,6 +30,8 @@ import java.util.Set;
 @NoArgsConstructor
 @Data
 public class SubscriberReference extends EntityReference {
+    @Serial
+    private static final long serialVersionUID = 7714933711897809339L;
     private IEventObserver eventObserver;
     private Set<String> eventNames;
 
@@ -40,15 +42,13 @@ public class SubscriberReference extends EntityReference {
     }
 
     //The same model may subscribe to different events in the same digital system
-    public String generateSubscriberId(String eventName) throws StatusCodeException {
+    public String generateSubscriberId(String eventCode) throws StatusCodeException {
         if (eventObserver instanceof AspectModel aspect) {
-            DigitalTwin digitalTwin = aspect.getDigitalTwin();
-
-            return StrUtil.join("#", digitalTwin.getAbilityCode(), digitalTwin.getCode(), aspect.getDigitalTwinPropertyName(), eventName);
+            return StrUtil.join("#", aspect.getDigitalTwin().getAbilityCode(), aspect.getDigitalTwin().getCode(), aspect.getDigitalTwinPropertyName(), eventCode);
         } else {
-            log.error("SubscriberReference generateSubscriberId error. IEventObserver not belong to AspectModel");
+            log.error("SubscriberReference generateSubscriberId error. IEventObserver not belong to DigitalTwin");
 
-            throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "SubscriberReference generateSubscriberId error. IEventObserver not belong to AspectModel");
+            throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "SubscriberReference generateSubscriberId error. IEventObserver not belong to DigitalTwin");
         }
     }
 

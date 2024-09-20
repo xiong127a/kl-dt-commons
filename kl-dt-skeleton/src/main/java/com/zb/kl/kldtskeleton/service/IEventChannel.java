@@ -3,6 +3,7 @@ package com.zb.kl.kldtskeleton.service;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
 import com.zb.kl.kldtskeleton.eventrouting.SubscriberReference;
+import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 
 import java.io.Serializable;
 import java.util.Map;
@@ -42,6 +43,8 @@ public interface IEventChannel extends Serializable {
      */
     void cancelSubscribe(SubscriberReference subscriber) throws StatusCodeException;
 
+    void subscribeEvent(String topic, DigitalTwin digitalTwin, EventConsumer<String, String, Map<Object,Object>> eventConsumer);
+
     /**
      *
      * @param <T1>
@@ -51,4 +54,5 @@ public interface IEventChannel extends Serializable {
     interface EventConsumer<T1, T2, T3> extends Serializable{
         void apply(T1 t1, T2 t2, T3 t3);
     }
+
 }

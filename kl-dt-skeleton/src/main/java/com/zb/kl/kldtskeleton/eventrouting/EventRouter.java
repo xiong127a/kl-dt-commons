@@ -1,7 +1,6 @@
 package com.zb.kl.kldtskeleton.eventrouting;
 
 import cn.hutool.core.collection.CollUtil;
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.google.common.collect.Sets;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
@@ -9,10 +8,12 @@ import com.zb.kl.kldtskeleton.entity.DtEvent;
 import com.zb.kl.kldtskeleton.service.IEventChannel;
 import com.zb.kl.kldtskeleton.service.IEventObserver;
 import com.zb.kl.kldtskeleton.skeleton.AspectModel;
+import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.digest.DigestUtils;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -71,6 +72,47 @@ public class EventRouter implements Serializable {
 
         log.warn("EventRouter shutdown completed !");
     }
+
+
+    //TODO: 后续需要根据事件触发者、订阅者
+
+    /**
+     *
+     * @param abilityCode 能力中心code
+     * @param triggerCode 触发者孪生体/数据源code
+     * @param eventCode 事件code
+     * @param memberCode 属性/服务code
+     * @param triggerEntityCode 触发者实体code
+     * @param subscriptionCode 订阅者code
+     * @param subscriberCode 订阅者孪生体code
+     * @param subscriberEntityCode 订阅者实体code
+     * @return
+     */
+    public String generateTopic(String abilityCode, String triggerCode, String eventCode, String memberCode,
+                                String triggerEntityCode,
+                                String subscriptionCode, String subscriberCode, String subscriberEntityCode) {
+        if (null == triggerCode || null == eventCode) {
+            log.error("Generate event topic lack triggerCode eventCode");
+
+            return null;
+        }
+
+        String topic = String.format("%s#%s", triggerCode, eventCode);
+
+        return topic;
+    }
+
+    /*public String generateTopic(SubscriptionDefinition subscriptionDefinition) {
+        SubscriptionDefinition.Trigger trigger = subscriptionDefinition.getTrigger();
+        SubscriptionDefinition.Subscriber subscriber = subscriptionDefinition.getSubscriber();
+
+        String topicFormat = String.format("%s#%s#%s#%s#%s#%s", subscriptionDefinition.getEventCode(),
+                trigger.getEntitySetType(), trigger.getEntitySet(),
+                subscriptionDefinition.getCode(), subscriber.getEntitySetType(), subscriber.getEntitySet());
+
+        return MD5.create().digestHex16(topicFormat);
+    }*/
+
 
     public void sendEvent(PublisherReference publisher, DtEvent dtEvent) {
         try {
@@ -186,5 +228,25 @@ public class EventRouter implements Serializable {
             String groupId = getGroupId(aspect, eventUid);
             GROUP_SET.remove(groupId + aspect.getDigitalTwin().getProcessCode());
         }*/
+    }
+
+    public void subscribe(String topic, DigitalTwin digitalTwin) {
+        //以孪生体粒度向事件总线发起订阅（在订阅回调处理中遍历topic订阅者集合的processEvent方法）
+        iEventChannel.subscribeEvent(topic, digitalTwin, new IEventChannel.EventConsumer<String, String, Map<Object, Object>>() {
+
+            @Serial
+            private static final long serialVersionUID = -7758290537055876268L;
+
+            @Override
+            public void apply(String s, String s2, Map<Object, Object> msg) {
+                try {
+                    DtEvent dtEvent = DtEvent.deserialize(msg);
+
+                    digitalTwin.processEvent(dtEvent);
+                } catch (Exception e) {
+                    log.error("Digital twin process topic [{}] error.", topic);
+                }
+            }
+        });
     }
 }

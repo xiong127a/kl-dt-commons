@@ -42,13 +42,25 @@ public class DtEvent implements Serializable {
 
     String eventCode;
 
-    String sourceEntityCode;
+    /**
+     * 事件源：孪生体/数据源code
+     */
+    String triggerCode;
 
-    ModelType sourceType;
+    /**
+     * 事件源实体编码
+     */
+    String triggerEntityCode;
 
     DateTime eventTime;
 
     DataSet eventData;
+
+
+    String sourceEntityCode;
+
+    ModelType sourceType;
+
 
     /**
      * 反序列化dtEvent对象
@@ -109,6 +121,11 @@ public class DtEvent implements Serializable {
         }
 
         return EventIDUtils.generateEventUid(null, sourceType, eventCode, sourceEntityCode, null);
+    }
+
+    //TODO: 未区分能力中心
+    public String getTopic() {
+        return String.format("%s#%s", triggerCode, eventCode);
     }
 
     /**

@@ -44,6 +44,12 @@ public interface DigitalTwinEntityMapper extends BaseMapper<DigitalTwinEntity> {
      */
     List<DigitalTwinEntity> listDigitalSystemEntities();
 
+    /**
+     * 检索所有孪生体实体
+     * @return
+     */
+    List<DigitalTwinEntity> listTwinEntitiesByTwinCode(@Param("twinCode") String twinCode);
+
     void deleteById(String id);
 
     List<DigitalTwinEntity> page(@Param("twinEntity") DigitalTwinEntity twinEntity, @Param("limitCount") Long limitCount, @Param("pageSize") Long pageSize);
@@ -72,4 +78,6 @@ public interface DigitalTwinEntityMapper extends BaseMapper<DigitalTwinEntity> {
 
     Long countEntityByAbilityCode(String abilityCode);
 
+
+    List<DigitalTwinEntity> listTwinEntitiesByEntityCodes(@Param("entitySet") List<String> entitySet);
 }
