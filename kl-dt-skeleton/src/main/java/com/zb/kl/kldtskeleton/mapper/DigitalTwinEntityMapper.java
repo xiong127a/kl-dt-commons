@@ -70,4 +70,6 @@ public interface DigitalTwinEntityMapper extends BaseMapper<DigitalTwinEntity> {
 
     List<DigitalTwinEntity> getAllElementTwin();
 
+    Long countEntityByAbilityCode(String abilityCode);
+
 }
