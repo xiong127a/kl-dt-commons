@@ -124,8 +124,8 @@ public class TwinningDefinition extends BaseModelDefinition {
         List<ServiceDefinition> serviceDefinitions = this.getServices();
         if (null != serviceDefinitions && !serviceDefinitions.isEmpty()) {
             serviceDefinitions.parallelStream().forEachOrdered(prop -> {
-                prop.setSourceCode(model.getCode());
-                prop.setSourceType(OriginType.UserDef.name());
+//                prop.setSourceCode(model.getCode());
+//                prop.setSourceType(OriginType.UserDef.name());
                 model.getServices().add(prop);
             });
         }
@@ -133,7 +133,7 @@ public class TwinningDefinition extends BaseModelDefinition {
         if (null != baseServiceDefinitions && !baseServiceDefinitions.isEmpty()) {
             baseServiceDefinitions.parallelStream().forEachOrdered(prop -> {
                 if (!serviceCollect.contains(prop.getName())) {
-                    prop.setSourceType(OriginType.Extension.name());
+                    prop.setSourceType(OriginType.Builtin.name().equals(prop.getSourceType()) ? OriginType.Builtin.name() : OriginType.Extension.name());
                     model.getServices().add(prop);
                 }
             });
