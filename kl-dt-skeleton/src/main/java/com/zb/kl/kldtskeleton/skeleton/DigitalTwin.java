@@ -1241,7 +1241,16 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "relationEntityCode", name = "关联实体编码", description = "关联实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationEntityCode
     ) throws Exception {
         try {
-            //Verify relation entity code is existed.
+            //校验当前孪生体在管理中心中是否有这个关系
+            ArrangeDigitalTwinRelation twinRelation = relationMapper.getRelation(getId(), relationCode);
+            if (null == twinRelation) {
+                log.error("Digital twin doesn't have [relationCode={}] relationship. Please set this relationship first.", relationCode);
+
+                throw CommonException.error(String.format("Digital twin doesn't have [relationCode=%s] relationship. " +
+                        "Please set this relationship first.", relationCode));
+            }
+
+            //校验要设置的关联实体是否存在
             DigitalTwinEntity relationTwinEntity = digitalTwinEntityMapper.queryEntityByCode(relationEntityCode);
             if (null == relationTwinEntity) {
                 log.error("Relation twin entity [{}] not existed. Please check it.", relationEntityCode);
@@ -1249,14 +1258,26 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Relation twin entity [%s] not existed. Please check it.", relationEntityCode));
             }
 
-            //Verify input relation twin code is whether same to the relation twin code of db.
-            ArrangeDigitalTwinRelation twinRelation = relationMapper.getRelation(getId(), relationCode);
-            if (null != relationTwinCode) {
-                if (relationTwinEntity.getTwinId().equals(twinRelation.getTwinRelationId()) && relationTwinEntity.getTwinCode().equals(relationTwinCode)) {
-                    log.error("Relation code [{}] not belong to relation twin code [{}].", relationCode, relationTwinCode);
+            //校验要设置的关联孪生体id与这个关系中关联孪生体id是否相同
+            String willBeSetRelationTwinId = relationTwinEntity.getTwinId();
+            String definitionRelationTwinId = twinRelation.getTwinRelationId();
+            if (!willBeSetRelationTwinId.equals(definitionRelationTwinId)) {
+                log.error("The twin id to be set [{}] is different from the twin id in the relation definition [{}].", willBeSetRelationTwinId, definitionRelationTwinId);
 
-                    throw StatusCodeException.error(StatusCode.E_BAD_REQUEST,
-                            String.format("Relation code [%s] not belong to relation twin code [%s].", relationCode, relationTwinCode));
+                throw CommonException.error(String.format(String.format("The twin id to be set [%s] is different from the twin id in the relation definition [%s].",
+                        willBeSetRelationTwinId, definitionRelationTwinId)));
+            }
+
+            //如果入参relationTwinCode不为空，校验要设置的关联孪生体code与这个关系中关联孪生体code是否相同
+            if (null != relationTwinCode) {
+
+                String definitionRelationTwinCode = relationTwinEntity.getTwinCode();
+                if (!definitionRelationTwinCode.equals(relationTwinCode)) {
+                    log.error("The twin code to be set [{}] is different from the twin code in the relation definition [{}]",
+                            relationTwinCode, definitionRelationTwinCode);
+
+                    throw CommonException.error(String.format("The twin code to be set [%s] is different from the twin code in the relation definition [%s]",
+                            relationTwinCode, definitionRelationTwinCode));
                 }
             }
 
