@@ -388,8 +388,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             aspectModel.cleanupEntity();
         }
 
-        for (SubscriptionDefinition subscriptionDefinition : subscriptionDefinitionMap.values()) {
-            EventRouter.getInstance().cancelSubscribeByTopic(subscriptionDefinition.generateTopic());
+        if (CollUtil.isNotEmpty(subscriptionDefinitionMap)) {
+            for (SubscriptionDefinition subscriptionDefinition : subscriptionDefinitionMap.values()) {
+                EventRouter.getInstance().cancelSubscribeByTopic(subscriptionDefinition.generateTopic());
+            }
         }
 
         this.aspectDefinitionMap = null;
@@ -558,7 +560,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             DataSet dataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.CHECK_SCRIPT_RESULT);
             KVCollection result = new KVCollection();
             result.put("propertyCode", new BasicString(propertyName));
-            result.put("oldValue", BasicVariant.convertFromObject(oldValue.getValue()));
+            if (null != oldValue.getValue()) {
+                result.put("oldValue", BasicVariant.convertFromObject(oldValue.getValue()));
+            } else {
+                result.put("oldValue", null);
+            }
             result.put("newValue", BasicVariant.convertFromObject(propertyValue));
             dataSet.addRow(result);
             fireEvent(EVENT_ENTITY_DATA_CHANGE, DateTime.now(), dataSet);
@@ -567,12 +573,15 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
         List<TwinEntityPropertyDto> propertyList = Lists.newArrayList(
                 TwinEntityPropertyDto.builder()
-                        .propertyCode(propertyName + "-" + aspectPropName)
+                        .propertyCode(propertyName + "·" + aspectPropName)
                         .propertyValue(propertyValue.getStringValue())
                         .build()
         );
 
-        saveOrUpdateTwinEntityIntoGraph(ThreadLocalUtil.getEntityCode(), propertyList);
+        //TODO: The type of json string handle error.
+        if (!DataType.JSON.name().equals(propertyValue.getDataType().name())) {
+            saveOrUpdateTwinEntityIntoGraph(ThreadLocalUtil.getEntityCode(), propertyList);
+        }
     }
 
     private Map<String, DigitalTwinProperty> getProperties() {
@@ -1322,25 +1331,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                         .relationEntityName(relationTwinEntity.getEntityName())
                         .build());
             }
-            //Insert entity data into nebula graph
-            DigitalTwinEntity twinEntity = digitalTwinEntityMapper.queryEntityByCode(relationEntityCode);
-            ArrayList<TwinEntityPropertyDto> propList = Lists.newArrayList(TwinEntityPropertyDto.builder()
-                            .propertyCode("code")
-                            .propertyValue(twinEntity.getTwinCode())
-                            .build(),
-                    TwinEntityPropertyDto.builder()
-                            .propertyCode("name")
-                            .propertyValue(twinEntity.getTwinName())
-                            .build(),
-                    TwinEntityPropertyDto.builder()
-                            .propertyCode("entity_code")
-                            .propertyValue(twinEntity.getEntityCode())
-                            .build(),
-                    TwinEntityPropertyDto.builder()
-                            .propertyCode("entity_name")
-                            .propertyValue(twinEntity.getEntityName())
-                            .build());
-            saveOrUpdateTwinEntityIntoGraph(relationEntityCode, propList);
 
             //Insert entity relation data into nebula graph
             saveEntityRelationIntoGraph(relationCode, relationTwinCode, relationEntityCode);
@@ -1416,7 +1406,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 .entityRelaPropValue(relationCode).build());
 
         TwinEntityRelaDataInsertDto relaDataInsertDto = TwinEntityRelaDataInsertDto.builder()
-                .abilityCode(abilityCode)
+                .abilityCode(Constant.DEFAULT_ABILITY_CENTER_CODE)
                 .twinCode(getCode())
                 .relaTwinCode(relationTwinCode)
                 .twinRelationCode(relationCode)
@@ -1651,7 +1641,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         TwinEntityDataInsertDto entityDataInsertDto = TwinEntityDataInsertDto.builder()
-                .abilityCode(abilityCode)
+                .abilityCode(Constant.DEFAULT_ABILITY_CENTER_CODE)
                 .twinCode(getCode())
                 .entityCode(entityCode)
                 .entityName(twinEntity.getEntityName())

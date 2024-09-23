@@ -53,6 +53,11 @@ public class Constant {
     //kl-dt-engine成功状态为100000，不是0
     public static final Integer ENGINE_SUCCESS_CODE = 100000;
 
+    /**
+     * 图数据库默认能力中心code
+     */
+    public static final String DEFAULT_ABILITY_CENTER_CODE = "kl_ability_center";
+
     private Constant() {
         throw new IllegalStateException("Utility class");
     }
