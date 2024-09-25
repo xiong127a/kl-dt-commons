@@ -1804,16 +1804,35 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return ((BasicFloat) getPropertyValue(prop, aspect)).getValue();
     }
 
-    @KLServiceDefinition(code = "getAspectPropertiesValueHis", name = "获取孪生体某个属性上,数字模型所有字段某个时间段内的历史值", description = "获取孪生体某个属性上,数字模型所有字段某个时间段内的历史值")
-    @KLServiceResult(code = "result", name = "孪生体某个属性上,数字模型所有字段某个时间段内的历史值", description = "孪生体某个属性上,数字模型所有字段某个时间段内的历史值", dataType = "DATASET")
+    @KLServiceDefinition(code = "getAspectPropertiesValueHis", name = "获取孪生体某个属性上,数字模型某些字段某个时间段内的历史值", description = "获取孪生体某个属性上,数字模型某些字段某个时间段内的历史值")
+    @KLServiceResult(code = "result", name = "孪生体某个属性上,数字模型某些字段某个时间段内的历史值", description = "孪生体某个属性上,数字模型某些字段某个时间段内的历史值", dataType = "DATASET")
     public DataSet getAspectPropertiesValueHis(
-            @KLServiceParameter(code = "twinPropCode", name = "孪生体属性编码", description = "孪生体属性编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String twinPropCode,
-            @KLServiceParameter(code = "aspectPropertyCodes", name = "数字模型属性code,多个以英文逗号隔开", description = "数字模型属性code,多个以英文逗号隔开,为空时返回所有数字模型字段值", dataType = "STRING") String aspectPropertyCodes,
-            @KLServiceParameter(code = "start", name = "起始时间(时间的时间戳(秒))", description = "起始时间(时间的时间戳(秒))", dataType = "LONG", extraInfos = {"isRequired:true"}) Long start,
-            @KLServiceParameter(code = "end", name = "结束时间(时间的时间戳(秒))", description = "结束时间(时间的时间戳(秒))", dataType = "LONG", extraInfos = {"isRequired:true"}) Long end,
-            @KLServiceParameter(code = "msResolution", name = "是否毫秒，非必填，默认false", description = "是否毫秒，非必填，默认false", dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) Boolean msResolution,
+            @KLServiceParameter(code = "twinPropCode", name = "孪生体属性编码", description = "孪生体属性编码",
+                    dataType = "STRING", extraInfos = {"isRequired:true"}) String twinPropCode,
+            @KLServiceParameter(code = "aspectPropertyCodes", name = "数字模型属性code,多个以英文逗号隔开", description = "数字模型属性code,多个以英文逗号隔开,为空时返回所有数字模型字段值",
+                    dataType = "STRING") String aspectPropertyCodes,
+            @KLServiceParameter(code = "start", name = "起始时间(时间的时间戳(秒))", description = "起始时间(时间的时间戳(秒))",
+                    dataType = "LONG", extraInfos = {"isRequired:true"}) Long start,
+            @KLServiceParameter(code = "end", name = "结束时间(时间的时间戳(秒))", description = "结束时间(时间的时间戳(秒))",
+                    dataType = "LONG", extraInfos = {"isRequired:true"}) Long end,
+            @KLServiceParameter(code = "msResolution", name = "是否毫秒，非必填，默认false", description = "是否毫秒，非必填，默认false",
+                    dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) Boolean msResolution,
             @KLServiceParameter(code = "aggregator", name = "计算函数", description = "<avg|max|min|mult|sum|count|dev|median|ret|exp:(a+b+c)/3.0>，默认ret(数据原值数组)",
-                    dataType = "STRING", extraInfos = {"isRequired:true"}) String aggregator
+                    dataType = "STRING", extraInfos = {"isRequired:true"}) String aggregator,
+            @KLServiceParameter(code = "interval", name = "降频采点时间间隔", description = "降频采点时间间隔",
+                    dataType = "STRING", extraInfos = {"isRequired:false"}) String interval,
+            @KLServiceParameter(code = "aggregate", name = "降频采样聚合方法", description = "降频采样聚合方法",
+                    dataType = "STRING", extraInfos = {"isRequired:false"}) String aggregate,
+            @KLServiceParameter(code = "fillPolicy", name = "降频采样缺少的值补齐的方法", description = "降频采样缺少的值补齐的方法",
+                    dataType = "STRING", extraInfos = {"isRequired:false"}) String fillPolicy,
+            @KLServiceParameter(code = "type", name = "过滤器的类型", description = "过滤器的类型",
+                    dataType = "STRING", extraInfos = {"isRequired:false"}) String type,
+            @KLServiceParameter(code = "tagk", name = "指定过滤的key", description = "指定过滤的key",
+                    dataType = "STRING", extraInfos = {"isRequired:false"}) String tagk,
+            @KLServiceParameter(code = "filter", name = "和type相对应", description = "和type相对应",
+                    dataType = "STRING", extraInfos = {"isRequired:false"}) String filter,
+            @KLServiceParameter(code = "groupBy", name = "结束时间(时间的时间戳(秒))", description = "结束时间(时间的时间戳(秒))",
+                    dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) Boolean groupBy
     ) throws Exception {
         if (!propName2AspectCollection.containsKey(twinPropCode)) {
             log.error("Twin [{}] not contain property [{}].", getCode(), twinPropCode);
@@ -1821,22 +1840,72 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Twin [%s] not contain property [%s].", getCode(), twinPropCode));
         }
 
-        return propName2AspectCollection.get(twinPropCode).getAspectPropertiesValueHis(start, end, msResolution, aggregator, aspectPropertyCodes);
+        TSDBQueryDto tsdbQueryDto = TSDBQueryDto.builder()
+                .start(start)
+                .end(end)
+                .msResolution(msResolution)
+                .aggregator(aggregator)
+                .interval(interval)
+                .aggregate(aggregate)
+                .fillPolicy(fillPolicy)
+                .type(type)
+                .tagk(tagk)
+                .filter(filter)
+                .groupBy(groupBy)
+                .abilityCode(ThreadLocalUtil.getAbilityCode())
+                .entityCode(ThreadLocalUtil.getEntityCode())
+                .build();
+
+        return propName2AspectCollection.get(twinPropCode).getAspectPropertiesValueHis(aspectPropertyCodes, tsdbQueryDto);
     }
 
-    @KLServiceDefinition(code = "getPropertiesValueHis", name = "获取孪生体所有属性,关联的数字模型所有字段某个时间段内的历史值", description = "获取孪生体所有属性,关联的数字模型所有字段某个时间段内的历史值")
+    @KLServiceDefinition(code = "getPropertiesValueHis", name = "获取孪生体所有属性,关联的数字模型所有字段某个时间段内的历史值",
+            description = "获取孪生体所有属性,关联的数字模型所有字段某个时间段内的历史值")
     @KLServiceResult(code = "result", name = "result", description = "孪生体所有属性关联的数字模型所有字段某个时间段内的历史值", dataType = "DATASET")
     public DataSet getPropertiesValueHis(
-            @KLServiceParameter(code = "start", name = "时间的时间戳(秒))", description = "起始时间(时间的时间戳(秒))", dataType = "LONG", extraInfos = {"isRequired:true"}) Long start,
-            @KLServiceParameter(code = "end", name = "结束时间(时间的时间戳(秒))", description = "结束时间(时间的时间戳(秒))", dataType = "LONG", extraInfos = {"isRequired:true"}) Long end,
-            @KLServiceParameter(code = "msResolution", name = "是否毫秒，非必填，默认false", description = "是否毫秒，非必填，默认false", dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) boolean msResolution,
+            @KLServiceParameter(code = "start", name = "起始时间(时间的时间戳(秒))", description = "起始时间(时间的时间戳(秒))",
+                    dataType = "LONG", extraInfos = {"isRequired:true"}) Long start,
+            @KLServiceParameter(code = "end", name = "结束时间(时间的时间戳(秒))", description = "结束时间(时间的时间戳(秒))",
+                    dataType = "LONG", extraInfos = {"isRequired:true"}) Long end,
+            @KLServiceParameter(code = "msResolution", name = "是否毫秒，非必填，默认false", description = "是否毫秒，非必填，默认false",
+                    dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) Boolean msResolution,
             @KLServiceParameter(code = "aggregator", name = "计算函数", description = "<avg|max|min|mult|sum|count|dev|median|ret|exp:(a+b+c)/3.0>，默认ret(数据原值数组)",
-                    dataType = "STRING", extraInfos = {"isRequired:false"}) String aggregator
+                    dataType = "STRING", extraInfos = {"isRequired:true"}) String aggregator,
+            @KLServiceParameter(code = "interval", name = "降频采点时间间隔", description = "降频采点时间间隔",
+                    dataType = "STRING", extraInfos = {"isRequired:false"}) String interval,
+            @KLServiceParameter(code = "aggregate", name = "降频采样聚合方法", description = "降频采样聚合方法",
+                    dataType = "STRING", extraInfos = {"isRequired:false"}) String aggregate,
+            @KLServiceParameter(code = "fillPolicy", name = "降频采样缺少的值补齐的方法", description = "降频采样缺少的值补齐的方法",
+                    dataType = "STRING", extraInfos = {"isRequired:false"}) String fillPolicy,
+            @KLServiceParameter(code = "type", name = "过滤器的类型", description = "过滤器的类型",
+                    dataType = "STRING", extraInfos = {"isRequired:false"}) String type,
+            @KLServiceParameter(code = "tagk", name = "指定过滤的key", description = "指定过滤的key",
+                    dataType = "STRING", extraInfos = {"isRequired:false"}) String tagk,
+            @KLServiceParameter(code = "filter", name = "和type相对应", description = "和type相对应",
+                    dataType = "STRING", extraInfos = {"isRequired:false"}) String filter,
+            @KLServiceParameter(code = "groupBy", name = "结束时间(时间的时间戳(秒))", description = "结束时间(时间的时间戳(秒))",
+                    dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) Boolean groupBy
     ) throws Exception {
         DataSet result = new DataSet();
         DataSet aspectDataSet;
         for (AspectModel aspectModel : propName2AspectCollection.values()) {
-            aspectDataSet = aspectModel.getAspectPropertiesValueHis(start, end, msResolution, aggregator, "");
+            TSDBQueryDto tsdbQueryDto = TSDBQueryDto.builder()
+                    .start(start)
+                    .end(end)
+                    .msResolution(msResolution)
+                    .aggregator(aggregator)
+                    .interval(interval)
+                    .aggregate(aggregate)
+                    .fillPolicy(fillPolicy)
+                    .type(type)
+                    .tagk(tagk)
+                    .filter(filter)
+                    .groupBy(groupBy)
+                    .abilityCode(ThreadLocalUtil.getAbilityCode())
+                    .entityCode(ThreadLocalUtil.getEntityCode())
+                    .build();
+
+            aspectDataSet = aspectModel.getAspectPropertiesValueHis(null, tsdbQueryDto);
             result.addRowsFrom(aspectDataSet, Boolean.FALSE);
         }
 
