@@ -43,7 +43,7 @@ public class DigitalTwinCollection extends ConcurrentHashMap<String, DigitalTwin
         //TODO Optimize with manager and version number
         /* no exists in this node */
         Map<Object, Object> ipEntries = igniteCacheAble.getHashEntries(Constant.DIGITAL_TWIN + twinCode);
-        if (null !=ipEntries){
+        if (null != ipEntries) {
             Set<Object> ipSet = ipEntries.keySet();
             String twinIp = Convert.toStr(ipSet.toArray(new Object[0])[0]);
             if (null != twinIp) {

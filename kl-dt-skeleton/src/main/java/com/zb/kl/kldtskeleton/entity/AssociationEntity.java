@@ -7,12 +7,13 @@ import lombok.NoArgsConstructor;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.List;
 
 /**
  * @date 2024/7/22 15:12
  * @author chenghuikang
  * @version 1.0
- * @description
+ * @description 实体关系
  **/
 
 @AllArgsConstructor
@@ -23,17 +24,13 @@ public class AssociationEntity implements Serializable {
     @Serial
     private static final long serialVersionUID = -8577105383175594031L;
     /**
-     * 孪生体关系code
+     * 关系code
      */
     private String relationCode;
     /**
-     * 孪生体关名称
+     * 关系名称
      */
     private String relationName;
-    /**
-     * 当前孪生体能力中心code
-     */
-    private String abilityCode;
     /**
      * 当前孪生体code
      */
@@ -46,12 +43,33 @@ public class AssociationEntity implements Serializable {
      * 关联孪生体code
      */
     private String relationTwinCode;
+
     /**
-     * 关联实体code
+     * 连接类型（1-1、1-M、M-1、M-M）
      */
-    private String relationEntityCode;
+    private String linkType;
+
+    private List<RelatedEntity> relatedEntities;
+
     /**
-     * 关联实体名称
+     *
      */
-    private String relationEntityName;
+    @AllArgsConstructor
+    @NoArgsConstructor
+    @Builder
+    @Data
+    public static class RelatedEntity {
+        /**
+         * 关联实体code
+         */
+        private String relationEntityCode;
+        /**
+         * 关联实体名称
+         */
+        private String relationEntityName;
+    }
 }
+
+
+
+

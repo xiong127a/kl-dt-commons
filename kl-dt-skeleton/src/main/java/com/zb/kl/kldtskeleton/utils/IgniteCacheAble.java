@@ -34,6 +34,8 @@ public interface IgniteCacheAble {
 
     <V> void delSetValue(String key, V value);
 
+    boolean containKey(String key, String hashKey);
+
     <K, V> void addHashValue(String key, K hashKey, V hashValue);
 
     <K, V> V getHashValue(String key, K hashKey);

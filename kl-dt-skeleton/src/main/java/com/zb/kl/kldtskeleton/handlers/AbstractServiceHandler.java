@@ -1,6 +1,8 @@
 package com.zb.kl.kldtskeleton.handlers;
 
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Maps;
 import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceImplementationDefinition;
@@ -15,6 +17,7 @@ import org.mozilla.javascript.ScriptableObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -29,6 +32,8 @@ public abstract class AbstractServiceHandler implements IServiceHandler {
     private ServiceDefinition serviceDef;
 
     private ServiceImplementationDefinition serviceImpl;
+
+    private static final ObjectMapper objectMapper = new ObjectMapper();
 
     /**
      * 初始化服务服务处理器
@@ -98,24 +103,36 @@ public abstract class AbstractServiceHandler implements IServiceHandler {
 
     /**
      * Add AssociationEntities property to scope.
-     * @param digitalTwin
+     * @param twinCode
      * @param scope
      * @throws Exception
      */
-    public static void addAssociationEntities(DigitalTwin digitalTwin, Scriptable scope) throws Exception {
-        DataSet dataSet = DigitalTwin.getRelationEntityCode(digitalTwin.getAbilityCode(), digitalTwin.getCode(), null);
+    public static void addAssociationEntities(String twinCode, Scriptable scope) throws Exception {
+        DataSet dataSet = DigitalTwin.getRelationEntityCode(twinCode, null);
 
         Map<String, Object> associationMap = Maps.newHashMap();
         for (KVCollection kvCollection : dataSet.getData()) {
-            associationMap.put(kvCollection.getStringValue("relationCode"), AssociationEntity.builder()
+            Object relationEntitiesObj = kvCollection.get("relationEntities").getValue();
+
+            AssociationEntity association = AssociationEntity.builder()
                     .relationCode(kvCollection.getStringValue("relationCode"))
-                    .abilityCode(kvCollection.getStringValue("abilityCode"))
                     .twinCode(kvCollection.getStringValue("twinCode"))
                     .entityCode(kvCollection.getStringValue("entityCode"))
                     .relationTwinCode(kvCollection.getStringValue("relationTwinCode"))
-                    .relationEntityCode(kvCollection.getStringValue("relationEntityCode")).build());
+                    .relationName(kvCollection.getStringValue("relationName"))
+                    .build();
+            if (null != relationEntitiesObj) {
+                List<AssociationEntity.RelatedEntity> relatedEntities = objectMapper.convertValue(relationEntitiesObj, new TypeReference<>() {
+                });
+
+                association.setRelatedEntities(relatedEntities);
+            }
+
+            associationMap.put(association.getRelationCode(), association);
         }
 
-        ScriptableObject.putProperty(scope, "AssociationEntities", Context.javaToJS(associationMap, scope));
+        if (null != scope) {
+            ScriptableObject.putProperty(scope, "AssociationEntities", Context.javaToJS(associationMap, scope));
+        }
     }
 }
