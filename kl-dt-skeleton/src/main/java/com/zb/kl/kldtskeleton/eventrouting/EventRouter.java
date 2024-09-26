@@ -41,6 +41,7 @@ public class EventRouter implements Serializable {
     private static final Set<String> GROUP_SET = new HashSet<>();
     private static IEventChannel iEventChannel = null;
     private static final ObjectMapper objectMapper = new ObjectMapper();
+    private final Ignite ignite = SpringContextUtil.getBean(Ignite.class);
     private static final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
     PlatformSubscriptionCollection platformSubscriptionCollection = new PlatformSubscriptionCollection();
 
@@ -48,10 +49,6 @@ public class EventRouter implements Serializable {
     }
 
     //ThreadPoolExecutor workerPool = ThreadPoolUtil.createThreadPool();
-
-    public Ignite getIgnite() {
-        return igniteCacheAble.getIgnite();
-    }
 
     public ClusterGroup getClusterGroup(Set<UUID> ips) {
         return getIgnite().cluster().forNodeIds(ips);
@@ -273,8 +270,7 @@ public class EventRouter implements Serializable {
     public void cacheSubscribe(String topic, SubscriptionDefinition subscript) throws Exception {
         // 缓存订阅topic
         EventTopic eventTopic;
-        Ignite ignite = igniteCacheAble.getIgnite();
-        subscript.setUuid(ignite.cluster().localNode().id());
+        subscript.setUuid(getIgnite().cluster().localNode().id());
 
         Object value = igniteCacheAble.getHashValue(Constant.DIGITAL_TWIN_EVENT_TOPIC, topic);
         if(value != null){
