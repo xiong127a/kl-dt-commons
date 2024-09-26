@@ -52,5 +52,5 @@ public interface IgniteCacheAble {
 
     Object getObjValue(String key);
 
-    Ignite getIgnite();
+    Object getIgnite();
 }

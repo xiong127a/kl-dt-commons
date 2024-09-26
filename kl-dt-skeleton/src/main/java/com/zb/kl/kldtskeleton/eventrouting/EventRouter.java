@@ -9,17 +9,17 @@ import com.zb.kl.kldtskeleton.service.IEventChannel;
 import com.zb.kl.kldtskeleton.service.IEventObserver;
 import com.zb.kl.kldtskeleton.skeleton.AspectModel;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
+import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.digest.DigestUtils;
+import org.apache.ignite.Ignite;
 import org.apache.ignite.cluster.ClusterGroup;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.util.HashSet;
-import java.util.Iterator;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * @date 2024/4/18 16:13
@@ -35,12 +35,21 @@ public class EventRouter implements Serializable {
 
     private static final Set<String> GROUP_SET = new HashSet<>();
     private static IEventChannel iEventChannel = null;
+    private static final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
     PlatformSubscriptionCollection platformSubscriptionCollection = new PlatformSubscriptionCollection();
 
     private EventRouter() {
     }
 
     //ThreadPoolExecutor workerPool = ThreadPoolUtil.createThreadPool();
+
+    public Ignite getIgnite() {
+        return (Ignite) igniteCacheAble.getIgnite();
+    }
+
+    public ClusterGroup getClusterGroup(Set<UUID> ips) {
+        return getIgnite().cluster().forNodeIds(ips);
+    }
 
     public static EventRouter getInstance() {
         return EVENT_ROUTER;
@@ -115,8 +124,9 @@ public class EventRouter implements Serializable {
     }*/
 
 
-    public void sendEvent(PublisherReference publisher, DtEvent dtEvent, ClusterGroup clusterGroup) {
+    public void sendEvent(PublisherReference publisher, DtEvent dtEvent, Set<UUID> ips) {
         try {
+            ClusterGroup clusterGroup = getClusterGroup(ips);
             iEventChannel.sendEventToChannel(dtEvent, clusterGroup);
         } catch (Exception e) {
             log.error("EventRouter sendEvent error !", e);

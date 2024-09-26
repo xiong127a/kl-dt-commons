@@ -57,7 +57,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.ignite.cluster.ClusterGroup;
+import org.apache.ignite.Ignite;
 import org.json.JSONObject;
 import org.mozilla.javascript.Scriptable;
 
@@ -493,7 +493,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public void cacheSubscribe(String topic, SubscriptionDefinition subscript) throws Exception {
         // 缓存订阅topic
         EventTopic eventTopic;
-        subscript.setUuid(igniteCacheAble.getIgnite().cluster().localNode().id());
+        Ignite ignite = (Ignite) igniteCacheAble.getIgnite();
+        subscript.setUuid(ignite.cluster().localNode().id());
 
         Object value = igniteCacheAble.getHashValue(Constant.DIGITAL_TWIN_EVENT_TOPIC, topic);
         if(value != null){
@@ -648,7 +649,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             // 获取该事件所有订阅者所在ip
             List<UUID> uuidList = subscribedCodes.stream().map(SubscriptionDefinition::getUuid).toList();
             Set<UUID> ips = new HashSet<>(uuidList);
-            ClusterGroup clusterGroup = igniteCacheAble.getIgnite().cluster().forNodeIds(ips);
             log.info("propertyChangeEvent {} topic: {},  memberCode: {}", Constant.DIGITAL_TWIN_EVENT_TOPIC, topic, memberCode);
             DataSet dataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.CHECK_SCRIPT_RESULT);
             KVCollection result = new KVCollection();
@@ -660,7 +660,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
             result.put("newValue", BasicVariant.convertFromObject(propertyValue));
             dataSet.addRow(result);
-            fireEvent(EVENT_ENTITY_DATA_CHANGE, DateTime.now(), dataSet, clusterGroup);
+            fireEvent(EVENT_ENTITY_DATA_CHANGE, DateTime.now(), dataSet, ips);
             log.info("propertyChangeEvent {} success", memberCode);
         } catch (Exception e) {
             log.error("propertyChangeEvent error", e);
@@ -1187,7 +1187,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     @Override
-    public void fireEvent(String eventCode, DateTime dateTime, DataSet dataSet, ClusterGroup clusterGroup) throws Exception {
+    public void fireEvent(String eventCode, DateTime dateTime, DataSet dataSet, Set<UUID> ips) throws Exception {
         EventDefinition eventDefinition = getEventDefinition(eventCode);
         if (eventDefinition == null) {
             return;
@@ -1209,7 +1209,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         publisher.setEventProvider(this);
 
         EventRouter eventRouter = EventRouter.getInstance();
-        eventRouter.sendEvent(publisher, dtEvent, clusterGroup);
+        eventRouter.sendEvent(publisher, dtEvent, ips);
     }
 
     @Override

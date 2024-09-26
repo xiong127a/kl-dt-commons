@@ -269,7 +269,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
     }
 
     @Override
-    public void fireEvent(String eventCode, DateTime dateTime, DataSet dataSet, ClusterGroup clusterGroup) throws Exception {
+    public void fireEvent(String eventCode, DateTime dateTime, DataSet dataSet, Set<UUID> ips) throws Exception {
         EventDefinition eventDefinition = getEventDefinition(eventCode);
 
         fireEvent(eventDefinition, dateTime, dataSet);
