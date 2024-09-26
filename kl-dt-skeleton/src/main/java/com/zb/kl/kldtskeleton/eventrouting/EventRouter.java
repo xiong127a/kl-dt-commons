@@ -1,10 +1,15 @@
 package com.zb.kl.kldtskeleton.eventrouting;
 
 import cn.hutool.core.collection.CollUtil;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
+import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
+import com.zb.kl.kldtmetadata.metadata.SubscriptionDefinition;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
+import com.zb.kl.kldtskeleton.entity.EventTopic;
 import com.zb.kl.kldtskeleton.service.IEventChannel;
 import com.zb.kl.kldtskeleton.service.IEventObserver;
 import com.zb.kl.kldtskeleton.skeleton.AspectModel;
@@ -35,6 +40,7 @@ public class EventRouter implements Serializable {
 
     private static final Set<String> GROUP_SET = new HashSet<>();
     private static IEventChannel iEventChannel = null;
+    private static final ObjectMapper objectMapper = new ObjectMapper();
     private static final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
     PlatformSubscriptionCollection platformSubscriptionCollection = new PlatformSubscriptionCollection();
 
@@ -262,5 +268,71 @@ public class EventRouter implements Serializable {
                 }
             }
         });
+    }
+
+    public void cacheSubscribe(String topic, SubscriptionDefinition subscript) throws Exception {
+        // 缓存订阅topic
+        EventTopic eventTopic;
+        Ignite ignite = igniteCacheAble.getIgnite();
+        subscript.setUuid(ignite.cluster().localNode().id());
+
+        Object value = igniteCacheAble.getHashValue(Constant.DIGITAL_TWIN_EVENT_TOPIC, topic);
+        if(value != null){
+            eventTopic = objectMapper.readValue(value.toString(), EventTopic.class);
+            List<SubscriptionDefinition> list = eventTopic.getSubscribedEventCodes().get(subscript.getTrigger().getMemberCode());
+            if(CollUtil.isNotEmpty(list)){
+                // 如果该订阅者已经订阅过该事件，则不再订阅
+                List<String> subCodeList = list.stream().map(SubscriptionDefinition::getCode).toList();
+                if(!subCodeList.contains(subscript.getCode())){
+                    list.add(subscript);
+                }else{
+                    // 更新uuid
+                    for(SubscriptionDefinition definition : list){
+                        if(definition.getCode().equals(subscript.getCode())){
+                            definition.setUuid(subscript.getUuid());
+                            break;
+                        }
+                    }
+                }
+            }else{
+                list.add(subscript);
+            }
+        }else{
+            eventTopic = new EventTopic().setTopic(topic);
+            List<SubscriptionDefinition> subscriptCodes = eventTopic.getSubscribedEventCodes().computeIfAbsent(subscript.getTrigger().getMemberCode(), k -> Lists.newArrayList());
+            subscriptCodes.add(subscript);
+        }
+        String json = objectMapper.writeValueAsString(eventTopic);
+        log.info("cacheSubscribe {} topic: {},  cacheSubscribe: {}", Constant.DIGITAL_TWIN_EVENT_TOPIC, topic, json);
+        igniteCacheAble.addHashValue(Constant.DIGITAL_TWIN_EVENT_TOPIC, topic, json);
+    }
+
+    public void cleanSubscriber(SubscriptionDefinition subDef, String abilityCode, String code) throws Exception {
+        //TODO: 待完善
+        String topic = generateTopic(abilityCode, subDef.getTrigger().getTriggerCode(), subDef.getEventCode(), subDef.getTrigger().getMemberCode(),
+                null, subDef.getCode(), code, null);
+        Object value = igniteCacheAble.getHashValue(Constant.DIGITAL_TWIN_EVENT_TOPIC, topic);
+        if(value == null) {
+            // 无topic
+            return;
+        }
+        log.info("cleanSubscriber {} topic: {},  cacheSubscribe: {}", Constant.DIGITAL_TWIN_EVENT_TOPIC, topic, value.toString());
+        EventTopic eventTopic = objectMapper.readValue(value.toString(), EventTopic.class);
+        Map<String, List<SubscriptionDefinition>> subscribedEventCodes = eventTopic.getSubscribedEventCodes();
+        List<SubscriptionDefinition> subscribedCodes = subscribedEventCodes.get(subDef.getTrigger().getMemberCode());
+        // 删除该订阅者
+        Iterator<SubscriptionDefinition> iterator = subscribedCodes.iterator();
+        while (iterator.hasNext()){
+            if(iterator.next().getCode().equals(subDef.getCode())){
+                iterator.remove();
+                break;
+            }
+        }
+        if(subscribedCodes.isEmpty()){
+            subscribedEventCodes.remove(subDef.getTrigger().getMemberCode());
+        }
+        String json = objectMapper.writeValueAsString(eventTopic);
+        log.info("cleanSubscriber {} topic: {},  cacheSubscribe: {}", Constant.DIGITAL_TWIN_EVENT_TOPIC, topic, json);
+        igniteCacheAble.addHashValue(Constant.DIGITAL_TWIN_EVENT_TOPIC, topic, json);
     }
 }

@@ -471,7 +471,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     subscriptionDefinitions.add(subscript);
 
                     // 缓存订阅者
-                    cacheSubscribe(topic, subscript);
+                    eventRouter.cacheSubscribe(topic, subscript);
 
                     //以孪生体维度订阅topic,孪生体收到消息后再分发到各个订阅实体上
                     if (subscribedTopics.add(topic)) {
@@ -490,42 +490,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
     }
 
-    public void cacheSubscribe(String topic, SubscriptionDefinition subscript) throws Exception {
-        // 缓存订阅topic
-        EventTopic eventTopic;
-        Ignite ignite = igniteCacheAble.getIgnite();
-        subscript.setUuid(ignite.cluster().localNode().id());
 
-        Object value = igniteCacheAble.getHashValue(Constant.DIGITAL_TWIN_EVENT_TOPIC, topic);
-        if(value != null){
-            eventTopic = objectMapper.readValue(value.toString(), EventTopic.class);
-            List<SubscriptionDefinition> list = eventTopic.getSubscribedEventCodes().get(subscript.getTrigger().getMemberCode());
-            if(CollUtil.isNotEmpty(list)){
-                // 如果该订阅者已经订阅过该事件，则不再订阅
-                List<String> subCodeList = list.stream().map(SubscriptionDefinition::getCode).toList();
-                if(!subCodeList.contains(subscript.getCode())){
-                    list.add(subscript);
-                }else{
-                    // 更新uuid
-                    for(SubscriptionDefinition definition : list){
-                        if(definition.getCode().equals(subscript.getCode())){
-                            definition.setUuid(subscript.getUuid());
-                            break;
-                        }
-                    }
-                }
-            }else{
-                list.add(subscript);
-            }
-        }else{
-            eventTopic = new EventTopic().setTopic(topic);
-            List<SubscriptionDefinition> subscriptCodes = eventTopic.getSubscribedEventCodes().computeIfAbsent(subscript.getTrigger().getMemberCode(), k -> Lists.newArrayList());
-            subscriptCodes.add(subscript);
-        }
-        String json = objectMapper.writeValueAsString(eventTopic);
-        log.info("cacheSubscribe {} topic: {},  cacheSubscribe: {}", Constant.DIGITAL_TWIN_EVENT_TOPIC, topic, json);
-        igniteCacheAble.addHashValue(Constant.DIGITAL_TWIN_EVENT_TOPIC, topic, json);
-    }
 
     private IServiceHandler getEventHandler(String topic) {
         return eventHandlerCollection.get(topic);
@@ -1234,7 +1199,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         if (null == dtEvent) {
             return;
         }
-
+        EventRouter eventRouter = EventRouter.getInstance();
         final List<DigitalTwinEntity> twinEntities = digitalTwinEntityMapper.listTwinEntitiesByTwinCode(getCode());
         String staticType = "STATIC";
         //同一孪生体，多个订阅对应同一事件
@@ -1265,42 +1230,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
             executeEventHandler(dtEvent, subDef, twinEntities);
             // 处理完订阅者逻辑后，清除缓存
-            cleanSubscriber(subDef);
+            eventRouter.cleanSubscriber(subDef, abilityCode, getCode());
         }
         log.warn("Process Event completed.");
     }
-
-    public void cleanSubscriber(SubscriptionDefinition subDef) throws Exception {
-        EventRouter eventRouter = EventRouter.getInstance();
-        //TODO: 待完善
-        String topic = eventRouter.generateTopic(abilityCode, subDef.getTrigger().getTriggerCode(), subDef.getEventCode(), subDef.getTrigger().getMemberCode(),
-                null, subDef.getCode(), getCode(), null);
-        Object value = igniteCacheAble.getHashValue(Constant.DIGITAL_TWIN_EVENT_TOPIC, topic);
-        if(value == null) {
-            // 无topic
-            return;
-        }
-        log.info("cleanSubscriber {} topic: {},  cacheSubscribe: {}", Constant.DIGITAL_TWIN_EVENT_TOPIC, topic, value.toString());
-        EventTopic eventTopic = objectMapper.readValue(value.toString(), EventTopic.class);
-        Map<String, List<SubscriptionDefinition>> subscribedEventCodes = eventTopic.getSubscribedEventCodes();
-        List<SubscriptionDefinition> subscribedCodes = subscribedEventCodes.get(subDef.getTrigger().getMemberCode());
-        // 删除该订阅者
-        Iterator<SubscriptionDefinition> iterator = subscribedCodes.iterator();
-        while (iterator.hasNext()){
-            if(iterator.next().getCode().equals(subDef.getCode())){
-                iterator.remove();
-                break;
-            }
-        }
-        if(subscribedCodes.isEmpty()){
-            subscribedEventCodes.remove(subDef.getTrigger().getMemberCode());
-        }
-        String json = objectMapper.writeValueAsString(eventTopic);
-        log.info("cleanSubscriber {} topic: {},  cacheSubscribe: {}", Constant.DIGITAL_TWIN_EVENT_TOPIC, topic, json);
-        igniteCacheAble.addHashValue(Constant.DIGITAL_TWIN_EVENT_TOPIC, topic, json);
-    }
-
-
 
     private void executeEventHandler(DtEvent dtEvent, SubscriptionDefinition subDef, List<DigitalTwinEntity> staticTwinEntities) throws InterruptedException {
         CountDownLatch countDownLatch = new CountDownLatch(staticTwinEntities.size());
