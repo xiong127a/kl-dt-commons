@@ -80,4 +80,6 @@ public interface DigitalTwinEntityMapper extends BaseMapper<DigitalTwinEntity> {
 
 
     List<DigitalTwinEntity> listTwinEntitiesByEntityCodes(@Param("entitySet") List<String> entitySet);
+
+    List<DigitalTwinEntity> getEntityByTwinCodes(@Param("twinCodeList") List<String> twinCodeList, @Param("entityType") Integer entityType);
 }
