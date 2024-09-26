@@ -44,7 +44,7 @@ public class EventRouter implements Serializable {
     //ThreadPoolExecutor workerPool = ThreadPoolUtil.createThreadPool();
 
     public Ignite getIgnite() {
-        return (Ignite) igniteCacheAble.getIgnite();
+        return igniteCacheAble.getIgnite();
     }
 
     public ClusterGroup getClusterGroup(Set<UUID> ips) {

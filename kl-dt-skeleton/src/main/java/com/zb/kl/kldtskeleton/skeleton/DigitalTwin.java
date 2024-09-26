@@ -493,7 +493,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public void cacheSubscribe(String topic, SubscriptionDefinition subscript) throws Exception {
         // 缓存订阅topic
         EventTopic eventTopic;
-        Ignite ignite = (Ignite) igniteCacheAble.getIgnite();
+        Ignite ignite = igniteCacheAble.getIgnite();
         subscript.setUuid(ignite.cluster().localNode().id());
 
         Object value = igniteCacheAble.getHashValue(Constant.DIGITAL_TWIN_EVENT_TOPIC, topic);
