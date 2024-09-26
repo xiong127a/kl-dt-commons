@@ -12,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * 订阅定义
@@ -113,6 +114,8 @@ public class SubscriptionDefinition extends BaseObject implements ISourceObject 
      * 扩展信息
      */
     private Map<String, Object> extraInfos;
+
+    private UUID uuid;
 
     public String generateEventUid(String sourceEntityCode) throws Exception {
 

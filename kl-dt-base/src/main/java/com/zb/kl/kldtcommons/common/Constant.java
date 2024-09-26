@@ -50,6 +50,8 @@ public class Constant {
      */
     public static final String PUBLIC_DOMAIN_CODE = "public_domain_code";
 
+    public static final String DIGITAL_TWIN_EVENT_TOPIC = "DIGITAL:TWIN:EVENT:TOPIC";
+
     //kl-dt-engine成功状态为100000，不是0
     public static final Integer ENGINE_SUCCESS_CODE = 100000;
 

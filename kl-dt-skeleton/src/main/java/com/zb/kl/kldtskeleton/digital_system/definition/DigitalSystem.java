@@ -24,6 +24,7 @@ import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.BaseSkeleton;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.ignite.cluster.ClusterGroup;
 import org.json.JSONObject;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.ObjectUtils;
@@ -268,7 +269,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
     }
 
     @Override
-    public void fireEvent(String eventCode, DateTime dateTime, DataSet dataSet) throws Exception {
+    public void fireEvent(String eventCode, DateTime dateTime, DataSet dataSet, ClusterGroup clusterGroup) throws Exception {
         EventDefinition eventDefinition = getEventDefinition(eventCode);
 
         fireEvent(eventDefinition, dateTime, dataSet);
@@ -291,7 +292,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
         publisher.setEventProvider(this);
 
         EventRouter eventRouter = EventRouter.getInstance();
-        eventRouter.sendEvent(publisher, dtEvent);
+        eventRouter.sendEvent(publisher, dtEvent, null);
     }
 
     @Override

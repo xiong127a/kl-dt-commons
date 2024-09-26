@@ -37,6 +37,7 @@ import com.zb.kl.kldtppp.entity.dto.*;
 import com.zb.kl.kldtskeleton.config.NebulaUrlConfig;
 import com.zb.kl.kldtskeleton.entity.AssociationEntity;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
+import com.zb.kl.kldtskeleton.entity.EventTopic;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.eventrouting.EventRouter;
 import com.zb.kl.kldtskeleton.eventrouting.PublisherReference;
@@ -56,6 +57,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.ignite.cluster.ClusterGroup;
 import org.json.JSONObject;
 import org.mozilla.javascript.Scriptable;
 
@@ -468,6 +470,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     List<SubscriptionDefinition> subscriptionDefinitions = eventCodeSubscriptionsCollection.computeIfAbsent(subscript.getEventCode(), k -> Lists.newArrayList());
                     subscriptionDefinitions.add(subscript);
 
+                    // 缓存订阅者
+                    cacheSubscribe(topic, subscript);
+
                     //以孪生体维度订阅topic,孪生体收到消息后再分发到各个订阅实体上
                     if (subscribedTopics.add(topic)) {
                         eventRouter.subscribe(topic, this);
@@ -483,6 +488,42 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             log.error("DigitalTwin [{}] initialize failed.", getCode());
             throw new RuntimeException(ex);
         }
+    }
+
+    public void cacheSubscribe(String topic, SubscriptionDefinition subscript) throws Exception {
+        // 缓存订阅topic
+        EventTopic eventTopic;
+        subscript.setUuid(igniteCacheAble.getIgnite().cluster().localNode().id());
+
+        Object value = igniteCacheAble.getHashValue(Constant.DIGITAL_TWIN_EVENT_TOPIC, topic);
+        if(value != null){
+            eventTopic = objectMapper.readValue(value.toString(), EventTopic.class);
+            List<SubscriptionDefinition> list = eventTopic.getSubscribedEventCodes().get(subscript.getTrigger().getMemberCode());
+            if(CollUtil.isNotEmpty(list)){
+                // 如果该订阅者已经订阅过该事件，则不再订阅
+                List<String> subCodeList = list.stream().map(SubscriptionDefinition::getCode).toList();
+                if(!subCodeList.contains(subscript.getCode())){
+                    list.add(subscript);
+                }else{
+                    // 更新uuid
+                    for(SubscriptionDefinition definition : list){
+                        if(definition.getCode().equals(subscript.getCode())){
+                            definition.setUuid(subscript.getUuid());
+                            break;
+                        }
+                    }
+                }
+            }else{
+                list.add(subscript);
+            }
+        }else{
+            eventTopic = new EventTopic().setTopic(topic);
+            List<SubscriptionDefinition> subscriptCodes = eventTopic.getSubscribedEventCodes().computeIfAbsent(subscript.getTrigger().getMemberCode(), k -> Lists.newArrayList());
+            subscriptCodes.add(subscript);
+        }
+        String json = objectMapper.writeValueAsString(eventTopic);
+        log.info("cacheSubscribe {} topic: {},  cacheSubscribe: {}", Constant.DIGITAL_TWIN_EVENT_TOPIC, topic, json);
+        igniteCacheAble.addHashValue(Constant.DIGITAL_TWIN_EVENT_TOPIC, topic, json);
     }
 
     private IServiceHandler getEventHandler(String topic) {
@@ -556,7 +597,59 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         TimeValue oldValue = property.getTimeValue(aspectPropName);
         internalSetProperty(property, aspectPropName, propertyValue, utcMillis);
+
+        // 属性改变事件触发
+        propertyChangeEvent(oldValue, propertyName, aspectPropName, propertyValue);
+
+        List<TwinEntityPropertyDto> propertyList = Lists.newArrayList(
+                TwinEntityPropertyDto.builder()
+                        .propertyCode(propertyName + "·" + aspectPropName)
+                        .propertyValue(propertyValue.getStringValue())
+                        .build()
+        );
+        //TODO: The type of json string handle error.
+        if (!DataType.JSON.name().equals(propertyValue.getDataType().name())) {
+            saveOrUpdateTwinEntityIntoGraph(ThreadLocalUtil.getEntityCode(), propertyList);
+        }
+    }
+
+    /**
+     * 属性改变事件触发
+     * @param oldValue 老值
+     * @param propertyName 属性名称
+     * @param aspectPropName
+     * @param propertyValue
+     */
+    public void propertyChangeEvent(TimeValue oldValue, String propertyName, String aspectPropName, IBasicType propertyValue){
         try {
+            EventDefinition eventDefinition = getEventDefinition(EVENT_ENTITY_DATA_CHANGE);
+            if (eventDefinition == null) {
+                return;
+            }
+            EventRouter eventRouter = EventRouter.getInstance();
+            String memberCode = propertyName+"#"+aspectPropName;
+            //TODO: 待完善
+            String topic = eventRouter.generateTopic(abilityCode, getCode(), EVENT_ENTITY_DATA_CHANGE, memberCode,
+                    null, null, null, null);
+
+            Object value = igniteCacheAble.getHashValue(Constant.DIGITAL_TWIN_EVENT_TOPIC, topic);
+            if(value == null) {
+                // 无topic
+                return;
+            }
+            EventTopic eventTopic = objectMapper.readValue(value.toString(), EventTopic.class);
+            Map<String, List<SubscriptionDefinition>> subscribedEventCodes = eventTopic.getSubscribedEventCodes();
+            List<SubscriptionDefinition> subscribedCodes = subscribedEventCodes.get(memberCode);
+
+            // 没有订阅者订阅该事件
+            if(CollUtil.isEmpty(subscribedCodes)){
+                return;
+            }
+            // 获取该事件所有订阅者所在ip
+            List<UUID> uuidList = subscribedCodes.stream().map(SubscriptionDefinition::getUuid).toList();
+            Set<UUID> ips = new HashSet<>(uuidList);
+            ClusterGroup clusterGroup = igniteCacheAble.getIgnite().cluster().forNodeIds(ips);
+            log.info("propertyChangeEvent {} topic: {},  memberCode: {}", Constant.DIGITAL_TWIN_EVENT_TOPIC, topic, memberCode);
             DataSet dataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.CHECK_SCRIPT_RESULT);
             KVCollection result = new KVCollection();
             result.put("propertyCode", new BasicString(propertyName));
@@ -567,20 +660,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
             result.put("newValue", BasicVariant.convertFromObject(propertyValue));
             dataSet.addRow(result);
-            fireEvent(EVENT_ENTITY_DATA_CHANGE, DateTime.now(), dataSet);
+            fireEvent(EVENT_ENTITY_DATA_CHANGE, DateTime.now(), dataSet, clusterGroup);
+            log.info("propertyChangeEvent {} success", memberCode);
         } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-        List<TwinEntityPropertyDto> propertyList = Lists.newArrayList(
-                TwinEntityPropertyDto.builder()
-                        .propertyCode(propertyName + "·" + aspectPropName)
-                        .propertyValue(propertyValue.getStringValue())
-                        .build()
-        );
-
-        //TODO: The type of json string handle error.
-        if (!DataType.JSON.name().equals(propertyValue.getDataType().name())) {
-            saveOrUpdateTwinEntityIntoGraph(ThreadLocalUtil.getEntityCode(), propertyList);
+            log.error("propertyChangeEvent error", e);
         }
     }
 
@@ -1104,7 +1187,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     @Override
-    public void fireEvent(String eventCode, DateTime dateTime, DataSet dataSet) throws Exception {
+    public void fireEvent(String eventCode, DateTime dateTime, DataSet dataSet, ClusterGroup clusterGroup) throws Exception {
         EventDefinition eventDefinition = getEventDefinition(eventCode);
         if (eventDefinition == null) {
             return;
@@ -1126,7 +1209,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         publisher.setEventProvider(this);
 
         EventRouter eventRouter = EventRouter.getInstance();
-        eventRouter.sendEvent(publisher, dtEvent);
+        eventRouter.sendEvent(publisher, dtEvent, clusterGroup);
     }
 
     @Override
@@ -1177,17 +1260,47 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 List<DigitalTwinEntity> staticTwinEntities = twinEntities.stream()
                         .filter(digitalTwinEntity -> subscriber.getEntitySet().contains(digitalTwinEntity.getEntityCode()))
                         .toList();
-
                 executeEventHandler(dtEvent, subDef, staticTwinEntities);
-
                 continue;
             }
-
             executeEventHandler(dtEvent, subDef, twinEntities);
+            // 处理完订阅者逻辑后，清除缓存
+            cleanSubscriber(subDef);
         }
-
         log.warn("Process Event completed.");
     }
+
+    public void cleanSubscriber(SubscriptionDefinition subDef) throws Exception {
+        EventRouter eventRouter = EventRouter.getInstance();
+        //TODO: 待完善
+        String topic = eventRouter.generateTopic(abilityCode, subDef.getTrigger().getTriggerCode(), subDef.getEventCode(), subDef.getTrigger().getMemberCode(),
+                null, subDef.getCode(), getCode(), null);
+        Object value = igniteCacheAble.getHashValue(Constant.DIGITAL_TWIN_EVENT_TOPIC, topic);
+        if(value == null) {
+            // 无topic
+            return;
+        }
+        log.info("cleanSubscriber {} topic: {},  cacheSubscribe: {}", Constant.DIGITAL_TWIN_EVENT_TOPIC, topic, value.toString());
+        EventTopic eventTopic = objectMapper.readValue(value.toString(), EventTopic.class);
+        Map<String, List<SubscriptionDefinition>> subscribedEventCodes = eventTopic.getSubscribedEventCodes();
+        List<SubscriptionDefinition> subscribedCodes = subscribedEventCodes.get(subDef.getTrigger().getMemberCode());
+        // 删除该订阅者
+        Iterator<SubscriptionDefinition> iterator = subscribedCodes.iterator();
+        while (iterator.hasNext()){
+            if(iterator.next().getCode().equals(subDef.getCode())){
+                iterator.remove();
+                break;
+            }
+        }
+        if(subscribedCodes.isEmpty()){
+            subscribedEventCodes.remove(subDef.getTrigger().getMemberCode());
+        }
+        String json = objectMapper.writeValueAsString(eventTopic);
+        log.info("cleanSubscriber {} topic: {},  cacheSubscribe: {}", Constant.DIGITAL_TWIN_EVENT_TOPIC, topic, json);
+        igniteCacheAble.addHashValue(Constant.DIGITAL_TWIN_EVENT_TOPIC, topic, json);
+    }
+
+
 
     private void executeEventHandler(DtEvent dtEvent, SubscriptionDefinition subDef, List<DigitalTwinEntity> staticTwinEntities) throws InterruptedException {
         CountDownLatch countDownLatch = new CountDownLatch(staticTwinEntities.size());

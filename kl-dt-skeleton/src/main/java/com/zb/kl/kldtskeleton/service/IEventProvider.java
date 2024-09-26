@@ -3,6 +3,7 @@ package com.zb.kl.kldtskeleton.service;
 import cn.hutool.core.date.DateTime;
 import com.zb.kl.kldtmetadata.metadata.EventDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
+import org.apache.ignite.cluster.ClusterGroup;
 
 import java.util.Map;
 
@@ -28,7 +29,7 @@ public interface IEventProvider {
      * @param dataSet
      * @throws Exception
      */
-    void fireEvent(String eventCode, DateTime dateTime, DataSet dataSet) throws Exception;
+    void fireEvent(String eventCode, DateTime dateTime, DataSet dataSet, ClusterGroup clusterGroup) throws Exception;
 
     /**
      * 获取事件定义列表

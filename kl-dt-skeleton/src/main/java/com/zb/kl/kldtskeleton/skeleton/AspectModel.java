@@ -469,11 +469,11 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         internalSetProperty(property, propertyValue, utcMillis);
 
         if (definition.getIsLogged()) {
-            tsdbPersistence.save(TSDBSaveDto.builder().abilityCode(ThreadLocalUtil.getAbilityCode())
+            tsdbPersistence.save(TSDBSaveDto.builder().abilityCode(digitalTwin.getAbilityCode())
                     .entityCode(ThreadLocalUtil.getEntityCode())
                     .entityPropCode(getDigitalTwinPropertyName())
                     .aspectAttrCode(propertyName)
-                    .propertyValue(DataType.convertToPrimitive(propertyValue.getValue(), definition.getDataType()))
+                    .propertyValue(propertyValue)
                     .millis(utcMillis)
                     .build());
         }

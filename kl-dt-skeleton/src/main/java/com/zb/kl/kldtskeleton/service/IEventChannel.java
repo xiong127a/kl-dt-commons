@@ -4,6 +4,7 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
 import com.zb.kl.kldtskeleton.eventrouting.SubscriberReference;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
+import org.apache.ignite.cluster.ClusterGroup;
 
 import java.io.Serializable;
 import java.util.Map;
@@ -24,6 +25,8 @@ public interface IEventChannel extends Serializable {
      * @throws Exception
      */
     void sendEventToChannel(DtEvent dtEvent) throws Exception;
+
+    void sendEventToChannel(DtEvent dtEvent, ClusterGroup clusterGroup) throws Exception;
 
     /**
      * 订阅本数字模型监听的事件

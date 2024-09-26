@@ -12,6 +12,7 @@ import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.digest.DigestUtils;
+import org.apache.ignite.cluster.ClusterGroup;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -114,9 +115,9 @@ public class EventRouter implements Serializable {
     }*/
 
 
-    public void sendEvent(PublisherReference publisher, DtEvent dtEvent) {
+    public void sendEvent(PublisherReference publisher, DtEvent dtEvent, ClusterGroup clusterGroup) {
         try {
-            iEventChannel.sendEventToChannel(dtEvent);
+            iEventChannel.sendEventToChannel(dtEvent, clusterGroup);
         } catch (Exception e) {
             log.error("EventRouter sendEvent error !", e);
         }
@@ -245,7 +246,6 @@ public class EventRouter implements Serializable {
             public void apply(String s, String s2, Map<Object, Object> msg) {
                 try {
                     DtEvent dtEvent = DtEvent.deserialize(msg);
-
                     digitalTwin.processEvent(dtEvent);
                 } catch (Exception e) {
                     log.error("Digital twin process topic [{}] error.", topic);

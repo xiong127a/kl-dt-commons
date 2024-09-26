@@ -1,5 +1,7 @@
 package com.zb.kl.kldtskeleton.utils;
 
+import org.apache.ignite.Ignite;
+
 import java.util.Map;
 import java.util.Set;
 
@@ -49,4 +51,6 @@ public interface IgniteCacheAble {
     void addObjValue(String key, Object value);
 
     Object getObjValue(String key);
+
+    Ignite getIgnite();
 }
