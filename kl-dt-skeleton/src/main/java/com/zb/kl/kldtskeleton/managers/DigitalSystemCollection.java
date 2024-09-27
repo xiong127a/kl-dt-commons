@@ -6,12 +6,10 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.common.Constant;
-import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtmetadata.metadata.DigitalSystemDefinition;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.parser.managers.InternalDigitalSystemManager;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
-import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
@@ -45,23 +43,25 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
 
     @Override
     public DigitalSystem<?> get(Object key) {
-        String digitalSystemKey = ThreadLocalUtil.getAbilityCode() + "#" + key;
         for (Entry<String, DigitalSystem<?>> digitalSystemEntry : entrySet()) {
 
-            if (digitalSystemEntry.getKey().equals(digitalSystemKey)) {
+            if (digitalSystemEntry.getKey().equals(key)) {
                 return digitalSystemEntry.getValue();
             }
         }
 
-        Object digitalSystemConnParamObj = igniteCacheAble.getHashValue(Constant.DIGITAL_SYSTEM + ThreadLocalUtil.getAbilityCode(), key);
+        String[] abilityCodeDsCodeArr = String.valueOf(key).split("#");
+        Object digitalSystemConnParamObj = igniteCacheAble.getHashValue(Constant.DIGITAL_SYSTEM + abilityCodeDsCodeArr[0], abilityCodeDsCodeArr[1]);
         if (null == digitalSystemConnParamObj) {
-            log.error("Digital system [{}] connection params doesn't existed.", key);
+            log.warn("Digital system [{}] connection params doesn't existed.", key);
 
-            throw CommonException.error(String.format("Digital system [%s] connection params doesn't existed.", key));
+            return null;
         }
 
         DigitalSystem<?> digitalSystem = initDigitalSystem(digitalSystemConnParamObj);
-        put(digitalSystemKey, digitalSystem);
+        put(String.valueOf(key), digitalSystem);
+
+        log.info("Digital system [systemCode={}] init completed.", key);
 
         return digitalSystem;
     }
@@ -90,5 +90,16 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
 
         digitalSystem.initializeEntity();
         return digitalSystem;
+    }
+
+    @Override
+    public boolean containsKey(Object key) {
+        for (Entry<String, DigitalSystem<?>> entry : entrySet()) {
+            if (entry.getKey().equals(key)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
