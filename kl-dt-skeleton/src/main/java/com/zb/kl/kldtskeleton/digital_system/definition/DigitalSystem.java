@@ -16,15 +16,14 @@ import com.zb.kl.kldtmetadata.types.OriginType;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
-import com.zb.kl.kldtskeleton.eventrouting.PublisherReference;
 import com.zb.kl.kldtskeleton.eventrouting.EventRouter;
+import com.zb.kl.kldtskeleton.eventrouting.PublisherReference;
 import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
 import com.zb.kl.kldtskeleton.service.IEventProvider;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.BaseSkeleton;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.ignite.cluster.ClusterGroup;
 import org.json.JSONObject;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.ObjectUtils;
@@ -257,6 +256,10 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
 
     public void setDigitalSystemCode(String digitalSystemCode) {
         this.digitalSystemCode = digitalSystemCode;
+    }
+
+    public DigitalSystemDefinition getDefinition() {
+        return definition;
     }
 
     @Override

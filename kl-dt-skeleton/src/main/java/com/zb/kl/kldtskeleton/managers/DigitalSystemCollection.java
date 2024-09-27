@@ -60,14 +60,14 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
             throw CommonException.error(String.format("Digital system [%s] connection params doesn't existed.", key));
         }
 
-        DigitalSystem<?> digitalSystem = getDigitalSystem(digitalSystemConnParamObj);
+        DigitalSystem<?> digitalSystem = initDigitalSystem(digitalSystemConnParamObj);
         put(digitalSystemKey, digitalSystem);
 
         return digitalSystem;
     }
 
     @NotNull
-    public DigitalSystem<?> getDigitalSystem(Object digitalSystemConnParamObj) {
+    public DigitalSystem<?> initDigitalSystem(Object digitalSystemConnParamObj) {
         Map<String, Object> digitalSystemConnParam;
         try {
             digitalSystemConnParam = objectMapper.readValue(Convert.toStr(digitalSystemConnParamObj), new TypeReference<>() {
