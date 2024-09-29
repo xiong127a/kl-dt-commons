@@ -60,6 +60,8 @@ public class Constant {
      */
     public static final String DEFAULT_ABILITY_CENTER_CODE = "kl_ability_center";
 
+    public static final String DIGITAL_TWIN_PROPERTY_CHANGE = "digitalTwinPropertyChange";
+
     private Constant() {
         throw new IllegalStateException("Utility class");
     }
