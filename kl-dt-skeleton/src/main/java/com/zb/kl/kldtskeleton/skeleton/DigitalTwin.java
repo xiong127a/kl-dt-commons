@@ -1625,7 +1625,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         if (Response.COMMON_FAILED == Convert.toInt(responseMap.get(code))) {
             log.error("Insert entity data into nebula graph error [errorMsg={}].", responseMap.get("message"));
 
-            throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, String.format("Insert entity data into nebula graph error [errorMsg=%s].", responseMap.get("message")));
+            // TODO: 抛异常，导致后续逻辑不执行，现注释掉
+//            throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, String.format("Insert entity data into nebula graph error [errorMsg=%s].", responseMap.get("message")));
         }
     }
 
