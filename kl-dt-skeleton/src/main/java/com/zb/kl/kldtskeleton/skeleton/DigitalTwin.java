@@ -2,7 +2,6 @@ package com.zb.kl.kldtskeleton.skeleton;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
-import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpUtil;
@@ -14,8 +13,6 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import com.zb.kl.kldtcommons.common.Constant;
-import com.zb.kl.kldtcommons.common.attr.AttrOptionDynamic;
-import com.zb.kl.kldtcommons.common.attr.AttrOptions;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
@@ -30,17 +27,13 @@ import com.zb.kl.kldtmetadata.types.*;
 import com.zb.kl.kldtmetadata.types.basictypes.*;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
-import com.zb.kl.kldtmetadata.utils.DataSchemaDefinitionFactory;
-import com.zb.kl.kldtmetadata.utils.DataSetInstanceFactory;
 import com.zb.kl.kldtmetadata.utils.EntityUtilities;
 import com.zb.kl.kldtppp.entity.dto.*;
 import com.zb.kl.kldtskeleton.config.NebulaUrlConfig;
-import com.zb.kl.kldtskeleton.entity.AssociationEntity;
-import com.zb.kl.kldtskeleton.entity.DtEvent;
-import com.zb.kl.kldtskeleton.entity.EventTopic;
-import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
+import com.zb.kl.kldtskeleton.entity.*;
+import com.zb.kl.kldtskeleton.event.IEventProvider;
+import com.zb.kl.kldtskeleton.event.PropertyChangeEvent;
 import com.zb.kl.kldtskeleton.eventrouting.EventRouter;
-import com.zb.kl.kldtskeleton.eventrouting.PublisherReference;
 import com.zb.kl.kldtskeleton.handlers.AbstractServiceHandler;
 import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
 import com.zb.kl.kldtskeleton.managers.BaseManager;
@@ -48,7 +41,6 @@ import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.mapper.TwinRelationMapper;
 import com.zb.kl.kldtskeleton.service.IEventObserver;
-import com.zb.kl.kldtskeleton.service.IEventProvider;
 import com.zb.kl.kldtskeleton.service.IPropertyProvider;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import com.zb.kl.kldtskeleton.utils.*;
@@ -56,7 +48,6 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.ignite.Ignite;
 import org.json.JSONObject;
 import org.mozilla.javascript.Scriptable;
 
@@ -85,10 +76,7 @@ import java.util.stream.Collectors;
                 })
 })
 @KLDigitalTwin(name = "DigitalTwin")
-public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IPropertyProvider, IEventProvider, AttrOptionDynamic, IEventObserver {
-
-    @Getter
-    final AttrOptions options = new AttrOptions();
+public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IPropertyProvider, IEventObserver {
 
     @Getter
     @Setter
@@ -164,7 +152,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     private static final TwinRelationMapper relationMapper = SpringContextUtil.getBean(TwinRelationMapper.class);
     private static final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
-
     private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool();
 
     public DigitalTwin() {
@@ -177,6 +164,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         INNER_PROPERTIES.add("description");
         INNER_PROPERTIES.add("parentName");
     }
+
 
     private static DigitalTwin createDigitalTwinInstance(TwinningDefinition document) throws Exception {
         Class<? extends DigitalTwin> skeleton = getSkeletonClass(document);
@@ -229,8 +217,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         entity.setTwinningDefinition(document);
         entity.setTemplateName(document.getParentId());
         entity.setSubscriptionDefinitionMap(document.getSubscriptions());
-
+        // 事件定义
         entity.option(DigitalTwinOption.EVENT_DEFINITION_MAP, entity.setEventDefinitionMap(document.getEvents()));
+        // 属性改变事件处理器
+        entity.getEventProviderMap().put(Constant.DIGITAL_TWIN_PROPERTY_CHANGE, new PropertyChangeEvent(entity));
 
         String hostAddress = NetUtil.getFirstNonLoopbackAddress(true, false);
         entity.setHostAddress(hostAddress);
@@ -238,6 +228,22 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return entity;
     }
 
+    /**
+     * 获取事件处理器
+     * @return
+     */
+    public Map<String, IEventProvider> getEventProviderMap() {
+        return option(DigitalTwinOption.EVENT_OPTION);
+    }
+    public IEventProvider getEventProvider(String eventCode) {
+        return getEventProviderMap().get(eventCode);
+    }
+
+    /**
+     * 设置事件定义
+     * @param eventDefinitions
+     * @return
+     */
     public Map<String, EventDefinition> setEventDefinitionMap(List<EventDefinition> eventDefinitions) {
         if (CollUtil.isEmpty(eventDefinitions)) {
             log.warn("EventDefinitions is blank. Not set eventDefinitionMap property.");
@@ -373,7 +379,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 EventRouter.getInstance().cancelSubscribeByTopic(subscriptionDefinition.generateTopic());
             }
         }
-
+        this.clear();
+        cleanEventCache();
         this.aspectDefinitionMap = null;
         this.parentName = null;
         this.twinningDefinition = null;
@@ -384,6 +391,22 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         this.propertyCollection = null;
         this.serviceHandlerCollection = null;
         this.scriptable = null;
+    }
+
+    /**
+     * 清楚所有事件ignite缓存
+     */
+    public void cleanEventCache(){
+        IEventProvider provider = getEventProvider(Constant.DIGITAL_TWIN_PROPERTY_CHANGE);
+        if(subscriptionDefinitionMap != null && provider != null){
+            subscriptionDefinitionMap.values().forEach(subDef -> {
+                try {
+                    provider.cleanSubscriber(subDef, abilityCode, getCode());
+                } catch (Exception e) {
+                    log.error("cleanEventCache error", e);
+                }
+            });
+        }
     }
 
     public final void initializeHandlers() {
@@ -449,7 +472,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     subscriptionDefinitions.add(subscript);
 
                     // 缓存订阅者
-                    eventRouter.cacheSubscribe(topic, subscript);
+                    getEventProvider(Constant.DIGITAL_TWIN_PROPERTY_CHANGE).cacheSubscribe(topic, subscript);
 
                     //以孪生体维度订阅topic,孪生体收到消息后再分发到各个订阅实体上
                     if (subscribedTopics.add(topic)) {
@@ -543,7 +566,15 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         internalSetProperty(property, aspectPropName, propertyValue, utcMillis);
 
         // 属性改变事件触发
-        propertyChangeEvent(oldValue, propertyName, aspectPropName, propertyValue);
+        getEventProvider(Constant.DIGITAL_TWIN_PROPERTY_CHANGE).eventHandler(()->{
+            final Map<String, Object> attr = new HashMap<>();
+            attr.put("propertyName", propertyName);
+            attr.put("aspectPropName", aspectPropName);
+            attr.put("abilityCode", abilityCode);
+            attr.put("oldValue", oldValue);
+            attr.put("propertyValue", propertyValue);
+            return attr;
+        });
 
         List<TwinEntityPropertyDto> propertyList = Lists.newArrayList(
                 TwinEntityPropertyDto.builder()
@@ -554,59 +585,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         //TODO: The type of json string handle error.
         if (!DataType.JSON.name().equals(propertyValue.getDataType().name())) {
             saveOrUpdateTwinEntityIntoGraph(ThreadLocalUtil.getEntityCode(), propertyList);
-        }
-    }
-
-    /**
-     * 属性改变事件触发
-     * @param oldValue 老值
-     * @param propertyName 属性名称
-     * @param aspectPropName
-     * @param propertyValue
-     */
-    public void propertyChangeEvent(TimeValue oldValue, String propertyName, String aspectPropName, IBasicType propertyValue){
-        try {
-            EventDefinition eventDefinition = getEventDefinition(EVENT_ENTITY_DATA_CHANGE);
-            if (eventDefinition == null) {
-                return;
-            }
-            EventRouter eventRouter = EventRouter.getInstance();
-            String memberCode = propertyName+"#"+aspectPropName;
-            //TODO: 待完善
-            String topic = eventRouter.generateTopic(abilityCode, getCode(), EVENT_ENTITY_DATA_CHANGE, memberCode,
-                    null, null, null, null);
-
-            Object value = igniteCacheAble.getHashValue(Constant.DIGITAL_TWIN_EVENT_TOPIC, topic);
-            if(value == null) {
-                // 无topic
-                return;
-            }
-            EventTopic eventTopic = objectMapper.readValue(value.toString(), EventTopic.class);
-            Map<String, List<SubscriptionDefinition>> subscribedEventCodes = eventTopic.getSubscribedEventCodes();
-            List<SubscriptionDefinition> subscribedCodes = subscribedEventCodes.get(memberCode);
-
-            // 没有订阅者订阅该事件
-            if(CollUtil.isEmpty(subscribedCodes)){
-                return;
-            }
-            // 获取该事件所有订阅者所在ip
-            List<UUID> uuidList = subscribedCodes.stream().map(SubscriptionDefinition::getUuid).toList();
-            Set<UUID> ips = new HashSet<>(uuidList);
-            log.info("propertyChangeEvent {} topic: {},  memberCode: {}", Constant.DIGITAL_TWIN_EVENT_TOPIC, topic, memberCode);
-            DataSet dataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.CHECK_SCRIPT_RESULT);
-            KVCollection result = new KVCollection();
-            result.put("propertyCode", new BasicString(propertyName));
-            if (null != oldValue.getValue()) {
-                result.put("oldValue", BasicVariant.convertFromObject(oldValue.getValue()));
-            } else {
-                result.put("oldValue", null);
-            }
-            result.put("newValue", BasicVariant.convertFromObject(propertyValue));
-            dataSet.addRow(result);
-            fireEvent(EVENT_ENTITY_DATA_CHANGE, DateTime.now(), dataSet, ips);
-            log.info("propertyChangeEvent {} success", memberCode);
-        } catch (Exception e) {
-            log.error("propertyChangeEvent error", e);
         }
     }
 
@@ -1121,47 +1099,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     @Override
-    public void fireEvent(String eventCode, DateTime dateTime, DataSet dataSet, Set<UUID> ips) throws Exception {
-        EventDefinition eventDefinition = getEventDefinition(eventCode);
-        if (eventDefinition == null) {
-            return;
-        }
-        List<FieldDefinition> fields = eventDefinition.getFields();
-        DataSet eventData = DataSet.fromFieldDefinitions(fields, dataSet);
-        DtEvent dtEvent = DtEvent.builder()
-                .abilityCode(ThreadLocalUtil.getAbilityCode())
-                .triggerCode(getCode())
-                .triggerEntityCode(ThreadLocalUtil.getEntityCode())
-                .eventCode(eventDefinition.getCode())
-                .sourceEntityCode(ThreadLocalUtil.getEntityCode())
-                .sourceType(getModelType())
-                .eventTime(DateTime.now())
-                .eventData(eventData)
-                .build();
-
-        PublisherReference publisher = new PublisherReference();
-        publisher.setEventProvider(this);
-
-        EventRouter eventRouter = EventRouter.getInstance();
-        eventRouter.sendEvent(publisher, dtEvent, ips);
-    }
-
-    @Override
-    public Map<String, EventDefinition> getEventDefinitions() {
-        return option(DigitalTwinOption.EVENT_DEFINITION_MAP);
-    }
-
-    @Override
-    public EventDefinition getEventDefinition(String eventCode) {
-        Map<String, EventDefinition> eventDefinitionMap = getEventDefinitions();
-        if (eventDefinitionMap == null) {
-
-            return null;
-        }
-        return eventDefinitionMap.get(eventCode);
-    }
-
-    @Override
     public void processEvent(DtEvent dtEvent) throws Exception {
         log.warn("Process event start...");
 
@@ -1199,7 +1136,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
             executeEventHandler(dtEvent, subDef, twinEntities);
             // 处理完订阅者逻辑后，清除缓存
-            eventRouter.cleanSubscriber(subDef, abilityCode, getCode());
+            getEventProvider(Constant.DIGITAL_TWIN_PROPERTY_CHANGE).cleanSubscriber(subDef, abilityCode, getCode());
         }
         log.warn("Process Event completed.");
     }
