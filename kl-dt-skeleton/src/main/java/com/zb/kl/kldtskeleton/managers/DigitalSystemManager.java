@@ -5,6 +5,8 @@ import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.Map;
+
 
 /**
  * @date 2024/2/5 14:28
@@ -49,5 +51,10 @@ public class DigitalSystemManager extends BaseManager<DigitalSystem<?>, DigitalS
     @Override
     public DigitalSystem<?> getEntity(String entityKey) {
         return digitalSystemCollection.get(entityKey);
+    }
+
+    @Override
+    public Map<String, DigitalSystem<?>> getEntityCollection() {
+        return digitalSystemCollection;
     }
 }
