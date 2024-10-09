@@ -4,12 +4,16 @@ import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 
-public abstract class BaseObject extends IdDefinition implements IBaseObject, Serializable {
+public abstract class BaseObject extends IdDefinition implements IBaseObject, ITimeObject, Serializable {
 
     private String code;
     private String name;
     private String description;
+
+    private LocalDateTime createTime;
+    private LocalDateTime updateTime;
 
     public BaseObject() {
         this.name = "";
@@ -30,6 +34,26 @@ public abstract class BaseObject extends IdDefinition implements IBaseObject, Se
         this.code = code;
         this.name = name;
         this.description = description;
+    }
+
+    @Override
+    public void setCreateTime(LocalDateTime createTime) {
+        this.createTime = createTime;
+    }
+
+    @Override
+    public LocalDateTime getCreateTime() {
+        return createTime;
+    }
+
+    @Override
+    public void setUpdateTime(LocalDateTime updateTime) {
+        this.updateTime = updateTime;
+    }
+
+    @Override
+    public LocalDateTime getUpdateTime() {
+        return updateTime;
     }
 
     @Override
