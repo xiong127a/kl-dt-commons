@@ -36,6 +36,8 @@ public class DigitalTwinEntityService extends ResourceModel {
     private static final String STATUS = "status";
     private static final String MESSAGE = "message";
 
+    private static final String organization = "DT_organization";
+
     private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
 
     @KLServiceDefinition(code = "addOrganizationEntity", name = "添加组织实体", description = "添加组织实体")
@@ -68,6 +70,7 @@ public class DigitalTwinEntityService extends ResourceModel {
             // 初始化实体属性值，并持久化实体对象
             digitalTwin.addTwinEntity(entityCode, description, null, entityName, organizationId, abilityCode, entityType, relationCode, relationName, id, twinName);
             if (entityType == 2) {
+                digitalTwin = DigitalTwinManager.getInstance().getEntity(organization);
                 // 设置当前孪生体实体关联孪生体实体code
                 digitalTwin.setRelationEntityCode(relationCode, twinCode, entityCode);
             }

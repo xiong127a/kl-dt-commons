@@ -1288,6 +1288,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
              * HashKey：entityCode
              * HashValue：entityRelationList [relationCode不同，relatedEntities不同]
              */
+            System.out.println(entityRelationsCache);
             igniteCacheAble.addHashValue(relationCacheKey, ThreadLocalUtil.getEntityCode(), entityRelationsCache);
 
             refreshTwinScope();
@@ -1361,7 +1362,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 relationCodes = Lists.newArrayList(relationCode);
             }
         }
-
         return getRelationEntityCode(getCode(), relationCodes);
     }
 
@@ -1393,8 +1393,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         String code = "code";
         if (Response.COMMON_FAILED == Convert.toInt(responseMap.get(code))) {
             log.error("Insert entity relation data into nebula graph error [errorMsg={}].", responseMap.get("message"));
-
-            throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, String.format("Insert entity relation data into nebula graph error [errorMsg=%s].", responseMap.get("message")));
+            // TODO: 先注释掉
+//            throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, String.format("Insert entity relation data into nebula graph error [errorMsg=%s].", responseMap.get("message")));
         }
     }
 
