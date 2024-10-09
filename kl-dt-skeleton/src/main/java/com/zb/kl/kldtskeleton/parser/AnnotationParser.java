@@ -257,6 +257,8 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             eventDefinition.setOriginType(internalEventDefinition.originType());
             eventDefinition.setSourceType(OriginType.Builtin.name());
             eventDefinition.setSourceCode(getName(clazz));
+            eventDefinition.setCreateTime(LocalDateTime.now());
+            eventDefinition.setUpdateTime(LocalDateTime.now());
 
             List<FieldDefinition> fields = getFieldDefinitions(internalEventDefinition);
             eventDefinition.setFields(fields);

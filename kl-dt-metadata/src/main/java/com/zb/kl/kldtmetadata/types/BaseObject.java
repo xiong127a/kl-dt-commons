@@ -12,8 +12,8 @@ public abstract class BaseObject extends IdDefinition implements IBaseObject, IT
     private String name;
     private String description;
 
-    private LocalDateTime createTime;
-    private LocalDateTime updateTime;
+    private LocalDateTime createTime = LocalDateTime.now();
+    private LocalDateTime updateTime = LocalDateTime.now();
 
     public BaseObject() {
         this.name = "";
