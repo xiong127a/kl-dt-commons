@@ -1251,13 +1251,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                         if (oneToMany.equals(dbTwinRelation.getLinkType())) {
                             List<AssociationEntity.RelatedEntity> originRelationEntities = entityRelation.getRelatedEntities();
 
-                            originRelationEntities.removeIf(originEntity -> {
-                                if (relationEntityCode.equals(originEntity.getRelationEntityCode())) {
-                                    return true;
-                                }
-
-                                return false;
-                            });
+                            originRelationEntities.removeIf(originEntity -> relationEntityCode.equals(originEntity.getRelationEntityCode()));
 
                             relatedEntities.addAll(originRelationEntities);
                         }
@@ -1284,7 +1278,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             entityRelationsCache.add(newAssociationEntity);
 
-            /**
+            /*
              * Key：twinCode
              * HashKey：entityCode
              * HashValue：entityRelationList [relationCode不同，relatedEntities不同]
