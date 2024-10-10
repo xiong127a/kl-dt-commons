@@ -1,6 +1,7 @@
 package com.zb.kl.kldtskeleton.resource.entity;
 
 import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.util.StrUtil;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLResources;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
@@ -12,11 +13,14 @@ import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.DataSchemaDefinitionFactory;
 import com.zb.kl.kldtmetadata.utils.DataSetInstanceFactory;
+import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
+import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
+import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
@@ -69,14 +73,28 @@ public class DigitalTwinEntityService extends ResourceModel {
         try {
             // 初始化实体属性值，并持久化实体对象
             digitalTwin.addTwinEntity(entityCode, description, null, entityName, organizationId, abilityCode, entityType, relationCode, relationName, id, twinName);
-            if (entityType == 2) {
-                digitalTwin = DigitalTwinManager.getInstance().getEntity(organization);
-                // 设置当前孪生体实体关联孪生体实体code
-                digitalTwin.setRelationEntityCode(relationCode, twinCode, entityCode);
+            if (entityType == 2 && StrUtil.isNotEmpty(relationCode)) {
+                // 元素实体 需要设置与组织孪生体关系
+                DigitalTwin organDigitalTwin = DigitalTwinManager.getInstance().getEntity(organization);
+                DigitalTwinEntity organEntity = digitalTwinEntityMapper.getById(organizationId);
+                if(organDigitalTwin != null && organEntity != null){
+                    LocalStoreInfo newStoreInfo = LocalStoreInfo.builder()
+                            .abilityCode(abilityCode)
+                            .twinCode(organization)
+                            .entityCode(organEntity.getEntityCode())
+                            .entityDataId(organEntity.getEntityCode())
+                            .build();
+                    try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
+                        // 设置当前孪生体实体关联孪生体实体code
+                        organDigitalTwin.setRelationEntityCode(relationCode, twinCode, entityCode);
+                    }
+                }
             }
         } catch (Exception e) {
             log.error("addOrganizationEntity 添加组织孪生体程序异常", e);
             throw new RuntimeException("addOrganizationEntity 添加组织孪生体程序异常", e);
+        } finally {
+            ThreadLocalUtil.clear();
         }
         dataSet.addRow(buildResult(true, id));
         return dataSet;
