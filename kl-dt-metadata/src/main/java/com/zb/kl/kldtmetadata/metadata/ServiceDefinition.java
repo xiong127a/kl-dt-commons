@@ -32,7 +32,6 @@ public class ServiceDefinition extends BaseObject implements ISourceObject {
     private String resultSchema;
     private List<FieldDefinition> parameters = new ArrayList<>();
     private Map<String, Object> extraInfos;
-    private long timestamp;
 
     private String sourceType;
     private String sourceCode;

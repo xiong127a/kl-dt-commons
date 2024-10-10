@@ -14,6 +14,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
+import java.time.LocalDateTime;
 import java.util.*;
 
 @Slf4j
@@ -188,7 +189,8 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             serviceDocument.setName(internalServiceDefinition.name());
             serviceDocument.setCode(internalServiceDefinition.code());
             serviceDocument.setDescription(internalServiceDefinition.description());
-            serviceDocument.setTimestamp(DateUtil.current());
+            serviceDocument.setCreateTime(LocalDateTime.now());
+            serviceDocument.setUpdateTime(LocalDateTime.now());
             serviceDocument.setSourceType(OriginType.Builtin.name());
             serviceDocument.setSourceCode(baseModelDocument.getCode());
             Annotation[][] parameterAnnotations = m.getParameterAnnotations();
@@ -255,6 +257,8 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             eventDefinition.setOriginType(internalEventDefinition.originType());
             eventDefinition.setSourceType(OriginType.Builtin.name());
             eventDefinition.setSourceCode(getName(clazz));
+            eventDefinition.setCreateTime(LocalDateTime.now());
+            eventDefinition.setUpdateTime(LocalDateTime.now());
 
             List<FieldDefinition> fields = getFieldDefinitions(internalEventDefinition);
             eventDefinition.setFields(fields);

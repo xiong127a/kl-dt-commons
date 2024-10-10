@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
 import javax.annotation.Resource;
 import java.io.Serial;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -41,8 +42,14 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
     @Resource
     private IgniteCacheAble igniteCacheAble;
 
+    /**
+     * key: datasourceInstanceId
+     *      eg: 24
+     */
     @Override
     public DigitalSystem<?> get(Object key) {
+        //JS DigitalSystems["24"] 这种写法报错，前面拼接一个#符号解决这个问题，然后把#符号去掉
+        String digitalSystemInstanceId = String.valueOf(key).replace("#","");
         for (Entry<String, DigitalSystem<?>> digitalSystemEntry : entrySet()) {
 
             if (digitalSystemEntry.getKey().equals(key)) {
@@ -50,8 +57,16 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
             }
         }
 
-        String[] abilityCodeDsCodeArr = String.valueOf(key).split("#");
-        Object digitalSystemConnParamObj = igniteCacheAble.getHashValue(Constant.DIGITAL_SYSTEM + abilityCodeDsCodeArr[0], abilityCodeDsCodeArr[1]);
+        Set<String> digitalSystemKeys = igniteCacheAble.scanKeys(Constant.DIGITAL_SYSTEM);
+        Object digitalSystemConnParamObj = null;
+        for (String digitalSystemKey : digitalSystemKeys) {
+            digitalSystemConnParamObj = igniteCacheAble.getHashValue(digitalSystemKey, digitalSystemInstanceId);
+
+            if (null != digitalSystemConnParamObj){
+                break;
+            }
+        }
+
         if (null == digitalSystemConnParamObj) {
             log.warn("Digital system [{}] connection params doesn't existed.", key);
 
@@ -59,9 +74,9 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
         }
 
         DigitalSystem<?> digitalSystem = initDigitalSystem(digitalSystemConnParamObj);
-        put(String.valueOf(key), digitalSystem);
+        put(digitalSystemInstanceId, digitalSystem);
 
-        log.info("Digital system [systemCode={}] init completed.", key);
+        log.info("Digital system [systemCode={}] init completed.", digitalSystemInstanceId);
 
         return digitalSystem;
     }
