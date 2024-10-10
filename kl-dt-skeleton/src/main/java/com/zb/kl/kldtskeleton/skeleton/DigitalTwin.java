@@ -1063,10 +1063,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return Constant.DIGITAL_TWIN_ENTITY_PRE + getCode() + ":" + ThreadLocalUtil.getEntityCode();
     }
 
-    public static String getTwinDefinitionRedisKey(String code) {
-        return Constant.DEFINITION_CODE + code;
-    }
-
     public AspectDefinition getAspectDefinitionMap(String aspectId) {
         return aspectDefinitionMap.get(aspectId);
     }
