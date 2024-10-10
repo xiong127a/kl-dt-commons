@@ -2,6 +2,7 @@ package com.zb.kl.kldtskeleton.eventrouting;
 
 import cn.hutool.core.collection.CollUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.google.common.collect.Sets;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
@@ -36,12 +37,17 @@ public class EventRouter implements Serializable {
 
     private static final Set<String> GROUP_SET = new HashSet<>();
     private static IEventChannel iEventChannel = null;
-    private static final ObjectMapper objectMapper = new ObjectMapper();
+    private static final ObjectMapper objectMapper;
     private final Ignite ignite = SpringContextUtil.getBean(Ignite.class);
     private static final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
     PlatformSubscriptionCollection platformSubscriptionCollection = new PlatformSubscriptionCollection();
 
     private EventRouter() {
+    }
+
+    static {
+        objectMapper = new ObjectMapper();
+        objectMapper.registerModule(new JavaTimeModule());
     }
 
     //ThreadPoolExecutor workerPool = ThreadPoolUtil.createThreadPool();

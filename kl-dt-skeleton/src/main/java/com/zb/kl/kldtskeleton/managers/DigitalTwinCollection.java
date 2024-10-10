@@ -3,6 +3,7 @@ package com.zb.kl.kldtskeleton.managers;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.convert.Convert;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
@@ -27,9 +28,16 @@ public class DigitalTwinCollection extends ConcurrentHashMap<String, DigitalTwin
     @Serial
     private static final long serialVersionUID = 5092054489178983686L;
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private static final ObjectMapper objectMapper;
 
-    private final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
+    private static final IgniteCacheAble igniteCacheAble;
+
+    static {
+        objectMapper = new ObjectMapper();
+        objectMapper.registerModule(new JavaTimeModule());
+
+        igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
+    }
 
     @Override
     public DigitalTwin get(Object twinCode) {
