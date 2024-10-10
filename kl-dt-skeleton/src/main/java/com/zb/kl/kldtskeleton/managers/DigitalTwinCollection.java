@@ -2,6 +2,7 @@ package com.zb.kl.kldtskeleton.managers;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.convert.Convert;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.zb.kl.kldtcommons.common.Constant;
@@ -56,11 +57,13 @@ public class DigitalTwinCollection extends ConcurrentHashMap<String, DigitalTwin
             String twinIp = Convert.toStr(ipSet.toArray(new Object[0])[0]);
             if (null != twinIp) {
                 RemoteDigitalTwin remoteDigitalTwin = new RemoteDigitalTwin();
-                String value = igniteCacheAble.getString(DigitalTwin.getTwinDefinitionRedisKey(Convert.toStr(twinCode)));
+                String value = igniteCacheAble.getString(Convert.toStr(twinCode));
 
                 if (null != value) {
                     try {
-                        TwinningDefinition twinningDefinition = objectMapper.readValue(value, TwinningDefinition.class);
+                        Map<String, Object> map = objectMapper.readValue(value, new TypeReference<>() {
+                        });
+                        TwinningDefinition twinningDefinition =objectMapper.convertValue(map.get("twin"), TwinningDefinition.class);
                         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().fromDocument(twinningDefinition);
 
                         BeanUtil.copyProperties(digitalTwin, remoteDigitalTwin);
