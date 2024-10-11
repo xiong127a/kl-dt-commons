@@ -23,8 +23,8 @@ import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.EntityUtilities;
-import com.zb.kl.kldtppp.entity.dto.TSDBQueryDto;
 import com.zb.kl.kldtppp.entity.dto.TSDBSaveDto;
+import com.zb.kl.kldtppp.entity.dto.TSDBSingleAspectQueryDto;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
 import com.zb.kl.kldtskeleton.digital_system.definition.AbstractDigitalSystemAdapterProvider;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
@@ -925,7 +925,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         return eventHandlerCollection.get(eventUid);
     }
 
-    public DataSet getAspectPropertiesValueHis(String aspectPropertyCodes,TSDBQueryDto tsdbQueryDto) {
+    public DataSet getAspectPropertiesValueHis(String aspectPropertyCodes, TSDBSingleAspectQueryDto tsdbSingleAspectQueryDto) {
         List<PropertyDefinition> propertyList = Lists.newArrayList();
         if (StrUtil.isNotBlank(aspectPropertyCodes)) {
             List<String> aspectPropertyCodeList = Arrays.stream(aspectPropertyCodes.split(",")).toList();
@@ -937,10 +937,9 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             propertyList.addAll(aspectDefinition.getProperties());
         }
 
-        tsdbQueryDto.setEntityPropCode(getDigitalTwinPropertyName());
-        tsdbQueryDto.setPropertyDefinitions(propertyList);
+        tsdbSingleAspectQueryDto.setPropertyDefinitions(propertyList);
 
-        return tsdbPersistence.get(tsdbQueryDto);
+        return tsdbPersistence.get(tsdbSingleAspectQueryDto);
     }
 
     protected DataSet getPropertyValues(Set<String> propertyNames) throws Exception {
