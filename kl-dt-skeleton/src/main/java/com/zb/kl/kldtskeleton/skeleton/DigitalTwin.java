@@ -80,8 +80,8 @@ import java.util.stream.Collectors;
                 description = "孪生体上下线触发的事件 ",
                 category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.SERVICE,
                 fields = {
-                        @KLFieldDefinition(code = "GoOnline", name = "上线", dataType = "STRING", description = "上线消息", ordinal = 1),
-                        @KLFieldDefinition(code = "GoOffline", name = "下线", dataType = "STRING", description = "下线消息", ordinal = 2)
+                        @KLFieldDefinition(code = "goOnline", name = "上线", dataType = "STRING", description = "上线消息", ordinal = 1),
+                        @KLFieldDefinition(code = "goOffline", name = "下线", dataType = "STRING", description = "下线消息", ordinal = 2)
                 })
 })
 @KLDigitalTwin(name = "DigitalTwin")

@@ -151,4 +151,6 @@ public class DigitalTwinEntity {
 
     @TableField(exist = false)
     private String organizationName;
+    @TableField(exist = false)
+    private String organizationCode;
 }
