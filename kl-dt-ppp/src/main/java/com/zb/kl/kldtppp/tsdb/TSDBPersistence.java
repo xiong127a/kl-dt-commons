@@ -1,8 +1,9 @@
 package com.zb.kl.kldtppp.tsdb;
 
 import com.zb.kl.kldtmetadata.types.DataSet;
-import com.zb.kl.kldtppp.entity.dto.TSDBQueryDto;
+import com.zb.kl.kldtppp.entity.dto.TSDBMultiAspectQueryDto;
 import com.zb.kl.kldtppp.entity.dto.TSDBSaveDto;
+import com.zb.kl.kldtppp.entity.dto.TSDBSingleAspectQueryDto;
 
 /**
  * @date 2024/8/23 14:57
@@ -25,7 +26,9 @@ public interface TSDBPersistence {
      * @param tsdbSaveDto
      * @return
      */
-    boolean save(TSDBSaveDto tsdbSaveDto);
+    boolean save(TSDBSaveDto<?, ?> tsdbSaveDto);
 
-    DataSet get(TSDBQueryDto tsdbQueryDto);
+    DataSet get(TSDBSingleAspectQueryDto tsdbSingleAspectQueryDto);
+
+    DataSet get(TSDBMultiAspectQueryDto tsdbMultiAspectQueryDto);
 }

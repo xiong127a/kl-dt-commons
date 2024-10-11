@@ -1,5 +1,6 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.date.DateUtil;
@@ -30,8 +31,11 @@ import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
 import com.zb.kl.kldtmetadata.utils.EntityUtilities;
 import com.zb.kl.kldtppp.entity.dto.*;
+import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
 import com.zb.kl.kldtskeleton.config.NebulaUrlConfig;
-import com.zb.kl.kldtskeleton.entity.*;
+import com.zb.kl.kldtskeleton.entity.AssociationEntity;
+import com.zb.kl.kldtskeleton.entity.DtEvent;
+import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.event.IEventProvider;
 import com.zb.kl.kldtskeleton.event.PropertyChangeEvent;
 import com.zb.kl.kldtskeleton.eventrouting.EventRouter;
@@ -162,6 +166,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     private static final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
     private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool();
+    private final TSDBPersistence tsdbPersistence = SpringContextUtil.getBean(TSDBPersistence.class);
 
     public DigitalTwin() {
     }
@@ -1821,7 +1826,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Twin [%s] not contain property [%s].", getCode(), twinPropCode));
         }
 
-        TSDBQueryDto tsdbQueryDto = TSDBQueryDto.builder()
+        TSDBCommonQueryDto tsdbCommonQueryDto = TSDBCommonQueryDto.builder()
                 .start(start)
                 .end(end)
                 .msResolution(msResolution)
@@ -1837,7 +1842,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 .entityCode(ThreadLocalUtil.getEntityCode())
                 .build();
 
-        return propName2AspectCollection.get(twinPropCode).getAspectPropertiesValueHis(aspectPropertyCodes, tsdbQueryDto);
+        TSDBSingleAspectQueryDto tsdbSingleAspectQueryDto = BeanUtil.copyProperties(tsdbCommonQueryDto, TSDBSingleAspectQueryDto.class);
+        tsdbSingleAspectQueryDto.setTwinPropCode(twinPropCode);
+
+        return propName2AspectCollection.get(twinPropCode).getAspectPropertiesValueHis(aspectPropertyCodes, tsdbSingleAspectQueryDto);
     }
 
     @KLServiceDefinition(code = "getPropertiesValueHis", name = "获取孪生体所有属性,关联的数字模型所有字段某个时间段内的历史值",
@@ -1867,30 +1875,35 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "groupBy", name = "结束时间(时间的时间戳(秒))", description = "结束时间(时间的时间戳(秒))",
                     dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) Boolean groupBy
     ) throws Exception {
-        DataSet result = new DataSet();
-        DataSet aspectDataSet;
-        for (AspectModel aspectModel : propName2AspectCollection.values()) {
-            TSDBQueryDto tsdbQueryDto = TSDBQueryDto.builder()
-                    .start(start)
-                    .end(end)
-                    .msResolution(msResolution)
-                    .aggregator(aggregator)
-                    .interval(interval)
-                    .aggregate(aggregate)
-                    .fillPolicy(fillPolicy)
-                    .type(type)
-                    .tagk(tagk)
-                    .filter(filter)
-                    .groupBy(groupBy)
-                    .abilityCode(ThreadLocalUtil.getAbilityCode())
-                    .entityCode(ThreadLocalUtil.getEntityCode())
-                    .build();
+        TSDBCommonQueryDto tsdbCommonQueryDto = TSDBCommonQueryDto.builder()
+                .start(start)
+                .end(end)
+                .msResolution(msResolution)
+                .aggregator(aggregator)
+                .interval(interval)
+                .aggregate(aggregate)
+                .fillPolicy(fillPolicy)
+                .type(type)
+                .tagk(tagk)
+                .filter(filter)
+                .groupBy(groupBy)
+                .abilityCode(ThreadLocalUtil.getAbilityCode())
+                .entityCode(ThreadLocalUtil.getEntityCode())
+                .build();
 
-            aspectDataSet = aspectModel.getAspectPropertiesValueHis(null, tsdbQueryDto);
-            result.addRowsFrom(aspectDataSet, Boolean.FALSE);
+        TSDBMultiAspectQueryDto tsdbMultiAspectQueryDto = BeanUtil.copyProperties(tsdbCommonQueryDto, TSDBMultiAspectQueryDto.class);
+
+        Map<String, Map<String, PropertyDefinition>> propCodesAapectFieldsMap = Maps.newHashMap();
+        for (Map.Entry<String, AspectModel> aspectModelEntry : propName2AspectCollection.entrySet()) {
+            String propCode = aspectModelEntry.getKey();
+            AspectModel aspectModel = aspectModelEntry.getValue();
+
+            propCodesAapectFieldsMap.put(propCode,aspectModel.getPropertyDefinitions());
         }
 
-        return result;
+        tsdbMultiAspectQueryDto.setPropCodesAapectFieldsMap(propCodesAapectFieldsMap);
+
+        return tsdbPersistence.get(tsdbMultiAspectQueryDto);
     }
 
     @KLServiceDefinition(code = "getAspectValues", name = "获取孪生体某个属性上,数字模型多个字段值", description = "获取孪生体某个属性上,数字模型多个字段值")
