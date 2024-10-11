@@ -35,6 +35,8 @@ public class AssociationEntity implements Serializable {
      * 当前孪生体code
      */
     private String twinCode;
+
+    private String twinId;
     /**
      * 当前实体code
      */
@@ -44,8 +46,6 @@ public class AssociationEntity implements Serializable {
      * 关联孪生体code
      */
     private String relationTwinCode;
-
-    private String relationTwinId;
 
     /**
      * 连接类型（1-1、1-M、M-1、M-M）
@@ -70,6 +70,8 @@ public class AssociationEntity implements Serializable {
          * 关联实体名称
          */
         private String relationEntityName;
+
+        private String relationTwinId;
     }
 }
 

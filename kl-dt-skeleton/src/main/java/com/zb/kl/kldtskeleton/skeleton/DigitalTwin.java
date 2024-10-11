@@ -285,6 +285,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     new FieldDefinition("relationCode", "relationCode", "relationCode", DataType.STRING),
                     new FieldDefinition("relationName", "relationName", "relationName", DataType.STRING),
                     new FieldDefinition("twinCode", "twinCode", "twinCode", DataType.STRING),
+                    new FieldDefinition("twinId", "twinId", "twinId", DataType.STRING),
                     new FieldDefinition("entityCode", "entityCode", "entityCode", DataType.STRING),
                     new FieldDefinition("entityName", "entityName", "entityName", DataType.STRING),
                     new FieldDefinition("relationTwinCode", "relationTwinCode", "relationTwinCode", DataType.STRING),
@@ -318,9 +319,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         kvCollection.put("relationCode", new BasicString(associationEntity.getRelationCode()));
         kvCollection.put("relationName", new BasicString(associationEntity.getRelationName()));
         kvCollection.put("twinCode", new BasicString(associationEntity.getTwinCode()));
+        kvCollection.put("twinId", new BasicString(associationEntity.getTwinId()));
         kvCollection.put("entityCode", new BasicString(associationEntity.getEntityCode()));
         kvCollection.put("relationTwinCode", new BasicString(associationEntity.getRelationTwinCode()));
-        kvCollection.put("relationTwinId", new BasicString(associationEntity.getRelationTwinId()));
         kvCollection.put("relationEntities", new BasicArray<>(associationEntity.getRelatedEntities(), DataType.JSON));
 
         kvCollection.put("entityName", new BasicString(associationEntity.getEntityCode()));
@@ -1259,6 +1260,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             List<AssociationEntity.RelatedEntity> relatedEntities = Lists.newArrayList(AssociationEntity.RelatedEntity.builder()
                     .relationEntityCode(relationEntityCode)
                     .relationEntityName(dbRelationTwinEntity.getEntityName())
+                    .relationTwinId(dbRelationTwinEntity.getTwinId())
                     .build());
             if (null != entityRelationsCache) {
 
@@ -1289,9 +1291,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     .relationCode(relationCode)
                     .relationName(dbTwinRelation.getRelationName())
                     .twinCode(getCode())
+                    .twinId(getId())
                     .relationTwinCode(dbRelationTwinEntity.getTwinCode())
                     .entityCode(ThreadLocalUtil.getEntityCode())
-                    .relationTwinId(dbRelationTwinEntity.getTwinId())
                     .linkType(dbTwinRelation.getLinkType())
                     .relatedEntities(relatedEntities)
                     .build();
