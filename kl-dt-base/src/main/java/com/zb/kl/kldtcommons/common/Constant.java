@@ -58,6 +58,8 @@ public class Constant {
 
     public static final String DIGITAL_TWIN_PROPERTY_CHANGE = "digitalTwinPropertyChange";
 
+    public static final String ORGANIZATION = "DT_organization";
+
     private Constant() {
         throw new IllegalStateException("Utility class");
     }

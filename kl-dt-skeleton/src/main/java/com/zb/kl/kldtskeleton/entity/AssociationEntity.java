@@ -39,6 +39,7 @@ public class AssociationEntity implements Serializable {
      * 当前实体code
      */
     private String entityCode;
+    private String entityName;
     /**
      * 关联孪生体code
      */

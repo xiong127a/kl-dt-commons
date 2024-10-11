@@ -75,6 +75,14 @@ import java.util.stream.Collectors;
                         @KLFieldDefinition(code = "oldValue", name = "旧值", dataType = "VARIANT", description = "变化前的属性值", ordinal = 2),
                         @KLFieldDefinition(code = "newValue", name = "新值", dataType = "VARIANT", description = "变化后的属性值", ordinal = 3)
                 })
+        ,
+        @KLEventDefinition(code = "EVENT_GoOnlineAndGoOffline", name = "孪生体上下线事件",
+                description = "孪生体上下线触发的事件 ",
+                category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.SERVICE,
+                fields = {
+                        @KLFieldDefinition(code = "GoOnline", name = "上线", dataType = "STRING", description = "上线消息", ordinal = 1),
+                        @KLFieldDefinition(code = "GoOffline", name = "下线", dataType = "STRING", description = "下线消息", ordinal = 2)
+                })
 })
 @KLDigitalTwin(name = "DigitalTwin")
 public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IPropertyProvider, IEventObserver {
@@ -273,13 +281,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     new FieldDefinition("relationName", "relationName", "relationName", DataType.STRING),
                     new FieldDefinition("twinCode", "twinCode", "twinCode", DataType.STRING),
                     new FieldDefinition("entityCode", "entityCode", "entityCode", DataType.STRING),
+                    new FieldDefinition("entityName", "entityName", "entityName", DataType.STRING),
                     new FieldDefinition("relationTwinCode", "relationTwinCode", "relationTwinCode", DataType.STRING),
                     new FieldDefinition("relationEntities", "relationEntities", "relationEntities", DataType.ARRAY))));
 
             KVCollectionList kvCollections = new KVCollectionList();
             List<AssociationEntity> associationEntities = igniteCacheAble.getHashValue(Constant.RELATION_ENTITY_PRE + sourceTwinCode, ThreadLocalUtil.getEntityCode());
             if (null != associationEntities) {
-
                 associationEntities.stream().filter(entityRelation -> {
                     if (CollUtil.isNotEmpty(relationCodes)) {
                         return relationCodes.contains(entityRelation.getRelationCode());
@@ -306,8 +314,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         kvCollection.put("twinCode", new BasicString(associationEntity.getTwinCode()));
         kvCollection.put("entityCode", new BasicString(associationEntity.getEntityCode()));
         kvCollection.put("relationTwinCode", new BasicString(associationEntity.getRelationTwinCode()));
-
         kvCollection.put("relationEntities", new BasicArray<>(associationEntity.getRelatedEntities(), DataType.JSON));
+
+        kvCollection.put("entityName", new BasicString(associationEntity.getEntityCode()));
+        DigitalTwinEntity entity = digitalTwinEntityMapper.queryEntityByCode(associationEntity.getEntityCode());
+        if(entity != null){
+            kvCollection.put("entityName", new BasicString(entity.getEntityName()));
+        }
 
         kvCollections.add(kvCollection);
     }

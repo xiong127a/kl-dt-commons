@@ -2,6 +2,7 @@ package com.zb.kl.kldtskeleton.resource.entity;
 
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
+import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLResources;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
@@ -40,8 +41,6 @@ public class DigitalTwinEntityService extends ResourceModel {
     private static final String STATUS = "status";
     private static final String MESSAGE = "message";
 
-    private static final String organization = "DT_organization";
-
     private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
 
     @KLServiceDefinition(code = "addOrganizationEntity", name = "添加组织实体", description = "添加组织实体")
@@ -75,12 +74,12 @@ public class DigitalTwinEntityService extends ResourceModel {
             digitalTwin.addTwinEntity(entityCode, description, null, entityName, organizationId, abilityCode, entityType, relationCode, relationName, id, twinName);
             if (entityType == 2 && StrUtil.isNotEmpty(relationCode)) {
                 // 元素实体 需要设置与组织孪生体关系
-                DigitalTwin organDigitalTwin = DigitalTwinManager.getInstance().getEntity(organization);
+                DigitalTwin organDigitalTwin = DigitalTwinManager.getInstance().getEntity(Constant.ORGANIZATION);
                 DigitalTwinEntity organEntity = digitalTwinEntityMapper.getById(organizationId);
                 if(organDigitalTwin != null && organEntity != null){
                     LocalStoreInfo newStoreInfo = LocalStoreInfo.builder()
                             .abilityCode(abilityCode)
-                            .twinCode(organization)
+                            .twinCode(Constant.ORGANIZATION)
                             .entityCode(organEntity.getEntityCode())
                             .entityDataId(organEntity.getEntityCode())
                             .build();
