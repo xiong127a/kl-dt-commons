@@ -45,6 +45,8 @@ public class AssociationEntity implements Serializable {
      */
     private String relationTwinCode;
 
+    private String relationTwinId;
+
     /**
      * 连接类型（1-1、1-M、M-1、M-M）
      */

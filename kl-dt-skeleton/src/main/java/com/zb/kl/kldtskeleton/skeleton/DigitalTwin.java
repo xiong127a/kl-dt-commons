@@ -283,6 +283,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     new FieldDefinition("entityCode", "entityCode", "entityCode", DataType.STRING),
                     new FieldDefinition("entityName", "entityName", "entityName", DataType.STRING),
                     new FieldDefinition("relationTwinCode", "relationTwinCode", "relationTwinCode", DataType.STRING),
+                    new FieldDefinition("relationTwinId", "relationTwinId", "relationTwinId", DataType.STRING),
                     new FieldDefinition("relationEntities", "relationEntities", "relationEntities", DataType.ARRAY))));
 
             KVCollectionList kvCollections = new KVCollectionList();
@@ -314,6 +315,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         kvCollection.put("twinCode", new BasicString(associationEntity.getTwinCode()));
         kvCollection.put("entityCode", new BasicString(associationEntity.getEntityCode()));
         kvCollection.put("relationTwinCode", new BasicString(associationEntity.getRelationTwinCode()));
+        kvCollection.put("relationTwinId", new BasicString(associationEntity.getRelationTwinId()));
         kvCollection.put("relationEntities", new BasicArray<>(associationEntity.getRelatedEntities(), DataType.JSON));
 
         kvCollection.put("entityName", new BasicString(associationEntity.getEntityCode()));
@@ -1280,11 +1282,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             AssociationEntity newAssociationEntity = AssociationEntity.builder()
                     .relationCode(relationCode)
-                    .relationName(dbRelationTwinEntity.getTwinName())
+                    .relationName(dbTwinRelation.getRelationName())
                     .twinCode(getCode())
                     .relationTwinCode(dbRelationTwinEntity.getTwinCode())
                     .entityCode(ThreadLocalUtil.getEntityCode())
-                    .relationTwinCode(dbRelationTwinEntity.getTwinCode())
+                    .relationTwinId(dbRelationTwinEntity.getTwinId())
                     .linkType(dbTwinRelation.getLinkType())
                     .relatedEntities(relatedEntities)
                     .build();
