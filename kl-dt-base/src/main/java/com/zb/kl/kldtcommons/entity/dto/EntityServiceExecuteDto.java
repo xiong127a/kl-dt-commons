@@ -22,4 +22,8 @@ public class EntityServiceExecuteDto {
 
     @ApiModelProperty("实体编码")
     private String entityCode;
+
+    private Integer type;
+
+    private String params;
 }
