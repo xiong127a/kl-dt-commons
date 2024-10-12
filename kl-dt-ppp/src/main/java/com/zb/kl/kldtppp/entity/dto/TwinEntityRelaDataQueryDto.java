@@ -8,6 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
+import java.util.List;
 
 /**
  * 孪生体实体关联数据保存入参
@@ -25,10 +26,13 @@ public class TwinEntityRelaDataQueryDto implements Serializable {
     @ApiModelProperty(value = "孪生体code")
     private String twinCode;
 
+    @ApiModelProperty(value = "实体code")
+    private String entityCode;
+
     @ApiModelProperty(value = "孪生体关联code,注意不是实体关联code")
     private String twinRelationCode;
 
-    @ApiModelProperty(value = "实体code")
-    private String entityCode;
+    @ApiModelProperty(value = "孪生体关联code,注意不是实体关联code")
+    private List<String> twinRelationCodeList;
 
 }
