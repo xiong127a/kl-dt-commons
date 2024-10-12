@@ -98,7 +98,7 @@ public class BasicPolygon implements IBasicType<BasicString, String>, Cloneable,
 
     @Override
     public DataType getDataType() {
-        return DataType.POINT;
+        return DataType.POLYGON;
     }
 
     @Override

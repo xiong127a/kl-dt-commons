@@ -1,6 +1,6 @@
 package com.zb.kl.kldtskeleton.join.trj;
 
-import com.zb.kl.kldtskeleton.utils.geom.GeoUtil;
+import com.zb.kl.kldtskeleton.utils.geom.GeoUtils;
 import org.locationtech.jts.algorithm.Length;
 import org.locationtech.jts.geom.*;
 import org.locationtech.jts.geom.impl.CoordinateArraySequence;
@@ -548,7 +548,7 @@ public class JoinedTraj {
             Trajectory trajectoryPt = coords[i];
             coordinates[i] = new Coordinate(trajectoryPt.getX(), trajectoryPt.getY());
         }
-        LineString linearString = GeoUtil.buildLineString(coordinates);
+        LineString linearString = GeoUtils.buildLineString(coordinates);
         LengthIndexedLine indexedLine = new LengthIndexedLine(linearString);
         Double[] ret = new Double[coords.length];
         for (int i = 0; i < coords.length; i++) {
@@ -569,7 +569,7 @@ public class JoinedTraj {
             Trajectory trajectoryPt = coords[i];
             ret[i] = new Coordinate(trajectoryPt.getX(), trajectoryPt.getY());
         }
-        LineString geometry = (LineString) ProjTools.projEquidistantGeometry(GeoUtil.buildLineString(ret));
+        LineString geometry = (LineString) ProjTools.projEquidistantGeometry(GeoUtils.buildLineString(ret));
         return geometry;
     }
 
@@ -585,17 +585,17 @@ public class JoinedTraj {
             Trajectory trajectoryPt = coords[i];
             ret[i] = new Coordinate(trajectoryPt.getX(), trajectoryPt.getY());
         }
-        LineString geometry = GeoUtil.buildLineString(ret);
+        LineString geometry = GeoUtils.buildLineString(ret);
         return geometry;
     }
 
     private Coordinate planePoint(Coordinate coord) throws FactoryException, TransformException {
-        Point geometry = (Point) ProjTools.projEquidistantGeometry(GeoUtil.buildPoint(coord));
+        Point geometry = (Point) ProjTools.projEquidistantGeometry(GeoUtils.buildPoint(coord));
         return geometry.getCoordinate();
     }
 
     private Coordinate lonLatPoint(Coordinate coord) throws FactoryException, TransformException {
-        Point geometry = (Point) ProjTools.projEquidistantRervtGeometry(GeoUtil.buildPoint(coord));
+        Point geometry = (Point) ProjTools.projEquidistantRervtGeometry(GeoUtils.buildPoint(coord));
         return geometry.getCoordinate();
     }
 
@@ -610,7 +610,7 @@ public class JoinedTraj {
             Trajectory trajectoryPt = coords[i];
             ret[i] = new Coordinate(trajectoryPt.getX(), trajectoryPt.getY());
         }
-        LineString geometry = (LineString) ProjTools.projEquidistantRervtGeometry(GeoUtil.buildLineString(ret));
+        LineString geometry = (LineString) ProjTools.projEquidistantRervtGeometry(GeoUtils.buildLineString(ret));
         for (int i = 0; i < coords.length; i++) {
             Coordinate coordinateN = geometry.getCoordinateN(i);
             coords[i].setX(coordinateN.getX());
@@ -629,7 +629,7 @@ public class JoinedTraj {
             Trajectory trajectoryPt = coords[i];
             ret[i] = new Coordinate(trajectoryPt.getX(), trajectoryPt.getY());
         }
-        LineString geometry = (LineString) ProjTools.projEquidistantGeometry(GeoUtil.buildLineString(ret));
+        LineString geometry = (LineString) ProjTools.projEquidistantGeometry(GeoUtils.buildLineString(ret));
         for (int i = 0; i < coords.length; i++) {
             Coordinate coordinateN = geometry.getCoordinateN(i);
             coords[i].setX(coordinateN.getX());

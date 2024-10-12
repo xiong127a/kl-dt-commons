@@ -32,6 +32,8 @@ public class BasicLineString implements IBasicType<BasicString, String>, Cloneab
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
+
+
     }
 
     public BasicLineString(String value) {
@@ -93,7 +95,7 @@ public class BasicLineString implements IBasicType<BasicString, String>, Cloneab
 
     @Override
     public DataType getDataType() {
-        return DataType.POINT;
+        return DataType.LINESTRING;
     }
 
     @Override

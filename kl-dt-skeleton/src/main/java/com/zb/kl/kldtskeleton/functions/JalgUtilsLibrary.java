@@ -11,7 +11,7 @@ import com.zb.kl.kldtskeleton.join.radar.RadarDetect;
 import com.zb.kl.kldtskeleton.join.relation.WarnContained;
 import com.zb.kl.kldtskeleton.join.trj.JoinedTraj;
 import com.zb.kl.kldtskeleton.join.trj.Trajectory;
-import com.zb.kl.kldtskeleton.utils.geom.GeoUtil;
+import com.zb.kl.kldtskeleton.utils.geom.GeoUtils;
 import org.json.JSONObject;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Point;
@@ -101,8 +101,8 @@ public final class JalgUtilsLibrary {
     }
 
     public static Boolean contained(String regionWkt, String destPtWkt) throws ParseException {
-        Point destPt = GeoUtil.createPointByWKT(destPtWkt);
-        Polygon region = GeoUtil.createPolygonByWKT(regionWkt);
+        Point destPt = GeoUtils.createPointByWKT(destPtWkt);
+        Polygon region = GeoUtils.createPolygonByWKT(regionWkt);
         WarnContained warnContained = new WarnContained();
 
         return warnContained.contained(region, destPt);

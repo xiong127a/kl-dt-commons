@@ -46,6 +46,7 @@ public enum DataType implements Serializable {
     POINT(31, "Point"),
     LINESTRING(32, "LineString"),
     POLYGON(33, "Polygon"),
+    GEOMETRY(40, "Geometry"),
     FILE(34, "FILE"),
     IMAGE(35, "IMAGE"),
     AUDIO(36, "AUDIO"),
@@ -171,6 +172,8 @@ public enum DataType implements Serializable {
                     return BasicLineString.convertFromObject(data);
                 case POLYGON:
                     return BasicPolygon.convertFromObject(data);
+                case GEOMETRY:
+                    return BasicGeometry.convertFromObject(data);
                 case FILE:
                 case IMAGE:
                 case AUDIO:

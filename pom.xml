@@ -23,7 +23,7 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <log4j.version>2.17.1</log4j.version>
         <drools.version>8.44.0.Final</drools.version>
-        <geotools.version>24.0</geotools.version>
+        <geotools.version>24-SNAPSHOT</geotools.version>
         <swagger.version>3.0.0</swagger.version>
     </properties>
 
@@ -349,12 +349,17 @@
             <dependency>
                 <groupId>org.geotools</groupId>
                 <artifactId>gt-epsg-hsql</artifactId>
-                <version>24-SNAPSHOT</version>
+                <version>${geotools.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.geotools</groupId>
                 <artifactId>gt-geojson</artifactId>
-                <version>24-SNAPSHOT</version>
+                <version>${geotools.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.geotools</groupId>
+                <artifactId>gt-referencing</artifactId>
+                <version>${geotools.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.springframework.boot</groupId>
