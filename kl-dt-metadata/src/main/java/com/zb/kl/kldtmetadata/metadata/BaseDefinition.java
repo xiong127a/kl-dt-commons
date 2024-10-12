@@ -27,7 +27,6 @@ public abstract class BaseDefinition extends BaseObject implements Cloneable {
     private String skeleton;
 
     private ModelType modelType = getModelType();
-    private long lastModifiedTimestamp;
     private OriginType originType = getOriginType();
     @JsonIgnore
     @JSONField(serialize = false, deserialize = false)
@@ -50,7 +49,8 @@ public abstract class BaseDefinition extends BaseObject implements Cloneable {
         model.setOriginType(this.getOriginType());
         model.setName(this.getName());
         model.setDescription(this.getDescription());
-        model.setLastModifiedTimestamp(lastModifiedTimestamp);
+        model.setCreateTime(this.getCreateTime());
+        model.setUpdateTime(this.getUpdateTime());
         model.setClassLoader(classLoader);
         model.setVersion(version);
         model.setIconUrl(iconUrl);

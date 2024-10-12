@@ -76,4 +76,8 @@ public class AttrOptions implements Serializable {
         options.put(option, value);
         return this;
     }
+
+    public void clear() {
+        options.clear();
+    }
 }

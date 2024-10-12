@@ -6,12 +6,10 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.common.Constant;
-import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtmetadata.metadata.DigitalSystemDefinition;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.parser.managers.InternalDigitalSystemManager;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
-import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
@@ -19,6 +17,7 @@ import org.springframework.stereotype.Component;
 import javax.annotation.Resource;
 import java.io.Serial;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -43,31 +42,47 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
     @Resource
     private IgniteCacheAble igniteCacheAble;
 
+    /**
+     * key: datasourceInstanceId
+     *      eg: 24
+     */
     @Override
     public DigitalSystem<?> get(Object key) {
-        String digitalSystemKey = ThreadLocalUtil.getAbilityCode() + "#" + key;
+        //JS DigitalSystems["24"] 这种写法报错，前面拼接一个#符号解决这个问题，然后把#符号去掉
+        String digitalSystemInstanceId = String.valueOf(key).replace("#","");
         for (Entry<String, DigitalSystem<?>> digitalSystemEntry : entrySet()) {
 
-            if (digitalSystemEntry.getKey().equals(digitalSystemKey)) {
+            if (digitalSystemEntry.getKey().equals(key)) {
                 return digitalSystemEntry.getValue();
             }
         }
 
-        Object digitalSystemConnParamObj = igniteCacheAble.getHashValue(Constant.DIGITAL_SYSTEM + ThreadLocalUtil.getAbilityCode(), key);
-        if (null == digitalSystemConnParamObj) {
-            log.error("Digital system [{}] connection params doesn't existed.", key);
+        Set<String> digitalSystemKeys = igniteCacheAble.scanKeys(Constant.DIGITAL_SYSTEM);
+        Object digitalSystemConnParamObj = null;
+        for (String digitalSystemKey : digitalSystemKeys) {
+            digitalSystemConnParamObj = igniteCacheAble.getHashValue(digitalSystemKey, digitalSystemInstanceId);
 
-            throw CommonException.error(String.format("Digital system [%s] connection params doesn't existed.", key));
+            if (null != digitalSystemConnParamObj){
+                break;
+            }
         }
 
-        DigitalSystem<?> digitalSystem = getDigitalSystem(digitalSystemConnParamObj);
-        put(digitalSystemKey, digitalSystem);
+        if (null == digitalSystemConnParamObj) {
+            log.warn("Digital system [{}] connection params doesn't existed.", key);
+
+            return null;
+        }
+
+        DigitalSystem<?> digitalSystem = initDigitalSystem(digitalSystemConnParamObj);
+        put(digitalSystemInstanceId, digitalSystem);
+
+        log.info("Digital system [systemCode={}] init completed.", digitalSystemInstanceId);
 
         return digitalSystem;
     }
 
     @NotNull
-    public DigitalSystem<?> getDigitalSystem(Object digitalSystemConnParamObj) {
+    public DigitalSystem<?> initDigitalSystem(Object digitalSystemConnParamObj) {
         Map<String, Object> digitalSystemConnParam;
         try {
             digitalSystemConnParam = objectMapper.readValue(Convert.toStr(digitalSystemConnParamObj), new TypeReference<>() {
@@ -90,5 +105,16 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
 
         digitalSystem.initializeEntity();
         return digitalSystem;
+    }
+
+    @Override
+    public boolean containsKey(Object key) {
+        for (Entry<String, DigitalSystem<?>> entry : entrySet()) {
+            if (entry.getKey().equals(key)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

@@ -117,4 +117,8 @@ public interface AttrOptionDynamic {
         }
     }
 
+    default void clear() {
+        this.getOptions().clear();
+    }
+
 }

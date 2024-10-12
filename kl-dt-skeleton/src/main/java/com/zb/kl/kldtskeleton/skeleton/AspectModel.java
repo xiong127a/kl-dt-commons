@@ -23,8 +23,8 @@ import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.EntityUtilities;
-import com.zb.kl.kldtppp.entity.dto.TSDBQueryDto;
 import com.zb.kl.kldtppp.entity.dto.TSDBSaveDto;
+import com.zb.kl.kldtppp.entity.dto.TSDBSingleAspectQueryDto;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
 import com.zb.kl.kldtskeleton.digital_system.definition.AbstractDigitalSystemAdapterProvider;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
@@ -464,9 +464,9 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             throw new StatusCodeException(StatusCode.E_NOT_FOUND, "Property [" + propertyName + "] not found in AspectModel[" + getCode() + "]");
         }
 
-        internalSetProperty(property, propertyValue, utcMillis);
-
         PropertyDefinition definition = propertyDefinitionMap.get(propertyName);
+
+        internalSetProperty(property, propertyValue, utcMillis);
 
         if (definition.getIsLogged()) {
             tsdbPersistence.save(TSDBSaveDto.builder().abilityCode(digitalTwin.getAbilityCode())
@@ -667,7 +667,9 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         if (utcMillis >= oldTimestamp) {
             property.setTimeValue(newTimeValue);
 
-            igniteCacheAble.addHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName, newTimeValue.serialize());
+            if (definition.getIsPersistent()) {
+                igniteCacheAble.addHashValue(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName, newTimeValue.serialize());
+            }
         } else {
             String oldStrValue = oldTimeValue == null || oldTimeValue.getValue() == null ? "NULL" : oldTimeValue.getStringValue();
             String newStrValue = value == null || value.getValue() == null ? "null" : value.getStringValue();
@@ -923,7 +925,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         return eventHandlerCollection.get(eventUid);
     }
 
-    public DataSet getAspectPropertiesValueHis(Long start, Long end, boolean msResolution, String aggregator, String aspectPropertyCodes) {
+    public DataSet getAspectPropertiesValueHis(String aspectPropertyCodes, TSDBSingleAspectQueryDto tsdbSingleAspectQueryDto) {
         List<PropertyDefinition> propertyList = Lists.newArrayList();
         if (StrUtil.isNotBlank(aspectPropertyCodes)) {
             List<String> aspectPropertyCodeList = Arrays.stream(aspectPropertyCodes.split(",")).toList();
@@ -935,15 +937,9 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             propertyList.addAll(aspectDefinition.getProperties());
         }
 
-        return tsdbPersistence.get(TSDBQueryDto.builder()
-                .start(start)
-                .end(end)
-                .msResolution(msResolution)
-                .aggregator(aggregator)
-                .abilityCode(getDigitalTwin().getAbilityCode())
-                .entityCode(ThreadLocalUtil.getEntityCode())
-                .entityPropCode(getDigitalTwinPropertyName())
-                .propertyDefinitions(propertyList).build());
+        tsdbSingleAspectQueryDto.setPropertyDefinitions(propertyList);
+
+        return tsdbPersistence.get(tsdbSingleAspectQueryDto);
     }
 
     protected DataSet getPropertyValues(Set<String> propertyNames) throws Exception {

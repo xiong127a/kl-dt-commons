@@ -16,8 +16,8 @@ import com.zb.kl.kldtmetadata.types.OriginType;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
-import com.zb.kl.kldtskeleton.eventrouting.PublisherReference;
 import com.zb.kl.kldtskeleton.eventrouting.EventRouter;
+import com.zb.kl.kldtskeleton.eventrouting.PublisherReference;
 import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
 import com.zb.kl.kldtskeleton.service.IEventProvider;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
@@ -258,6 +258,10 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
         this.digitalSystemCode = digitalSystemCode;
     }
 
+    public DigitalSystemDefinition getDefinition() {
+        return definition;
+    }
+
     @Override
     public ModelType getModelType() {
         return ModelType.DigitalSystem;
@@ -268,7 +272,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
     }
 
     @Override
-    public void fireEvent(String eventCode, DateTime dateTime, DataSet dataSet) throws Exception {
+    public void fireEvent(String eventCode, DateTime dateTime, DataSet dataSet, Set<UUID> ips) throws Exception {
         EventDefinition eventDefinition = getEventDefinition(eventCode);
 
         fireEvent(eventDefinition, dateTime, dataSet);
@@ -291,7 +295,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
         publisher.setEventProvider(this);
 
         EventRouter eventRouter = EventRouter.getInstance();
-        eventRouter.sendEvent(publisher, dtEvent);
+        eventRouter.sendEvent(publisher, dtEvent, null);
     }
 
     @Override

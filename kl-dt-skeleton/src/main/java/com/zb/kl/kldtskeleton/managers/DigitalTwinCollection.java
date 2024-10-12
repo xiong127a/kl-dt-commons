@@ -2,7 +2,9 @@ package com.zb.kl.kldtskeleton.managers;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.convert.Convert;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
@@ -27,9 +29,16 @@ public class DigitalTwinCollection extends ConcurrentHashMap<String, DigitalTwin
     @Serial
     private static final long serialVersionUID = 5092054489178983686L;
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private static final ObjectMapper objectMapper;
 
-    private final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
+    private static final IgniteCacheAble igniteCacheAble;
+
+    static {
+        objectMapper = new ObjectMapper();
+        objectMapper.registerModule(new JavaTimeModule());
+
+        igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
+    }
 
     @Override
     public DigitalTwin get(Object twinCode) {
@@ -43,16 +52,18 @@ public class DigitalTwinCollection extends ConcurrentHashMap<String, DigitalTwin
         //TODO Optimize with manager and version number
         /* no exists in this node */
         Map<Object, Object> ipEntries = igniteCacheAble.getHashEntries(Constant.DIGITAL_TWIN + twinCode);
-        if (null !=ipEntries){
+        if (null != ipEntries) {
             Set<Object> ipSet = ipEntries.keySet();
             String twinIp = Convert.toStr(ipSet.toArray(new Object[0])[0]);
             if (null != twinIp) {
                 RemoteDigitalTwin remoteDigitalTwin = new RemoteDigitalTwin();
-                String value = igniteCacheAble.getString(DigitalTwin.getTwinDefinitionRedisKey(Convert.toStr(twinCode)));
+                String value = igniteCacheAble.getString(Convert.toStr(twinCode));
 
                 if (null != value) {
                     try {
-                        TwinningDefinition twinningDefinition = objectMapper.readValue(value, TwinningDefinition.class);
+                        Map<String, Object> map = objectMapper.readValue(value, new TypeReference<>() {
+                        });
+                        TwinningDefinition twinningDefinition =objectMapper.convertValue(map.get("twin"), TwinningDefinition.class);
                         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().fromDocument(twinningDefinition);
 
                         BeanUtil.copyProperties(digitalTwin, remoteDigitalTwin);

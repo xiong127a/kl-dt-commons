@@ -5,6 +5,8 @@ import com.zb.kl.kldtmetadata.metadata.EventDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
 
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * @date 2024/4/18 16:07
@@ -28,7 +30,7 @@ public interface IEventProvider {
      * @param dataSet
      * @throws Exception
      */
-    void fireEvent(String eventCode, DateTime dateTime, DataSet dataSet) throws Exception;
+    void fireEvent(String eventCode, DateTime dateTime, DataSet dataSet, Set<UUID> ips) throws Exception;
 
     /**
      * 获取事件定义列表

@@ -42,16 +42,23 @@ public class Constant {
     public static final String DIGITAL_TWIN = "DIGITAL:TWIN:";
     public static final String DIGITAL_SYSTEM = "DIGITAL:SYSTEM:";
     /**
-     * 孪生体 定义
-     */
-    public static final String DEFINITION_CODE = "TWIN:DEFINITION:";
-    /**
      * 公共领域code
      */
     public static final String PUBLIC_DOMAIN_CODE = "public_domain_code";
 
+    public static final String DIGITAL_TWIN_EVENT_TOPIC = "DIGITAL:TWIN:EVENT:TOPIC";
+
     //kl-dt-engine成功状态为100000，不是0
     public static final Integer ENGINE_SUCCESS_CODE = 100000;
+
+    /**
+     * 图数据库默认能力中心code
+     */
+    public static final String DEFAULT_ABILITY_CENTER_CODE = "kl_ability_center";
+
+    public static final String DIGITAL_TWIN_PROPERTY_CHANGE = "digitalTwinPropertyChange";
+
+    public static final String ORGANIZATION = "DT_organization";
 
     private Constant() {
         throw new IllegalStateException("Utility class");

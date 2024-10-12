@@ -71,7 +71,7 @@ public class TwinningDefinition extends BaseModelDefinition {
             // TODO 父孪生体模型关系是否继承
         }
         model.getEntityReferences().getLineages().add(this.getCode());
-        model.getEntityReferences().getReferences().addAll(this.getEntityReferences().getReferences());
+//        model.getEntityReferences().getReferences().addAll(this.getEntityReferences().getReferences()); // 下面merge时加入过
         model.setParentId(parentId);
 
         if (StringUtils.isBlank(this.getSkeleton())) {
@@ -114,7 +114,7 @@ public class TwinningDefinition extends BaseModelDefinition {
         if (null != baseProps && !baseProps.isEmpty()) {
             baseProps.parallelStream().forEachOrdered(prop -> {
                 if (!collect.contains(prop.getName())) {
-                    prop.setSourceType(OriginType.Extension.name());
+                    prop.setSourceType(OriginType.Builtin.name().equals(prop.getSourceType()) ? OriginType.Builtin.name() : OriginType.Extension.name());
                     model.getProperties().add(prop);
                 }
             });
@@ -185,7 +185,7 @@ public class TwinningDefinition extends BaseModelDefinition {
             if (null != baseEventDefinitions && !baseEventDefinitions.isEmpty()) {
                 baseEventDefinitions.parallelStream().forEachOrdered(prop -> {
                     if (!eventCollect.contains(prop.getName())) {
-                        prop.setSourceType(OriginType.Extension.name());
+                        prop.setSourceType(OriginType.Builtin.name().equals(prop.getSourceType()) ? OriginType.Builtin.name() : OriginType.Extension.name());
                         model.getEvents().add(prop);
                     }
                 });
@@ -202,6 +202,7 @@ public class TwinningDefinition extends BaseModelDefinition {
             if (null != baseSubscriptionDefinitions && !baseSubscriptionDefinitions.isEmpty()) {
                 baseSubscriptionDefinitions.parallelStream().forEachOrdered(prop -> {
                     if (!subscriptionCollect.contains(prop.getName())) {
+                        prop.setSourceType(OriginType.Builtin.name().equals(prop.getSourceType()) ? OriginType.Builtin.name() : OriginType.Extension.name());
                         model.getSubscriptions().add(prop);
                     }
                 });

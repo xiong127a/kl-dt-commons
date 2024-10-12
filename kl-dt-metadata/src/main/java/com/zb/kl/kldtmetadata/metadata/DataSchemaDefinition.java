@@ -1,5 +1,6 @@
 package com.zb.kl.kldtmetadata.metadata;
 
+import com.alibaba.fastjson.JSON;
 import com.zb.kl.kldtmetadata.types.ModelType;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -20,9 +21,13 @@ import java.util.Objects;
 @NoArgsConstructor
 @AllArgsConstructor
 @Data
-public class DataSchemaDefinition extends BaseDefinition implements Cloneable {
+public class DataSchemaDefinition extends BaseModelDefinition {
 
     private List<FieldDefinition> fields = new ArrayList<>();
+
+    public static DataSchemaDefinition from(String text) {
+        return JSON.parseObject(text, DataSchemaDefinition.class);
+    }
 
     public static DataSchemaDefinition fromJSON(JSONArray jsonArray) throws Exception {
 
@@ -62,10 +67,6 @@ public class DataSchemaDefinition extends BaseDefinition implements Cloneable {
             return false;
         }
         return true;
-    }
-
-    public List<FieldDefinition> getFields() {
-        return fields;
     }
 
     @Override

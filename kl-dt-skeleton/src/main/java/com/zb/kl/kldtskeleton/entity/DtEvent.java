@@ -2,7 +2,6 @@ package com.zb.kl.kldtskeleton.entity;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.date.DateTime;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.ModelType;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicDataSet;
@@ -35,7 +34,6 @@ import java.util.Map;
 @Builder
 @Data
 public class DtEvent implements Serializable {
-    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private static final String EVENT_DATA = "eventData";
 
     String abilityCode;

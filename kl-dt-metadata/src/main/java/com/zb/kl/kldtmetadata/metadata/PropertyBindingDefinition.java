@@ -18,5 +18,6 @@ public class PropertyBindingDefinition extends BaseObject {
 
     private String aspectId;
     private String digitalSystemID;
+    private String dataSchemaId;
     private Map<String, Object> extraInfos;
 }

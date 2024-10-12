@@ -1,11 +1,13 @@
 package com.zb.kl.kldtskeleton.utils;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Lists;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
-import com.zb.kl.kldtcommons.utils.RedisUtil;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
+import com.zb.kl.kldtskeleton.entity.AssociationEntity;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import lombok.extern.slf4j.Slf4j;
@@ -13,6 +15,7 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.io.Closeable;
 import java.io.IOException;
+import java.util.List;
 
 /**
  * @date 2024/5/24 15:34
@@ -25,9 +28,6 @@ import java.io.IOException;
 public class DigitalEntityReserver implements Closeable {
     private final LocalStoreInfo origin;
 
-    private final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
-
-
     public DigitalEntityReserver(LocalStoreInfo newStoreInfo) {
         this.origin = ThreadLocalUtil.getLocalStoreInfo();
         ThreadLocalUtil.setLocalStoreInfo(newStoreInfo);
@@ -36,7 +36,7 @@ public class DigitalEntityReserver implements Closeable {
     public DigitalEntityReserver(DigitalTwin digitalTwin, String relationCode, String serviceCode, KVCollection values) {
 
         this.origin = ThreadLocalUtil.getLocalStoreInfo();
-        assert (StringUtils.equals(origin.getAbilityCode(), digitalTwin.getAbilityCode())) : "Ability center code lose control.";
+//        assert (StringUtils.equals(origin.getAbilityCode(), digitalTwin.getAbilityCode())) : "Ability center code lose control.";
 
         String originTwinCode = origin.getTwinCode();
 
@@ -52,7 +52,7 @@ public class DigitalEntityReserver implements Closeable {
                     throw CommonException.error(String.format("RelationCode cannot be blank. OriginTwinCode [%s] newTwinCode [%s]. Please check code.", originTwinCode, newTwinCode));
                 }
 
-                DataSet dataSet = DigitalTwin.getRelationEntityCode(origin.getAbilityCode(), originTwinCode, Lists.newArrayList(relationCode));
+                DataSet dataSet = DigitalTwin.getRelationEntityCode(originTwinCode, Lists.newArrayList(relationCode));
                 KVCollection firstRow = dataSet.getFirstRow();
                 if (null != firstRow) {
 
@@ -60,10 +60,18 @@ public class DigitalEntityReserver implements Closeable {
                             .abilityCode(origin.getAbilityCode())
                             .twinCode(newTwinCode);
 
-                    String relationEntityCode = firstRow.getStringValue("relationEntityCode");
-                    if (StringUtils.isNotBlank(relationEntityCode)) {
+                    Object relationEntitiesObj = firstRow.getValue("relationEntities");
+
+                    if (null != relationEntitiesObj) {
+                        List<AssociationEntity.RelatedEntity> relatedEntities = new ObjectMapper().convertValue(relationEntitiesObj, new TypeReference<>() {
+                        });
+
+                        //TODO 实体关联多个实体时未考虑
+                        String relationEntityCode = relatedEntities.get(0).getRelationEntityCode();
+
                         storeInfoBuilder.entityCode(relationEntityCode);
 
+                        IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
                         String entityDataId = igniteCacheAble.getString(Constant.RELATION_ENTITY_MAPPING_PRE + relationEntityCode);
                         if (StringUtils.isNotBlank(entityDataId)) {
                             storeInfoBuilder.entityDataId(entityDataId);

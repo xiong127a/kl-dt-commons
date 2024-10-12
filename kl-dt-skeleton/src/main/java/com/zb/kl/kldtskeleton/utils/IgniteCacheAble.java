@@ -1,5 +1,7 @@
 package com.zb.kl.kldtskeleton.utils;
 
+import org.apache.ignite.Ignite;
+
 import java.util.Map;
 import java.util.Set;
 
@@ -31,6 +33,8 @@ public interface IgniteCacheAble {
     <V> boolean isMember(String key, V value);
 
     <V> void delSetValue(String key, V value);
+
+    boolean containKey(String key, String hashKey);
 
     <K, V> void addHashValue(String key, K hashKey, V hashValue);
 

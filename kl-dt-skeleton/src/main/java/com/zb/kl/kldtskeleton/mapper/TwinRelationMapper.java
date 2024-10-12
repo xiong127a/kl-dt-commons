@@ -1,6 +1,6 @@
 package com.zb.kl.kldtskeleton.mapper;
 
-import com.zb.kl.kldtcommons.entity.ArrangeDigitalTwinRelation;
+import com.zb.kl.kldtcommons.entity.ModelRelation;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
@@ -13,7 +13,7 @@ import java.util.List;
  **/
 public interface TwinRelationMapper {
 
-    ArrangeDigitalTwinRelation getRelation(@Param("twinId") String twinId, @Param("relationCode") String relationCode);
+    ModelRelation getRelation(@Param("twinCode") String twinCode, @Param("relationCode") String code);
 
-    List<ArrangeDigitalTwinRelation> getRelationList(@Param("twinId") String twinId);
+    List<ModelRelation> getRelationList(@Param("twinCode") String twinCode);
 }

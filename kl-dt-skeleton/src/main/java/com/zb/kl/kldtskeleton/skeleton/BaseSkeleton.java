@@ -2,6 +2,8 @@ package com.zb.kl.kldtskeleton.skeleton;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zb.kl.kldtcommons.common.attr.AttrOptionDynamic;
+import com.zb.kl.kldtcommons.common.attr.AttrOptions;
 import com.zb.kl.kldtmetadata.metadata.*;
 import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.ModelType;
@@ -12,6 +14,7 @@ import com.zb.kl.kldtskeleton.handlers.AbstractServiceHandler;
 import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
 import com.zb.kl.kldtskeleton.service.IEventProvider;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
+import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.HashMap;
@@ -25,7 +28,11 @@ import java.util.Map;
  * @author wangxy
  * @since 2024-01-09
  */
-public abstract class BaseSkeleton {
+public abstract class BaseSkeleton implements AttrOptionDynamic {
+
+    @Getter
+    final AttrOptions options = new AttrOptions();
+
     private String id;
     private String code;
     private String name;
