@@ -37,9 +37,9 @@ public class RelationshipDefinition extends BaseObject implements ISourceObject,
     private ModelType modelType;
 
     /**
-     * 连接类型（1-1、1-N、N-1、M-M）
+     * 连接类型（1-1、1-M、M-1、M-M）
      */
-    private String linkType;
+    private LinkType linkType = LinkType.UNKNOWN;
 
     /**
      * 可见性（0-隐藏、1-突出）

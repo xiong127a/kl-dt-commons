@@ -3,6 +3,7 @@ package com.zb.kl.kldtcommons.entity;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.zb.kl.kldtmetadata.types.LinkType;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -119,7 +120,7 @@ public class ModelRelation implements Serializable {
     
     @ApiModelProperty("连接类型（1-1、1-M、M-1、M-M）")
     @TableField("link_type")
-    private String linkType;
+    private LinkType linkType;
 
     /**
      * 可见性

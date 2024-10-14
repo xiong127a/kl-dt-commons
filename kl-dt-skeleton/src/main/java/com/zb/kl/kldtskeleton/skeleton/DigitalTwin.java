@@ -1269,8 +1269,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
                     if (relationCode.equals(entityRelation.getRelationCode())) {
                         //如果新关系是1-N，将之前关联的实体都重新放回去
-                        String oneToMany = "1-N";
-                        if (oneToMany.equals(dbTwinRelation.getLinkType())) {
+                        if (LinkType.O2M.equals(dbTwinRelation.getLinkType())) {
                             List<AssociationEntity.RelatedEntity> originRelationEntities = entityRelation.getRelatedEntities();
 
                             originRelationEntities.removeIf(originEntity -> relationEntityCode.equals(originEntity.getRelationEntityCode()));

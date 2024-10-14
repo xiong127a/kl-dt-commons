@@ -189,6 +189,10 @@
             <artifactId>minio</artifactId>
             <version>8.2.2</version>
         </dependency>
+        <dependency>
+            <groupId>com.zb.kl</groupId>
+            <artifactId>kl-dt-metadata</artifactId>
+        </dependency>
 
     </dependencies>
 

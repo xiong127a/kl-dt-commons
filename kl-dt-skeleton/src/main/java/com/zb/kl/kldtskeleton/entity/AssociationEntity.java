@@ -1,5 +1,6 @@
 package com.zb.kl.kldtskeleton.entity;
 
+import com.zb.kl.kldtmetadata.types.LinkType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -50,7 +51,7 @@ public class AssociationEntity implements Serializable {
     /**
      * 连接类型（1-1、1-M、M-1、M-M）
      */
-    private String linkType;
+    private LinkType linkType;
 
     private List<RelatedEntity> relatedEntities;
 
