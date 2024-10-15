@@ -71,7 +71,7 @@ import java.util.stream.Collectors;
 @KLEventDefinitions(events = {
         @KLEventDefinition(code = "EVENT_EntityDataChange", name = "实体属性变化事件",
                 description = "当实体属性只发生变化时，系统将根据变化条件自动触发该事件",
-                category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.SERVICE,
+                category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.PROPERTY,
                 fields = {
                         @KLFieldDefinition(code = "propertyCode", name = "属性编码", dataType = "STRING", description = "值发生变化的属性编码", ordinal = 1),
                         @KLFieldDefinition(code = "oldValue", name = "旧值", dataType = "VARIANT", description = "变化前的属性值", ordinal = 2),
@@ -80,7 +80,7 @@ import java.util.stream.Collectors;
         ,
         @KLEventDefinition(code = "EVENT_GoOnlineAndGoOffline", name = "孪生体上下线事件",
                 description = "孪生体上下线触发的事件 ",
-                category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.SERVICE,
+                category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.DIGITAL_TWIN,
                 fields = {
                         @KLFieldDefinition(code = "goOnline", name = "上线", dataType = "STRING", description = "上线消息", ordinal = 1),
                         @KLFieldDefinition(code = "goOffline", name = "下线", dataType = "STRING", description = "下线消息", ordinal = 2)
