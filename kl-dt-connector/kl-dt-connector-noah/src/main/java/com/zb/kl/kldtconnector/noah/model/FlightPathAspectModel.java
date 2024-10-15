@@ -1,13 +1,14 @@
 package com.zb.kl.kldtconnector.noah.model;
 
-import com.zb.kl.kldtskeleton.digital_system.definition.AbstractDigitalSystemAdapterProvider;
-import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystemAdapter;
-import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystemAdapterRequester;
+import com.zb.kl.kldtcommons.common.Constant;
+import com.zb.kl.kldtconnector.noah.adapter.FlightPathAdapter;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLAspectModel;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLPropertyDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLPropertyDefinitions;
+import com.zb.kl.kldtskeleton.digital_system.definition.AbstractDigitalSystemAdapterProvider;
+import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystemAdapter;
+import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystemAdapterRequester;
 import com.zb.kl.kldtskeleton.skeleton.AspectModel;
-import com.zb.kl.kldtconnector.noah.adapter.FlightPathAdapter;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
@@ -51,7 +52,10 @@ public class FlightPathAspectModel extends AspectModel implements DigitalSystemA
         try {
             Class<? extends DigitalSystemAdapter> clazz = this.getNeedAdapterClazz();
 
-            this.adapter = ((FlightPathAdapter) this.provider.getAdapterInstance(clazz, getDigitalTwin().getAbilityCode(), getDigitalTwin().getId(), this.getDigitalTwinPropertyId(), this.getProvider()));
+            this.adapter = ((FlightPathAdapter) this.provider.getAdapterInstance(clazz,
+//                    getDigitalTwin().getAbilityCode(),
+                    Constant.DEFAULT_ABILITY_CENTER_CODE,
+                    getDigitalTwin().getId(), this.getDigitalTwinPropertyId(), this.getProvider()));
 
             this.adapter.setAspectModel(this);
             this.adapter.processFlightPath();
