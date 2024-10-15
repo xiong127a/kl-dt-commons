@@ -1262,7 +1262,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     .relationEntityName(dbRelationTwinEntity.getEntityName())
                     .relationTwinId(dbRelationTwinEntity.getTwinId())
                     .build());
-            String oneToMany = "1-N";
             if (null != entityRelationsCache) {
 
                 //如果已经缓存，无论是什么类型关系，先将缓存删掉
@@ -1311,7 +1310,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             refreshTwinScope();
 
             //Insert entity relation data into nebula graph
-            String linkType = relationshipDefinition.getLinkType();
+            LinkType linkType = relationshipDefinition.getLinkType();
 
             List<TwinEntityRelaPropDto> propDtoArrayList = Lists.newArrayList(
                     TwinEntityRelaPropDto.builder()
@@ -1319,10 +1318,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                             .entityRelaPropValue(relationCode).build(),
                     TwinEntityRelaPropDto.builder()
                             .entityRelaPropCode("linkType")
-                            .entityRelaPropValue(linkType).build());
+                            .entityRelaPropValue(linkType.name()).build());
 
             DataSet relatedEntityDataSet = getRelaEntitiesFromGraph(Lists.newArrayList(relationCode));
-            if (oneToMany.equals(linkType)) {
+            if (LinkType.O2M.equals(linkType)) {
                 //检查图数据库中是否已经保存了该关联实体，如果保存了，则删掉该关联实体，重新保存
                 for (KVCollection kvCollection : relatedEntityDataSet.getData()) {
                     String nebulaRelationEntityCode = kvCollection.getStringValue("relationEntityCode");
