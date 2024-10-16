@@ -25,6 +25,8 @@ public enum DataType implements Serializable {
     TIMESTAMP(10, "Timestamp"),
     DATETIME(11, "DateTime"),
     JSON(12, "JSON"),
+    ENUM(38, "Enum"),
+    ENUM_ARRAY(39, "Enum_Array"),
     DATASET(13, "DataSet"),
     VARIANT(14, "Variant"),
     ASPECT(15, "Aspect"),
@@ -166,6 +168,8 @@ public enum DataType implements Serializable {
                     return BasicArray.convertFromObject(data, TIMESTAMP, Long.class);
                 case JSON_ARRAY:
                     return BasicArray.convertFromObject(data, JSON, JSONObject.class);
+                case ENUM_ARRAY:
+                    return BasicArray.convertFromObject(data, ENUM, String.class);
                 case POINT:
                     return BasicPoint.convertFromObject(data);
                 case LINESTRING:
@@ -179,7 +183,8 @@ public enum DataType implements Serializable {
                 case AUDIO:
                 case VIDEO:
                     return BasicJSON.convertFromObject(data);
-
+                case ENUM:
+                    return BasicEnum.convertFromObject(data);
                 default:
                     return BasicString.convertFromObject(data);
             }
@@ -217,6 +222,8 @@ public enum DataType implements Serializable {
             case BIGINTEGER_ARRAY:
             case TIMESTAMP_ARRAY:
             case JSON_ARRAY:
+            case ENUM:
+            case ENUM_ARRAY:
                 return false;
             default:
                 return true;
