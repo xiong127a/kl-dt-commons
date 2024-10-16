@@ -1,11 +1,14 @@
 package com.zb.kl.kldtskeleton.managers;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.common.collect.Lists;
 import com.zb.kl.kldtcommons.common.Constant;
+import com.zb.kl.kldtcommons.utils.NetUtil;
 import com.zb.kl.kldtmetadata.metadata.DigitalSystemDefinition;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.parser.managers.InternalDigitalSystemManager;
@@ -16,6 +19,7 @@ import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
 import java.io.Serial;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -49,7 +53,7 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
     @Override
     public DigitalSystem<?> get(Object key) {
         //JS DigitalSystems["24"] 这种写法报错，前面拼接一个#符号解决这个问题，然后把#符号去掉
-        String digitalSystemInstanceId = String.valueOf(key).replace("#","");
+        String digitalSystemInstanceId = String.valueOf(key).replace("#", "");
         for (Entry<String, DigitalSystem<?>> digitalSystemEntry : entrySet()) {
 
             if (digitalSystemEntry.getKey().equals(key)) {
@@ -62,7 +66,7 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
         for (String digitalSystemKey : digitalSystemKeys) {
             digitalSystemConnParamObj = igniteCacheAble.getHashValue(digitalSystemKey, digitalSystemInstanceId);
 
-            if (null != digitalSystemConnParamObj){
+            if (null != digitalSystemConnParamObj) {
                 break;
             }
         }
@@ -73,7 +77,7 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
             return null;
         }
 
-        DigitalSystem<?> digitalSystem = initDigitalSystem(digitalSystemConnParamObj);
+        DigitalSystem<?> digitalSystem = initDigitalSystem(digitalSystemConnParamObj, digitalSystemInstanceId);
         put(digitalSystemInstanceId, digitalSystem);
 
         log.info("Digital system [systemCode={}] init completed.", digitalSystemInstanceId);
@@ -82,7 +86,7 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
     }
 
     @NotNull
-    public DigitalSystem<?> initDigitalSystem(Object digitalSystemConnParamObj) {
+    public DigitalSystem<?> initDigitalSystem(Object digitalSystemConnParamObj, String digitalSystemInstanceId) {
         Map<String, Object> digitalSystemConnParam;
         try {
             digitalSystemConnParam = objectMapper.readValue(Convert.toStr(digitalSystemConnParamObj), new TypeReference<>() {
@@ -104,7 +108,38 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
         }
 
         digitalSystem.initializeEntity();
+
+        if (null != digitalSystemInstanceId) {
+            cacheInstanceHost(digitalSystemInstanceId);
+        }
+
         return digitalSystem;
+    }
+
+    private void cacheInstanceHost(String digitalSystemInstanceId) {
+        String host = NetUtil.getFirstNonLoopbackAddress(true, false);
+        List<String> hosts = igniteCacheAble.getHashValue(Constant.DIGITAL_SYSTEM_IP, digitalSystemInstanceId);
+        if (CollUtil.isNotEmpty(hosts)) {
+            hosts.add(host);
+        } else {
+            hosts = Lists.newArrayList(host);
+        }
+
+        igniteCacheAble.addHashValue(Constant.DIGITAL_SYSTEM_IP, digitalSystemInstanceId, hosts);
+    }
+
+    public void removeInstanceHostCache(String digitalSystemInstanceId) {
+        String host = NetUtil.getFirstNonLoopbackAddress(true, false);
+        List<String> hosts = igniteCacheAble.getHashValue(Constant.DIGITAL_SYSTEM_IP, digitalSystemInstanceId);
+        if (CollUtil.isNotEmpty(hosts)) {
+            hosts.remove(host);
+
+            if (CollUtil.isNotEmpty(hosts)) {
+                igniteCacheAble.addHashValue(Constant.DIGITAL_SYSTEM_IP, digitalSystemInstanceId, hosts);
+            } else {
+                igniteCacheAble.hashDel(Constant.DIGITAL_SYSTEM_IP, digitalSystemInstanceId);
+            }
+        }
     }
 
     @Override

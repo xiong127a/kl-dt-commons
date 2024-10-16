@@ -20,10 +20,6 @@ public class Constant {
      */
     public static final String DIGITAL_TWIN_CREATED_CODE = "TWIN:CODE";
     /**
-     * 孪生体更新时刘成使用数据
-     */
-    public static final String DIGITAL_TWIN_UPDATE = "update_";
-    /**
      * 孪生体实体数据redis前缀
      */
     public static final String DIGITAL_TWIN_ENTITY_PRE = "ENTITY:DATA:";
@@ -39,7 +35,17 @@ public class Constant {
      * 孪生体 实体code-数据code映射关系
      */
     public static final String RELATION_ENTITY_MAPPING_PRE = "ENTITY:DATA:MAPPING:";
+    /**
+     * 孪生体 孪生体code-所在节点映射关系
+     */
     public static final String DIGITAL_TWIN = "DIGITAL:TWIN:";
+    /**
+     * 数据源 数数据源实例id-所在节点映射关系
+     */
+    public static final String DIGITAL_SYSTEM_IP = "DIGITAL:SYSTEM:IP";
+    /**
+     * 数据源定义信息
+     */
     public static final String DIGITAL_SYSTEM = "DIGITAL:SYSTEM:";
     /**
      * 公共领域code
