@@ -71,7 +71,7 @@ import java.util.stream.Collectors;
 @KLEventDefinitions(events = {
         @KLEventDefinition(code = "EVENT_EntityDataChange", name = "实体属性变化事件",
                 description = "当实体属性只发生变化时，系统将根据变化条件自动触发该事件",
-                category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.SERVICE,
+                category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.PROPERTY,
                 fields = {
                         @KLFieldDefinition(code = "propertyCode", name = "属性编码", dataType = "STRING", description = "值发生变化的属性编码", ordinal = 1),
                         @KLFieldDefinition(code = "oldValue", name = "旧值", dataType = "VARIANT", description = "变化前的属性值", ordinal = 2),
@@ -80,7 +80,7 @@ import java.util.stream.Collectors;
         ,
         @KLEventDefinition(code = "EVENT_GoOnlineAndGoOffline", name = "孪生体上下线事件",
                 description = "孪生体上下线触发的事件 ",
-                category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.SERVICE,
+                category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.DIGITAL_TWIN,
                 fields = {
                         @KLFieldDefinition(code = "goOnline", name = "上线", dataType = "STRING", description = "上线消息", ordinal = 1),
                         @KLFieldDefinition(code = "goOffline", name = "下线", dataType = "STRING", description = "下线消息", ordinal = 2)
@@ -88,10 +88,6 @@ import java.util.stream.Collectors;
 })
 @KLDigitalTwin(name = "DigitalTwin")
 public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IPropertyProvider, IEventObserver {
-
-    @Getter
-    @Setter
-    private String abilityCode;
     /**
      * 孪生体所在节点ip
      */
@@ -377,7 +373,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         String url = HTTP_PREFIX + hostAddress + ":" + SpringContextUtil.getBean(NebulaUrlConfig.class).getDeleteTwinEntityUrl();
         Map<String, Object> responseMap;
         try {
-            TwinEntityCreateDto entityCreateDto = TwinEntityCreateDto.builder().abilityCode(getAbilityCode()).twinCode(getCode()).build();
+            TwinEntityCreateDto entityCreateDto = TwinEntityCreateDto.builder().abilityCode(Constant.DEFAULT_ABILITY_CENTER_CODE).twinCode(getCode()).build();
 
             String responseStr = HttpUtil.post(url, objectMapper.writeValueAsString(entityCreateDto));
             responseMap = objectMapper.readValue(responseStr, new TypeReference<>() {
@@ -424,7 +420,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         if (subscriptionDefinitionMap != null && provider != null) {
             subscriptionDefinitionMap.values().forEach(subDef -> {
                 try {
-                    provider.cleanSubscriber(subDef, abilityCode, getCode());
+                    provider.cleanSubscriber(subDef, null, getCode());
                 } catch (Exception e) {
                     log.error("cleanEventCache error", e);
                 }
@@ -484,7 +480,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     SubscriptionDefinition.Trigger trigger = subscript.getTrigger();
 
                     //TODO:
-                    String topic = eventRouter.generateTopic(abilityCode, trigger.getTriggerCode(), subscript.getEventCode(), trigger.getMemberCode(),
+                    String topic = eventRouter.generateTopic(null, trigger.getTriggerCode(), subscript.getEventCode(), trigger.getMemberCode(),
                             null, subscript.getCode(), getCode(), null);
 
                     //一个订阅者对应一个处理器
@@ -591,7 +587,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             final Map<String, Object> attr = new HashMap<>();
             attr.put("propertyName", propertyName);
             attr.put("aspectPropName", aspectPropName);
-            attr.put("abilityCode", abilityCode);
+            attr.put("abilityCode", ThreadLocalUtil.getAbilityCode());
             attr.put("oldValue", oldValue);
             attr.put("propertyValue", propertyValue);
             return attr;
@@ -822,7 +818,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public DataSet executeRelationTwinService(String relationTwinCode, String serviceCode, KVCollection params, String relationCode) throws Exception {
         DigitalTwin targetTwin = new DigitalTwin();
         targetTwin.setCode(relationTwinCode);
-        targetTwin.setAbilityCode(abilityCode);
 
         try (DigitalEntityReserver reserver = new DigitalEntityReserver(targetTwin, relationCode, serviceCode, params)) {
             return digitalTwinManager.getEntity(getCode()).executeService(serviceCode, params);
@@ -1153,7 +1148,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
             executeEventHandler(dtEvent, subDef, twinEntities);
             // 处理完订阅者逻辑后，清除缓存
-            getEventProvider(Constant.DIGITAL_TWIN_PROPERTY_CHANGE).cleanSubscriber(subDef, abilityCode, getCode());
+            getEventProvider(Constant.DIGITAL_TWIN_PROPERTY_CHANGE).cleanSubscriber(subDef, null, getCode());
         }
         log.warn("Process Event completed.");
     }
@@ -1173,7 +1168,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
                             .entityCode(twinEntity.getEntityCode())
                             .entityDataId(twinEntity.getEntityDataId())
-                            .abilityCode(abilityCode)
+                            .abilityCode(twinEntity.getAbilityCode())
                             .twinCode(getCode()).build());
 
                     IServiceHandler eventHandler = eventHandlerCollection.get(subDef.getCode());
@@ -1588,7 +1583,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "Params[entityCode, entityName, entityDataId] can't be null or empty!");
         }
 
-        assert (StringUtils.equals(getAbilityCode(), ThreadLocalUtil.getAbilityCode()) && StringUtils.equals(getCode(), ThreadLocalUtil.getTwinCode())) : "Add digital twin environment los control";
+        assert (StringUtils.equals(getCode(), ThreadLocalUtil.getTwinCode())) : "Add digital twin environment los control";
 
         if (hasTwinEntity(entityCode)) {
 
@@ -1622,7 +1617,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 entityId = UUID.randomUUID().toString();
             }
             if (StrUtil.isEmpty(abilityCode)) {
-                abilityCode = this.abilityCode;
+                abilityCode = ThreadLocalUtil.getAbilityCode();
             }
             if (StrUtil.isEmpty(twinName)) {
                 twinName = getName();

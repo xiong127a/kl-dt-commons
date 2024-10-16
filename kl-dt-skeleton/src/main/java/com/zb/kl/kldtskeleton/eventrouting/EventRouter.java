@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.google.common.collect.Sets;
+import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
@@ -149,21 +150,22 @@ public class EventRouter implements Serializable {
     private String getGroupId(AspectModel aspectModel, String eventUID) {
         return eventUID +
                 "#" +
-                DigestUtils.md5Hex(aspectModel.getDigitalTwin().getAbilityCode()
-                        + "-" + aspectModel.getDigitalTwin().getCode()
-                        + "-" + aspectModel.getDigitalTwinPropertyName());
+                DigestUtils.md5Hex(//aspectModel.getDigitalTwin().getAbilityCode()
+                        Constant.DEFAULT_ABILITY_CENTER_CODE
+                                + "-" + aspectModel.getDigitalTwin().getCode()
+                                + "-" + aspectModel.getDigitalTwinPropertyName());
     }
 
     public void subscribe(PublisherReference publisher, SubscriberReference subscriber, String eventUid, String eventName) throws StatusCodeException {
         IEventObserver eventObserver = subscriber.getEventObserver();
 
-        String abilityCode;
+        String abilityCode = Constant.DEFAULT_ABILITY_CENTER_CODE;
         if (!(eventObserver instanceof AspectModel aspect)) {
             log.error("EventRouter subscribe error ! Lack abilityCode !");
 
             return;
         } else {
-            abilityCode = aspect.getDigitalTwin().getAbilityCode();
+//            abilityCode = aspect.getDigitalTwin().getAbilityCode();
         }
 
         AbilityCenterSubscriptionCollection centerSubscriptionCollection = platformSubscriptionCollection.computeIfAbsent(Long.valueOf(abilityCode), id -> new AbilityCenterSubscriptionCollection());

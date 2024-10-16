@@ -469,13 +469,13 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         internalSetProperty(property, propertyValue, utcMillis);
 
         if (definition.getIsLogged()) {
-            tsdbPersistence.save(TSDBSaveDto.builder().abilityCode(digitalTwin.getAbilityCode())
+            tsdbPersistence.save(TSDBSaveDto.builder()
+                    .abilityCode(ThreadLocalUtil.getAbilityCode())
                     .entityCode(ThreadLocalUtil.getEntityCode())
                     .entityPropCode(getDigitalTwinPropertyName())
                     .aspectAttrCode(propertyName)
                     .propertyValue(propertyValue)
-                    .millis(utcMillis)
-                    .build());
+                    .millis(utcMillis).build());
         }
     }
 
@@ -484,7 +484,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      * @return
      */
     private String getEntityDataKey() {
-        return Constant.DIGITAL_TWIN_ENTITY_PRE + getDigitalTwin().getAbilityCode() + ":" + getDigitalTwin().getCode() + ":" + ThreadLocalUtil.getEntityDataId();
+        return Constant.DIGITAL_TWIN_ENTITY_PRE + ThreadLocalUtil.getAbilityCode() + ":" + getDigitalTwin().getCode() + ":" + ThreadLocalUtil.getEntityDataId();
     }
 
     public void initBuildInProperties() {
@@ -853,7 +853,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
     @Override
     public void processEvent(DtEvent dtEvent) throws Exception {
-        LOG.warn("start process Event !");
+        /*LOG.warn("start process Event !");
 
         if (null == dtEvent) {
             return;
@@ -867,7 +867,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
-                .abilityCode(getDigitalTwin().getAbilityCode())
+                .abilityCode(ThreadLocalUtil.getAbilityCode())
                 .twinCode(getDigitalTwin().getCode()).build());
 
         KVCollection payLoad = dtEvent.getPayload();
@@ -911,7 +911,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             }
         }
 
-        LOG.warn("Process Event completed!");
+        LOG.warn("Process Event completed!");*/
     }
 
     @Override

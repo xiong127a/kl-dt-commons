@@ -1,11 +1,12 @@
 package com.zb.kl.kldtconnector.noah.model;
 
+import com.zb.kl.kldtcommons.common.Constant;
+import com.zb.kl.kldtconnector.noah.NoahDigitalSystem;
+import com.zb.kl.kldtconnector.noah.adapter.FlightPlanAdapter;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystemAdapter;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystemAdapterRequester;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystemConnParam;
 import com.zb.kl.kldtskeleton.skeleton.AspectModel;
-import com.zb.kl.kldtconnector.noah.NoahDigitalSystem;
-import com.zb.kl.kldtconnector.noah.adapter.FlightPlanAdapter;
 
 import java.util.Map;
 
@@ -45,7 +46,10 @@ public class FlightPlanAspectModel extends AspectModel implements DigitalSystemA
                 return null;
             }
 
-            this.adapter = ((FlightPlanAdapter<AspectModel, DigitalSystemConnParam>) this.digitalSystemProvider.getAdapterInstance(clazz, getDigitalTwin().getAbilityCode(), getDigitalTwin().getId(), getDigitalTwinPropertyId(), this.getProvider()));
+            this.adapter = ((FlightPlanAdapter<AspectModel, DigitalSystemConnParam>) this.digitalSystemProvider.getAdapterInstance(clazz,
+//                    getDigitalTwin().getAbilityCode(),
+                    Constant.DEFAULT_ABILITY_CENTER_CODE,
+                    getDigitalTwin().getId(), getDigitalTwinPropertyId(), this.getProvider()));
 
             return this.adapter.listFlightPlanPage(param.get("current"), param.get("size"));
         } catch (Exception e) {
