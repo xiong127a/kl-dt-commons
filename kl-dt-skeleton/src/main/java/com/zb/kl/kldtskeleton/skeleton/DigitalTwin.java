@@ -1239,7 +1239,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             //如果入参relationTwinCode不为空，校验要设置的关联孪生体code与这个关系中关联孪生体code是否相同
             if (null != relationTwinCode) {
 
-                String definitionRelationTwinCode = relationshipDefinition.getCode();
+                String definitionRelationTwinCode = relationshipDefinition.getModelCode();
                 if (!definitionRelationTwinCode.equals(relationTwinCode)) {
                     log.error("The twin code to be set [{}] is different from the twin code in the relation definition [{}]",
                             relationTwinCode, definitionRelationTwinCode);
@@ -1288,6 +1288,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     .twinId(getId())
                     .relationTwinCode(dbRelationTwinEntity.getTwinCode())
                     .entityCode(ThreadLocalUtil.getEntityCode())
+                    .entityName(dbRelationTwinEntity.getEntityName())
                     .linkType(relationshipDefinition.getLinkType())
                     .relatedEntities(relatedEntities)
                     .build();
@@ -1495,7 +1496,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 .twinRelationCodeList(relationCodes)
                 .build();
 
-        String url = HTTP_PREFIX + hostAddress + ":" + SpringContextUtil.getBean(NebulaUrlConfig.class).getGetRelaEntityCode();
+        String url = HTTP_PREFIX + hostAddress + ":" + SpringContextUtil.getBean(NebulaUrlConfig.class).getRelaEntities();
         String responseStr = HttpUtil.post(url, objectMapper.writeValueAsString(relaDataQueryDto));
         Map<String, Object> responseMap = objectMapper.readValue(responseStr, new TypeReference<>() {
         });
@@ -1522,7 +1523,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             KVCollection kvCollection;
             for (Map<String, Object> map : dataList) {
 
-                String relaTwinCode = String.valueOf(map.get("rela_twin_code"));
+                String relaTwinCode = String.valueOf(map.get("relaTwinCode"));
                 DigitalTwin digitalTwin = digitalTwinManager.getEntity(relaTwinCode);
                 if (null == digitalTwin) {
                     log.error("Cannot obtain Related [RelaTwinCode={}].", relationCodes);
@@ -1530,10 +1531,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     throw CommonException.error(String.format("Cannot obtain Related [RelaTwinCode=%s].", relaTwinCode));
                 }
                 kvCollection = new KVCollection();
-                kvCollection.put("relationEntityCode", new BasicString(String.valueOf(map.get("entity_code"))));
-                kvCollection.put("relationEntityName", new BasicString(String.valueOf(map.get("entity_name"))));
-                kvCollection.put("relationTwinCode", new BasicString(String.valueOf(map.get("rela_twin_code"))));
-                map.entrySet().removeIf(stringObjectEntry -> Lists.newArrayList("entity_code", "entity_name", "rela_twin_code").contains(stringObjectEntry.getKey()));
+                kvCollection.put("relationEntityCode", new BasicString(String.valueOf(map.get("entityCode"))));
+                kvCollection.put("relationEntityName", new BasicString(String.valueOf(map.get("entityName"))));
+                kvCollection.put("relationTwinCode", new BasicString(String.valueOf(map.get("relaTwinCode"))));
+                map.entrySet().removeIf(stringObjectEntry -> Lists.newArrayList("entityCode", "entityName", "relaTwinCode").contains(stringObjectEntry.getKey()));
                 for (Map.Entry<String, Object> dataEntry : map.entrySet()) {
 
                     String key = dataEntry.getKey();
