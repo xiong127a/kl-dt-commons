@@ -1081,9 +1081,26 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     public void setAspectDefinitionMap(List<AspectDefinition> aspectDefinitions) {
         Map<String, AspectDefinition> map = Maps.newHashMap();
+        if (CollUtil.isNotEmpty(propertyBindingDefinitionMap)) {
+            List<String> bindingAspectIds = propertyBindingDefinitionMap.values().stream().map(PropertyBindingDefinition::getAspectId).toList();
 
-        if (CollUtil.isNotEmpty(aspectDefinitions)) {
-            for (AspectDefinition aspectDefinition : aspectDefinitions) {
+            List<String> lackAspectIds = aspectDefinitions.stream()
+                    .filter(Objects::nonNull)
+                    .map(AspectDefinition::getId)
+                    .filter(id -> !bindingAspectIds.contains(id))
+                    .toList();
+
+            if (!lackAspectIds.isEmpty()) {
+                log.error("Twin[twinCode={}] lack [aspectIds={}]. Please check twinDefinition[twinDefinition={}].",
+                        getCode(), lackAspectIds, twinningDefinition);
+
+                throw CommonException.error(String.format("Twin[twinCode=%s] lack [aspectIds=%s]. Please check twinDefinition[twinDefinition=%s].",
+                        getCode(), lackAspectIds, twinningDefinition));
+            }
+
+
+            List<AspectDefinition> filterNullAspects = aspectDefinitions.stream().filter(Objects::nonNull).toList();
+            for (AspectDefinition aspectDefinition : filterNullAspects) {
                 map.put(aspectDefinition.getId(), aspectDefinition);
             }
         }
