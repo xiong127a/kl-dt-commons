@@ -3,6 +3,7 @@ package com.zb.kl.kldtskeleton.skeleton;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
+import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpUtil;
@@ -28,6 +29,8 @@ import com.zb.kl.kldtmetadata.types.*;
 import com.zb.kl.kldtmetadata.types.basictypes.*;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
+import com.zb.kl.kldtmetadata.utils.DataSchemaDefinitionFactory;
+import com.zb.kl.kldtmetadata.utils.DataSetInstanceFactory;
 import com.zb.kl.kldtmetadata.utils.EntityUtilities;
 import com.zb.kl.kldtppp.entity.dto.*;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
@@ -35,8 +38,6 @@ import com.zb.kl.kldtskeleton.config.NebulaUrlConfig;
 import com.zb.kl.kldtskeleton.entity.AssociationEntity;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
-import com.zb.kl.kldtskeleton.event.IEventProvider;
-import com.zb.kl.kldtskeleton.event.PropertyChangeEvent;
 import com.zb.kl.kldtskeleton.eventrouting.EventRouter;
 import com.zb.kl.kldtskeleton.handlers.AbstractServiceHandler;
 import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
@@ -44,6 +45,7 @@ import com.zb.kl.kldtskeleton.managers.BaseManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.service.IEventObserver;
+import com.zb.kl.kldtskeleton.service.IEventProvider;
 import com.zb.kl.kldtskeleton.service.IPropertyProvider;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import com.zb.kl.kldtskeleton.utils.*;
@@ -55,6 +57,7 @@ import org.json.JSONObject;
 import org.mozilla.javascript.Scriptable;
 
 import javax.validation.constraints.NotNull;
+import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -69,25 +72,64 @@ import java.util.stream.Collectors;
         @KLPropertyDefinition(name = "parentName", description = "Parent name of the DigitalTwin", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"})
 })
 @KLEventDefinitions(events = {
-        @KLEventDefinition(code = "EVENT_EntityDataChange", name = "实体属性变化事件",
-                description = "当实体属性只发生变化时，系统将根据变化条件自动触发该事件",
+        @KLEventDefinition(code = Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT, name = "实体属性变化事件",
+                description = "当实体属性值发生变化时，系统将根据变化条件自动触发该事件",
                 category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.PROPERTY,
                 fields = {
                         @KLFieldDefinition(code = "propertyCode", name = "属性编码", dataType = "STRING", description = "值发生变化的属性编码", ordinal = 1),
                         @KLFieldDefinition(code = "oldValue", name = "旧值", dataType = "VARIANT", description = "变化前的属性值", ordinal = 2),
                         @KLFieldDefinition(code = "newValue", name = "新值", dataType = "VARIANT", description = "变化后的属性值", ordinal = 3)
-                })
-        ,
-        @KLEventDefinition(code = "EVENT_GoOnlineAndGoOffline", name = "孪生体上下线事件",
+                }),
+        @KLEventDefinition(code = Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT, name = "实体属性跟踪事件",
+                description = "当实体属性值发生变化时，自动触发该事件",
+                category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.PROPERTY,
+                fields = {
+                        @KLFieldDefinition(code = "propertyCode", name = "属性编码", dataType = "STRING", description = "值发生变化的属性编码", ordinal = 1),
+                        @KLFieldDefinition(code = "oldValue", name = "旧值", dataType = "VARIANT", description = "变化前的属性值", ordinal = 2),
+                        @KLFieldDefinition(code = "newValue", name = "新值", dataType = "VARIANT", description = "变化后的属性值", ordinal = 3),
+                        @KLFieldDefinition(code = "timestamp", name = "更新时间", dataType = "TIMESTAMP", description = "属性值更新时间", ordinal = 4)
+                }),
+        @KLEventDefinition(code = Constant.DIGITAL_TWIN_ONLINE_OFFLINE_EVENT, name = "孪生体上下线事件",
                 description = "孪生体上下线触发的事件 ",
                 category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.DIGITAL_TWIN,
                 fields = {
-                        @KLFieldDefinition(code = "goOnline", name = "上线", dataType = "STRING", description = "上线消息", ordinal = 1),
-                        @KLFieldDefinition(code = "goOffline", name = "下线", dataType = "STRING", description = "下线消息", ordinal = 2)
-                })
+                        @KLFieldDefinition(code = "status", name = "状态", dataType = "STRING", description = "上下线事件状态 OFFLINE:下线，ONLINE:上线", ordinal = 1),
+                        @KLFieldDefinition(code = "triggerTime", name = "触发时间", dataType = "TIMESTAMP", description = "上下线事件发生的时间", ordinal = 2)
+                }),
+        @KLEventDefinition(code = Constant.DIGITAL_TWIN_RELATION_CHANGE_EVENT, name = "孪生体关系变化事件",
+                description = "孪生体关系变化触发的事件 ",
+                category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.RELATION,
+                fields = {
+                        // relationCode、relationName、relationTwinCode、relationEntityCode
+                        @KLFieldDefinition(code = "relationCode", name = "关系编码", dataType = "String", description = "关系编码", ordinal = 1),
+                        @KLFieldDefinition(code = "oldRelation", name = "老关系信息", dataType = "DataSet", description = "老孪生体实体关系信息", ordinal = 2),
+                        @KLFieldDefinition(code = "newRelation", name = "新关系信息", dataType = "DataSet", description = "新孪生体实体关系信息", ordinal = 3),
+                        @KLFieldDefinition(code = "relationProperty", name = "关系属性", dataType = "DataSet", description = "关系属性", ordinal = 4)
+                }),
+        @KLEventDefinition(code = Constant.DIGITAL_TWIN_ENTITY_SERVICE_EVENT, name = "实体服务执行事件",
+                description = "孪生体实体服务执行结束后触发 ",
+                category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.SERVICE,
+                fields = {
+                        @KLFieldDefinition(code = "twinCode", name = "孪生体Code", dataType = "STRING", description = "孪生体", ordinal = 1),
+                        @KLFieldDefinition(code = "serviceCode", name = "服务编码", dataType = "STRING", description = "服务编码", ordinal = 2),
+                        @KLFieldDefinition(code = "params", name = "参数", dataType = "DataSet", description = "服务需要传的参数", ordinal = 3),
+                        @KLFieldDefinition(code = "result", name = "结果", dataType = "DataSet", description = "服务结果集", ordinal = 4)
+                }),
+        @KLEventDefinition(code = Constant.DIGITAL_TWIN_ENTITY_LIFE_CYCLE_EVENT, name = "实体生命周期事件",
+                description = "实体创建和销毁的时候触发 ",
+                category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.ENTITY,
+                fields = {
+                        @KLFieldDefinition(code = "twinCode", name = "孪生体code", dataType = "STRING", description = "孪生体", ordinal = 1),
+                        @KLFieldDefinition(code = "entityCode", name = "实体code", dataType = "STRING", description = "实体code", ordinal = 2),
+                        @KLFieldDefinition(code = "status", name = "状态", dataType = "STRING", description = "CREATE:创建，DESTROY:销毁", ordinal = 3),
+                }),
 })
 @KLDigitalTwin(name = "DigitalTwin")
-public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IPropertyProvider, IEventObserver {
+public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IPropertyProvider, IEventObserver, IEventProvider {
+
+    @Getter
+    @Setter
+    private String abilityCode;
     /**
      * 孪生体所在节点ip
      */
@@ -106,7 +148,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     private Integer status;
 
     private static final String ADD_TWIN_ENTITY_SERVICE = "addTwinEntity";
-    private static final String EVENT_ENTITY_DATA_CHANGE = "EVENT_EntityDataChange";
     private static final String HTTP_PREFIX = "http://";
     private static final String SET_ASPECT_PROP_VALUES_DESC = """
             Aspect property values in JSON format:
@@ -229,25 +270,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         entity.setSubscriptionDefinitionMap(document.getSubscriptions());
         // 事件定义
         entity.option(DigitalTwinOption.EVENT_DEFINITION_MAP, entity.setEventDefinitionMap(document.getEvents()));
-        // 属性改变事件处理器
-        entity.getEventProviderMap().put(Constant.DIGITAL_TWIN_PROPERTY_CHANGE, new PropertyChangeEvent(entity));
 
         String hostAddress = NetUtil.getFirstNonLoopbackAddress(true, false);
         entity.setHostAddress(hostAddress);
 
         return entity;
-    }
-
-    /**
-     * 获取事件处理器
-     * @return
-     */
-    public Map<String, IEventProvider> getEventProviderMap() {
-        return option(DigitalTwinOption.EVENT_OPTION);
-    }
-
-    public IEventProvider getEventProvider(String eventCode) {
-        return getEventProviderMap().get(eventCode);
     }
 
     /**
@@ -347,12 +374,43 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         String twinCodeCacheKey = getTwinCodeCacheKey();
         igniteCacheAble.addHashValue(twinCodeCacheKey, hostAddress, null);
         log.info("Add twin cache [key={} value={}].", twinCodeCacheKey, hostAddress);
+
+        // 上线事件
+        String status = "ONLINE";
+        goOnlineAndGoOffline(status);
     }
 
     public void stopDigitalTwin() {
         this.setStatus(DigitalTwinStatus.DISABLE.getCode());
-
         igniteCacheAble.delKey(getTwinCodeCacheKey());
+
+        // 下线事件
+        String status = "OFFLINE";
+        goOnlineAndGoOffline(status);
+    }
+
+    public void goOnlineAndGoOffline(String status){
+        try{
+            // 下线事件触发
+            EventDefinition eventDefinition = getEventDefinition(Constant.DIGITAL_TWIN_ONLINE_OFFLINE_EVENT);
+            if (eventDefinition == null) {
+                return;
+            }
+            EventRouter eventRouter = EventRouter.getInstance();
+            String cacheKey = eventRouter.getMatchTree().cacheKeyCreate(null, getCode(), Constant.DIGITAL_TWIN_ONLINE_OFFLINE_EVENT);
+            Set<UUID> ips = eventRouter.getMatchTree().isEventSubscribe(cacheKey, null);
+            if(CollUtil.isEmpty(ips)){
+                return;
+            }
+            DataSet dataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.TWIN_ONLINE_AND_OFFLINE_EVENT);
+            KVCollection result = new KVCollection();
+            result.put("status", new BasicString(status));
+            result.put("triggerTime", new BasicTimestamp(System.currentTimeMillis()));
+            dataSet.addRow(result);
+            fireEvent(Constant.DIGITAL_TWIN_ONLINE_OFFLINE_EVENT, null, dataSet);
+        }catch (Exception e){
+            log.error("Stop digital twin event error", e);
+        }
     }
 
     public void onLineDigitalTwin() {
@@ -415,12 +473,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     /**
      * 清楚所有事件ignite缓存
      */
-    public void cleanEventCache() {
-        IEventProvider provider = getEventProvider(Constant.DIGITAL_TWIN_PROPERTY_CHANGE);
-        if (subscriptionDefinitionMap != null && provider != null) {
+    public void cleanEventCache(){
+        EventRouter eventRouter = EventRouter.getInstance();
+        if(subscriptionDefinitionMap != null){
             subscriptionDefinitionMap.values().forEach(subDef -> {
                 try {
-                    provider.cleanSubscriber(subDef, null, getCode());
+                    String cacheKey = eventRouter.getMatchTree().cacheKeyCreate(null, subDef.getTrigger().getTriggerCode(), subDef.getEventCode());
+                    eventRouter.getMatchTree().cleanSubscriber(subDef, cacheKey);
                 } catch (Exception e) {
                     log.error("cleanEventCache error", e);
                 }
@@ -491,13 +550,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     subscriptionDefinitions.add(subscript);
 
                     // 缓存订阅者
-                    getEventProvider(Constant.DIGITAL_TWIN_PROPERTY_CHANGE).cacheSubscribe(topic, subscript);
+                    String cacheKey = eventRouter.getMatchTree().cacheKeyCreate(null, trigger.getTriggerCode(), subscript.getEventCode());
+                    eventRouter.getMatchTree().cacheSubscribe(cacheKey, subscript);
 
                     //以孪生体维度订阅topic,孪生体收到消息后再分发到各个订阅实体上
                     if (subscribedTopics.add(topic)) {
                         eventRouter.subscribe(topic, this);
                     }
-
                 } catch (Exception e) {
                     log.error("Can't create event handler for DigitalTwin [{}] [errorMsg={}]", getCode(), e.getMessage());
 
@@ -582,16 +641,17 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         TimeValue oldValue = property.getTimeValue(aspectPropName);
         internalSetProperty(property, aspectPropName, propertyValue, utcMillis);
 
-        // 属性改变事件触发
-        getEventProvider(Constant.DIGITAL_TWIN_PROPERTY_CHANGE).eventHandler(() -> {
-            final Map<String, Object> attr = new HashMap<>();
-            attr.put("propertyName", propertyName);
-            attr.put("aspectPropName", aspectPropName);
-            attr.put("abilityCode", ThreadLocalUtil.getAbilityCode());
-            attr.put("oldValue", oldValue);
-            attr.put("propertyValue", propertyValue);
-            return attr;
-        });
+        String eventCode = Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT;
+        // 判断值类型
+        if(oldValue.getValue().getDataType() == propertyValue.getDataType()){
+            // 判断值是否相等
+            if(!oldValue.getValue().equals(propertyValue)){
+                eventCode = Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT;
+            }
+        }
+
+        // 属性改变事件触发 EVENT_ENTITY_DATA_CHANGE_UPDATE
+        propertyChangeEvent(propertyName, aspectPropName, oldValue, propertyValue, eventCode);
 
         List<TwinEntityPropertyDto> propertyList = Lists.newArrayList(
                 TwinEntityPropertyDto.builder()
@@ -602,6 +662,51 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         //TODO: The type of json string handle error.
         if (!DataType.JSON.name().equals(propertyValue.getDataType().name())) {
             saveOrUpdateTwinEntityIntoGraph(ThreadLocalUtil.getEntityCode(), propertyList);
+        }
+    }
+
+    /**
+     * 属性改变事件触发
+     * @param propertyName
+     * @param aspectPropName
+     * @param oldValue
+     * @param propertyValue
+     */
+    private void propertyChangeEvent(String propertyName, String aspectPropName, TimeValue oldValue, IBasicType propertyValue, String eventCode){
+        try{
+            EventDefinition eventDefinition = getEventDefinition(eventCode);
+            if (eventDefinition == null) {
+                return;
+            }
+            EventRouter eventRouter = EventRouter.getInstance();
+            String memberCode = propertyName+"#"+aspectPropName;
+
+            String cacheKey = eventRouter.getMatchTree().cacheKeyCreate(null, getCode(), eventCode);
+
+            Set<UUID> ips = eventRouter.getMatchTree().isEventSubscribe(cacheKey, memberCode);
+            if(CollUtil.isEmpty(ips)){
+                return;
+            }
+            log.info("propertyChangeEvent cacheKey: {},  memberCode: {}", cacheKey, memberCode);
+            DataSet dataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.PROPERTY_CHANGE_EVENT);
+            KVCollection result = new KVCollection();
+            result.put("propertyCode", new BasicString(memberCode));
+            if (null != oldValue.getValue()) {
+                result.put("oldValue", BasicVariant.convertFromObject(oldValue.getValue()));
+            } else {
+                result.put("oldValue", null);
+            }
+            result.put("newValue", BasicVariant.convertFromObject(propertyValue));
+            // 属性更新事件添加时间戳
+            if(Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT.equals(eventCode)){
+                dataSet.getSchema().addFieldDefinition(new FieldDefinition("timestamp", "变化时间", DataType.TIMESTAMP));
+                result.put("timestamp", new BasicTimestamp(Instant.now().toEpochMilli()));
+            }
+            dataSet.addRow(result);
+            fireEvent(eventCode, null, dataSet);
+            log.info("propertyChangeEvent {} success", memberCode);
+        }catch (Exception e){
+            log.error("propertyChangeEvent error: {}", e.getMessage());
         }
     }
 
@@ -821,6 +926,39 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         try (DigitalEntityReserver reserver = new DigitalEntityReserver(targetTwin, relationCode, serviceCode, params)) {
             return digitalTwinManager.getEntity(getCode()).executeService(serviceCode, params);
+        }
+    }
+
+    /**
+     * 孪生体实体服务事件
+     * @param twinCode
+     * @param serviceCode
+     * @param params
+     * @param result
+     */
+    public void twinEntityServiceEvent(String twinCode, String serviceCode, DataSet params, DataSet result){
+        try{
+            // 孪生体实体关闭事件触发
+            EventDefinition eventDefinition = getEventDefinition(Constant.DIGITAL_TWIN_ENTITY_SERVICE_EVENT);
+            if (eventDefinition == null) {
+                return;
+            }
+            EventRouter eventRouter = EventRouter.getInstance();
+            String cacheKey = eventRouter.getMatchTree().cacheKeyCreate(null, getCode(), Constant.DIGITAL_TWIN_ENTITY_SERVICE_EVENT);
+            Set<UUID> ips = eventRouter.getMatchTree().isEventSubscribe(cacheKey, null);
+            if(CollUtil.isEmpty(ips)){
+                return;
+            }
+            DataSet dataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.TWIN_ENTITY_SERVICE_EVENT);
+            KVCollection resultMap = new KVCollection();
+            resultMap.put("twinCode", new BasicString(twinCode));
+            resultMap.put("serviceCode", new BasicString(serviceCode));
+            resultMap.put("params", new BasicDataSet(params));
+            resultMap.put("result", new BasicDataSet(result));
+            dataSet.addRow(resultMap);
+            fireEvent(Constant.DIGITAL_TWIN_ENTITY_SERVICE_EVENT, null, dataSet);
+        }catch (Exception e){
+            log.error("twinEntityServiceEvent error", e);
         }
     }
 
@@ -1165,7 +1303,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
             executeEventHandler(dtEvent, subDef, twinEntities);
             // 处理完订阅者逻辑后，清除缓存
-            getEventProvider(Constant.DIGITAL_TWIN_PROPERTY_CHANGE).cleanSubscriber(subDef, null, getCode());
+            String cacheKey = eventRouter.getMatchTree().cacheKeyCreate(null, subDef.getTrigger().getTriggerCode(), subDef.getEventCode());
+            eventRouter.getMatchTree().cleanSubscriber(subDef, cacheKey);
         }
         log.warn("Process Event completed.");
     }
@@ -1210,6 +1349,43 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @Override
     public Map<String, SubscriptionDefinition> getSubscriptionDefinitions() {
         return null;
+    }
+
+    @Override
+    public void fireEvent(String eventCode, DateTime dateTime, DataSet dataSet) throws Exception {
+        EventDefinition eventDefinition = getEventDefinition(eventCode);
+        if (eventDefinition == null) {
+            return;
+        }
+        List<FieldDefinition> fields = eventDefinition.getFields();
+        DataSet eventData = DataSet.fromFieldDefinitions(fields, dataSet);
+        DtEvent dtEvent = DtEvent.builder()
+                .abilityCode(ThreadLocalUtil.getAbilityCode())
+                .triggerCode(getCode())
+                .triggerEntityCode(ThreadLocalUtil.getEntityCode())
+                .eventCode(eventDefinition.getCode())
+                .sourceEntityCode(ThreadLocalUtil.getEntityCode())
+                .sourceType(getModelType())
+                .eventTime(DateTime.now())
+                .eventData(eventData)
+                .build();
+        String cacheKey = EventRouter.getInstance().getMatchTree().cacheKeyCreate(null, getCode(), eventCode);
+        EventRouter.getInstance().sendEvent(cacheKey, dtEvent);
+    }
+
+    @Override
+    public Map<String, EventDefinition> getEventDefinitions() {
+        return option(DigitalTwinOption.EVENT_DEFINITION_MAP);
+    }
+
+    @Override
+    public EventDefinition getEventDefinition(String eventCode) {
+        Map<String, EventDefinition> eventDefinitionMap = getEventDefinitions();
+        if (eventDefinitionMap == null) {
+
+            return null;
+        }
+        return eventDefinitionMap.get(eventCode);
     }
 
     private interface JSONPropertyValueParser<T1, T2, T3, T4, R> {
@@ -1267,6 +1443,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
 
             String relationCacheKey = Constant.RELATION_ENTITY_PRE + getCode();
+
+            // 老关系信息
+            DataSet oldDataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.TWIN_ENTITY_RELATION_INFO);
+
             List<AssociationEntity> entityRelationsCache = igniteCacheAble.getHashValue(relationCacheKey, ThreadLocalUtil.getEntityCode());
 
             List<AssociationEntity.RelatedEntity> relatedEntities = Lists.newArrayList(AssociationEntity.RelatedEntity.builder()
@@ -1280,9 +1460,19 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 entityRelationsCache.removeIf(entityRelation -> {
 
                     if (relationCode.equals(entityRelation.getRelationCode())) {
+                        List<AssociationEntity.RelatedEntity> originRelationEntities = entityRelation.getRelatedEntities();
+
+                        // 获取老关系信息
+                        KVCollection result = new KVCollection();
+                        result.put("relationCode", new BasicString(relationCode));
+                        result.put("relationTwinCode", new BasicString(entityRelation.getRelationTwinCode()));
+                        // 添加关系实体Code
+                        List<String> list = originRelationEntities.stream().map(AssociationEntity.RelatedEntity::getRelationEntityCode).collect(Collectors.toList());
+                        result.put("relationEntityCode", new BasicArray<>(list, DataType.STRING_ARRAY));
+                        oldDataSet.addRow(result);
+
                         //如果新关系是1-N，将之前关联的实体都重新放回去
                         if (LinkType.O2M.equals(relationshipDefinition.getLinkType())) {
-                            List<AssociationEntity.RelatedEntity> originRelationEntities = entityRelation.getRelatedEntities();
 
                             originRelationEntities.removeIf(originEntity -> relationEntityCode.equals(originEntity.getRelationEntityCode()));
 
@@ -1312,15 +1502,30 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             entityRelationsCache.add(newAssociationEntity);
 
+
+            // 新关系信息
+            DataSet newDataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.TWIN_ENTITY_RELATION_INFO);
+            // 获取老关系信息
+            KVCollection result = new KVCollection();
+            result.put("relationCode", new BasicString(relationCode));
+            result.put("relationTwinCode", new BasicString(relationTwinCode));
+            // 添加关系实体Code
+            List<String> list = relatedEntities.stream().map(AssociationEntity.RelatedEntity::getRelationEntityCode).collect(Collectors.toList());
+            result.put("relationEntityCode", new BasicArray<>(list, DataType.STRING_ARRAY));
+            newDataSet.addRow(result);
+
+
             /*
              * Key：twinCode
              * HashKey：entityCode
              * HashValue：entityRelationList [relationCode不同，relatedEntities不同]
              */
-            System.out.println(entityRelationsCache);
             igniteCacheAble.addHashValue(relationCacheKey, ThreadLocalUtil.getEntityCode(), entityRelationsCache);
 
             refreshTwinScope();
+
+            // 关系变化事件
+            relationEntityCodeEvent(relationCode, oldDataSet, newDataSet);
 
             //Insert entity relation data into nebula graph
             LinkType linkType = relationshipDefinition.getLinkType();
@@ -1364,6 +1569,37 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             log.error("Set twin relationship error !", e);
 
             throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Set twin relationship error. [errorMsg=%s]", e.getMessage()));
+        }
+    }
+
+    /**
+     * 关系实体Code事件
+     * @param relationCode
+     * @param oldDataSet
+     * @param newDataSet
+     */
+    public void relationEntityCodeEvent(String relationCode, DataSet oldDataSet, DataSet newDataSet){
+        try{
+            // 孪生体实体关闭事件触发
+            EventDefinition eventDefinition = getEventDefinition(Constant.DIGITAL_TWIN_RELATION_CHANGE_EVENT);
+            if (eventDefinition == null) {
+                return;
+            }
+            EventRouter eventRouter = EventRouter.getInstance();
+            String cacheKey = eventRouter.getMatchTree().cacheKeyCreate(null, getCode(), Constant.DIGITAL_TWIN_RELATION_CHANGE_EVENT);
+            Set<UUID> ips = eventRouter.getMatchTree().isEventSubscribe(cacheKey, null);
+            if(CollUtil.isEmpty(ips)){
+                return;
+            }
+            DataSet dataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.TWIN_ENTITY_RELATION_EVENT);
+            KVCollection result = new KVCollection();
+            result.put("relationCode", new BasicString(relationCode));
+            result.put("oldRelation", new BasicDataSet(oldDataSet));
+            result.put("newRelation", new BasicDataSet(newDataSet));
+            dataSet.addRow(result);
+            fireEvent(Constant.DIGITAL_TWIN_RELATION_CHANGE_EVENT, null, dataSet);
+        }catch (Exception e){
+            log.error("Stop digital twin event error", e);
         }
     }
 
@@ -1660,6 +1896,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     .build();
             digitalTwinEntityMapper.save(digitalTwinEntity);
 
+            // 实体创建事件
+            twinEntityLifeCycleEvent(getCode(), entityCode, "CREATE");
+
             List<TwinEntityPropertyDto> propertyList = Lists.newArrayList();
             for (String innerProperty : INNER_PROPERTIES) {
                 propertyList.add(TwinEntityPropertyDto.builder()
@@ -1675,6 +1914,38 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         return Boolean.TRUE;
     }
+
+    /**
+     * 实体创建事件
+     * @param twinCode
+     * @param entityCode
+     * @param status
+     */
+    public void twinEntityLifeCycleEvent(String twinCode, String entityCode, String status){
+        try{
+            // 下线事件触发
+            EventDefinition eventDefinition = getEventDefinition(Constant.DIGITAL_TWIN_ENTITY_LIFE_CYCLE_EVENT);
+            if (eventDefinition == null) {
+                return;
+            }
+            EventRouter eventRouter = EventRouter.getInstance();
+            String cacheKey = eventRouter.getMatchTree().cacheKeyCreate(null, getCode(), Constant.DIGITAL_TWIN_ENTITY_LIFE_CYCLE_EVENT);
+            Set<UUID> ips = eventRouter.getMatchTree().isEventSubscribe(cacheKey, null);
+            if(CollUtil.isEmpty(ips)){
+                return;
+            }
+            DataSet dataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.TWIN_ENTITY_LIFE_CYCLE_EVENT);
+            KVCollection result = new KVCollection();
+            result.put("twinCode", new BasicString(twinCode));
+            result.put("entityCode", new BasicString(entityCode));
+            result.put("status", new BasicString(status));
+            dataSet.addRow(result);
+            fireEvent(Constant.DIGITAL_TWIN_ENTITY_LIFE_CYCLE_EVENT, null, dataSet);
+        }catch (Exception e){
+            log.error("Stop digital twin event error", e);
+        }
+    }
+
 
     @KLServiceDefinition(code = "editTwinEntity", name = "编辑孪生体实体", description = "编辑孪生体实体")
     @KLServiceResult(code = "result", name = "编辑结果", description = "编辑成功时返回true", dataType = "BOOLEAN")

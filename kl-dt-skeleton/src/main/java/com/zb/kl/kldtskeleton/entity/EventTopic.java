@@ -20,31 +20,21 @@ import java.util.*;
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class EventTopic implements Serializable {
-    String topic;
-    Set<UUID> ips;
+    // key: memberCode value: list of subscriptions
     Map<String, List<SubscriptionDefinition>> subscribedEventCodes;
-
-    public EventTopic() {}
-
-    public Set<UUID> getIps() {
-        if(ips == null){
-            ips = new LinkedHashSet<>();
-        }
-        return ips;
-    }
-
-    public void add(UUID uuid){
-        Set<UUID> set = getIps();
-        if(set.contains(uuid)){
-            return;
-        }
-        set.add(uuid);
-    }
+    // 该事件全部订阅者
+    List<SubscriptionDefinition> allSubscriptions;
 
     public Map<String, List<SubscriptionDefinition>> getSubscribedEventCodes() {
         if(subscribedEventCodes == null){
-            subscribedEventCodes = new HashMap<>();
+            subscribedEventCodes = new LinkedHashMap<>();
         }
         return subscribedEventCodes;
+    }
+    public List<SubscriptionDefinition> getAllSubscriptions() {
+        if(allSubscriptions == null){
+            allSubscriptions = new LinkedList<>();
+        }
+        return allSubscriptions;
     }
 }

@@ -179,7 +179,7 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
             row.put(KAFKA_MESSAGE, new BasicString(message));
             dataSet.addRow(row);
 
-            this.fireEvent(KAFKA_MESSAGE_RECEIVED_EVENT, DateTime.now(), dataSet, null);
+            this.fireEvent(KAFKA_MESSAGE_RECEIVED_EVENT, DateTime.now(), dataSet);
         }
     }
 

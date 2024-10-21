@@ -34,7 +34,12 @@ public final class DataSchemaDefinitionFactory {
     private static final String DESCRIPTION = "description";
     private static final String STATUS = "status";
 
-    private static final String EVENT_DATA = "eventData";
+    public static final String PROPERTY_CHANGE_EVENT = "PropertyChangeEvent";
+    public static final String TWIN_ONLINE_AND_OFFLINE_EVENT = "twinOnlineAndOfflineEvent";
+    public static final String TWIN_ENTITY_RELATION_EVENT = "twinEntityRelationEvent";
+    public static final String TWIN_ENTITY_RELATION_INFO = "twinEntityRelationInfo";
+    public static final String TWIN_ENTITY_SERVICE_EVENT = "twinEntityServiceEvent";
+    public static final String TWIN_ENTITY_LIFE_CYCLE_EVENT = "twinEntityLifeCycleEvent";
 
     private static final Map<String, DataSchemaDefinition> DATA_SCHEMA_DEFINITION_MAP = new HashMap<>();
 
@@ -163,8 +168,44 @@ public final class DataSchemaDefinitionFactory {
         ds.addFieldDefinition(new FieldDefinition("propertyCode", "孪生体属性编码", DataType.STRING));
         ds.addFieldDefinition(new FieldDefinition("oldValue", "变化前的属性值", DataType.VARIANT));
         ds.addFieldDefinition(new FieldDefinition("newValue", "变化后的属性值", DataType.VARIANT));
-        ds.setName(EVENT_DATA);
-        DATA_SCHEMA_DEFINITION_MAP.put(EVENT_DATA, ds);
+        ds.setName(PROPERTY_CHANGE_EVENT);
+        DATA_SCHEMA_DEFINITION_MAP.put(PROPERTY_CHANGE_EVENT, ds);
+
+        ds = new DataSchemaDefinition();
+        ds.addFieldDefinition(new FieldDefinition("status", "上下线事件状态 OFFLINE:下线，ONLINE:上线", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("triggerTime", "触发时间", DataType.TIMESTAMP));
+        ds.setName(TWIN_ONLINE_AND_OFFLINE_EVENT);
+        DATA_SCHEMA_DEFINITION_MAP.put(TWIN_ONLINE_AND_OFFLINE_EVENT, ds);
+
+        ds = new DataSchemaDefinition();
+        ds.addFieldDefinition(new FieldDefinition("relationCode", "关系编码", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("oldRelation", "老孪生体实体关系信息", DataType.DATASET));
+        ds.addFieldDefinition(new FieldDefinition("newRelation", "新孪生体实体关系信息", DataType.DATASET));
+        ds.addFieldDefinition(new FieldDefinition("relationProperty", "老关系属性", DataType.DATASET));
+        ds.setName(TWIN_ENTITY_RELATION_EVENT);
+        DATA_SCHEMA_DEFINITION_MAP.put(TWIN_ENTITY_RELATION_EVENT, ds);
+
+        ds = new DataSchemaDefinition();
+        ds.addFieldDefinition(new FieldDefinition("relationCode", "关系编码", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("relationTwinCode", "关联孪生体编码", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("relationEntityCode", "关联实体编码", DataType.STRING_ARRAY));
+        ds.setName(TWIN_ENTITY_RELATION_INFO);
+        DATA_SCHEMA_DEFINITION_MAP.put(TWIN_ENTITY_RELATION_INFO, ds);
+
+        ds = new DataSchemaDefinition();
+        ds.addFieldDefinition(new FieldDefinition("twinCode", "孪生体Code", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("serviceCode", "服务编码", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("params", "参数", DataType.DATASET));
+        ds.addFieldDefinition(new FieldDefinition("result", "结果", DataType.DATASET));
+        ds.setName(TWIN_ENTITY_SERVICE_EVENT);
+        DATA_SCHEMA_DEFINITION_MAP.put(TWIN_ENTITY_SERVICE_EVENT, ds);
+
+        ds = new DataSchemaDefinition();
+        ds.addFieldDefinition(new FieldDefinition("twinCode", "孪生体Code", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("entityCode", "实体code", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("status", "状态", DataType.STRING));
+        ds.setName(TWIN_ENTITY_LIFE_CYCLE_EVENT);
+        DATA_SCHEMA_DEFINITION_MAP.put(TWIN_ENTITY_LIFE_CYCLE_EVENT, ds);
     }
 
     private DataSchemaDefinitionFactory() {

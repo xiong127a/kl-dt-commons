@@ -272,7 +272,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
     }
 
     @Override
-    public void fireEvent(String eventCode, DateTime dateTime, DataSet dataSet, Set<UUID> ips) throws Exception {
+    public void fireEvent(String eventCode, DateTime dateTime, DataSet dataSet) throws Exception {
         EventDefinition eventDefinition = getEventDefinition(eventCode);
 
         fireEvent(eventDefinition, dateTime, dataSet);
@@ -295,7 +295,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
         publisher.setEventProvider(this);
 
         EventRouter eventRouter = EventRouter.getInstance();
-        eventRouter.sendEvent(publisher, dtEvent, null);
+        eventRouter.sendEvent(publisher, dtEvent);
     }
 
     @Override

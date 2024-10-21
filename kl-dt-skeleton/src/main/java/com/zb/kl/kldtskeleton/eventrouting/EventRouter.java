@@ -1,24 +1,24 @@
 package com.zb.kl.kldtskeleton.eventrouting;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.google.common.collect.Sets;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
+import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
 import com.zb.kl.kldtskeleton.service.IEventChannel;
 import com.zb.kl.kldtskeleton.service.IEventObserver;
 import com.zb.kl.kldtskeleton.skeleton.AspectModel;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
-import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
-import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
-import lombok.Data;
+import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.digest.DigestUtils;
-import org.apache.ignite.Ignite;
 import org.apache.ignite.cluster.ClusterGroup;
+import org.slf4j.Logger;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -31,19 +31,19 @@ import java.util.*;
  * @description
  **/
 
-@Data
+@Getter
 @Slf4j
-public class EventRouter implements Serializable {
+public class EventRouter implements Serializable{
     private static final EventRouter EVENT_ROUTER = new EventRouter();
 
+    private final MatchTree matchTree;
     private static final Set<String> GROUP_SET = new HashSet<>();
     private static IEventChannel iEventChannel = null;
     private static final ObjectMapper objectMapper;
-    private final Ignite ignite = SpringContextUtil.getBean(Ignite.class);
-    private static final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
     PlatformSubscriptionCollection platformSubscriptionCollection = new PlatformSubscriptionCollection();
 
     private EventRouter() {
+        matchTree = new MatchTree(this);
     }
 
     static {
@@ -51,18 +51,8 @@ public class EventRouter implements Serializable {
         objectMapper.registerModule(new JavaTimeModule());
     }
 
-    //ThreadPoolExecutor workerPool = ThreadPoolUtil.createThreadPool();
-
-    public ClusterGroup getClusterGroup(Set<UUID> ips) {
-        return getIgnite().cluster().forNodeIds(ips);
-    }
-
     public static EventRouter getInstance() {
         return EVENT_ROUTER;
-    }
-
-    public IgniteCacheAble getIgniteCacheAble() {
-        return igniteCacheAble;
     }
 
     public ObjectMapper getObjectMapper() {
@@ -76,7 +66,6 @@ public class EventRouter implements Serializable {
             log.info("Only engine need implement this interface. Ignore it.");
         } catch (Exception e) {
             log.error("Init iEventChannel error.", e);
-
             throw CommonException.error("Init iEventChannel error.", e);
         }
     }
@@ -120,31 +109,60 @@ public class EventRouter implements Serializable {
 
             return null;
         }
-
-        String topic = String.format("%s#%s", triggerCode, eventCode);
-
-        return topic;
+        return String.format("%s#%s", triggerCode, eventCode);
     }
 
-    /*public String generateTopic(SubscriptionDefinition subscriptionDefinition) {
-        SubscriptionDefinition.Trigger trigger = subscriptionDefinition.getTrigger();
-        SubscriptionDefinition.Subscriber subscriber = subscriptionDefinition.getSubscriber();
 
-        String topicFormat = String.format("%s#%s#%s#%s#%s#%s", subscriptionDefinition.getEventCode(),
-                trigger.getEntitySetType(), trigger.getEntitySet(),
-                subscriptionDefinition.getCode(), subscriber.getEntitySetType(), subscriber.getEntitySet());
-
-        return MD5.create().digestHex16(topicFormat);
-    }*/
-
-
-    public void sendEvent(PublisherReference publisher, DtEvent dtEvent, Set<UUID> ips) {
+    public void sendEvent(PublisherReference publisher, DtEvent dtEvent) {
         try {
-            ClusterGroup clusterGroup = getClusterGroup(ips);
-            iEventChannel.sendEventToChannel(dtEvent, clusterGroup);
+            iEventChannel.sendEventToChannel(dtEvent);
         } catch (Exception e) {
             log.error("EventRouter sendEvent error !", e);
         }
+    }
+
+    public void sendEvent(String cacheKey, DtEvent dtEvent) {
+        try {
+            // 获取该订阅者对应的memberCode
+            String memberCode = null;
+            if(cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT) || cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT)){
+                KVCollectionList list = dtEvent.getEventData().getData();
+                if(CollUtil.isNotEmpty(list)){
+                    memberCode = Objects.requireNonNull(list.getFirstRow()).getStringValue("memberCode");
+                }
+            }
+            // 获取该订阅者所在集群
+            ClusterGroup clusterGroup = null;
+            Set<UUID> uuids = matchTree.isEventSubscribe(cacheKey, memberCode);
+            if(!uuids.isEmpty()){
+                clusterGroup = matchTree.getClusterGroup(uuids);
+            }
+            if(memberCodeIsSendAll(memberCode)) {
+                // 如果memberCode为all，则发送到所有集群
+                iEventChannel.sendEventToChannel(dtEvent);
+            }else{
+                iEventChannel.sendEventToChannel(dtEvent, clusterGroup);
+            }
+            log.info("Send event to channel success ! cacheKey={}, uuids={}", cacheKey, uuids);
+        } catch (Exception e) {
+            log.error("EventRouter sendEvent error !", e);
+        }
+    }
+
+    /**
+     * 校验memberCode是否为all
+     * @param memberCode
+     * @return
+     */
+    public boolean memberCodeIsSendAll(String memberCode){
+        if(StrUtil.isEmpty(memberCode)){
+            return false;
+        }
+        String[] array = memberCode.split("#");
+        if(array.length <= 1){
+            return false;
+        }
+        return "all".equals(array[1]);
     }
 
     private String getGroupId(AspectModel aspectModel, String eventUID) {

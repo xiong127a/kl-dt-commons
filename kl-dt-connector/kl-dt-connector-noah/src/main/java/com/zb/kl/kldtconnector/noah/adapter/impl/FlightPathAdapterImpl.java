@@ -176,7 +176,7 @@ public class FlightPathAdapterImpl extends FlightPathAdapter<FlightPathAspectMod
 
                     EventDefinition eventDefinition = digitalSystem.getEventDefinition("FlightPathDataEvent");
                     if (null != eventDefinition) {
-                        digitalSystem.fireEvent(eventDefinition.getCode(), DateTime.now(), dataSet, null);
+                        digitalSystem.fireEvent(eventDefinition.getCode(), DateTime.now(), dataSet);
                     }
 
                     dataSet.removeAllRows();

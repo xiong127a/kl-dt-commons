@@ -2,8 +2,12 @@ package com.zb.kl.kldtskeleton.service;
 
 import cn.hutool.core.date.DateTime;
 import com.zb.kl.kldtmetadata.metadata.EventDefinition;
+import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtskeleton.entity.DtEvent;
+import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -30,7 +34,7 @@ public interface IEventProvider {
      * @param dataSet
      * @throws Exception
      */
-    void fireEvent(String eventCode, DateTime dateTime, DataSet dataSet, Set<UUID> ips) throws Exception;
+    void fireEvent(String eventCode, DateTime dateTime, DataSet dataSet) throws Exception;
 
     /**
      * 获取事件定义列表
