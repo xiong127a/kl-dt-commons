@@ -64,17 +64,17 @@ public class Constant {
     public static final String DEFAULT_ABILITY_CENTER_CODE = "kl_ability_center";
 
     // 属性值更改事件
-    public static final String DIGITAL_TWIN_PROPERTY_CHANGE_EVENT = "digital_twin_property_change_event";
+    public static final String DIGITAL_TWIN_PROPERTY_CHANGE_EVENT = "EVENT_digitalTwinPropertyChange";
     // 属性值更新事件
-    public static final String DIGITAL_TWIN_PROPERTY_UPDATE_EVENT = "digital_twin_property_update_event";
+    public static final String DIGITAL_TWIN_PROPERTY_UPDATE_EVENT = "EVENT_digitalTwinPropertyUpdate";
     // 孪生体上下线事件
-    public static final String DIGITAL_TWIN_ONLINE_OFFLINE_EVENT = "digital_twin_onLine_offLine_event";
+    public static final String DIGITAL_TWIN_ONLINE_OFFLINE_EVENT = "EVENT_digitalTwinOnLineOffLine";
     // 孪生体实体关系变化事件
-    public static final String DIGITAL_TWIN_RELATION_CHANGE_EVENT = "digital_twin_relation_change_event";
+    public static final String DIGITAL_TWIN_RELATION_CHANGE_EVENT = "EVENT_digitalTwinRelationChange";
     // 孪生体实体服务事件
-    public static final String DIGITAL_TWIN_ENTITY_SERVICE_EVENT = "digital_twin_entity_service_event";
+    public static final String DIGITAL_TWIN_ENTITY_SERVICE_EVENT = "EVENT_digitalTwinEntityService";
     // 孪生体实体生命周期事件
-    public static final String DIGITAL_TWIN_ENTITY_LIFE_CYCLE_EVENT = "digital_twin_entity_life_cycle_event";
+    public static final String DIGITAL_TWIN_ENTITY_LIFE_CYCLE_EVENT = "EVENT_digitalTwinEntityLifeCycle";
 
     public static final String ORGANIZATION = "DT_organization";
 
