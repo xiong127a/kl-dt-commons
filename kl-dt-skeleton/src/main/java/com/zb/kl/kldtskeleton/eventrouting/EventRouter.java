@@ -126,7 +126,7 @@ public class EventRouter implements Serializable{
             if(cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT) || cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT)){
                 KVCollectionList list = dtEvent.getEventData().getData();
                 if(CollUtil.isNotEmpty(list)){
-                    memberCode = Objects.requireNonNull(list.getFirstRow()).getStringValue("memberCode");
+                    memberCode = Objects.requireNonNull(list.getFirstRow()).getStringValue("propertyCode");
                 }
             }
             // 获取该订阅者所在集群
