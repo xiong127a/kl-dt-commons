@@ -18,9 +18,7 @@ import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.ignite.cluster.ClusterGroup;
-import org.slf4j.Logger;
 
-import java.io.Serial;
 import java.io.Serializable;
 import java.util.*;
 
@@ -281,10 +279,6 @@ public class EventRouter implements Serializable{
     public void subscribe(String topic, DigitalTwin digitalTwin) {
         //以孪生体粒度向事件总线发起订阅（在订阅回调处理中遍历topic订阅者集合的processEvent方法）
         iEventChannel.subscribeEvent(topic, digitalTwin, new IEventChannel.EventConsumer<String, String, Map<Object, Object>>() {
-
-            @Serial
-            private static final long serialVersionUID = -7758290537055876268L;
-
             @Override
             public void apply(String s, String s2, Map<Object, Object> msg) {
                 try {

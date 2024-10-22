@@ -1,12 +1,10 @@
 package com.zb.kl.kldtskeleton.managers;
 
 import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.google.common.collect.Lists;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.utils.NetUtil;
 import com.zb.kl.kldtmetadata.metadata.DigitalSystemDefinition;
@@ -19,7 +17,6 @@ import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
 import java.io.Serial;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -117,29 +114,13 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
     }
 
     private void cacheInstanceHost(String digitalSystemInstanceId) {
-        String host = NetUtil.getFirstNonLoopbackAddress(true, false);
-        List<String> hosts = igniteCacheAble.getHashValue(Constant.DIGITAL_SYSTEM_IP, digitalSystemInstanceId);
-        if (CollUtil.isNotEmpty(hosts)) {
-            hosts.add(host);
-        } else {
-            hosts = Lists.newArrayList(host);
-        }
+        String ip = NetUtil.getFirstNonLoopbackAddress(true, false);
 
-        igniteCacheAble.addHashValue(Constant.DIGITAL_SYSTEM_IP, digitalSystemInstanceId, hosts);
+        igniteCacheAble.addValue(Constant.DIGITAL_SYSTEM_IP + digitalSystemInstanceId, ip);
     }
 
     public void removeInstanceHostCache(String digitalSystemInstanceId) {
-        String host = NetUtil.getFirstNonLoopbackAddress(true, false);
-        List<String> hosts = igniteCacheAble.getHashValue(Constant.DIGITAL_SYSTEM_IP, digitalSystemInstanceId);
-        if (CollUtil.isNotEmpty(hosts)) {
-            hosts.remove(host);
-
-            if (CollUtil.isNotEmpty(hosts)) {
-                igniteCacheAble.addHashValue(Constant.DIGITAL_SYSTEM_IP, digitalSystemInstanceId, hosts);
-            } else {
-                igniteCacheAble.hashDel(Constant.DIGITAL_SYSTEM_IP, digitalSystemInstanceId);
-            }
-        }
+        igniteCacheAble.delKey(Constant.DIGITAL_SYSTEM_IP + digitalSystemInstanceId);
     }
 
     @Override

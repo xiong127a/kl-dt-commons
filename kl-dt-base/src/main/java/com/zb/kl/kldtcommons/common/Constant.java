@@ -1,8 +1,5 @@
 package com.zb.kl.kldtcommons.common;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /**
  * @author: guo hao
  * @date: 2024/2/27 11:39
@@ -45,7 +42,7 @@ public class Constant {
     /**
      * 数据源 数数据源实例id-所在节点映射关系
      */
-    public static final String DIGITAL_SYSTEM_IP = "DIGITAL:SYSTEM:IP";
+    public static final String DIGITAL_SYSTEM_IP = "DIGITAL:SYSTEM:INSTANCE";
     /**
      * 数据源定义信息
      */
