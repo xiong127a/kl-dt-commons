@@ -175,6 +175,11 @@ public class SubscriptionDefinition extends BaseObject implements ISourceObject 
         String triggerCode;
 
         /**
+         * 事件源类型（孪生体、数字系统）
+         */
+        ModelType triggerType;
+
+        /**
          * 事件源实体集类型（ALL、STATIC、RULE）
          */
         String entitySetType;
