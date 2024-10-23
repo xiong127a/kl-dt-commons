@@ -522,11 +522,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 return;
             }
 
-          /*  if (null == provider) {
-                LOG.warn("DigitalTwin [{}]: DigitalSystem not instanceof IEventProvider, initialize subscription will be ignore.", getCode());
-                return;
-            }*/
-
             subscriptionDefinitionMap.values().forEach(subscript -> {
                 if (!subscript.isEnabled()) {
                     log.warn("DigitalTwin [{}]'s Subscription[{}] disabled, initialize will be ignore.", getCode(), subscript.getCode());
@@ -1290,7 +1285,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             if (staticType.equals(trigger.getEntitySetType())) {
 
                 if (!trigger.getEntitySet().contains(dtEvent.getTriggerEntityCode())) {
-                    log.warn("Subscription triggerEntitySet not contain dtEvent triggerEntityCode. Ignore it.");
+                    log.warn("Subscription triggerEntitySet[triggerEntitySet={}] not contain " +
+                                    "dtEvent triggerEntityCode[triggerEntityCode={}]. Ignore it.",
+                            trigger.getEntitySet(), dtEvent.getTriggerEntityCode());
 
                     continue;
                 }
@@ -1299,83 +1296,69 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             //2. 递归订阅者实体集合， 调用订阅处理器
             SubscriptionDefinition.Subscriber subscriber = subDef.getSubscriber();
             //TODO:未考虑RULE
+            List<DigitalTwinEntity> executeTwinEntities;
             if (staticType.equals(subscriber.getEntitySetType())) {
-                List<DigitalTwinEntity> staticTwinEntities = twinEntities.stream()
+                executeTwinEntities = twinEntities.stream()
                         .filter(digitalTwinEntity -> subscriber.getEntitySet().contains(digitalTwinEntity.getEntityCode()))
                         .toList();
-                executeEventHandler(dtEvent, subDef, staticTwinEntities);
-                continue;
+            } else {
+                executeTwinEntities = twinEntities;
             }
-            executeEventHandler(dtEvent, subDef, twinEntities);
+
+            boolean async = subDef.isAsync();
+            if (!async) {
+                executeEventHandler(dtEvent, subDef, executeTwinEntities);
+            } else {
+                CountDownLatch countDownLatch = new CountDownLatch(executeTwinEntities.size());
+                poolExecutor.execute(() -> {
+                    try {
+                        executeEventHandler(dtEvent, subDef, executeTwinEntities);
+                    } catch (Exception e) {
+                        log.error("Execute event handler error", e);
+                    } finally {
+                        countDownLatch.countDown();
+                    }
+                });
+
+                countDownLatch.await();
+            }
+
             // 处理完订阅者逻辑后，清除缓存
-            String cacheKey = eventRouter.getMatchTree().cacheKeyCreate(null, subDef.getTrigger().getTriggerCode(), subDef.getEventCode());
-            eventRouter.getMatchTree().cleanSubscriber(subDef, cacheKey);
+            //String cacheKey = eventRouter.getMatchTree().cacheKeyCreate(null, subDef.getTrigger().getTriggerCode(), subDef.getEventCode());
+            //eventRouter.getMatchTree().cleanSubscriber(subDef, cacheKey);
         }
+
         log.warn("Process Event completed.");
     }
 
-    private void executeEventHandler(DtEvent dtEvent, SubscriptionDefinition subDef, List<DigitalTwinEntity> staticTwinEntities) throws InterruptedException {
-        CountDownLatch countDownLatch = new CountDownLatch(staticTwinEntities.size());
+    private void executeEventHandler(DtEvent dtEvent, SubscriptionDefinition subDef, List<DigitalTwinEntity> executeTwinEntities) {
+        for (DigitalTwinEntity twinEntity : executeTwinEntities) {
+            if (!dtEvent.getAbilityCode().equals(twinEntity.getAbilityCode())) {
+                log.warn("Event [{}] not belong to current subscription abilityCode [{}].", dtEvent.getAbilityCode(), twinEntity.getAbilityCode());
 
-        poolExecutor.execute(() -> {
-            try {
-                for (DigitalTwinEntity twinEntity : staticTwinEntities) {
-                    if (!dtEvent.getAbilityCode().equals(twinEntity.getAbilityCode())) {
-                        log.warn("Event [{}] not belong to current subscription abilityCode [{}].", dtEvent.getAbilityCode(), twinEntity.getAbilityCode());
-
-                        continue;
-                    }
-
-                    ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
-                            .entityCode(twinEntity.getEntityCode())
-                            .entityDataId(twinEntity.getEntityDataId())
-                            .abilityCode(twinEntity.getAbilityCode())
-                            .twinCode(getCode()).build());
-
-                    IServiceHandler eventHandler = eventHandlerCollection.get(subDef.getCode());
-                    try {
-                        DataSet resultDataSet = eventHandler.processService(this, dtEvent.getPayload());
-                    } catch (Exception e) {
-                        log.error("DigitalTwin[" + getCode() + "] handler Event[" + dtEvent.getEventCode() + "] failed!", e);
-                    } finally {
-                        ThreadLocalUtil.clear();
-                    }
-                }
-            } catch (Exception e) {
-                log.error("Execute event handler error", e);
-            } finally {
-                countDownLatch.countDown();
+                continue;
             }
-        });
 
-        countDownLatch.await();
+            ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
+                    .entityCode(twinEntity.getEntityCode())
+                    .entityDataId(twinEntity.getEntityDataId())
+                    .abilityCode(twinEntity.getAbilityCode())
+                    .twinCode(getCode()).build());
+
+            IServiceHandler eventHandler = eventHandlerCollection.get(subDef.getCode());
+            try {
+                DataSet resultDataSet = eventHandler.processService(this, dtEvent.getPayload());
+            } catch (Exception e) {
+                log.error("DigitalTwin[" + getCode() + "] handler Event[" + dtEvent.getEventCode() + "] failed!", e);
+            } finally {
+                ThreadLocalUtil.clear();
+            }
+        }
     }
 
     @Override
     public Map<String, SubscriptionDefinition> getSubscriptionDefinitions() {
         return null;
-    }
-
-    @Override
-    public void fireEvent(String eventCode, DateTime dateTime, DataSet dataSet) throws Exception {
-        EventDefinition eventDefinition = getEventDefinition(eventCode);
-        if (eventDefinition == null) {
-            return;
-        }
-        List<FieldDefinition> fields = eventDefinition.getFields();
-        DataSet eventData = DataSet.fromFieldDefinitions(fields, dataSet);
-        DtEvent dtEvent = DtEvent.builder()
-                .abilityCode(ThreadLocalUtil.getAbilityCode())
-                .triggerCode(getCode())
-                .triggerEntityCode(ThreadLocalUtil.getEntityCode())
-                .eventCode(eventDefinition.getCode())
-                .sourceEntityCode(ThreadLocalUtil.getEntityCode())
-                .sourceType(getModelType())
-                .eventTime(DateTime.now())
-                .eventData(eventData)
-                .build();
-        String cacheKey = EventRouter.getInstance().getMatchTree().cacheKeyCreate(null, getCode(), eventCode);
-        EventRouter.getInstance().sendEvent(cacheKey, dtEvent);
     }
 
     @Override
@@ -2312,4 +2295,44 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return result;
     }
     //================================================Property values operation END=========================================//
+
+    //================================================Event operation START=========================================//
+    @KLServiceDefinition(code = "fireEvent", name = "发送事件", description = "发送事件")
+    @KLServiceResult(code = "result", name = "发送事件", description = "发送事件", dataType = "NOTHING")
+    @Override
+    public void fireEvent(
+            @KLServiceParameter(code = "eventCode", name = "事件编码", description = "事件编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String eventCode,
+            @KLServiceParameter(code = "dateTime", name = "事件发生事件", description = "事件发生事件", dataType = "DATETIME", extraInfos = {"isRequired:false"}) DateTime dateTime,
+            @KLServiceParameter(code = "dataSet", name = "事件数据", description = "事件数据", dataType = "DATASET", extraInfos = {"isRequired:true"}) DataSet dataSet
+    ) throws Exception {
+        EventDefinition eventDefinition = getEventDefinition(eventCode);
+        if (eventDefinition == null) {
+            Optional<EventDefinition> optional = twinningDefinition.getEvents().stream()
+                    .filter(definition -> OriginType.UserDef.name().equals(definition.getSourceType()) && eventCode.equals(definition.getCode()))
+                    .findAny();
+
+            if (optional.isEmpty()) {
+                log.error("Twin[twinCode={}] undefined event[eventCode={}] definition.", getCode(), eventCode);
+
+                throw CommonException.error(String.format("Twin[twinCode=%s] undefined event[eventCode=%s] definition.", getCode(), eventCode));
+            }
+
+            eventDefinition = optional.get();
+        }
+
+        DataSet eventData = DataSet.fromFieldDefinitions(eventDefinition.getFields(), dataSet);
+        DtEvent dtEvent = DtEvent.builder()
+                .abilityCode(ThreadLocalUtil.getAbilityCode())
+                .triggerCode(getCode())
+                .triggerEntityCode(ThreadLocalUtil.getEntityCode())
+                .eventCode(eventDefinition.getCode())
+                .sourceEntityCode(ThreadLocalUtil.getEntityCode())
+                .sourceType(getModelType())
+                .eventTime(DateTime.now())
+                .eventData(eventData)
+                .build();
+        String cacheKey = EventRouter.getInstance().getMatchTree().cacheKeyCreate(null, getCode(), eventCode);
+        EventRouter.getInstance().sendEvent(cacheKey, dtEvent);
+    }
+    //================================================Event operation END=========================================//
 }

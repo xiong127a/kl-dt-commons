@@ -17,7 +17,6 @@ import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
 import com.zb.kl.kldtskeleton.eventrouting.EventRouter;
-import com.zb.kl.kldtskeleton.eventrouting.PublisherReference;
 import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
 import com.zb.kl.kldtskeleton.service.IEventProvider;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
@@ -41,9 +40,14 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends BaseSkeleton implements IEventProvider, IServiceProvider {
+    protected static final String KAFKA_MESSAGE_RECEIVED_EVENT = "EVENT_KafkaMessageReceivedEvent";
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private final Map<String, EventDefinition> eventDefinitionMap = Maps.newHashMap();
+    /**
+     * 能力中心 code
+     */
+    private String abilityCode;
     /**
      * 数字系统 code
      */
@@ -275,27 +279,22 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
     public void fireEvent(String eventCode, DateTime dateTime, DataSet dataSet) throws Exception {
         EventDefinition eventDefinition = getEventDefinition(eventCode);
 
-        fireEvent(eventDefinition, dateTime, dataSet);
-    }
-
-    private void fireEvent(EventDefinition eventDefinition, DateTime dateTime, DataSet dataSet) throws Exception {
         List<FieldDefinition> fields = eventDefinition.getFields();
 
         DataSet eventData = DataSet.fromFieldDefinitions(fields, dataSet);
         DtEvent dtEvent = DtEvent.builder()
-                .abilityCode(digitalSystemCode)
+                .abilityCode(abilityCode)
                 .eventCode(eventDefinition.getCode())
+                .triggerCode(digitalSystemCode)
+                .triggerEntityCode(getId())
                 .sourceEntityCode(String.valueOf(getId()))
                 .sourceType(getModelType())
-                .eventTime(DateTime.now())
+                .eventTime(dateTime)
                 .eventData(eventData)
                 .build();
 
-        PublisherReference publisher = new PublisherReference();
-        publisher.setEventProvider(this);
-
-        EventRouter eventRouter = EventRouter.getInstance();
-        eventRouter.sendEvent(publisher, dtEvent);
+        String cacheKey = EventRouter.getInstance().getMatchTree().cacheKeyCreate(null, getDigitalSystemCode(), KAFKA_MESSAGE_RECEIVED_EVENT);
+        EventRouter.getInstance().sendEvent(cacheKey, dtEvent);
     }
 
     @Override
@@ -377,5 +376,9 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
     @Override
     public ServiceDefinition getServiceDefinition(String name) {
         return serviceDefinitionMap.get(name);
+    }
+
+    public void setAbilityCode(String abilityCode) {
+        this.abilityCode = abilityCode;
     }
 }

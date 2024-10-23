@@ -173,28 +173,10 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         initializeProperties();
 
         initializeServiceHandlers();
-
-        //Remove subscriptions
-        //initializeSubscriptions();
     }
 
     @Override
     public void cleanupEntity() {
-        try {
-            SubscriberReference subscriberReference = new SubscriberReference(getCode(), getModelType(), this);
-            Set<String> eventNames = Sets.newHashSet();
-            for (SubscriptionDefinition subscriptionDefinition : subscriptionDefinitionMap.values()) {
-                eventNames.add(subscriptionDefinition.getEventName());
-            }
-
-            if (CollUtil.isNotEmpty(eventNames)) {
-                subscriberReference.setEventNames(eventNames);
-                EVENT_ROUTER.cancelSubBySubscriber(subscriberReference);
-            }
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-
         this.aspectDefinition = null;
         this.propertyDefinitionMap = null;
         this.serviceDefinitionsMap = null;

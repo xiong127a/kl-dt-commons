@@ -60,10 +60,12 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
 
         Set<String> digitalSystemKeys = igniteCacheAble.scanKeys(Constant.DIGITAL_SYSTEM);
         Object digitalSystemConnParamObj = null;
+        String abilityCode = null;
         for (String digitalSystemKey : digitalSystemKeys) {
             digitalSystemConnParamObj = igniteCacheAble.getHashValue(digitalSystemKey, digitalSystemInstanceId);
 
             if (null != digitalSystemConnParamObj) {
+                abilityCode = digitalSystemKey.replace(Constant.DIGITAL_SYSTEM, "");
                 break;
             }
         }
@@ -74,7 +76,7 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
             return null;
         }
 
-        DigitalSystem<?> digitalSystem = initDigitalSystem(digitalSystemConnParamObj, digitalSystemInstanceId);
+        DigitalSystem<?> digitalSystem = initDigitalSystem(abilityCode, digitalSystemConnParamObj, digitalSystemInstanceId);
         put(digitalSystemInstanceId, digitalSystem);
 
         log.info("Digital system [systemCode={}] init completed.", digitalSystemInstanceId);
@@ -83,7 +85,7 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
     }
 
     @NotNull
-    public DigitalSystem<?> initDigitalSystem(Object digitalSystemConnParamObj, String digitalSystemInstanceId) {
+    public DigitalSystem<?> initDigitalSystem(String abilityCode, Object digitalSystemConnParamObj, String digitalSystemInstanceId) {
         Map<String, Object> digitalSystemConnParam;
         try {
             digitalSystemConnParam = objectMapper.readValue(Convert.toStr(digitalSystemConnParamObj), new TypeReference<>() {
@@ -105,6 +107,7 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
         }
 
         digitalSystem.initializeEntity();
+        digitalSystem.setAbilityCode(abilityCode);
 
         if (null != digitalSystemInstanceId) {
             cacheInstanceHost(digitalSystemInstanceId);
@@ -116,11 +119,11 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
     private void cacheInstanceHost(String digitalSystemInstanceId) {
         String ip = NetUtil.getFirstNonLoopbackAddress(true, false);
 
-        igniteCacheAble.addValue(Constant.DIGITAL_SYSTEM_IP + digitalSystemInstanceId, ip);
+        igniteCacheAble.addValue(Constant.DATASOURCE_INSTANCE + digitalSystemInstanceId, ip);
     }
 
     public void removeInstanceHostCache(String digitalSystemInstanceId) {
-        igniteCacheAble.delKey(Constant.DIGITAL_SYSTEM_IP + digitalSystemInstanceId);
+        igniteCacheAble.delKey(Constant.DATASOURCE_INSTANCE + digitalSystemInstanceId);
     }
 
     @Override

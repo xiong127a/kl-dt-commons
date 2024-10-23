@@ -1,10 +1,14 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.common.attr.AttrOptionDynamic;
 import com.zb.kl.kldtcommons.common.attr.AttrOptions;
-import com.zb.kl.kldtmetadata.metadata.*;
+import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
+import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
+import com.zb.kl.kldtmetadata.metadata.ServiceImplementationDefinition;
+import com.zb.kl.kldtmetadata.metadata.SubscriptionDefinition;
 import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.ModelType;
 import com.zb.kl.kldtmetadata.types.OriginType;
@@ -236,7 +240,7 @@ public abstract class BaseSkeleton implements AttrOptionDynamic {
 
         String processType = subscriptDef.getCallback().getProcessType();
 
-        IServiceHandler handler = null;
+        /*IServiceHandler handler = null;
         if (ProcessType.JAVA.name().equalsIgnoreCase(processType)) {
             handler = Class.forName("com.zb.kl.handlers.JavaServiceHandler")
                     .asSubclass(IServiceHandler.class).getDeclaredConstructor().newInstance();
@@ -246,38 +250,62 @@ public abstract class BaseSkeleton implements AttrOptionDynamic {
         } else if (ProcessType.DROOLS.name().equalsIgnoreCase(processType)) {
             handler = Class.forName("com.zb.kl.handlers.DroolsServiceHandler")
                     .asSubclass(IServiceHandler.class).getDeclaredConstructor().newInstance();
+        }else if (ProcessType.DIGITAL_THREADER.name().equalsIgnoreCase(processType)){
+            handler = Class.forName("com.zb.kl.handlers.DigitalThreadServiceHandler")
+                    .asSubclass(IServiceHandler.class).getDeclaredConstructor().newInstance();
+        }*/
+
+        IServiceHandler handler = null;
+        if (ProcessType.JS.name().equalsIgnoreCase(processType)) {
+            handler = Class.forName("com.zb.kl.handlers.JavaScriptServiceHandler")
+                    .asSubclass(IServiceHandler.class).getDeclaredConstructor().newInstance();
+        } else if (ProcessType.DIGITAL_THREADER.name().equalsIgnoreCase(processType)) {
+            handler = Class.forName("com.zb.kl.handlers.DigitalThreadServiceHandler")
+                    .asSubclass(IServiceHandler.class).getDeclaredConstructor().newInstance();
         }
 
-        ServiceImplementationDefinition serviceImpl = createServiceImpl(subscriptDef, objectMapper);
-
-        ServiceDefinition serviceDef = createServiceDefinition();
-        serviceDef.setCode(serviceImpl.getCode());
-
-        if (handler != null) {
-            handler.setServiceDefinition(serviceDef);
-            handler.setServiceImplementation(serviceImpl);
-
-            handler.initialize();
+        if (null == handler) {
+            return null;
         }
+
+        handler.setServiceDefinition(createServiceDefinition(subscriptDef.getCode()));
+        handler.setServiceImplementation(createServiceImpl(processType, subscriptDef, objectMapper));
+
+        handler.initialize();
 
         return handler;
     }
 
     @NotNull
-    private ServiceImplementationDefinition createServiceImpl(SubscriptionDefinition subscriptDef, ObjectMapper objectMapper) {
+    private ServiceImplementationDefinition createServiceImpl(String processType, SubscriptionDefinition subscriptDef, ObjectMapper objectMapper) {
         ServiceImplementationDefinition serviceImpl = new ServiceImplementationDefinition();
         serviceImpl.setCode(subscriptDef.getCode());
-        serviceImpl.setProcessType(subscriptDef.getCallback().getProcessType());
+        serviceImpl.setProcessType(processType);
 
-        Map<String, Object> callbackProcessor = objectMapper.convertValue(subscriptDef.getCallback(), new TypeReference<>() {
+        SubscriptionDefinition.Callback callback = objectMapper.convertValue(subscriptDef.getCallback(), new TypeReference<>() {
         });
+
         Map<String, Object> map = new HashMap<>();
-        map.put("source", callbackProcessor.get("processCode"));
+        if (ProcessType.JS.name().equalsIgnoreCase(processType)){
+            map.put("source", callback.getProcessCode());
+        }else {
+            Map<String,Object> processMap;
+            try {
+                processMap = objectMapper.readValue(callback.getProcessCode(), new TypeReference<>() {
+                });
+            } catch (JsonProcessingException e) {
+                throw new RuntimeException(e);
+            }
+
+            map.put("digitalThreadCode",processMap.get("digitalThreadCode"));
+            map.put("startParams",processMap.get("startParams"));
+        }
+
         serviceImpl.setExtraInfos(map);
         return serviceImpl;
     }
 
-    private ServiceDefinition createServiceDefinition() {
+    private ServiceDefinition createServiceDefinition(String subscribeCode) {
 
         ServiceDefinition serviceDef = new ServiceDefinition();
 
@@ -288,7 +316,9 @@ public abstract class BaseSkeleton implements AttrOptionDynamic {
         parameters.add(new FieldDefinition("entityType", "Event source entity Type", DataType.STRING));
         parameters.add(new FieldDefinition("eventData", "Event data", DataType.DATASET));
 
-        serviceDef.setResult(new FieldDefinition("result", "The new data of AspectModel", DataType.DATASET));
+        serviceDef.setResult(new FieldDefinition("result", "Subscription processing result", DataType.DATASET));
+
+        serviceDef.setCode(subscribeCode);
 
         return serviceDef;
     }

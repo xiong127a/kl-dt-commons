@@ -31,7 +31,7 @@ import java.util.*;
 
 @Getter
 @Slf4j
-public class EventRouter implements Serializable{
+public class EventRouter implements Serializable {
     private static final EventRouter EVENT_ROUTER = new EventRouter();
 
     private final MatchTree matchTree;
@@ -123,22 +123,26 @@ public class EventRouter implements Serializable{
         try {
             // 获取该订阅者对应的memberCode
             String memberCode = null;
-            if(cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT) || cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT)){
+            if (cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT) || cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT)) {
                 KVCollectionList list = dtEvent.getEventData().getData();
-                if(CollUtil.isNotEmpty(list)){
+                if (CollUtil.isNotEmpty(list)) {
                     memberCode = Objects.requireNonNull(list.getFirstRow()).getStringValue("propertyCode");
                 }
             }
             // 获取该订阅者所在集群
             ClusterGroup clusterGroup = null;
             Set<UUID> uuids = matchTree.isEventSubscribe(cacheKey, memberCode);
-            if(!uuids.isEmpty()){
+            if (null == uuids){
+                log.warn("This event[cacheKey={}] has no subscribers so it does not need to be sent.",cacheKey);
+                return;
+            }
+            if (!uuids.isEmpty()) {
                 clusterGroup = matchTree.getClusterGroup(uuids);
             }
-            if(memberCodeIsSendAll(memberCode)) {
+            if (memberCodeIsSendAll(memberCode)) {
                 // 如果memberCode为all，则发送到所有集群
                 iEventChannel.sendEventToChannel(dtEvent);
-            }else{
+            } else {
                 iEventChannel.sendEventToChannel(dtEvent, clusterGroup);
             }
             log.info("Send event to channel success ! cacheKey={}, uuids={}", cacheKey, uuids);
@@ -152,12 +156,12 @@ public class EventRouter implements Serializable{
      * @param memberCode
      * @return
      */
-    public boolean memberCodeIsSendAll(String memberCode){
-        if(StrUtil.isEmpty(memberCode)){
+    public boolean memberCodeIsSendAll(String memberCode) {
+        if (StrUtil.isEmpty(memberCode)) {
             return false;
         }
         String[] array = memberCode.split("#");
-        if(array.length <= 1){
+        if (array.length <= 1) {
             return false;
         }
         return "all".equals(array[1]);

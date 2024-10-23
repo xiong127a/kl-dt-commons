@@ -42,7 +42,7 @@ public class Constant {
     /**
      * 数据源 数数据源实例id-所在节点映射关系
      */
-    public static final String DIGITAL_SYSTEM_IP = "DIGITAL:SYSTEM:INSTANCE";
+    public static final String DATASOURCE_INSTANCE = "DATASOURCE:";
     /**
      * 数据源定义信息
      */
@@ -74,6 +74,8 @@ public class Constant {
     public static final String DIGITAL_TWIN_ENTITY_LIFE_CYCLE_EVENT = "EVENT_digitalTwinEntityLifeCycle";
 
     public static final String ORGANIZATION = "DT_organization";
+
+    public static final String DOLPHIN_IP = "192.168.6.104";
 
     private Constant() {
         throw new IllegalStateException("Utility class");

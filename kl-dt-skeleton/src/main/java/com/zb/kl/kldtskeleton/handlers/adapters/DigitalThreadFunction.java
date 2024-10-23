@@ -4,7 +4,9 @@ import cn.hutool.http.HttpUtil;
 import com.google.common.collect.Maps;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
+import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import com.zb.kl.kldtskeleton.handlers.ValueConverter;
+import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
@@ -13,6 +15,8 @@ import org.mozilla.javascript.*;
 import java.util.Map;
 
 /**
+ * js 代码片段中调用数字线程服务时，包装成远程函数进行调用
+ *
  * @date 2024/10/8 17:53
  * @author chenghuikang
  * @version 1.0
@@ -21,8 +25,6 @@ import java.util.Map;
 
 @Slf4j
 public class DigitalThreadFunction implements Function {
-    //TODO IP需要动态配置
-    private static final String modelsHost = "192.168.1.104";
     private final String digitalThreadCode;
 
     public DigitalThreadFunction(String digitalThreadCode) {
@@ -58,7 +60,8 @@ public class DigitalThreadFunction implements Function {
                 requestMap.put("digitalThreadCode", digitalThreadCode);
                 requestMap.put("startParams", paramValue);
 
-                String responseStr = HttpUtil.post(modelsHost + ":3304/kl-dt-models/executor/startDigitalThreadByCode", requestMap);
+                String responseStr = HttpUtil.post(SpringContextUtil.getBean(YmlPropConfig.class).getDolphinIp()
+                        + ":3304/kl-dt-models/executor/startDigitalThreadByCode", requestMap);
 
                 if (!"0".equals(requestMap.get("code"))) {
                     log.error("Request digitalThread[DigitalThreadCode={}] error [ResponseStr={}].", digitalThreadCode, responseStr);
@@ -73,6 +76,7 @@ public class DigitalThreadFunction implements Function {
                     digitalThreadCode, e.getMessage()));
         }
 
+        //数字线程执行不用获取结果
         return null;
     }
 

@@ -28,6 +28,9 @@ import org.slf4j.LoggerFactory;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * js 代码片段中获取当前实体关联实体，且关联实体位于不同节点时，包装成远程函数进行调用
+ */
 public final class RemoteFunction implements Function {
     private static final Logger LOG = LoggerFactory.getLogger(RemoteFunction.class);
 

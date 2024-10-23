@@ -27,7 +27,7 @@ import java.util.concurrent.Executors;
  * @description: kafka digital system
  */
 @KLEventDefinitions(events = {
-        @KLEventDefinition(code = "KafkaMessageReceivedEvent", name = "KafkaMessageReceivedEvent",
+        @KLEventDefinition(code = "EVENT_KafkaMessageReceivedEvent", name = "EVENT_KafkaMessageReceivedEvent",
                 category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.SERVICE,
                 fields = {
                         @KLFieldDefinition(code = "kafkaMessage", name = "kafkaMessage", dataType = "STRING", ordinal = 0)
@@ -37,8 +37,6 @@ import java.util.concurrent.Executors;
 public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnParam> {
 
     private static final Log logger = LogFactory.getLog(KafKaDigitalSystem.class);
-
-    private static final String KAFKA_MESSAGE_RECEIVED_EVENT = "KafkaMessageReceivedEvent";
 
     private static final String KAFKA_MESSAGE = "kafkaMessage";
 

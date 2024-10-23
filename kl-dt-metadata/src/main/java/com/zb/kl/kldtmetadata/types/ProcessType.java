@@ -8,5 +8,5 @@ package com.zb.kl.kldtmetadata.types;
  */
 public enum ProcessType {
 
-    UNKNOWN, JS, JAVA, PYTHON, SQL, DROOLS, RULE
+    UNKNOWN, JS, JAVA, PYTHON, SQL, DROOLS, RULE, DIGITAL_THREADER
 }

@@ -19,6 +19,8 @@ import java.io.Serial;
 
 
 /**
+ * 实体关系适配器，js代码片段执行时将js AssociationEntity对象包装成java AssociationEntityAdapter对象
+ *
  * @date 2024/7/22 15:19
  * @author chenghuikang
  * @version 1.0

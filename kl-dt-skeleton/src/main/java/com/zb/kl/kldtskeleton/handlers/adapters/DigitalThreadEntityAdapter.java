@@ -8,6 +8,8 @@ import org.mozilla.javascript.Scriptable;
 import java.io.Serial;
 
 /**
+ * 实体关系适配器，js代码片段执行时将js DigitalThreadEntity对象包装成java DigitalThreadEntityAdapter对象
+ *
  * @date 2024/10/8 11:55
  * @author chenghuikang
  * @version 1.0
