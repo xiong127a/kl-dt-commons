@@ -30,7 +30,7 @@ public class InternalDigitalSystemParser extends AnnotationParser<DigitalSystem,
             return null;
         }
         DigitalSystemDefinition definition = super.createInternalShape(entityClass);
-        definition.setCode(definition.getId());
+//        definition.setCode(definition.getId());
         return definition;
     }
 
@@ -62,6 +62,11 @@ public class InternalDigitalSystemParser extends AnnotationParser<DigitalSystem,
             return null;
         }
         return klDigitalSystem.name();
+    }
+
+    @Override
+    public String getCode(String code) {
+        return "DS_" + code;
     }
 
     @Override

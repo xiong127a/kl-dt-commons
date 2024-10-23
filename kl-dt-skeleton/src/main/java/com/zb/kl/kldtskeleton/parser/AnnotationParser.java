@@ -74,7 +74,7 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
 
             //添加名称
             baseModelDefinition.setName(getName(clazz));
-            baseModelDefinition.setCode(baseModelDefinition.getName());
+            baseModelDefinition.setCode(getCode(baseModelDefinition.getName()));
             baseModelDefinition.setId(baseModelDefinition.getName());
             // 添加来源类型
             baseModelDefinition.setOriginType(OriginType.Builtin);
@@ -114,6 +114,10 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
 
 
     public abstract String getName(Class<? extends T> clazz);
+
+    public String getCode(String code) {
+        return code;
+    }
 
     /**
      * 填充属性信息
