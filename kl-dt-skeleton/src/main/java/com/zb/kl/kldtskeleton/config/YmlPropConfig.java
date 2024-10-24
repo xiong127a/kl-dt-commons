@@ -14,6 +14,6 @@ import org.springframework.context.annotation.Configuration;
 @Data
 @Configuration
 public class YmlPropConfig {
-    @Value("${dolphin.ip}")
+    @Value("${dolphin.ip:}")
     private String dolphinIp;
 }
