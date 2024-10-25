@@ -37,4 +37,8 @@ public class InternalModelManager<K, V extends BaseDefinition> {
     public Collection<V> values() {
         return internalCache.values();
     }
+
+    public boolean containsKey(K key) {
+        return internalCache.containsKey(key);
+    }
 }
