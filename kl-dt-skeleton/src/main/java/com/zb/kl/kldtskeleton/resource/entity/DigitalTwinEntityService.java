@@ -1,9 +1,11 @@
 package com.zb.kl.kldtskeleton.resource.entity;
 
+import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLResources;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
@@ -17,6 +19,7 @@ import com.zb.kl.kldtmetadata.utils.DataSetInstanceFactory;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
@@ -42,6 +45,7 @@ public class DigitalTwinEntityService extends ResourceModel {
     private static final String MESSAGE = "message";
 
     private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
+    private static final DigitalTwinEntityRelationMapper entityRelationMapper = SpringContextUtil.getBean(DigitalTwinEntityRelationMapper.class);
 
     @KLServiceDefinition(code = "addOrganizationEntity", name = "添加组织实体", description = "添加组织实体")
     @KLServiceResult(code = "result", name = "添加组织实体操作结果", description = "添加组织实体操作结果", dataType = "BOOLEAN")
@@ -149,6 +153,8 @@ public class DigitalTwinEntityService extends ResourceModel {
                 return dataSet;
             }
         }
+        String preAbilityCode = entity.getAbilityCode();
+        String preOrganizationId = entity.getOrganizationId();
 
         entity.setEntityCode(entityCode);
         entity.setEntityName(entityName);
@@ -158,6 +164,14 @@ public class DigitalTwinEntityService extends ResourceModel {
         entity.setRelationCode(relationCode);
         entity.setRelationName(relationName);
         digitalTwinEntityMapper.update(entity);
+
+        if(entity.getEntityType() != 3){
+            DigitalTwinEntityRelation entityRelation = entityRelationMapper.getEntityRelation(entityCode, preAbilityCode, preOrganizationId);
+            if(entityRelation != null){
+                entityRelation.setAbilityCode(entity.getAbilityCode()).setOrganizationId(organizationId).setUpdateTime(new DateTime());
+                entityRelationMapper.update(entityRelation);
+            }
+        }
 
         dataSet.addRow(buildResult(true, "修改成功！！"));
         return dataSet;

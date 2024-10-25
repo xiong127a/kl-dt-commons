@@ -139,12 +139,7 @@ public class EventRouter implements Serializable {
             if (!uuids.isEmpty()) {
                 clusterGroup = matchTree.getClusterGroup(uuids);
             }
-            if (memberCodeIsSendAll(memberCode)) {
-                // 如果memberCode为all，则发送到所有集群
-                iEventChannel.sendEventToChannel(dtEvent);
-            } else {
-                iEventChannel.sendEventToChannel(dtEvent, clusterGroup);
-            }
+            iEventChannel.sendEventToChannel(dtEvent, clusterGroup);
             log.info("Send event to channel success ! cacheKey={}, uuids={}", cacheKey, uuids);
         } catch (Exception e) {
             log.error("EventRouter sendEvent error !", e);

@@ -20,8 +20,10 @@ import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
 import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
 import com.zb.kl.kldtcommons.utils.NetUtil;
+import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.*;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
@@ -44,6 +46,7 @@ import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
 import com.zb.kl.kldtskeleton.managers.BaseManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
 import com.zb.kl.kldtskeleton.service.IEventObserver;
 import com.zb.kl.kldtskeleton.service.IEventProvider;
 import com.zb.kl.kldtskeleton.service.IPropertyProvider;
@@ -80,6 +83,14 @@ import java.util.stream.Collectors;
                         @KLFieldDefinition(code = "oldValue", name = "旧值", dataType = "VARIANT", description = "变化前的属性值", ordinal = 2),
                         @KLFieldDefinition(code = "newValue", name = "新值", dataType = "VARIANT", description = "变化后的属性值", ordinal = 3)
                 }),
+        @KLEventDefinition(code = Constant.DIGITAL_TWIN_ANY_PROPERTY_EVENT, name = "任意实体属性变化事件",
+                description = "任意实体属性值发生变化时，触发该事件",
+                category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.PROPERTY,
+                fields = {
+                        @KLFieldDefinition(code = "propertyCode", name = "属性编码", dataType = "STRING", description = "值发生变化的属性编码", ordinal = 1),
+                        @KLFieldDefinition(code = "oldValue", name = "旧值", dataType = "VARIANT", description = "变化前的属性值", ordinal = 2),
+                        @KLFieldDefinition(code = "newValue", name = "新值", dataType = "VARIANT", description = "变化后的属性值", ordinal = 3)
+                }),
         @KLEventDefinition(code = Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT, name = "实体属性跟踪事件",
                 description = "当实体属性值发生变化时，自动触发该事件",
                 category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.PROPERTY,
@@ -100,7 +111,6 @@ import java.util.stream.Collectors;
                 description = "孪生体关系变化触发的事件 ",
                 category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.RELATION,
                 fields = {
-                        // relationCode、relationName、relationTwinCode、relationEntityCode
                         @KLFieldDefinition(code = "relationCode", name = "关系编码", dataType = "String", description = "关系编码", ordinal = 1),
                         @KLFieldDefinition(code = "oldRelation", name = "老关系信息", dataType = "DataSet", description = "老孪生体实体关系信息", ordinal = 2),
                         @KLFieldDefinition(code = "newRelation", name = "新关系信息", dataType = "DataSet", description = "新孪生体实体关系信息", ordinal = 3),
@@ -195,9 +205,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @Setter
     private TwinningDefinition twinningDefinition;
 
+    private SnowflakeIdWorker idWorker = new SnowflakeIdWorker(1, 1);
+
     /*JS context*/
     private Scriptable scriptable;
     private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
+    private static final DigitalTwinEntityRelationMapper entityRelationMapper = SpringContextUtil.getBean(DigitalTwinEntityRelationMapper.class);
+
     private static final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
     private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool();
@@ -637,17 +651,23 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         TimeValue oldValue = property.getTimeValue(aspectPropName);
         internalSetProperty(property, aspectPropName, propertyValue, utcMillis);
 
-        String eventCode = Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT;
+        String memberCode = propertyName + "#" + aspectPropName;
+        String eventCode = Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT;
         // 判断值类型
         if (oldValue.getValue().getDataType() == propertyValue.getDataType()) {
             // 判断值是否相等
             if (!oldValue.getValue().equals(propertyValue)) {
-                eventCode = Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT;
+                // 触发属性值改变事件
+                propertyChangeEvent(oldValue, propertyValue, eventCode, memberCode);
             }
         }
 
-        // 属性改变事件触发 EVENT_ENTITY_DATA_CHANGE_UPDATE
-        propertyChangeEvent(propertyName, aspectPropName, oldValue, propertyValue, eventCode);
+        // 属性更新事件触发
+        eventCode = Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT;
+        propertyChangeEvent(oldValue, propertyValue, eventCode, memberCode);
+        // 任意属性值改变事件
+        eventCode = Constant.DIGITAL_TWIN_ANY_PROPERTY_EVENT;
+        propertyChangeEvent(oldValue, propertyValue, eventCode, null);
 
         List<TwinEntityPropertyDto> propertyList = Lists.newArrayList(
                 TwinEntityPropertyDto.builder()
@@ -663,19 +683,16 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     /**
      * 属性改变事件触发
-     * @param propertyName
-     * @param aspectPropName
      * @param oldValue
      * @param propertyValue
      */
-    private void propertyChangeEvent(String propertyName, String aspectPropName, TimeValue oldValue, IBasicType propertyValue, String eventCode) {
+    private void propertyChangeEvent(TimeValue oldValue, IBasicType propertyValue, String eventCode, String memberCode) {
         try {
             EventDefinition eventDefinition = getEventDefinition(eventCode);
             if (eventDefinition == null) {
                 return;
             }
             EventRouter eventRouter = EventRouter.getInstance();
-            String memberCode = propertyName + "#" + aspectPropName;
 
             String cacheKey = eventRouter.getMatchTree().cacheKeyCreate(null, getCode(), eventCode);
 
@@ -902,6 +919,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             setPropertyValue(propName, entry.getKey(), timeValue.getValue(), timeValue.getTimestamp());
         }
+
     }
 
     protected void internalSetProperty(DigitalTwinProperty property, String aspectPropName, IBasicType value, long utcMillis) throws Exception {
@@ -1777,6 +1795,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             if (StrUtil.isEmpty(twinName)) {
                 twinName = getName();
             }
+            DateTime dateTime = DateUtil.date();
             DigitalTwinEntity digitalTwinEntity = DigitalTwinEntity.builder()
                     .id(entityId)
                     .entityCode(entityCode)
@@ -1787,8 +1806,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     .abilityCode(abilityCode)
                     .entityDataId(getCode())
                     .generateType(1)
-                    .createTime(DateUtil.date())
-                    .updateTime(DateUtil.date())
+                    .createTime(dateTime)
+                    .updateTime(dateTime)
                     .description(description)
                     .organizationId(organizationId)
                     .entityType(entityType)
@@ -1797,6 +1816,21 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     .build();
             digitalTwinEntityMapper.save(digitalTwinEntity);
 
+            if(entityType != 3){
+                DigitalTwinEntityRelation entityRelation = entityRelationMapper.getEntityRelation(entityCode, abilityCode, organizationId);
+                if(entityRelation == null){
+                    entityRelation = new DigitalTwinEntityRelation();
+                    entityRelation.setId(idWorker.nextId()+"")
+                            .setEntityCode(entityCode)
+                            .setAbilityCode(abilityCode)
+                            .setOrganizationId(organizationId)
+                            .setCreateTime(dateTime)
+                            .setUpdateTime(dateTime);
+                    entityRelationMapper.save(entityRelation);
+                }else{
+                    log.warn("实体关系数据已存在 entityRelation = "+ entityRelation);
+                }
+            }
             // 实体创建事件
             twinEntityLifeCycleEvent(getCode(), entityCode, "CREATE");
 

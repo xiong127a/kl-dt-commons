@@ -61,6 +61,8 @@ public class Constant {
     public static final String DEFAULT_ABILITY_CENTER_CODE = "kl_ability_center";
 
     // 属性值更改事件
+    public static final String DIGITAL_TWIN_ANY_PROPERTY_EVENT = "EVENT_digitalTwinAnyProperty";
+    // 属性值更改事件
     public static final String DIGITAL_TWIN_PROPERTY_CHANGE_EVENT = "EVENT_digitalTwinPropertyChange";
     // 属性值更新事件
     public static final String DIGITAL_TWIN_PROPERTY_UPDATE_EVENT = "EVENT_digitalTwinPropertyUpdate";
