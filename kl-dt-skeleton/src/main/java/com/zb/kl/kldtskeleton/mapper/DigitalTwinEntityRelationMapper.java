@@ -3,6 +3,7 @@ package com.zb.kl.kldtskeleton.mapper;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
@@ -35,6 +36,6 @@ public interface DigitalTwinEntityRelationMapper extends BaseMapper<DigitalTwinE
      * @param organizationId
      * @return
      */
-    DigitalTwinEntityRelation getEntityRelation(String entityCode, String abilityCode, String organizationId);
+    DigitalTwinEntityRelation getEntityRelation(@Param("entityCode") String entityCode, @Param("abilityCode") String abilityCode, @Param("organizationId") String organizationId);
 
 }

@@ -3,6 +3,7 @@ package com.zb.kl.kldtcommons.entity;
 import cn.hutool.core.date.DatePattern;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -20,7 +21,7 @@ import java.util.Date;
 @Getter
 @Setter
 @Accessors(chain = true)
-@FieldDefaults(level = AccessLevel.PRIVATE)
+@TableName("digital_twin_entity_relation")
 public class DigitalTwinEntityRelation {
     /**
      * 孪生体实体id
