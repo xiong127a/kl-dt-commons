@@ -65,11 +65,6 @@ public class InternalDigitalSystemParser extends AnnotationParser<DigitalSystem,
     }
 
     @Override
-    public String getCode(String code) {
-        return "DS_" + code;
-    }
-
-    @Override
     public void fillEventDefinition(DigitalSystemDefinition baseModelDocument, Class<? extends DigitalSystem> clazz) {
         List<EventDefinition> eventDefinitionList = baseEventDefinition(clazz);
         if(eventDefinitionList == null){
