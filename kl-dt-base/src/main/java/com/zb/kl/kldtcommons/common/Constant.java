@@ -55,11 +55,6 @@ public class Constant {
     //kl-dt-engine成功状态为100000，不是0
     public static final Integer ENGINE_SUCCESS_CODE = 100000;
 
-    /**
-     * 图数据库默认能力中心code
-     */
-    public static final String DEFAULT_ABILITY_CENTER_CODE = "kl_ability_center";
-
     // 属性值更改事件
     public static final String DIGITAL_TWIN_ANY_PROPERTY_EVENT = "EVENT_digitalTwinAnyProperty";
     // 属性值更改事件

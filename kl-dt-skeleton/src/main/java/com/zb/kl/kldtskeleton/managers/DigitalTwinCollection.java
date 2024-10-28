@@ -6,6 +6,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.zb.kl.kldtcommons.common.Constant;
+import com.zb.kl.kldtcommons.utils.NetUtil;
 import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
@@ -55,7 +56,8 @@ public class DigitalTwinCollection extends ConcurrentHashMap<String, DigitalTwin
         if (null != ipEntries) {
             Set<Object> ipSet = ipEntries.keySet();
             String twinIp = Convert.toStr(ipSet.toArray(new Object[0])[0]);
-            if (null != twinIp) {
+            String cacheIp = NetUtil.getFirstNonLoopbackAddress(true, false);
+            if (null != twinIp && !twinIp.equals(cacheIp)) {
                 RemoteDigitalTwin remoteDigitalTwin = new RemoteDigitalTwin();
                 String value = igniteCacheAble.getString(Convert.toStr(twinCode));
 

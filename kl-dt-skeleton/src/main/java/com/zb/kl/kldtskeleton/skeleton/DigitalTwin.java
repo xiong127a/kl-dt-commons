@@ -37,6 +37,7 @@ import com.zb.kl.kldtmetadata.utils.EntityUtilities;
 import com.zb.kl.kldtppp.entity.dto.*;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
 import com.zb.kl.kldtskeleton.config.NebulaUrlConfig;
+import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import com.zb.kl.kldtskeleton.entity.AssociationEntity;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
@@ -211,8 +212,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     private Scriptable scriptable;
     private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
     private static final DigitalTwinEntityRelationMapper entityRelationMapper = SpringContextUtil.getBean(DigitalTwinEntityRelationMapper.class);
-
     private static final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
+    private static final YmlPropConfig ymlPropConfig = SpringContextUtil.getBean(YmlPropConfig.class);
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
     private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool();
     private final TSDBPersistence tsdbPersistence = SpringContextUtil.getBean(TSDBPersistence.class);
@@ -381,14 +382,37 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         initializeHandlers();
 
         initializeSubscriptions();
+
+        String twinCodeCacheKey = getTwinCodeCacheKey();
+        Object twinStatus = igniteCacheAble.getHashValue(twinCodeCacheKey, hostAddress);
+        if (null == twinStatus) {
+            this.setStatus(DigitalTwinStatus.INITIALIZE.getCode());
+            igniteCacheAble.addHashValue(twinCodeCacheKey, hostAddress, DigitalTwinStatus.INITIALIZE.getCode());
+
+            log.info("Add twin cache [twinCodeCacheKey={}] [ip={}] [twinStatus={}].",
+                    twinCodeCacheKey, hostAddress, DigitalTwinStatus.INITIALIZE.getStatus());
+        } else {
+            this.setStatus(Integer.parseInt(String.valueOf(twinStatus)));
+        }
     }
 
     public void startDigitalTwin() {
-        //1.孪生体跨节点调用时使用
-        //2.服务重启时恢复孪生体使用
+        /*
+         * 缓存使用场景:
+         *  1.孪生体跨节点调用;
+         *  2.服务重启时恢复孪生体;
+         */
         String twinCodeCacheKey = getTwinCodeCacheKey();
-        igniteCacheAble.addHashValue(twinCodeCacheKey, hostAddress, null);
-        log.info("Add twin cache [key={} value={}].", twinCodeCacheKey, hostAddress);
+        Object twinStatus = igniteCacheAble.getHashValue(twinCodeCacheKey, hostAddress);
+        if (null == twinStatus) {
+            this.setStatus(DigitalTwinStatus.START.getCode());
+            igniteCacheAble.addHashValue(twinCodeCacheKey, hostAddress, DigitalTwinStatus.START.getCode());
+
+            log.info("Add twin cache [twinCodeCacheKey={}] [ip={}] [twinStatus={}].",
+                    twinCodeCacheKey, hostAddress, DigitalTwinStatus.START.getStatus());
+        } else {
+            this.setStatus(Integer.parseInt(String.valueOf(twinStatus)));
+        }
 
         // 上线事件
         String status = "ONLINE";
@@ -397,7 +421,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     public void stopDigitalTwin() {
         this.setStatus(DigitalTwinStatus.DISABLE.getCode());
-        igniteCacheAble.delKey(getTwinCodeCacheKey());
+        String twinCodeCacheKey = getTwinCodeCacheKey();
+        igniteCacheAble.addHashValue(twinCodeCacheKey, hostAddress, DigitalTwinStatus.DISABLE.getCode());
 
         // 下线事件
         String status = "OFFLINE";
@@ -443,10 +468,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     @Override
     public void cleanupEntity() throws Exception {
+        igniteCacheAble.delKey(getTwinCodeCacheKey());
+
         String url = HTTP_PREFIX + hostAddress + ":" + SpringContextUtil.getBean(NebulaUrlConfig.class).getDeleteTwinEntityUrl();
         Map<String, Object> responseMap;
         try {
-            TwinEntityCreateDto entityCreateDto = TwinEntityCreateDto.builder().abilityCode(Constant.DEFAULT_ABILITY_CENTER_CODE).twinCode(getCode()).build();
+            TwinEntityCreateDto entityCreateDto = TwinEntityCreateDto.builder().abilityCode(ymlPropConfig.getNebulaAbilityCenterCode()).twinCode(getCode()).build();
 
             String responseStr = HttpUtil.post(url, objectMapper.writeValueAsString(entityCreateDto));
             responseMap = objectMapper.readValue(responseStr, new TypeReference<>() {
@@ -467,10 +494,15 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         if (CollUtil.isNotEmpty(subscriptionDefinitionMap)) {
+
             for (SubscriptionDefinition subscriptionDefinition : subscriptionDefinitionMap.values()) {
-                EventRouter.getInstance().cancelSubscribeByTopic(subscriptionDefinition.generateTopic());
+
+                if (subscriptionDefinition.isEnabled()){
+                    EventRouter.getInstance().cancelSubscribeByTopic(subscriptionDefinition.generateTopic());
+                }
             }
         }
+
         this.clear();
         cleanEventCache();
         this.aspectDefinitionMap = null;
@@ -1156,24 +1188,25 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         if (null != propertyBindingDefinitionMap) {
             propertyBindingDefinitionMap.forEach((propertyName, bindingDocument) -> {
-                AspectModel aspectModel;
                 try {
-                    AspectDefinition aspectDefinition = getAspectDefinitionMap(bindingDocument.getAspectId());
 
-                    aspectModel = AspectModel.fromDocument(aspectDefinition);
+                    String id = bindingDocument.getAspectId() != null ? bindingDocument.getAspectId() : bindingDocument.getDataSchemaId();
+                    AspectDefinition aspectDefinition = getAspectDefinitionMap(id);
+
+                    AspectModel aspectModel = AspectModel.fromDocument(aspectDefinition);
                     aspectModel.setDigitalTwin(this);
                     aspectModel.setDigitalTwinPropertyId(bindingDocument.getId());
                     aspectModel.setDigitalTwinPropertyName(propertyName);
                     aspectModel.initializeEntity();
+
+                    DigitalTwinProperty prop = new DigitalTwinProperty(getCode(), propertyDefinitions.get(propertyName), bindingDocument, aspectModel);
+                    propertyCollection.put(propertyName, prop);
+                    propName2AspectCollection.put(propertyName, aspectModel);
                 } catch (Exception e) {
                     log.error("Digital twin initialize properties, use aspectModel definition create aspectModel error !", e);
 
-                    throw CommonException.error(String.format("initialize digital twin properties failed. Failed reason is [%s]", e.getMessage()));
+                    throw CommonException.error(String.format("initialize digital twin properties failed. Failed reason is [%s]", e.getMessage()), e);
                 }
-
-                DigitalTwinProperty prop = new DigitalTwinProperty(getCode(), propertyDefinitions.get(propertyName), bindingDocument, aspectModel);
-                propertyCollection.put(propertyName, prop);
-                propName2AspectCollection.put(propertyName, aspectModel);
             });
         }
     }
@@ -1239,21 +1272,21 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         Map<String, AspectDefinition> map = Maps.newHashMap();
         if (CollUtil.isNotEmpty(propertyBindingDefinitionMap)) {
             List<String> bindingAspectIds = propertyBindingDefinitionMap.values().stream().map(PropertyBindingDefinition::getAspectId).toList();
+            List<String> bindingDataSchemaIds = propertyBindingDefinitionMap.values().stream().map(PropertyBindingDefinition::getDataSchemaId).toList();
 
             List<String> lackAspectIds = aspectDefinitions.stream()
                     .filter(Objects::nonNull)
                     .map(AspectDefinition::getId)
-                    .filter(id -> !bindingAspectIds.contains(id))
+                    .filter(id -> !bindingAspectIds.contains(id) && !bindingDataSchemaIds.contains(id))
                     .toList();
 
             if (!lackAspectIds.isEmpty()) {
-                log.error("Twin[twinCode={}] lack [aspectIds={}]. Please check twinDefinition[twinDefinition={}].",
+                log.error("Twin[twinCode={}] lack [ids={}]. Please check twinDefinition[twinDefinition={}].",
                         getCode(), lackAspectIds, twinningDefinition);
 
-                throw CommonException.error(String.format("Twin[twinCode=%s] lack [aspectIds=%s]. Please check twinDefinition[twinDefinition=%s].",
+                throw CommonException.error(String.format("Twin[twinCode=%s] lack [ids=%s]. Please check twinDefinition[twinDefinition=%s].",
                         getCode(), lackAspectIds, twinningDefinition));
             }
-
 
             List<AspectDefinition> filterNullAspects = aspectDefinitions.stream().filter(Objects::nonNull).toList();
             for (AspectDefinition aspectDefinition : filterNullAspects) {
@@ -1679,7 +1712,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "relaPropList", name = "关系属性列表", description = "关系属性列表", dataType = "Json_Array", extraInfos = {"isRequired:true"}) List<TwinEntityRelaPropDto> relaPropList
     ) throws Exception {
         TwinEntityRelaDataInsertDto relaDataInsertDto = TwinEntityRelaDataInsertDto.builder()
-                .abilityCode(Constant.DEFAULT_ABILITY_CENTER_CODE)
+                .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
                 .twinCode(getCode())
                 .relaTwinCode(relationTwinCode)
                 .twinRelationCode(relationCode)
@@ -1816,19 +1849,19 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     .build();
             digitalTwinEntityMapper.save(digitalTwinEntity);
 
-            if(entityType != 3){
+            if (entityType != 3) {
                 DigitalTwinEntityRelation entityRelation = entityRelationMapper.getEntityRelation(entityCode, abilityCode, organizationId);
-                if(entityRelation == null){
+                if (entityRelation == null) {
                     entityRelation = new DigitalTwinEntityRelation();
-                    entityRelation.setId(idWorker.nextId()+"")
+                    entityRelation.setId(idWorker.nextId() + "")
                             .setEntityCode(entityCode)
                             .setAbilityCode(abilityCode)
                             .setOrganizationId(organizationId)
                             .setCreateTime(dateTime)
                             .setUpdateTime(dateTime);
                     entityRelationMapper.save(entityRelation);
-                }else{
-                    log.warn("实体关系数据已存在 entityRelation = "+ entityRelation);
+                } else {
+                    log.warn("实体关系数据已存在 entityRelation = " + entityRelation);
                 }
             }
             // 实体创建事件
@@ -1945,7 +1978,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         TwinEntityDataInsertDto entityDataInsertDto = TwinEntityDataInsertDto.builder()
-                .abilityCode(Constant.DEFAULT_ABILITY_CENTER_CODE)
+                .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
                 .twinCode(getCode())
                 .entityCode(entityCode)
                 .entityName(twinEntity.getEntityName())
@@ -2160,7 +2193,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "msResolution", name = "是否毫秒，非必填，默认false", description = "是否毫秒，非必填，默认false",
                     dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) Boolean msResolution,
             @KLServiceParameter(code = "aggregator", name = "计算函数", description = "<avg|max|min|mult|sum|count|dev|median|ret|exp:(a+b+c)/3.0>，默认ret(数据原值数组)",
-                    dataType = "STRING", extraInfos = {"isRequired:true"}) String aggregator,
+                    dataType = "STRING", extraInfos = {"isRequired:false"}) String aggregator,
             @KLServiceParameter(code = "interval", name = "降频采点时间间隔", description = "降频采点时间间隔",
                     dataType = "STRING", extraInfos = {"isRequired:false"}) String interval,
             @KLServiceParameter(code = "aggregate", name = "降频采样聚合方法", description = "降频采样聚合方法",
@@ -2215,7 +2248,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "msResolution", name = "是否毫秒，非必填，默认false", description = "是否毫秒，非必填，默认false",
                     dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) Boolean msResolution,
             @KLServiceParameter(code = "aggregator", name = "计算函数", description = "<avg|max|min|mult|sum|count|dev|median|ret|exp:(a+b+c)/3.0>，默认ret(数据原值数组)",
-                    dataType = "STRING", extraInfos = {"isRequired:true"}) String aggregator,
+                    dataType = "STRING", extraInfos = {"isRequired:false"}) String aggregator,
             @KLServiceParameter(code = "interval", name = "降频采点时间间隔", description = "降频采点时间间隔",
                     dataType = "STRING", extraInfos = {"isRequired:false"}) String interval,
             @KLServiceParameter(code = "aggregate", name = "降频采样聚合方法", description = "降频采样聚合方法",
@@ -2282,7 +2315,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, String.format("Property [%s] not found in DigitalTwin[%s]", propertyName, getCode()));
         }
 
-        if (DataType.ASPECT != twinProperty.getDataType()) {
+        if (DataType.ASPECT != twinProperty.getDataType() && DataType.DATA_SCHEMA != twinProperty.getDataType()) {
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, String.format("Property [%s] is not a DigitalModel in DigitalTwin[%s]", propertyName, getCode()));
         }
 

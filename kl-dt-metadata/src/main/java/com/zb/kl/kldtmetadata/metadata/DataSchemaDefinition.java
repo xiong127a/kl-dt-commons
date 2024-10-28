@@ -21,7 +21,7 @@ import java.util.Objects;
 @NoArgsConstructor
 @AllArgsConstructor
 @Data
-public class DataSchemaDefinition extends BaseModelDefinition {
+public class DataSchemaDefinition extends AspectDefinition {
 
     private List<FieldDefinition> fields = new ArrayList<>();
 

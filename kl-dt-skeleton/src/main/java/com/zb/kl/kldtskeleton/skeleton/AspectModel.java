@@ -113,7 +113,12 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
         EntityUtilities.validateEntityName(document.getCode());
 
-        AspectModel entity = createAspectModelInstance(document);
+        AspectModel entity;
+        if (ModelType.DataSchema.equals(document.getModelType())) {
+            entity = Class.forName(DataSchemaModel.class.getName()).asSubclass(DataSchemaModel.class).getDeclaredConstructor().newInstance();
+        } else {
+            entity = createAspectModelInstance(document);
+        }
 
         if (entity == null) {
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Cannot create AspectModel due to skeleton not exists.");
@@ -169,7 +174,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      * API for lifecycle
      */
     @Override
-    public final void initializeEntity() {
+    public void initializeEntity() {
         initializeProperties();
 
         initializeServiceHandlers();
@@ -279,7 +284,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         }
     }
 
-    private void initializeProperties() {
+    protected void initializeProperties() {
         Map<String, PropertyDefinition> propertyDefinitions = getPropertyDefinitionMap();
 
         if (null == propertyDefinitions || propertyDefinitions.isEmpty()) {

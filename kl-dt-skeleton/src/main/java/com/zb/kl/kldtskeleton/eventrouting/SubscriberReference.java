@@ -3,7 +3,6 @@ package com.zb.kl.kldtskeleton.eventrouting;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.google.common.collect.Lists;
-import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtmetadata.types.ModelType;
@@ -47,7 +46,7 @@ public class SubscriberReference extends EntityReference {
         if (eventObserver instanceof AspectModel aspect) {
             return StrUtil.join("#",
 //                    aspect.getDigitalTwin().getAbilityCode(),
-                    Constant.DEFAULT_ABILITY_CENTER_CODE,
+                    "",
                     aspect.getDigitalTwin().getCode(), aspect.getDigitalTwinPropertyName(), eventCode);
         } else {
             log.error("SubscriberReference generateSubscriberId error. IEventObserver not belong to DigitalTwin");

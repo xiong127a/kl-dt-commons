@@ -166,7 +166,7 @@ public class EventRouter implements Serializable {
         return eventUID +
                 "#" +
                 DigestUtils.md5Hex(//aspectModel.getDigitalTwin().getAbilityCode()
-                        Constant.DEFAULT_ABILITY_CENTER_CODE
+                        ""
                                 + "-" + aspectModel.getDigitalTwin().getCode()
                                 + "-" + aspectModel.getDigitalTwinPropertyName());
     }
@@ -174,7 +174,7 @@ public class EventRouter implements Serializable {
     public void subscribe(PublisherReference publisher, SubscriberReference subscriber, String eventUid, String eventName) throws StatusCodeException {
         IEventObserver eventObserver = subscriber.getEventObserver();
 
-        String abilityCode = Constant.DEFAULT_ABILITY_CENTER_CODE;
+        String abilityCode = "";
         if (!(eventObserver instanceof AspectModel aspect)) {
             log.error("EventRouter subscribe error ! Lack abilityCode !");
 

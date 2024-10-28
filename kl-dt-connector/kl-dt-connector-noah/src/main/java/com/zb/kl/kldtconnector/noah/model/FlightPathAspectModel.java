@@ -1,6 +1,5 @@
 package com.zb.kl.kldtconnector.noah.model;
 
-import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtconnector.noah.adapter.FlightPathAdapter;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLAspectModel;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLPropertyDefinition;
@@ -54,7 +53,7 @@ public class FlightPathAspectModel extends AspectModel implements DigitalSystemA
 
             this.adapter = ((FlightPathAdapter) this.provider.getAdapterInstance(clazz,
 //                    getDigitalTwin().getAbilityCode(),
-                    Constant.DEFAULT_ABILITY_CENTER_CODE,
+                    "",
                     getDigitalTwin().getId(), this.getDigitalTwinPropertyId(), this.getProvider()));
 
             this.adapter.setAspectModel(this);
