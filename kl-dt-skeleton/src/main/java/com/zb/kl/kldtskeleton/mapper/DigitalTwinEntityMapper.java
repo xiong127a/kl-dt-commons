@@ -72,6 +72,8 @@ public interface DigitalTwinEntityMapper extends BaseMapper<DigitalTwinEntity> {
 
     Long countByCode(@Param("entityCode") String entityCode);
 
+    List<DigitalTwinEntity> getAbilityAllEntity(@Param("entityCode") String entityCode);
+
     Long countByName(@Param("entityName") String entityName);
 
     List<DigitalTwinEntity> getAllElementTwin();
