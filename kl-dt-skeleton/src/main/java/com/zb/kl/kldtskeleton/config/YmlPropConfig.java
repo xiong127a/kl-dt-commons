@@ -17,6 +17,6 @@ public class YmlPropConfig {
     @Value("${dolphin.ip:}")
     private String dolphinIp;
 
-    @Value("${nebula.abilityCenterCode}")
+    @Value("${nebula.abilityCenterCode:}")
     private String nebulaAbilityCenterCode;
 }
