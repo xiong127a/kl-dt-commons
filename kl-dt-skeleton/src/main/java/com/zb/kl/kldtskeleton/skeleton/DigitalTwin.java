@@ -491,7 +491,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             aspectModel.cleanupEntity();
         }
 
-        if (CollUtil.isNotEmpty(subscriptionDefinitionMap)) {
+        if (null != subscriptionDefinitionMap && !subscriptionDefinitionMap.isEmpty()) {
 
             for (SubscriptionDefinition subscriptionDefinition : subscriptionDefinitionMap.values()) {
 
@@ -1373,7 +1373,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             //判断memberCode
             if (verifyMemberCode(dtEvent, subDef, trigger)) {
-                log.warn("Process Event interrupt.");
+                log.warn("Event processing was interrupted because the condition was not met. ");
                 return;
             }
 
@@ -2547,11 +2547,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         DtEvent dtEvent = DtEvent.builder()
                 .abilityCode(ThreadLocalUtil.getAbilityCode())
                 .triggerCode(getCode())
-                .triggerEntityCode(ThreadLocalUtil.getEntityCode() == null ? entityCode : null)
+                .triggerEntityCode(entityCode != null ? entityCode : ThreadLocalUtil.getEntityCode())
                 .eventCode(eventDefinition.getCode())
                 .eventTime(DateTime.now())
                 .eventData(eventData)
-                .sourceEntityCode(ThreadLocalUtil.getEntityCode() == null ? entityCode : null)
+                .sourceEntityCode(entityCode != null ? entityCode : ThreadLocalUtil.getEntityCode())
                 .sourceType(getModelType())
                 .build();
         String cacheKey = EventRouter.getInstance().getMatchTree().cacheKeyCreate(null, getCode(), eventCode);
