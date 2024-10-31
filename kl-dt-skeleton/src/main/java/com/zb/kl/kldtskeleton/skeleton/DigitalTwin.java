@@ -63,7 +63,6 @@ import org.mozilla.javascript.Scriptable;
 import javax.validation.constraints.NotNull;
 import java.time.Instant;
 import java.util.*;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
@@ -468,8 +467,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     @Override
     public void cleanupEntity() throws Exception {
-        igniteCacheAble.delKey(getTwinCodeCacheKey());
-
         String url = HTTP_PREFIX + hostAddress + ":" + SpringContextUtil.getBean(NebulaUrlConfig.class).getDeleteTwinEntityUrl();
         Map<String, Object> responseMap;
         try {
@@ -486,7 +483,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         if (Response.COMMON_FAILED == Convert.toInt(responseMap.get(code))) {
             log.error("Delete entity structure from nebula graph error [errorMsg={}].", responseMap.get("message"));
 
-            throw CommonException.error(String.format("Delete entity structure from nebula graph error [errorMsg=%s].", responseMap.get("message")));
+            //TODO 待创建孪生体实现原子性操作后，放开该异常
+//            throw CommonException.error(String.format("Delete entity structure from nebula graph error [errorMsg=%s].", responseMap.get("message")));
         }
 
         for (AspectModel aspectModel : propName2AspectCollection.values()) {
@@ -497,7 +495,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             for (SubscriptionDefinition subscriptionDefinition : subscriptionDefinitionMap.values()) {
 
-                if (subscriptionDefinition.isEnabled()){
+                if (subscriptionDefinition.isEnabled()) {
                     EventRouter.getInstance().cancelSubscribeByTopic(subscriptionDefinition.generateTopic());
                 }
             }
@@ -515,6 +513,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         this.propertyCollection = null;
         this.serviceHandlerCollection = null;
         this.scriptable = null;
+
+        igniteCacheAble.delKey(getTwinCodeCacheKey());
     }
 
     /**
@@ -685,8 +685,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         String memberCode = propertyName + "#" + aspectPropName;
         String eventCode = Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT;
-        // 判断值类型
-        if (oldValue.getValue().getDataType() == propertyValue.getDataType()) {
+        // 判断值类型，原来可能没有值
+        if (null != oldValue.getValue() && oldValue.getValue().getDataType() == propertyValue.getDataType()) {
             // 判断值是否相等
             if (!oldValue.getValue().equals(propertyValue)) {
                 // 触发属性值改变事件
@@ -1323,17 +1323,69 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         if (null == dtEvent) {
             return;
         }
-        EventRouter eventRouter = EventRouter.getInstance();
+
+//        EventRouter eventRouter = EventRouter.getInstance();
         final List<DigitalTwinEntity> twinEntities = digitalTwinEntityMapper.listTwinEntitiesByTwinCode(getCode());
-        String staticType = "STATIC";
         //同一孪生体，多个订阅对应同一事件
         List<SubscriptionDefinition> subscriptionDefinitions = eventCodeSubscriptionsCollection.get(dtEvent.getEventCode());
         for (SubscriptionDefinition subDef : subscriptionDefinitions) {
+            //1. 递归订阅者实体集合， 调用订阅处理器
+            SubscriptionDefinition.Subscriber subscriber = subDef.getSubscriber();
 
-            //1. 事件源实体是否存在于triggerEntitySet
+            List<DigitalTwinEntity> executeTwinEntities = new ArrayList<>();
+            if ("STATIC".equals(subscriber.getEntitySetType())) {
+                executeTwinEntities = twinEntities.stream()
+                        .filter(digitalTwinEntity -> subscriber.getEntitySet().contains(digitalTwinEntity.getEntityCode()))
+                        .toList();
+            } else if ("All".equals(subscriber.getEntitySetType())) {
+                executeTwinEntities = twinEntities;
+            } else {
+
+                // rule时，使用当前孪生体下所有实体执行entitySet中所有规则编码，符合条件时，进行下一步操作
+                for (DigitalTwinEntity twinEntity : twinEntities) {
+
+                    for (String ruleCode : subscriber.getEntitySet()) {
+                        ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
+                                .entityCode(twinEntity.getEntityCode())
+                                .entityDataId(twinEntity.getEntityDataId())
+                                .abilityCode(twinEntity.getAbilityCode())
+                                .twinCode(twinEntity.getTwinCode()).build());
+
+                        try {
+                            //TODO 获取入参
+                            DataSet resultDataSet = this.executeService(ruleCode, new KVCollection());
+
+                            //TODO 获取执行结果
+                            if ((boolean) resultDataSet.getFirstRow().getValue("result")) {
+                                executeTwinEntities.add(twinEntity);
+                            }
+                        } catch (Exception e) {
+                            log.error("DigitalTwin[" + getCode() + "] handler service[" + ruleCode + "] failed!", e);
+                        } finally {
+                            ThreadLocalUtil.clear();
+                        }
+                    }
+                }
+            }
+
+            //2. 事件源实体是否存在于triggerEntitySet
             SubscriptionDefinition.Trigger trigger = subDef.getTrigger();
-            //TODO:未考虑RULE
-            if (staticType.equals(trigger.getEntitySetType())) {
+
+            //判断memberCode
+            if (verifyMemberCode(dtEvent, subDef, trigger)) {
+                log.warn("Process Event interrupt.");
+                return;
+            }
+
+            //如果是孪生体上下线事件，不需要校验trigger中的entitySetType、entitySet
+            if (Constant.DIGITAL_TWIN_ONLINE_OFFLINE_EVENT.equals(dtEvent.getEventCode())) {
+                executeSubscription(dtEvent, subDef, executeTwinEntities);
+
+                log.warn("Process Event completed.");
+                return;
+            }
+
+            if ("STATIC".equals(trigger.getEntitySetType()) || "ALL".equals(trigger.getEntitySetType())) {
 
                 if (!trigger.getEntitySet().contains(dtEvent.getTriggerEntityCode())) {
                     log.warn("Subscription triggerEntitySet[triggerEntitySet={}] not contain " +
@@ -1342,36 +1394,64 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
                     continue;
                 }
-            }
 
-            //2. 递归订阅者实体集合， 调用订阅处理器
-            SubscriptionDefinition.Subscriber subscriber = subDef.getSubscriber();
-            //TODO:未考虑RULE
-            List<DigitalTwinEntity> executeTwinEntities;
-            if (staticType.equals(subscriber.getEntitySetType())) {
-                executeTwinEntities = twinEntities.stream()
-                        .filter(digitalTwinEntity -> subscriber.getEntitySet().contains(digitalTwinEntity.getEntityCode()))
-                        .toList();
-            } else {
-                executeTwinEntities = twinEntities;
-            }
+                executeSubscription(dtEvent, subDef, executeTwinEntities);
+            } else if ("RELATION".equals(trigger.getEntitySetType())) {
 
-            boolean async = subDef.isAsync();
-            if (!async) {
-                executeEventHandler(dtEvent, subDef, executeTwinEntities);
-            } else {
-                CountDownLatch countDownLatch = new CountDownLatch(executeTwinEntities.size());
-                poolExecutor.execute(() -> {
-                    try {
-                        executeEventHandler(dtEvent, subDef, executeTwinEntities);
-                    } catch (Exception e) {
-                        log.error("Execute event handler error", e);
-                    } finally {
-                        countDownLatch.countDown();
+                for (String triggerRelationCode : trigger.getEntitySet()) {
+                    //判断当前触发事件实体是否在订阅者关系编码集中
+                    DataSet relationEntityDataSet = getRelationEntityCode(getCode(), Lists.newArrayList(triggerRelationCode));
+
+                    KVCollection firstRow = relationEntityDataSet.getFirstRow();
+                    if (null != firstRow) {
+                        IBasicType relationBasicTypes = firstRow.get("relationEntities");
+
+                        if (null != relationBasicTypes) {
+                            List<AssociationEntity.RelatedEntity> relatedEntities = (List<AssociationEntity.RelatedEntity>) relationBasicTypes.getValue();
+
+                            for (AssociationEntity.RelatedEntity relationEntity : relatedEntities) {
+                                if (relationEntity.getRelationEntityCode().equals(dtEvent.getTriggerEntityCode())) {
+
+                                    List<DigitalTwinEntity> twinEntityList = twinEntities.stream()
+                                            .filter(digitalTwinEntity -> relationEntity.getRelationEntityCode().equals(digitalTwinEntity.getEntityCode()))
+                                            .toList();
+
+                                    executeSubscription(dtEvent, subDef, twinEntityList);
+                                }
+                            }
+                        }
                     }
-                });
+                }
+            } else {
+                //RULE
+                final List<DigitalTwinEntity> triggerTwinEntities = digitalTwinEntityMapper.listTwinEntitiesByTwinCode(trigger.getTriggerCode());
 
-                countDownLatch.await();
+                DigitalTwin triggerTwin = digitalTwinManager.getEntity(trigger.getTriggerCode());
+                for (DigitalTwinEntity triggerTwinEntity : triggerTwinEntities) {
+
+                    for (String ruleCode : trigger.getEntitySet()) {
+                        ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
+                                .entityCode(triggerTwinEntity.getEntityCode())
+                                .entityDataId(triggerTwinEntity.getEntityDataId())
+                                .abilityCode(triggerTwinEntity.getAbilityCode())
+                                .twinCode(triggerTwinEntity.getTwinCode()).build());
+
+                        try {
+                            //TODO 获取入参
+                            DataSet resultDataSet = triggerTwin.executeService(ruleCode, new KVCollection());
+
+                            //TODO 获取执行结果
+                            if ((boolean) resultDataSet.getFirstRow().getValue("result")) {
+                                executeSubscription(dtEvent, subDef, executeTwinEntities);
+                            }
+                        } catch (Exception e) {
+                            log.error("DigitalTwin[" + getCode() + "] handler service[" + ruleCode + "] failed!", e);
+                        } finally {
+                            ThreadLocalUtil.clear();
+                        }
+                    }
+                }
+
             }
 
             // 处理完订阅者逻辑后，清除缓存
@@ -1382,9 +1462,78 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         log.warn("Process Event completed.");
     }
 
+    private boolean verifyMemberCode(DtEvent dtEvent, SubscriptionDefinition subDef, SubscriptionDefinition.Trigger trigger) {
+        if (StrUtil.isNotBlank(trigger.getMemberCode())) {
+            EventDefinition eventDefinition = this.getEventDefinition(subDef.getEventCode());
+            if (null == eventDefinition || OriginType.UserDef.equals(eventDefinition.getOriginType())) {
+                log.error("Twin [twinCode={}] eventDefinition[eventCode={}] is null or event type is userDef." +
+                        "Please check the program.", getCode(), subDef.getEventCode());
+
+                throw CommonException.error(String.format("Twin [twinCode=%s] eventDefinition[eventCode=%s] is null or event type is userDef." +
+                        "Please check the program.", getCode(), subDef.getEventCode()));
+            }
+
+            EventType eventType = eventDefinition.getEventType();
+            KVCollection firstRow = dtEvent.getEventData().getFirstRow();
+            switch (eventType) {
+                case PROPERTY -> {
+                    if (!firstRow.containsKey("propertyCode") || !trigger.getMemberCode().equals(firstRow.getStringValue("propertyCode"))) {
+                        log(dtEvent, subDef, trigger);
+                        return true;
+                    }
+                }
+                case RELATION -> {
+                    if (!firstRow.containsKey("relationCode") || !trigger.getMemberCode().equals(firstRow.getStringValue("relationCode"))) {
+                        log(dtEvent, subDef, trigger);
+                        return true;
+                    }
+                }
+                case SERVICE -> {
+                    if (!firstRow.containsKey("serviceCode") || !trigger.getMemberCode().equals(firstRow.getStringValue("serviceCode"))) {
+                        log(dtEvent, subDef, trigger);
+                        return true;
+                    }
+                }
+                case DIGITAL_TWIN, ENTITY -> {
+                    if (!firstRow.containsKey("status") || !trigger.getMemberCode().equals(firstRow.getStringValue("status"))) {
+                        log(dtEvent, subDef, trigger);
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private void log(DtEvent dtEvent, SubscriptionDefinition subDef, SubscriptionDefinition.Trigger trigger) {
+        log.warn("Twin [twinCode={}] [subscribeCode={}] received eventData[{}] not contains [memberCode={}]. Ignore it.",
+                getCode(), subDef.getCode(), dtEvent.getEventData(), trigger.getMemberCode());
+    }
+
+    private void executeSubscription(DtEvent dtEvent, SubscriptionDefinition subDef, List<DigitalTwinEntity> executeTwinEntities) {
+        if (null == dtEvent.getAbilityCode()) {
+            //TODO 兼容实体生命周期事件，abilityCode不能从线程中获取
+            dtEvent.setAbilityCode(digitalTwinEntityMapper.queryEntityByCode(dtEvent.getTriggerEntityCode()).getAbilityCode());
+        }
+
+        boolean async = subDef.isAsync();
+        if (!async) {
+            executeEventHandler(dtEvent, subDef, executeTwinEntities);
+        } else {
+            poolExecutor.execute(() -> {
+                try {
+                    executeEventHandler(dtEvent, subDef, executeTwinEntities);
+                } catch (Exception e) {
+                    log.error("Execute event handler error", e);
+                }
+            });
+        }
+    }
+
     private void executeEventHandler(DtEvent dtEvent, SubscriptionDefinition subDef, List<DigitalTwinEntity> executeTwinEntities) {
         for (DigitalTwinEntity twinEntity : executeTwinEntities) {
-            if (!dtEvent.getAbilityCode().equals(twinEntity.getAbilityCode())) {
+            if (!Constant.DIGITAL_TWIN_ONLINE_OFFLINE_EVENT.equals(dtEvent.getEventCode()) && !dtEvent.getAbilityCode().equals(twinEntity.getAbilityCode())) {
                 log.warn("Event [{}] not belong to current subscription abilityCode [{}].", dtEvent.getAbilityCode(), twinEntity.getAbilityCode());
 
                 continue;
@@ -1409,7 +1558,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     @Override
     public Map<String, SubscriptionDefinition> getSubscriptionDefinitions() {
-        return null;
+        return subscriptionDefinitionMap;
     }
 
     @Override
@@ -2114,8 +2263,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         IBasicType defValue = null;
 
         if (null != value) {
-
-            defValue = DataType.convertToPrimitive(value, DataType.lookup(definition.getDataType()));
+            String dataType = propName2AspectCollection.get(propertyName).getPropertyDefinition(aspectPropName).getDataType();
+            defValue = DataType.convertToPrimitive(value, DataType.lookup(dataType));
         }
 
         setPropertyValue(propertyName, aspectPropName, defValue, currentTime);
@@ -2387,16 +2536,23 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             eventDefinition = optional.get();
         }
 
+        String entityCode = null;
+        KVCollection firstRow = dataSet.getFirstRow();
+        if (!firstRow.isEmpty() && firstRow.containsKey("entityCode")) {
+            //兼容实体生命周期事件，entityCode不能从线程中获取
+            entityCode = firstRow.getStringValue("entityCode");
+        }
+
         DataSet eventData = DataSet.fromFieldDefinitions(eventDefinition.getFields(), dataSet);
         DtEvent dtEvent = DtEvent.builder()
                 .abilityCode(ThreadLocalUtil.getAbilityCode())
                 .triggerCode(getCode())
-                .triggerEntityCode(ThreadLocalUtil.getEntityCode())
+                .triggerEntityCode(ThreadLocalUtil.getEntityCode() == null ? entityCode : null)
                 .eventCode(eventDefinition.getCode())
-                .sourceEntityCode(ThreadLocalUtil.getEntityCode())
-                .sourceType(getModelType())
                 .eventTime(DateTime.now())
                 .eventData(eventData)
+                .sourceEntityCode(ThreadLocalUtil.getEntityCode() == null ? entityCode : null)
+                .sourceType(getModelType())
                 .build();
         String cacheKey = EventRouter.getInstance().getMatchTree().cacheKeyCreate(null, getCode(), eventCode);
         EventRouter.getInstance().sendEvent(cacheKey, dtEvent);

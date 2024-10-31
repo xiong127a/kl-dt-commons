@@ -38,7 +38,7 @@ public class ThreadLocalUtil {
     }
 
     public static String getEntityCode() {
-        return THREAD_LOCAL.get().getEntityCode();
+        return THREAD_LOCAL.get() != null ? THREAD_LOCAL.get().getEntityCode() : null;
     }
 
     public static void setEntityCode(String entityCode) {

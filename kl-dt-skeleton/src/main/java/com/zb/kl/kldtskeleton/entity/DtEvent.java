@@ -54,7 +54,6 @@ public class DtEvent implements Serializable {
 
     DataSet eventData;
 
-
     String sourceEntityCode;
 
     ModelType sourceType;

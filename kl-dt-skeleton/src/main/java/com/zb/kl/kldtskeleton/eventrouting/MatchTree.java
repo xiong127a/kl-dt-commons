@@ -3,6 +3,7 @@ package com.zb.kl.kldtskeleton.eventrouting;
 import cn.hutool.core.collection.CollUtil;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import com.zb.kl.kldtcommons.common.Constant;
@@ -13,7 +14,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.ignite.Ignite;
 import org.apache.ignite.cluster.ClusterGroup;
 
-import java.util.*;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -24,9 +28,10 @@ public class MatchTree {
     private final Ignite ignite = SpringContextUtil.getBean(Ignite.class);
     private final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
 
-    public MatchTree(EventRouter eventRouter){
+    public MatchTree(EventRouter eventRouter) {
         this.eventRouter = eventRouter;
         objectMapper = new ObjectMapper();
+        objectMapper.registerModule(new JavaTimeModule());
     }
 
     public ClusterGroup getClusterGroup(Set<UUID> ips) {
@@ -39,7 +44,7 @@ public class MatchTree {
      * @param eventTwinCode 事件源孪生体编码
      * @param eventCode 事件编码
      */
-    public String cacheKeyCreate(String abilityCode, String eventTwinCode, String eventCode){
+    public String cacheKeyCreate(String abilityCode, String eventTwinCode, String eventCode) {
         return abilityCode + "_" + eventTwinCode + "_" + eventCode;
     }
 
@@ -51,26 +56,27 @@ public class MatchTree {
      */
     public Set<UUID> isEventSubscribe(String cacheKey, String memberCode) throws Exception {
 
-        if(cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT) ||
-                cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT)){
+        if (cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT) ||
+                cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT)) {
             Object value = igniteCacheAble.getHashValue(cacheKey, memberCode);
-            if(value == null){
+            if (value == null) {
                 return null;
             }
-            List<SubscriptionDefinition> subscribedCodes = objectMapper.readValue(value.toString(), new TypeReference<>() {});
-            if(CollUtil.isEmpty(subscribedCodes)){
+            List<SubscriptionDefinition> subscribedCodes = objectMapper.readValue(value.toString(), new TypeReference<>() {
+            });
+            if (CollUtil.isEmpty(subscribedCodes)) {
                 return null;
             }
             // 获取该事件所有订阅者所在ip
             return subscribedCodes.stream().map(SubscriptionDefinition::getUuid).collect(Collectors.toSet());
-        }else{
+        } else {
             Set<SubscriptionDefinition> subscribedCodes = igniteCacheAble.getSet(cacheKey);
-            if(CollUtil.isEmpty(subscribedCodes)){
+            if (CollUtil.isEmpty(subscribedCodes)) {
                 return null;
             }
             return subscribedCodes.stream().map(SubscriptionDefinition::getUuid).collect(Collectors.toSet());
         }
-        
+
     }
 
     /***
@@ -82,33 +88,35 @@ public class MatchTree {
     public void cacheSubscribe(String cacheKey, SubscriptionDefinition subscript) throws Exception {
         // 缓存订阅topic
         subscript.setUuid(ignite.cluster().localNode().id());
-        if(cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT) ||
-                cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT)){
+        if (cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT) ||
+                cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT)) {
             // 属性改变事件 key = cacheKey, hashKey = memberCode
             List<SubscriptionDefinition> subscribedCodes;
             Object value = igniteCacheAble.getHashValue(cacheKey, subscript.getTrigger().getMemberCode());
-            if(value == null){
+            if (value == null) {
                 subscribedCodes = Lists.newArrayList(subscript);
-            }else{
-                subscribedCodes = objectMapper.readValue(value.toString(), new TypeReference<>() {});
-                if(CollUtil.isNotEmpty(subscribedCodes)){
+            } else {
+                subscribedCodes = objectMapper.readValue(value.toString(), new TypeReference<>() {
+                });
+                if (CollUtil.isNotEmpty(subscribedCodes)) {
                     List<String> subCodeList = subscribedCodes.stream().map(SubscriptionDefinition::getCode).toList();
-                    if(!subCodeList.contains(subscript.getCode())){
+                    if (!subCodeList.contains(subscript.getCode())) {
                         // 如果缓存中没该订阅者，则添加
                         subscribedCodes.add(subscript);
-                    }else{
+                    } else {
                         // 已有订阅者则更新uuid
                         subscribedCodes.stream().filter(def -> def.getCode().equals(subscript.getCode())).findFirst().ifPresent(def -> def.setUuid(subscript.getUuid()));
                     }
                 }
             }
+
             igniteCacheAble.addHashValue(cacheKey, subscript.getTrigger().getMemberCode(), objectMapper.writeValueAsString(subscribedCodes));
-        }else{
+        } else {
             Set<SubscriptionDefinition> subscribedCodes = igniteCacheAble.getSet(cacheKey);
-            if(CollUtil.isEmpty(subscribedCodes)){
+            if (CollUtil.isEmpty(subscribedCodes)) {
                 // 无订阅者，则添加
                 subscribedCodes = Sets.newHashSet(subscript);
-            }else{
+            } else {
                 // 已有订阅者，则更新uuid
                 subscribedCodes.stream().filter(def -> def.getCode().equals(subscript.getCode())).findFirst().ifPresent(def -> def.setUuid(subscript.getUuid()));
             }
@@ -125,19 +133,26 @@ public class MatchTree {
      */
     public void cleanSubscriber(SubscriptionDefinition subDef, String cacheKey) throws Exception {
 
-        if(cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT) ||
-                cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT)){
+        if (cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT) ||
+                cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT)) {
             Object value = igniteCacheAble.getHashValue(cacheKey, subDef.getTrigger().getMemberCode());
-            if(value == null){
+            if (value == null) {
                 return;
             }
-            List<SubscriptionDefinition> subscribedCodes = objectMapper.readValue(value.toString(), new TypeReference<>() {});
+            List<SubscriptionDefinition> subscribedCodes = objectMapper.readValue(value.toString(), new TypeReference<>() {
+            });
             if (removeSubDef(CollUtil.isEmpty(subscribedCodes), subscribedCodes.iterator(), subDef.getCode())) return;
-            igniteCacheAble.addHashValue(cacheKey, subDef.getTrigger().getMemberCode(), objectMapper.writeValueAsString(subscribedCodes));
-        }else{
+
+            if (!subscribedCodes.isEmpty()){
+                igniteCacheAble.addHashValue(cacheKey, subDef.getTrigger().getMemberCode(), objectMapper.writeValueAsString(subscribedCodes));
+            }
+        } else {
             Set<SubscriptionDefinition> subscribedCodes = igniteCacheAble.getSet(cacheKey);
             if (removeSubDef(CollUtil.isEmpty(subscribedCodes), subscribedCodes.iterator(), subDef.getCode())) return;
-            igniteCacheAble.addSet(cacheKey, subscribedCodes);
+
+            if (!subscribedCodes.isEmpty()){
+                igniteCacheAble.addSet(cacheKey, subscribedCodes);
+            }
         }
     }
 

@@ -240,26 +240,17 @@ public abstract class BaseSkeleton implements AttrOptionDynamic {
 
         String processType = subscriptDef.getCallback().getProcessType();
 
-        /*IServiceHandler handler = null;
+        IServiceHandler handler = null;
         if (ProcessType.JAVA.name().equalsIgnoreCase(processType)) {
             handler = Class.forName("com.zb.kl.handlers.JavaServiceHandler")
                     .asSubclass(IServiceHandler.class).getDeclaredConstructor().newInstance();
         } else if (ProcessType.JS.name().equalsIgnoreCase(processType)) {
             handler = Class.forName("com.zb.kl.handlers.JavaScriptServiceHandler")
                     .asSubclass(IServiceHandler.class).getDeclaredConstructor().newInstance();
-        } else if (ProcessType.DROOLS.name().equalsIgnoreCase(processType)) {
+        } else if (ProcessType.RULE.name().equalsIgnoreCase(processType)) {
             handler = Class.forName("com.zb.kl.handlers.DroolsServiceHandler")
                     .asSubclass(IServiceHandler.class).getDeclaredConstructor().newInstance();
         }else if (ProcessType.DIGITAL_THREADER.name().equalsIgnoreCase(processType)){
-            handler = Class.forName("com.zb.kl.handlers.DigitalThreadServiceHandler")
-                    .asSubclass(IServiceHandler.class).getDeclaredConstructor().newInstance();
-        }*/
-
-        IServiceHandler handler = null;
-        if (ProcessType.JS.name().equalsIgnoreCase(processType)) {
-            handler = Class.forName("com.zb.kl.handlers.JavaScriptServiceHandler")
-                    .asSubclass(IServiceHandler.class).getDeclaredConstructor().newInstance();
-        } else if (ProcessType.DIGITAL_THREADER.name().equalsIgnoreCase(processType)) {
             handler = Class.forName("com.zb.kl.handlers.DigitalThreadServiceHandler")
                     .asSubclass(IServiceHandler.class).getDeclaredConstructor().newInstance();
         }
