@@ -1,5 +1,6 @@
 package com.zb.kl.kldtmetadata.types;
 
+import com.zb.kl.kldtcommons.utils.InstallationUtil;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 
@@ -12,8 +13,8 @@ public abstract class BaseObject extends IdDefinition implements IBaseObject, IT
     private String name;
     private String description;
 
-    private LocalDateTime createTime = LocalDateTime.now();
-    private LocalDateTime updateTime = LocalDateTime.now();
+    private LocalDateTime createTime = InstallationUtil.getLastModified();
+    private LocalDateTime updateTime = InstallationUtil.getLastModified();
 
     public BaseObject() {
         this.name = "";

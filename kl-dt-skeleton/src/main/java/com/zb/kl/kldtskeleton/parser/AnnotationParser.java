@@ -1,6 +1,7 @@
 package com.zb.kl.kldtskeleton.parser;
 
 import cn.hutool.core.date.DateUtil;
+import com.zb.kl.kldtcommons.utils.InstallationUtil;
 import com.zb.kl.kldtmetadata.metadata.*;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.DataType;
@@ -193,8 +194,9 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             serviceDocument.setName(internalServiceDefinition.name());
             serviceDocument.setCode(internalServiceDefinition.code());
             serviceDocument.setDescription(internalServiceDefinition.description());
-            serviceDocument.setCreateTime(LocalDateTime.now());
-            serviceDocument.setUpdateTime(LocalDateTime.now());
+            LocalDateTime installTime = InstallationUtil.getLastModified();
+            serviceDocument.setCreateTime(installTime);
+            serviceDocument.setUpdateTime(installTime);
             serviceDocument.setSourceType(OriginType.Builtin.name());
             serviceDocument.setSourceCode(baseModelDocument.getCode());
             Annotation[][] parameterAnnotations = m.getParameterAnnotations();
@@ -261,8 +263,9 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             eventDefinition.setOriginType(internalEventDefinition.originType());
             eventDefinition.setSourceType(OriginType.Builtin.name());
             eventDefinition.setSourceCode(getName(clazz));
-            eventDefinition.setCreateTime(LocalDateTime.now());
-            eventDefinition.setUpdateTime(LocalDateTime.now());
+            LocalDateTime installTime = InstallationUtil.getLastModified();
+            eventDefinition.setCreateTime(installTime);
+            eventDefinition.setUpdateTime(installTime);
 
             List<FieldDefinition> fields = getFieldDefinitions(internalEventDefinition);
             eventDefinition.setFields(fields);
