@@ -145,6 +145,8 @@ public class MatchTree {
 
             if (!subscribedCodes.isEmpty()){
                 igniteCacheAble.addHashValue(cacheKey, subDef.getTrigger().getMemberCode(), objectMapper.writeValueAsString(subscribedCodes));
+            }else {
+                igniteCacheAble.hashDel(cacheKey, subDef.getTrigger().getMemberCode());
             }
         } else {
             Set<SubscriptionDefinition> subscribedCodes = igniteCacheAble.getSet(cacheKey);
@@ -152,6 +154,8 @@ public class MatchTree {
 
             if (!subscribedCodes.isEmpty()){
                 igniteCacheAble.addSet(cacheKey, subscribedCodes);
+            }else {
+                igniteCacheAble.delKey(cacheKey);
             }
         }
     }
