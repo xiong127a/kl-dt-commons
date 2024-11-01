@@ -6,6 +6,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.zb.kl.kldtcommons.common.Constant;
+import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.utils.NetUtil;
 import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
@@ -52,28 +53,29 @@ public class DigitalTwinCollection extends ConcurrentHashMap<String, DigitalTwin
 
         //TODO Optimize with manager and version number
         /* no exists in this node */
-        Map<Object, Object> ipEntries = igniteCacheAble.getHashEntries(Constant.DIGITAL_TWIN + twinCode);
+        Map<String, Integer> ipEntries = igniteCacheAble.getHashEntries(Constant.DIGITAL_TWIN + twinCode);
         if (null != ipEntries) {
-            Set<Object> ipSet = ipEntries.keySet();
-            String twinIp = Convert.toStr(ipSet.toArray(new Object[0])[0]);
+            Set<String> ipSet = ipEntries.keySet();
+            String twinIp = ipSet.toArray(new String[0])[0];
             String cacheIp = NetUtil.getFirstNonLoopbackAddress(true, false);
             if (null != twinIp && !twinIp.equals(cacheIp)) {
-                RemoteDigitalTwin remoteDigitalTwin = new RemoteDigitalTwin();
                 String value = igniteCacheAble.getString(Convert.toStr(twinCode));
 
                 if (null != value) {
                     try {
                         Map<String, Object> map = objectMapper.readValue(value, new TypeReference<>() {
                         });
-                        TwinningDefinition twinningDefinition =objectMapper.convertValue(map.get("twin"), TwinningDefinition.class);
+                        TwinningDefinition twinningDefinition = objectMapper.convertValue(map.get("twin"), TwinningDefinition.class);
                         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().fromDocument(twinningDefinition);
 
-                        BeanUtil.copyProperties(digitalTwin, remoteDigitalTwin);
+                        RemoteDigitalTwin remoteDigitalTwin = BeanUtil.copyProperties(digitalTwin, RemoteDigitalTwin.class);
                         remoteDigitalTwin.setHostAddress(twinIp);
 
                         return remoteDigitalTwin;
                     } catch (Exception e) {
-                        log.error("Deserialize or From definition create digital twin error !", e);
+                        log.error("Failed to create the instance[twinCode={}] by obtaining the twin definition from the cache.", twinCode, e);
+
+                        throw CommonException.error(String.format("Failed to create the instance[twinCode=%s] by obtaining the twin definition from the cache.", twinCode), e);
                     }
                 }
             }

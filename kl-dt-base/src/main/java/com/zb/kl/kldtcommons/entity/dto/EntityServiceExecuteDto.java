@@ -15,7 +15,7 @@ import lombok.Data;
 @Data
 public class EntityServiceExecuteDto {
     @ApiModelProperty(value = "能力中心编码", example = "14396105435168")
-    private Long abilityCode;
+    private String abilityCode;
 
     @ApiModelProperty("孪生体编码")
     private String twinCode;

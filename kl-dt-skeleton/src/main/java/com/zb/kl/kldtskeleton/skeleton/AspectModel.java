@@ -1,6 +1,5 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
-import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
@@ -115,7 +114,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
         AspectModel entity;
         if (ModelType.DataSchema.equals(document.getModelType())) {
-            entity = Class.forName(DataSchemaModel.class.getName()).asSubclass(DataSchemaModel.class).getDeclaredConstructor().newInstance();
+            entity = createDataSchemaModelInstance(document);
         } else {
             entity = createAspectModelInstance(document);
         }
@@ -136,6 +135,29 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         return entity;
     }
 
+    private static AspectModel createDataSchemaModelInstance(AspectDefinition document) throws Exception {
+        Class<? extends AspectModel> skeleton = getDataSchemaSkeletonClass(document);
+
+        if (null == skeleton) {
+            return null;
+        }
+
+        return skeleton.getDeclaredConstructor().newInstance();
+    }
+
+    private static Class<? extends AspectModel> getDataSchemaSkeletonClass(AspectDefinition document) throws Exception {
+        if (null == document) {
+            return null;
+        }
+
+        if (null == document.getSkeleton()) {
+            //use the aspectModel info if not transfer skeleton info
+            return Class.forName(DataSchemaModel.class.getName()).asSubclass(DataSchemaModel.class);
+        }
+
+        return Class.forName(document.getSkeleton(), true, DataSchemaModel.class.getClassLoader()).asSubclass(DataSchemaModel.class);
+    }
+
     private static AspectModel createAspectModelInstance(AspectDefinition document) throws Exception {
         Class<? extends AspectModel> skeleton = getSkeletonClass(document);
 
@@ -151,14 +173,12 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             return null;
         }
 
-        ClassLoader classLoader = AspectModel.class.getClassLoader();
-
         if (null == document.getSkeleton()) {
             //use the aspectModel info if not transfer skeleton info
             return Class.forName(AspectModel.class.getName()).asSubclass(AspectModel.class);
         }
 
-        return Class.forName(document.getSkeleton(), true, classLoader).asSubclass(AspectModel.class);
+        return Class.forName(document.getSkeleton(), true, AspectModel.class.getClassLoader()).asSubclass(AspectModel.class);
     }
 
     public static boolean isInnerProperty(String name) {
@@ -220,7 +240,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             }
 
             eventHandlerCollection = new HashMap<>();
-            if (CollUtil.isEmpty(subscriptionDefinitionMap)) {
+            if (null == subscriptionDefinitionMap || subscriptionDefinitionMap.isEmpty()) {
                 LOG.warn("AspectModel [{}] none event handler need initialize.", getCode());
                 return;
             }
@@ -477,7 +497,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     public void initBuildInProperties() {
         Map<String, PropertyDefinition> propertyDefinitions = getPropertyDefinitionMap();
 
-        LinkedHashMap<String, AspectProperty> propertyLinkedHashMap = propertyCollection.computeIfAbsent(ThreadLocalUtil.getEntityCode(), k -> Maps.newLinkedHashMap());
+        Map<String, AspectProperty> propertyLinkedHashMap = propertyCollection.computeIfAbsent(ThreadLocalUtil.getEntityCode(), k -> Maps.newLinkedHashMap());
 
         //Aim at entity data already deleted, but memory data not deleted.
         if (propertyDefinitions.size() != propertyLinkedHashMap.size() || !igniteCacheAble.hasHashKey(getEntityDataKey(), digitalTwinPropertyName + INIT_PROP_FLAG)) {
@@ -529,11 +549,8 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                 }
 
             }
-            if (!igniteCacheAble.hasHashKey(getEntityDataKey(), digitalTwinPropertyName + INIT_PROP_FLAG)) {
 
-                igniteCacheAble.addHashValue(getEntityDataKey(), digitalTwinPropertyName + INIT_PROP_FLAG, INIT_PROP_FLAG);
-            }
-
+            igniteCacheAble.addHashValue(getEntityDataKey(), digitalTwinPropertyName + INIT_PROP_FLAG, INIT_PROP_FLAG);
         }
     }
 
@@ -730,6 +747,10 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
      */
     @Override
     public ServiceDefinition getServiceDefinition(String serviceCode) {
+        if (null == serviceDefinitionsMap || serviceDefinitionsMap.isEmpty()) {
+            return null;
+        }
+
         return serviceDefinitionsMap.get(serviceCode);
     }
 
@@ -828,10 +849,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     protected void setSubscriptionDefinitionsMap(List<SubscriptionDefinition> subscriptDefins) {
-
         if (null == subscriptDefins || subscriptDefins.isEmpty()) {
-
-            subscriptionDefinitionMap = Maps.newHashMap();
             return;
         }
 

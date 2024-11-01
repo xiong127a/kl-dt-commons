@@ -35,6 +35,7 @@ import java.util.concurrent.Executors;
 })
 @KLDigitalSystem(name = "KAFKA")
 public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnParam> {
+    private static final String KAFKA_MESSAGE_RECEIVED_EVENT = "EVENT_KafkaMessageReceivedEvent";
 
     private static final Log logger = LogFactory.getLog(KafKaDigitalSystem.class);
 

@@ -19,6 +19,7 @@ import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
 import com.zb.kl.kldtskeleton.service.IEventProvider;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.HashMap;
@@ -32,6 +33,7 @@ import java.util.Map;
  * @author wangxy
  * @since 2024-01-09
  */
+@Slf4j
 public abstract class BaseSkeleton implements AttrOptionDynamic {
 
     @Getter
@@ -156,38 +158,38 @@ public abstract class BaseSkeleton implements AttrOptionDynamic {
                 .append(":Name.").append(code).toString();
     }
 
-    protected Map<String, IServiceHandler> initializeHandlers(IServiceProvider serviceProvider, Class reflectionClass, Map<String, ServiceImplementationDefinition> services) {
+    protected Map<String, IServiceHandler> initializeHandlers(IServiceProvider serviceProvider, Class<?> reflectionClass, Map<String, ServiceImplementationDefinition> serviceImpls) {
         Map<String, IServiceHandler> handlers = new HashMap<>(16);
 
-        if (null == services || services.isEmpty()) {
+        if (null == serviceImpls || serviceImpls.isEmpty()) {
             return handlers;
         }
 
-        services.values().forEach(impl -> {
-            String serviceCode = impl.getCode();
+        serviceImpls.values().forEach(serviceImpl -> {
+            String serviceImplCode = serviceImpl.getCode();
 
             // We should ignore subscription's implementations
-            ServiceDefinition def = serviceProvider.getServiceDefinition(serviceCode);
+            ServiceDefinition serviceDefinition = serviceProvider.getServiceDefinition(serviceImplCode);
 
-            if (def == null) {
+            if (serviceDefinition == null) {
                 return;
             }
 
             try {
-                IServiceHandler handler = createServiceHandler(def, impl, reflectionClass);
+                IServiceHandler handler = createServiceHandler(serviceDefinition, serviceImpl, reflectionClass);
 
                 if (handler != null) {
-                    handlers.put(serviceCode, handler);
+                    handlers.put(serviceImplCode, handler);
                 }
             } catch (Exception e) {
-                e.printStackTrace();
+                log.error("Aspect model[aspectCode={}] handler[serviceCode={}] initialized failed.", getCode(), serviceImplCode);
             }
         });
 
         return handlers;
     }
 
-    protected IServiceHandler createServiceHandler(ServiceDefinition serviveDef, ServiceImplementationDefinition serviceImplementation, Class reflectionClass) throws Exception {
+    protected IServiceHandler createServiceHandler(ServiceDefinition serviceDef, ServiceImplementationDefinition serviceImplementation, Class<?> reflectionClass) throws Exception {
         IServiceHandler handler = null;
 
         if (ProcessType.JAVA.name().equalsIgnoreCase(serviceImplementation.getProcessType())) {
@@ -211,7 +213,7 @@ public abstract class BaseSkeleton implements AttrOptionDynamic {
         }
 
         if (handler != null) {
-            handler.setServiceDefinition(serviveDef);
+            handler.setServiceDefinition(serviceDef);
             handler.setServiceImplementation(serviceImplementation);
 
             handler.initialize();
@@ -250,7 +252,7 @@ public abstract class BaseSkeleton implements AttrOptionDynamic {
         } else if (ProcessType.RULE.name().equalsIgnoreCase(processType)) {
             handler = Class.forName("com.zb.kl.handlers.DroolsServiceHandler")
                     .asSubclass(IServiceHandler.class).getDeclaredConstructor().newInstance();
-        }else if (ProcessType.DIGITAL_THREADER.name().equalsIgnoreCase(processType)){
+        } else if (ProcessType.DIGITAL_THREADER.name().equalsIgnoreCase(processType)) {
             handler = Class.forName("com.zb.kl.handlers.DigitalThreadServiceHandler")
                     .asSubclass(IServiceHandler.class).getDeclaredConstructor().newInstance();
         }
@@ -277,10 +279,10 @@ public abstract class BaseSkeleton implements AttrOptionDynamic {
         });
 
         Map<String, Object> map = new HashMap<>();
-        if (ProcessType.JS.name().equalsIgnoreCase(processType)){
+        if (ProcessType.JS.name().equalsIgnoreCase(processType)) {
             map.put("source", callback.getProcessCode());
-        }else {
-            Map<String,Object> processMap;
+        } else {
+            Map<String, Object> processMap;
             try {
                 processMap = objectMapper.readValue(callback.getProcessCode(), new TypeReference<>() {
                 });
@@ -288,8 +290,8 @@ public abstract class BaseSkeleton implements AttrOptionDynamic {
                 throw new RuntimeException(e);
             }
 
-            map.put("digitalThreadCode",processMap.get("digitalThreadCode"));
-            map.put("startParams",processMap.get("startParams"));
+            map.put("digitalThreadCode", processMap.get("digitalThreadCode"));
+            map.put("startParams", processMap.get("startParams"));
         }
 
         serviceImpl.setExtraInfos(map);

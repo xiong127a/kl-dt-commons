@@ -40,8 +40,6 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends BaseSkeleton implements IEventProvider, IServiceProvider {
-    protected static final String KAFKA_MESSAGE_RECEIVED_EVENT = "EVENT_KafkaMessageReceivedEvent";
-
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private final Map<String, EventDefinition> eventDefinitionMap = Maps.newHashMap();
     /**
@@ -287,13 +285,13 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
                 .eventCode(eventDefinition.getCode())
                 .triggerCode(digitalSystemCode)
                 .triggerEntityCode(getId())
-                .sourceEntityCode(String.valueOf(getId()))
+                .sourceEntityCode(getId())
                 .sourceType(getModelType())
                 .eventTime(dateTime)
                 .eventData(eventData)
                 .build();
 
-        String cacheKey = EventRouter.getInstance().getMatchTree().cacheKeyCreate(null, getDigitalSystemCode(), KAFKA_MESSAGE_RECEIVED_EVENT);
+        String cacheKey = EventRouter.getInstance().getMatchTree().cacheKeyCreate(null, getDigitalSystemCode(), eventCode);
         EventRouter.getInstance().sendEvent(cacheKey, dtEvent);
     }
 

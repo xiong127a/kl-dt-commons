@@ -179,7 +179,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     protected Map<String, PropertyBindingDefinition> propertyBindingDefinitionMap;
     @Getter
     @Setter
-    private LinkedHashMap<String, DigitalTwinProperty> propertyCollection;
+    private Map<String, DigitalTwinProperty> propertyCollection;
     @Getter
     private Map<String, AspectDefinition> aspectDefinitionMap;
     @Getter
@@ -1095,7 +1095,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      */
     @Override
     public ServiceDefinition getServiceDefinition(String serviceCode) {
-        return serviceDefinitionMap.get(serviceCode);
+        if (null != serviceDefinitionMap){
+            return serviceDefinitionMap.get(serviceCode);
+        }
+
+        return null;
     }
 
     public IServiceHandler getServiceHandler(String serviceCode) {
@@ -1134,7 +1138,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     public void setPropertyBindingDefinitionMap(List<PropertyBindingDefinition> bindingDocuments) {
         if (null == bindingDocuments || bindingDocuments.isEmpty()) {
-            propertyBindingDefinitionMap = Maps.newHashMap();
             return;
         }
 
@@ -1147,8 +1150,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     public void setServiceDefinitionMap(List<ServiceDefinition> serviceDefinitions) {
         if (null == serviceDefinitions || serviceDefinitions.isEmpty()) {
-
-            this.serviceDefinitionMap = Maps.newHashMap();
             return;
         }
 
@@ -1168,9 +1169,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     public void setSubscriptionDefinitionMap(List<SubscriptionDefinition> subscriptionDefinitions) {
-        if (CollUtil.isNotEmpty(subscriptionDefinitions)) {
-            this.subscriptionDefinitionMap = subscriptionDefinitions.stream().collect(Collectors.toMap(SubscriptionDefinition::getCode, s -> s));
+        if (null == subscriptionDefinitions || subscriptionDefinitions.isEmpty()) {
+            return;
         }
+
+        this.subscriptionDefinitionMap = subscriptionDefinitions.stream().collect(Collectors.toMap(SubscriptionDefinition::getCode, s -> s));
     }
 
     public void setSubscriptionDefinitionMap(Map<String, SubscriptionDefinition> subscriptionDefinitionMap) {
@@ -1179,14 +1182,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     protected void initializeProperties() {
         Map<String, PropertyDefinition> propertyDefinitions = getPropertyDefinitions();
-        if (CollUtil.isEmpty(propertyDefinitions)) {
+        if (null == propertyDefinitions || propertyDefinitions.isEmpty()) {
             return;
         }
 
         propertyCollection = new LinkedHashMap<>(propertyDefinitions.size());
-        propName2AspectCollection = new HashMap<>();
+        propName2AspectCollection = new LinkedHashMap<>(propertyDefinitions.size());
 
-        if (null != propertyBindingDefinitionMap) {
+        if (null != propertyBindingDefinitionMap && !propertyBindingDefinitionMap.isEmpty()) {
             propertyBindingDefinitionMap.forEach((propertyName, bindingDocument) -> {
                 try {
 
@@ -1265,36 +1268,43 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     public AspectDefinition getAspectDefinitionMap(String aspectId) {
+        if (null == aspectDefinitionMap || aspectDefinitionMap.isEmpty()){
+            return null;
+        }
+
         return aspectDefinitionMap.get(aspectId);
     }
 
     public void setAspectDefinitionMap(List<AspectDefinition> aspectDefinitions) {
-        Map<String, AspectDefinition> map = Maps.newHashMap();
-        if (CollUtil.isNotEmpty(propertyBindingDefinitionMap)) {
-            List<String> bindingAspectIds = propertyBindingDefinitionMap.values().stream().map(PropertyBindingDefinition::getAspectId).toList();
-            List<String> bindingDataSchemaIds = propertyBindingDefinitionMap.values().stream().map(PropertyBindingDefinition::getDataSchemaId).toList();
-
-            List<String> lackAspectIds = aspectDefinitions.stream()
-                    .filter(Objects::nonNull)
-                    .map(AspectDefinition::getId)
-                    .filter(id -> !bindingAspectIds.contains(id) && !bindingDataSchemaIds.contains(id))
-                    .toList();
-
-            if (!lackAspectIds.isEmpty()) {
-                log.error("Twin[twinCode={}] lack [ids={}]. Please check twinDefinition[twinDefinition={}].",
-                        getCode(), lackAspectIds, twinningDefinition);
-
-                throw CommonException.error(String.format("Twin[twinCode=%s] lack [ids=%s]. Please check twinDefinition[twinDefinition=%s].",
-                        getCode(), lackAspectIds, twinningDefinition));
-            }
-
-            List<AspectDefinition> filterNullAspects = aspectDefinitions.stream().filter(Objects::nonNull).toList();
-            for (AspectDefinition aspectDefinition : filterNullAspects) {
-                map.put(aspectDefinition.getId(), aspectDefinition);
-            }
+        if (null == propertyBindingDefinitionMap || propertyBindingDefinitionMap.isEmpty()) {
+            return;
         }
 
-        this.aspectDefinitionMap = map;
+        List<String> bindingAspectIds = propertyBindingDefinitionMap.values().stream()
+                .map(PropertyBindingDefinition::getAspectId)
+                .filter(Objects::nonNull)
+                .toList();
+        List<String> bindingDataSchemaIds = propertyBindingDefinitionMap.values().stream()
+                .map(PropertyBindingDefinition::getDataSchemaId)
+                .filter(Objects::nonNull)
+                .toList();
+
+        List<String> lackDataIds = aspectDefinitions.stream()
+                .filter(Objects::nonNull)
+                .map(AspectDefinition::getId)
+                .filter(id -> !bindingAspectIds.contains(id) && !bindingDataSchemaIds.contains(id))
+                .toList();
+
+        if (!lackDataIds.isEmpty()) {
+            log.error("Missing binding data[ids={}] for the twin[twinCode={}], which is defined as[twinDefinition={}].",
+                    getCode(), lackDataIds, twinningDefinition);
+
+            throw CommonException.error(String.format("Missing binding data[ids=%s] for the twin[twinCode=%s], which is defined as[twinDefinition=%s].",
+                    getCode(), lackDataIds, twinningDefinition));
+        }
+
+        List<AspectDefinition> filterNullAspects = aspectDefinitions.stream().filter(Objects::nonNull).toList();
+        this.aspectDefinitionMap = filterNullAspects.stream().collect(Collectors.toMap(AspectDefinition::getId, p -> p));;
     }
 
     @NotNull
