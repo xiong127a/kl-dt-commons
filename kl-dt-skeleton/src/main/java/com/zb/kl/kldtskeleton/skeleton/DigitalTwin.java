@@ -1304,7 +1304,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         List<AspectDefinition> filterNullAspects = aspectDefinitions.stream().filter(Objects::nonNull).toList();
-        this.aspectDefinitionMap = filterNullAspects.stream().collect(Collectors.toMap(AspectDefinition::getId, p -> p));
+        try {
+            this.aspectDefinitionMap = filterNullAspects.stream().collect(Collectors.toMap(AspectDefinition::getId, p -> p));
+        } catch (Exception e) {
+            log.error("Digital twin[twinCode={}] failed to set properties", getCode(), e);
+
+            throw CommonException.error(String.format("Digital twin[twinCode=%s] failed to set properties. The reason for the failure is[reason=%s]",
+                    getCode(), e.getMessage()));
+        }
     }
 
     @NotNull
