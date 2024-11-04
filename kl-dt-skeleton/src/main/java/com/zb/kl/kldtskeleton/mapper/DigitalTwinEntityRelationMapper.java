@@ -38,4 +38,6 @@ public interface DigitalTwinEntityRelationMapper extends BaseMapper<DigitalTwinE
      */
     DigitalTwinEntityRelation getEntityRelation(@Param("entityCode") String entityCode, @Param("abilityCode") String abilityCode, @Param("organizationId") String organizationId);
 
+    void deleteEntityRelation(@Param("entityCode") String entityCode, @Param("abilityCode") String abilityCode, @Param("organizationId") String organizationId);
+
 }
