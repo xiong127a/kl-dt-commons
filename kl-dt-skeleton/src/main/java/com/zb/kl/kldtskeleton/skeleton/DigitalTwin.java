@@ -546,9 +546,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
 
         } catch (Exception ex) {
-            log.error("DigitalTwin [{}] initialize failed.", getCode());
+            log.error("DigitalTwin [{}] initialize failed.", getCode(), ex);
 
-            throw new RuntimeException(ex);
+//            throw new RuntimeException(ex);
+            throw new RuntimeException(String.format("DigitalTwin [%s] initialize failed.", getCode()));
         }
     }
 
@@ -606,8 +607,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 }
             });
         } catch (Throwable ex) {
-            log.error("DigitalTwin [{}] initialize failed.", getCode());
-            throw new RuntimeException(ex);
+            log.error("DigitalTwin [{}] initialize failed.", getCode(), ex);
+
+//            throw new RuntimeException(ex);
+            throw new RuntimeException(String.format("DigitalTwin [%s] initialize failed.", getCode()));
         }
     }
 
@@ -1206,9 +1209,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     propertyCollection.put(propertyName, prop);
                     propName2AspectCollection.put(propertyName, aspectModel);
                 } catch (Exception e) {
-                    log.error("Digital twin initialize properties, use aspectModel definition create aspectModel error !", e);
+                    log.error("Failed to initialize twin properties.", e);
 
-                    throw CommonException.error(String.format("initialize digital twin properties failed. Failed reason is [%s]", e.getMessage()), e);
+                    throw CommonException.error("Failed to initialize twin properties.");
                 }
             });
         }
@@ -1299,8 +1302,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             log.error("Missing binding data[ids={}] for the twin[twinCode={}], which is defined as[twinDefinition={}].",
                     getCode(), lackDataIds, twinningDefinition);
 
-            throw CommonException.error(String.format("Missing binding data[ids=%s] for the twin[twinCode=%s], which is defined as[twinDefinition=%s].",
-                    getCode(), lackDataIds, twinningDefinition));
+            throw CommonException.error(String.format("Missing binding data[ids=%s] for the twin[twinCode=%s].", getCode(), lackDataIds));
         }
 
         List<AspectDefinition> filterNullAspects = aspectDefinitions.stream().filter(Objects::nonNull).toList();
@@ -1309,8 +1311,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         } catch (Exception e) {
             log.error("Digital twin[twinCode={}] failed to set properties", getCode(), e);
 
-            throw CommonException.error(String.format("Digital twin[twinCode=%s] failed to set properties. The reason for the failure is[reason=%s]",
-                    getCode(), e.getMessage()));
+            throw CommonException.error(String.format("Digital twin[twinCode=%s] failed to set properties.", getCode()));
         }
     }
 

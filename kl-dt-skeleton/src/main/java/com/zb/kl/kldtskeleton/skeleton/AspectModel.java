@@ -224,9 +224,10 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             }
 
         } catch (Exception ex) {
-            LOG.error("AspectModel [{}] initialize failed.", getCode());
+            LOG.error("AspectModel [{}] initialize failed.", getCode(), ex);
 
-            throw new RuntimeException(ex);
+//            throw new RuntimeException(ex);
+            throw new RuntimeException(String.format("AspectModel [%s] initialize failed.", getCode()));
         }
     }
 
