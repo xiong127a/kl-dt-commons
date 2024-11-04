@@ -1095,7 +1095,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      */
     @Override
     public ServiceDefinition getServiceDefinition(String serviceCode) {
-        if (null != serviceDefinitionMap){
+        if (null != serviceDefinitionMap) {
             return serviceDefinitionMap.get(serviceCode);
         }
 
@@ -1268,7 +1268,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     public AspectDefinition getAspectDefinitionMap(String aspectId) {
-        if (null == aspectDefinitionMap || aspectDefinitionMap.isEmpty()){
+        if (null == aspectDefinitionMap || aspectDefinitionMap.isEmpty()) {
             return null;
         }
 
@@ -1304,7 +1304,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         List<AspectDefinition> filterNullAspects = aspectDefinitions.stream().filter(Objects::nonNull).toList();
-        this.aspectDefinitionMap = filterNullAspects.stream().collect(Collectors.toMap(AspectDefinition::getId, p -> p));;
+        this.aspectDefinitionMap = filterNullAspects.stream().collect(Collectors.toMap(AspectDefinition::getId, p -> p));
     }
 
     @NotNull
@@ -1958,7 +1958,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         LocalStoreInfo newStoreInfo = LocalStoreInfo.builder()
-                .abilityCode(abilityCode)
+                .abilityCode(abilityCode != null ? abilityCode : ThreadLocalUtil.getAbilityCode())
                 .twinCode(getCode())
                 .entityCode(entityCode)
                 /* TODO: 实体数据id 在新的产品设计中 将弃用  暂时使用twinCode代替*/

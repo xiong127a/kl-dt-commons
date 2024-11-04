@@ -541,8 +541,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                 propertyLinkedHashMap.put(propName, prop);
 
                 if (!igniteCacheAble.hasHashKey(getEntityDataKey(), digitalTwinPropertyName + INIT_PROP_FLAG) && null != prop.getTimeValue()) {
-
-                    if (null == igniteCacheAble.getHashValue(getEntityDataKey(), hashKey)) {
+                    if (null != prop.getTimeValue().getValue() && null == igniteCacheAble.getHashValue(getEntityDataKey(), hashKey)) {
                         //Not need set if already has value, aim at data-driven
                         igniteCacheAble.addHashValue(getEntityDataKey(), hashKey, prop.getTimeValue().serialize());
                     }
