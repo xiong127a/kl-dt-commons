@@ -72,6 +72,9 @@ public class Constant {
 
     public static final String ORGANIZATION = "DT_organization";
 
+    public static final String addOrganizationEntity = "addOrganizationEntity";
+    public static final String updateOrganizationEntity = "updateOrganizationEntity";
+
     public static final String DOLPHIN_IP = "192.168.6.104";
 
     private Constant() {
