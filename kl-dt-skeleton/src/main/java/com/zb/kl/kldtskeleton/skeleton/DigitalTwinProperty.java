@@ -38,7 +38,7 @@ public class DigitalTwinProperty {
 
         if (null != definition) {
             this.dataType = DataType.lookup(definition.getDataType());
-            if (DataType.ASPECT == dataType || DataType.DATA_SCHEMA == dataType) {
+            if (DataType.ASPECT == dataType) {
                 this.bindingDocument = bindingDocument;
                 this.aspectModel = aspectModel;
             }
@@ -83,7 +83,7 @@ public class DigitalTwinProperty {
     }
 
     public void setTimeValue(String aspectPropName, IBasicType value, long utcMillis) throws Exception {
-        if (isAspect() || isDataSchema()) {
+        if (isAspect()) {
             if (null == aspectModel) {
                 LOG.warn("Set value to digital entity [{}]:[{}] failed, aspect model is null.", entityName, definition.getName());
 
@@ -96,10 +96,6 @@ public class DigitalTwinProperty {
 
             igniteCacheAble.addHashValue(entityCode, aspectPropName, objectMapper.writeValueAsString(new TimeValue(System.currentTimeMillis(), value)));
         }
-    }
-
-    private boolean isDataSchema() {
-        return DataType.DATA_SCHEMA == dataType;
     }
 
     public AspectModel getAspectModel() {

@@ -53,9 +53,8 @@ public enum DataType implements Serializable {
     IMAGE(35, "IMAGE"),
     AUDIO(36, "AUDIO"),
     VIDEO(37, "VIDEO"),
-    DATA_SCHEMA(38, "DataSchema"),
-
     ;
+
     private static final String CONVERSION_EXCEPTION = "Unable To Convert From ";
     private final int _code;
     private final String _friendlyName;

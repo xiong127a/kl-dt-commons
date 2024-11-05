@@ -571,7 +571,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             subscriptionDefinitionMap.values().forEach(subscript -> {
                 if (!subscript.isEnabled()) {
-                    log.warn("DigitalTwin [{}]'s Subscription[{}] disabled, initialize will be ignore.", getCode(), subscript.getCode());
+                    log.warn("DigitalTwin [{}]'s Subscription[{}] enabled, initialize will be ignore.", getCode(), subscript.getCode());
                     return;
                 }
 
@@ -2482,7 +2482,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, String.format("Property [%s] not found in DigitalTwin[%s]", propertyName, getCode()));
         }
 
-        if (DataType.ASPECT != twinProperty.getDataType() && DataType.DATA_SCHEMA != twinProperty.getDataType()) {
+        if (DataType.ASPECT != twinProperty.getDataType()) {
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, String.format("Property [%s] is not a DigitalModel in DigitalTwin[%s]", propertyName, getCode()));
         }
 
