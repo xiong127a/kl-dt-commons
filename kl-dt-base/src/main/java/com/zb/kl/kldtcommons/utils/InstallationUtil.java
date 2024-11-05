@@ -1,5 +1,7 @@
 package com.zb.kl.kldtcommons.utils;
 
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.util.StrUtil;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.File;
@@ -20,19 +22,23 @@ import java.util.Date;
 @Slf4j
 public class InstallationUtil {
 
+    private static String locationStr;
+    private static URI locationUri;
+
     /**
      * 获取当前安装程序的位置
      * @return 位置（字符串）
      */
     public static String getLocation() {
         CodeSource codeSource = InstallationUtil.class.getProtectionDomain().getCodeSource();
-        String location = null;
         if (codeSource != null) {
             // 获取代码源的位置
-            location = codeSource.getLocation().getPath();
-            log.info("程序安装位置: " + location);
+            if (StrUtil.isEmpty(locationStr)) {
+                locationStr = codeSource.getLocation().getPath();
+                log.info("程序安装位置(String): " + locationStr);
+            }
         }
-        return location;
+        return locationStr;
     }
 
     /**
@@ -41,13 +47,14 @@ public class InstallationUtil {
      */
     public static URI getURI() throws URISyntaxException {
         CodeSource codeSource = InstallationUtil.class.getProtectionDomain().getCodeSource();
-        URI location = null;
         if (codeSource != null) {
             // 获取代码源的位置
-            location = codeSource.getLocation().toURI();
-            log.info("程序安装位置: " + location);
+            if (locationUri == null) {
+                locationUri = codeSource.getLocation().toURI();
+                log.info("程序安装位置(URI): " + locationUri);
+            }
         }
-        return location;
+        return locationUri;
     }
 
     /**
