@@ -1760,12 +1760,15 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             } else {
                 //如果保存了该关联实体，则删掉该关联实体
-                String nebulaRelationEntityCode = relatedEntityDataSet.getFirstRow().getStringValue("relationEntityCode");
+                if (!relatedEntityDataSet.isEmpty()){
+                    String nebulaRelationEntityCode = relatedEntityDataSet.getFirstRow().getStringValue("relationEntityCode");
 
-                if (relationEntityCode.equals(nebulaRelationEntityCode)) {
-                    //删除实体关系
-                    removeEntityRelationFromGraph(relationCode, relationTwinCode, relationEntityCode);
+                    if (relationEntityCode.equals(nebulaRelationEntityCode)) {
+                        //删除实体关系
+                        removeEntityRelationFromGraph(relationCode, relationTwinCode, relationEntityCode);
+                    }
                 }
+
             }
 
             saveEntityRelationIntoGraph(relationCode, relationTwinCode, relationEntityCode, propDtoArrayList);
