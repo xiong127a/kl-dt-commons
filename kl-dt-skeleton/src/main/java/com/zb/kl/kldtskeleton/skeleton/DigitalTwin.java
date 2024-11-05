@@ -2494,9 +2494,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public DataSet getAllValues() throws Exception {
         //Set schema
         List<FieldDefinition> fieldDefinitions = Lists.newArrayList();
-        for (String innerProperty : INNER_PROPERTIES) {
-            fieldDefinitions.add(new FieldDefinition(innerProperty, innerProperty, "", DataType.STRING));
-        }
+        //页面不展示内置属性 1105--光宇
+//        for (String innerProperty : INNER_PROPERTIES) {
+//            fieldDefinitions.add(new FieldDefinition(innerProperty, innerProperty, "", DataType.STRING));
+//        }
         Set<String> propertyCodes = propName2AspectCollection.keySet();
         if (CollUtil.isNotEmpty(propertyCodes)) {
 
@@ -2511,9 +2512,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         //Add data
         KVCollection kvCollection = new KVCollection();
-        for (String innerProperty : INNER_PROPERTIES) {
-            kvCollection.put(innerProperty, getPropertyValue(innerProperty));
-        }
+//        for (String innerProperty : INNER_PROPERTIES) {
+//            kvCollection.put(innerProperty, getPropertyValue(innerProperty));
+//        }
 
         if (CollUtil.isNotEmpty(propertyCodes)) {
 

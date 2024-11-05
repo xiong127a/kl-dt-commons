@@ -776,7 +776,11 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             return;
         }
 
-        propertyDefinitionMap = properties.stream().collect(Collectors.toMap(PropertyDefinition::getCode, p -> p));
+        propertyDefinitionMap = properties.stream().peek(propertyDefinition -> {
+            //将dataSchema中DataType处理成全大写
+            propertyDefinition.setDataType(propertyDefinition.getDataType().toUpperCase(Locale.ROOT));
+
+        }).collect(Collectors.toMap(PropertyDefinition::getCode, p -> p));
     }
 
     public void setServiceDefinitionsMap(Map<String, ServiceDefinition> serviceDefinitionsMap) {
@@ -974,6 +978,10 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
             for (PropertyDefinition propertyDefinition : propertyDefinitionMap.values()) {
                 if (INIT_PROP_FLAG.equalsIgnoreCase(propertyDefinition.getCode())) {
                     //not need handle if it's INIT_PROP_FLAG
+                    continue;
+                }
+
+                if (INNER_PROPERTIES.contains(propertyDefinition.getCode())){
                     continue;
                 }
 
