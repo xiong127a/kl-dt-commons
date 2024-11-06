@@ -1760,7 +1760,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             } else {
                 //如果保存了该关联实体，则删掉该关联实体
-                if (!relatedEntityDataSet.getData().isEmpty()){
+                if (!relatedEntityDataSet.getData().isEmpty()) {
                     String nebulaRelationEntityCode = relatedEntityDataSet.getFirstRow().getStringValue("relationEntityCode");
 
                     if (relationEntityCode.equals(nebulaRelationEntityCode)) {
@@ -1986,7 +1986,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
 
             //脚本生成的实体id - 数字系统实体id
-            igniteCacheAble.addValue(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode, getCode());
+            igniteCacheAble.addValue(Constant.RELATION_ENTITY_MAPPING_PRE + entityCode, entityCode);
             igniteCacheAble.addSetValue(Constant.DIGITAL_TWIN_ENTITY_CODE, entityCode);
 
             if (StrUtil.isEmpty(entityId)) {
