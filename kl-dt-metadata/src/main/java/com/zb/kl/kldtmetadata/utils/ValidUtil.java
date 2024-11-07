@@ -203,17 +203,17 @@ public class ValidUtil {
         // properties集合中各元素code不能重复
         boolean flag = validRepetitionValue(dataObj.getJSONArray("properties"), "code");
         if (flag) {
-            return R.failure(RC.FAILED.getCode(), "模型属性[properties]内不能存在重复名字的元素！");
+            return R.failure(RC.FAILED.getCode(), "模型属性[properties]内不能存在重复编码的元素！");
         }
         // services集合中各元素code不能重复
         flag = validRepetitionValue(dataObj.getJSONArray("services"), "code");
         if (flag) {
-            return R.failure(RC.FAILED.getCode(), "模型属性[services]内不能存在重复名字的元素！");
+            return R.failure(RC.FAILED.getCode(), "模型属性[services]内不能存在重复编码的元素！");
         }
         // serviceImplementations集合中各元素code不能重复
         flag = validRepetitionValue(dataObj.getJSONArray("serviceImplementations"), "code");
         if (flag) {
-            return R.failure(RC.FAILED.getCode(), "模型属性[serviceImplementations]内不能存在重复名字的元素！");
+            return R.failure(RC.FAILED.getCode(), "模型属性[serviceImplementations]内不能存在重复编码的元素！");
         }
 
         return R.success();
