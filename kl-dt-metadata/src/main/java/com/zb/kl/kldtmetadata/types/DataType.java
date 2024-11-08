@@ -31,7 +31,7 @@ public enum DataType implements Serializable {
     VARIANT(14, "Variant"),
     ASPECT(15, "Aspect"),
     DATASCHEMANAME(16, "DataSchemaName"),
-    DATATYPENAME(17, "DataTypeName"),
+//    DATATYPENAME(17, "DataTypeName"),
     STRING_ARRAY(18, "String_Array"),
     BOOLEAN_ARRAY(19, "Boolean_Array"),
     CHAR_ARRAY(20, "Char_Array"),
@@ -77,7 +77,8 @@ public enum DataType implements Serializable {
             }
         }
 
-        throw new IllegalArgumentException(String.format("No enum constant %s", name));
+        return null;
+//        throw new IllegalArgumentException(String.format("No enum constant %s", name));
     }
 
     public static DataType fromCode(byte code) {
