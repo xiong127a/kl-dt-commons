@@ -49,10 +49,10 @@ public enum DataType implements Serializable {
     LINESTRING(32, "LineString"),
     POLYGON(33, "Polygon"),
     GEOMETRY(40, "Geometry"),
-    FILE(34, "FILE"),
-    IMAGE(35, "IMAGE"),
-    AUDIO(36, "AUDIO"),
-    VIDEO(37, "VIDEO"),
+    FILE(34, "File"),
+    IMAGE(35, "Image"),
+    AUDIO(36, "Audio"),
+    VIDEO(37, "Video"),
     ;
 
     private static final String CONVERSION_EXCEPTION = "Unable To Convert From ";
