@@ -1618,7 +1618,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             Optional<RelationshipDefinition> any = getTwinningDefinition().getEntityReferences().getReferences()
                     .stream()
                     .filter(relationshipDefinition -> {
-                        if (null != relationTwinCode && !relationTwinCode.isEmpty()){
+                        if (null != relationTwinCode && !relationTwinCode.isEmpty()) {
                             return relationTwinCode.equals(relationshipDefinition.getModelCode()) && relationCode.equals(relationshipDefinition.getCode());
                         }
 
@@ -1836,9 +1836,17 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
                         relationTwinCodeAtomic.set(association.getRelationTwinCode());
                         association.getRelatedEntities().removeIf(relatedEntity -> relationEntityCode.equals(relatedEntity.getRelationEntityCode()));
+
+                        if (association.getRelatedEntities().isEmpty()) {
+                            associations.remove(association);
+                        }
                     });
 
-            igniteCacheAble.addHashValue(relationCacheKey, ThreadLocalUtil.getEntityCode(), associations);
+            if (associations.isEmpty()) {
+                igniteCacheAble.hashDel(relationCacheKey, ThreadLocalUtil.getEntityCode());
+            } else {
+                igniteCacheAble.addHashValue(relationCacheKey, ThreadLocalUtil.getEntityCode(), associations);
+            }
 
             removeEntityRelationFromGraph(relationCode, relationTwinCodeAtomic.get(), relationEntityCode);
 
