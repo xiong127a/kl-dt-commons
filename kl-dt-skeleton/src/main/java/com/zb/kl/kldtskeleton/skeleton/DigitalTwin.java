@@ -1617,9 +1617,15 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             //校验当前孪生体是否有这个关系
             Optional<RelationshipDefinition> any = getTwinningDefinition().getEntityReferences().getReferences()
                     .stream()
-                    .filter(relationshipDefinition -> relationCode.equals(relationshipDefinition.getCode())).findAny();
+                    .filter(relationshipDefinition -> {
+                        if (null != relationTwinCode && !relationTwinCode.isEmpty()){
+                            return relationTwinCode.equals(relationshipDefinition.getModelCode()) && relationCode.equals(relationshipDefinition.getCode());
+                        }
+
+                        return relationCode.equals(relationshipDefinition.getCode());
+                    }).findAny();
             if (any.isEmpty()) {
-                log.error("Digital twin doesn't have twinCode={}, [relationCode={}] relationship. Please set this relationship first.", getCode(), relationCode);
+//                log.error("Digital twin doesn't have twinCode={}, [relationCode={}] relationship. Please set this relationship first.", getCode(), relationCode);
 
                 throw CommonException.error(String.format("Digital twin doesn't have twinCode=%s, [relationCode=%s] relationship. " +
                         "Please set this relationship first.", getCode(), relationCode));
@@ -1630,22 +1636,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             //校验要设置的关联实体是否存在
             DigitalTwinEntity dbRelationTwinEntity = digitalTwinEntityMapper.queryEntityByCode(relationEntityCode);
             if (null == dbRelationTwinEntity) {
-                log.error("Relation twin entity [{}] not existed. Please check it.", relationEntityCode);
+//                log.error("Relation twin entity [{}] not existed. Please check it.", relationEntityCode);
 
                 throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Relation twin entity [%s] not existed. Please check it.", relationEntityCode));
-            }
-
-            //如果入参relationTwinCode不为空，校验要设置的关联孪生体code与这个关系中关联孪生体code是否相同
-            if (null != relationTwinCode) {
-
-                String definitionRelationTwinCode = relationshipDefinition.getModelCode();
-                if (!definitionRelationTwinCode.equals(relationTwinCode)) {
-                    log.error("The twin code to be set [{}] is different from the twin code in the relation definition [{}]",
-                            relationTwinCode, definitionRelationTwinCode);
-
-                    throw CommonException.error(String.format("The twin code to be set [%s] is different from the twin code in the relation definition [%s]",
-                            relationTwinCode, definitionRelationTwinCode));
-                }
             }
 
             String relationCacheKey = Constant.RELATION_ENTITY_PRE + getCode();
@@ -1720,7 +1713,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             result.put("relationEntityCode", new BasicArray<>(list, DataType.STRING_ARRAY));
             newDataSet.addRow(result);
 
-
             /*
              * Key：twinCode
              * HashKey：entityCode
@@ -1777,7 +1769,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         } catch (Exception e) {
             log.error("Set twin relationship error !", e);
 
-            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Set twin relationship error. [errorMsg=%s]", e.getMessage()));
+//            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Set twin relationship error. [errorMsg=%s]", e.getMessage()));
+            throw new RuntimeException(e);
         }
     }
 
@@ -2194,9 +2187,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         });
         String code = "code";
         if (Response.COMMON_FAILED == Convert.toInt(responseMap.get(code))) {
-            log.error("Obtain entity data from nebula graph error [errorMsg={}].", responseMap.get("message"));
+//            log.error("Obtain entity data from nebula graph error [errorMsg={}].", responseMap.get("message"));
 
-            throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, String.format("Obtain entity data from nebula graph error [errorMsg=%s].", responseMap.get("message")));
+            throw CommonException.error(String.valueOf(responseMap.get("message")));
         }
 
         List<FieldDefinition> fieldDefinitions = Lists.newArrayList(
@@ -2218,7 +2211,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 String relaTwinCode = String.valueOf(map.get("relaTwinCode"));
                 DigitalTwin digitalTwin = digitalTwinManager.getEntity(relaTwinCode);
                 if (null == digitalTwin) {
-                    log.error("Cannot obtain Related [RelaTwinCode={}].", relationCodes);
+//                    log.error("Cannot obtain Related [RelaTwinCode={}].", relationCodes);
 
                     throw CommonException.error(String.format("Cannot obtain Related [RelaTwinCode=%s].", relaTwinCode));
                 }
