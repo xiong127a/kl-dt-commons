@@ -59,8 +59,9 @@ public class DigitalTwinCollection extends ConcurrentHashMap<String, DigitalTwin
             String twinIp = ipSet.toArray(new String[0])[0];
             String cacheIp = NetUtil.getFirstNonLoopbackAddress(true, false);
 
+            //恢复孪生体
             if (twinIp.equals(cacheIp)) {
-                throw CommonException.error(String.format("The twin execution object[twinCode=%s] in the cache is at this node, but it does not exist in the memory of this node", twinCode));
+                return null;
             }
 
             String value = igniteCacheAble.getString(Convert.toStr(twinCode));
