@@ -58,25 +58,27 @@ public class DigitalTwinCollection extends ConcurrentHashMap<String, DigitalTwin
             Set<String> ipSet = ipEntries.keySet();
             String twinIp = ipSet.toArray(new String[0])[0];
             String cacheIp = NetUtil.getFirstNonLoopbackAddress(true, false);
-            if (null != twinIp && !twinIp.equals(cacheIp)) {
-                String value = igniteCacheAble.getString(Convert.toStr(twinCode));
 
-                if (null != value) {
-                    try {
-                        Map<String, Object> map = objectMapper.readValue(value, new TypeReference<>() {
-                        });
-                        TwinningDefinition twinningDefinition = objectMapper.convertValue(map.get("twin"), TwinningDefinition.class);
-                        DigitalTwin digitalTwin = DigitalTwinManager.getInstance().fromDocument(twinningDefinition);
+            if (twinIp.equals(cacheIp)) {
+                throw CommonException.error(String.format("The twin execution object[twinCode=%s] in the cache is at this node, but it does not exist in the memory of this node", twinCode));
+            }
 
-                        RemoteDigitalTwin remoteDigitalTwin = BeanUtil.copyProperties(digitalTwin, RemoteDigitalTwin.class);
-                        remoteDigitalTwin.setHostAddress(twinIp);
+            String value = igniteCacheAble.getString(Convert.toStr(twinCode));
+            if (null != value) {
+                try {
+                    Map<String, Object> map = objectMapper.readValue(value, new TypeReference<>() {
+                    });
+                    TwinningDefinition twinningDefinition = objectMapper.convertValue(map.get("twin"), TwinningDefinition.class);
+                    DigitalTwin digitalTwin = DigitalTwinManager.getInstance().fromDocument(twinningDefinition);
 
-                        return remoteDigitalTwin;
-                    } catch (Exception e) {
-                        log.error("Failed to create the instance[twinCode={}] by obtaining the twin definition from the cache.", twinCode, e);
+                    RemoteDigitalTwin remoteDigitalTwin = BeanUtil.copyProperties(digitalTwin, RemoteDigitalTwin.class);
+                    remoteDigitalTwin.setHostAddress(twinIp);
 
-                        throw CommonException.error(String.format("Failed to create the instance[twinCode=%s] by obtaining the twin definition from the cache.", twinCode), e);
-                    }
+                    return remoteDigitalTwin;
+                } catch (Exception e) {
+                    log.error("Failed to create the instance[twinCode={}] by obtaining the twin definition from the cache.", twinCode, e);
+
+                    throw CommonException.error(String.format("Failed to create the instance[twinCode=%s] by obtaining the twin definition from the cache.", twinCode), e);
                 }
             }
         }
