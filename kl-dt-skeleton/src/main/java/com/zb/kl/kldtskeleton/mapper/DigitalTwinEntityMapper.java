@@ -85,8 +85,8 @@ public interface DigitalTwinEntityMapper extends BaseMapper<DigitalTwinEntity> {
 
     List<DigitalTwinEntity> getEntityByTwinCodes(@Param("twinCodeList") List<String> twinCodeList, @Param("entityType") Integer entityType);
 
-    List<DigitalTwinEntity> entityRelationPage(@Param("twinEntity") DigitalTwinEntity twinEntity, @Param("limitCount") Long limitCount, @Param("pageSize") Long pageSize);
-    Long entityRelationCount(@Param("twinEntity") DigitalTwinEntity twinEntity);
+    List<DigitalTwinEntity> entityRelationPage(@Param("twinEntity") DigitalTwinEntity twinEntity, @Param("limitCount") Long limitCount, @Param("pageSize") Long pageSize, @Param("entityCodeList") List<String> entityCodeList);
+    Long entityRelationCount(@Param("twinEntity") DigitalTwinEntity twinEntity, @Param("entityCodeList") List<String> entityCodeList);
 
-    List<DigitalTwinEntity> getTwinEntityRelationByEntityType(@Param("abilityCode") String abilityCode, @Param("entityType") Integer entityType, @Param("queryParam") String queryParam);
+    List<DigitalTwinEntity> getTwinEntityRelationByEntityType(@Param("entityCodeList") List<String> entityCodeList, @Param("entityType") Integer entityType, @Param("queryParam") String queryParam);
 }
