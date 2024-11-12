@@ -20,10 +20,10 @@ import lombok.extern.slf4j.Slf4j;
  */
 
 @KLPropertyDefinitions(properties = {
-        @KLPropertyDefinition(name = "flightId", description = "flightId", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
-        @KLPropertyDefinition(name = "longitude", description = "longitude", dataType = "DOUBLE", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
-        @KLPropertyDefinition(name = "latitude", description = "latitude", dataType = "DOUBLE", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
-        @KLPropertyDefinition(name = "height", description = "height", dataType = "DOUBLE", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"})
+        @KLPropertyDefinition(code = "flightId", name = "flightId", description = "flightId", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
+        @KLPropertyDefinition(code = "longitude", name = "longitude", description = "longitude", dataType = "DOUBLE", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
+        @KLPropertyDefinition(code = "latitude", name = "latitude", description = "latitude", dataType = "DOUBLE", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
+        @KLPropertyDefinition(code = "height", name = "height", description = "height", dataType = "DOUBLE", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"})
 })
 @KLAspectModel(name = "FlightPathAspectModel")
 @EqualsAndHashCode(callSuper = true)

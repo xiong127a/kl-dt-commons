@@ -53,9 +53,9 @@ import java.util.stream.Collectors;
 @Setter
 @Getter
 @KLPropertyDefinitions(properties = {
-        @KLPropertyDefinition(name = "name", description = "AspectModel name", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
-        @KLPropertyDefinition(name = "showName", description = "AspectModel show name", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
-        @KLPropertyDefinition(name = "description", description = "AspectModel description", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"})
+        @KLPropertyDefinition(code = "name", name = "name", description = "AspectModel name", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
+        @KLPropertyDefinition(code = "showName", name = "showName", description = "AspectModel show name", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
+        @KLPropertyDefinition(code = "description", name = "description", description = "AspectModel description", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"})
 })
 @KLAspectModel(name = "AspectModel")
 public class AspectModel extends BaseSkeleton implements IServiceProvider, IPropertyProvider, IEventObserver {

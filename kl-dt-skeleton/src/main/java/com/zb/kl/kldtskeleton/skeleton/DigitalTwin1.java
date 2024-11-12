@@ -8,8 +8,8 @@ import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import java.util.List;
 
 @KLPropertyDefinitions(properties = {
-        @KLPropertyDefinition(name = "aspect1", description = "属性1", dataType = "ASPECT"),
-        @KLPropertyDefinition(name = "aspect2", description = "属性2", dataType = "ASPECT")
+        @KLPropertyDefinition(code = "aspect1", name = "aspect1", description = "属性1", dataType = "ASPECT"),
+        @KLPropertyDefinition(code = "aspect2", name = "aspect2", description = "属性2", dataType = "ASPECT")
 })
 @KLPropertyBindings(properties = {
         @KLPropertyBinding(name = "aspect1", aspectID = "AspectModel1", description = "数字模型1"),
