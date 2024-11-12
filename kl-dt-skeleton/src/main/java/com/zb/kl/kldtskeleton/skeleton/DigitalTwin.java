@@ -383,7 +383,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         initializeSubscriptions();
 
         String twinCodeCacheKey = getTwinCodeCacheKey();
-        Object twinStatus = igniteCacheAble.getHashValue(twinCodeCacheKey, hostAddress);
+        Integer twinStatus = igniteCacheAble.getHashValue(twinCodeCacheKey, hostAddress);
         if (null == twinStatus) {
             this.setStatus(DigitalTwinStatus.INITIALIZE.getCode());
             igniteCacheAble.addHashValue(twinCodeCacheKey, hostAddress, DigitalTwinStatus.INITIALIZE.getCode());
@@ -391,7 +391,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             log.info("Add twin cache [twinCodeCacheKey={}] [ip={}] [twinStatus={}].",
                     twinCodeCacheKey, hostAddress, DigitalTwinStatus.INITIALIZE.getStatus());
         } else {
-            this.setStatus(Integer.parseInt(String.valueOf(twinStatus)));
+            this.setStatus(twinStatus);
         }
     }
 
@@ -400,17 +400,18 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
          * 缓存使用场景:
          *  1.孪生体跨节点调用;
          *  2.服务重启时恢复孪生体;
+         *  3.热更新时查找孪生体所在节点;
          */
         String twinCodeCacheKey = getTwinCodeCacheKey();
-        Object twinStatus = igniteCacheAble.getHashValue(twinCodeCacheKey, hostAddress);
-        if (null == twinStatus) {
+        Integer twinStatus = igniteCacheAble.getHashValue(twinCodeCacheKey, hostAddress);
+        if (DigitalTwinStatus.INITIALIZE.getCode().equals(twinStatus)) {
             this.setStatus(DigitalTwinStatus.START.getCode());
             igniteCacheAble.addHashValue(twinCodeCacheKey, hostAddress, DigitalTwinStatus.START.getCode());
 
             log.info("Add twin cache [twinCodeCacheKey={}] [ip={}] [twinStatus={}].",
                     twinCodeCacheKey, hostAddress, DigitalTwinStatus.START.getStatus());
         } else {
-            this.setStatus(Integer.parseInt(String.valueOf(twinStatus)));
+            this.setStatus(twinStatus);
         }
 
         // 上线事件
@@ -514,7 +515,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         this.serviceHandlerCollection = null;
         this.scriptable = null;
 
-        igniteCacheAble.delKey(getTwinCodeCacheKey());
+        boolean removedTwinCodeCacheResult = igniteCacheAble.delKey(getTwinCodeCacheKey());
+        log.warn("Removed twin service cache [twinCode={}] completed.", removedTwinCodeCacheResult);
     }
 
     /**
@@ -1487,8 +1489,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 log.error("Twin [twinCode={}] eventDefinition[eventCode={}] is null or event type is userDef." +
                         "Please check the program.", getCode(), subDef.getEventCode());
 
-                throw CommonException.error(String.format("Twin [twinCode=%s] eventDefinition[eventCode=%s] is null or event type is userDef." +
-                        "Please check the program.", getCode(), subDef.getEventCode()));
+                return true;
+//                throw CommonException.error(String.format("Twin [twinCode=%s] eventDefinition[eventCode=%s] is null or event type is userDef." +
+//                        "Please check the program.", getCode(), subDef.getEventCode()));
             }
 
             EventType eventType = eventDefinition.getEventType();
@@ -2545,18 +2548,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "dataSet", name = "事件数据", description = "事件数据", dataType = "DATASET", extraInfos = {"isRequired:true"}) DataSet dataSet
     ) throws Exception {
         EventDefinition eventDefinition = getEventDefinition(eventCode);
+
         if (eventDefinition == null) {
-            Optional<EventDefinition> optional = twinningDefinition.getEvents().stream()
-                    .filter(definition -> OriginType.UserDef.name().equals(definition.getSourceType()) && eventCode.equals(definition.getCode()))
-                    .findAny();
+            log.error("Twin[twinCode={}] undefined event[eventCode={}] definition.", getCode(), eventCode);
 
-            if (optional.isEmpty()) {
-                log.error("Twin[twinCode={}] undefined event[eventCode={}] definition.", getCode(), eventCode);
-
-                throw CommonException.error(String.format("Twin[twinCode=%s] undefined event[eventCode=%s] definition.", getCode(), eventCode));
-            }
-
-            eventDefinition = optional.get();
+            throw CommonException.error(String.format("Twin[twinCode=%s] undefined event[eventCode=%s] definition.", getCode(), eventCode));
         }
 
         String entityCode = null;

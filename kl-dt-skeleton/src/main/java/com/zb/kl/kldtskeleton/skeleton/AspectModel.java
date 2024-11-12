@@ -981,7 +981,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                     continue;
                 }
 
-                if (INNER_PROPERTIES.contains(propertyDefinition.getCode())){
+                if (INNER_PROPERTIES.contains(propertyDefinition.getCode()) || "showName".equals(propertyDefinition.getCode())){
                     continue;
                 }
 

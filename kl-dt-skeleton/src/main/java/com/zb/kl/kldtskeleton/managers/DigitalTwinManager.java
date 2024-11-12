@@ -1,5 +1,6 @@
 package com.zb.kl.kldtskeleton.managers;
 
+import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.RESTAPIConstants;
 import com.zb.kl.kldtcommons.common.exceptions.InvalidRequestException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
@@ -55,6 +56,7 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
     @Override
     public void createEntity(DigitalTwin entity) throws Exception {
         twinEntityCollections.put(entity.getCode(), entity);
+        igniteCacheAble.addSetValue(Constant.DIGITAL_TWIN_CREATED_CODE, entity.getCode());
     }
 
     /**
@@ -136,11 +138,7 @@ public final class DigitalTwinManager extends BaseManager<DigitalTwin, TwinningD
     public void deleteEntity(String twinCode) {
         twinEntityCollections.remove(twinCode);
         updateEntityCollections.remove(twinCode);
-
-        String twinCodeCacheKey = DigitalTwin.getTwinCodeCacheKey(twinCode);
-        boolean removedTwinCodeCacheResult = igniteCacheAble.delKey(twinCodeCacheKey);
-
-        LOGGER.warn("Removed twin service cache [twinCode={}] completed.", removedTwinCodeCacheResult);
+        igniteCacheAble.delSetValue(Constant.DIGITAL_TWIN_CREATED_CODE, twinCode);
     }
 
     @Override
