@@ -43,10 +43,7 @@ public final class ScriptFunctionLibraryManager extends BaseManager<ScriptFuncti
     }
 
     private void lookupAndInitAllBuiltinFuncLibs() {
-
-//    Map<String, ScriptFunctionLibraryDefinition> funcLibDefs =  ScriptFunctionLibraryParser.lookupAndParserSkeletons("com.zb.kl.kldtcommons", getClass().getClassLoader());
-        //TODO
-        Map<String, ScriptFunctionLibraryDefinition> funcLibDefs = ScriptFunctionLibraryParser.lookupAndParserSkeletons("com.zb.kl.functions", getClass().getClassLoader());
+        Map<String, ScriptFunctionLibraryDefinition> funcLibDefs = ScriptFunctionLibraryParser.lookupAndParserSkeletons("com.zb.kl.kldtskeleton.functions", getClass().getClassLoader());
 
         if (null == funcLibDefs || funcLibDefs.isEmpty()) {
 
