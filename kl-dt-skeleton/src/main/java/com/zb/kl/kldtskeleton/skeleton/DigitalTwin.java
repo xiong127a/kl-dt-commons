@@ -1738,36 +1738,38 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     TwinEntityRelaPropDto.builder()
                             .entityRelaPropCode("linkType")
                             .entityRelaPropValue(linkType.name()).build());
+            try {
+                DataSet relatedEntityDataSet = getRelaEntitiesFromGraph(Lists.newArrayList(relationCode));
+                if (LinkType.O2M.equals(linkType)) {
+                    //检查图数据库中是否已经保存了该关联实体，如果保存了，则删掉该关联实体，重新保存
+                    for (KVCollection kvCollection : relatedEntityDataSet.getData()) {
+                        String nebulaRelationEntityCode = kvCollection.getStringValue("relationEntityCode");
 
-            DataSet relatedEntityDataSet = getRelaEntitiesFromGraph(Lists.newArrayList(relationCode));
-            if (LinkType.O2M.equals(linkType)) {
-                //检查图数据库中是否已经保存了该关联实体，如果保存了，则删掉该关联实体，重新保存
-                for (KVCollection kvCollection : relatedEntityDataSet.getData()) {
-                    String nebulaRelationEntityCode = kvCollection.getStringValue("relationEntityCode");
+                        if (relationEntityCode.equals(nebulaRelationEntityCode)) {
+                            //删除实体关系
+                            removeEntityRelationFromGraph(relationCode, relationTwinCode, relationEntityCode);
 
-                    if (relationEntityCode.equals(nebulaRelationEntityCode)) {
-                        //删除实体关系
-                        removeEntityRelationFromGraph(relationCode, relationTwinCode, relationEntityCode);
-
-                        break;
+                            break;
+                        }
                     }
+
+                } else {
+                    //如果保存了该关联实体，则删掉该关联实体
+                    if (!relatedEntityDataSet.getData().isEmpty()) {
+                        String nebulaRelationEntityCode = relatedEntityDataSet.getFirstRow().getStringValue("relationEntityCode");
+
+                        if (relationEntityCode.equals(nebulaRelationEntityCode)) {
+                            //删除实体关系
+                            removeEntityRelationFromGraph(relationCode, relationTwinCode, relationEntityCode);
+                        }
+                    }
+
                 }
 
-            } else {
-                //如果保存了该关联实体，则删掉该关联实体
-                if (!relatedEntityDataSet.getData().isEmpty()) {
-                    String nebulaRelationEntityCode = relatedEntityDataSet.getFirstRow().getStringValue("relationEntityCode");
-
-                    if (relationEntityCode.equals(nebulaRelationEntityCode)) {
-                        //删除实体关系
-                        removeEntityRelationFromGraph(relationCode, relationTwinCode, relationEntityCode);
-                    }
-                }
-
+                saveEntityRelationIntoGraph(relationCode, relationTwinCode, relationEntityCode, propDtoArrayList);
+            }catch (Exception e){
+                log.error("Add entity relation to nebula graph failed, relationCode:{}, relationTwinCode:{}, relationEntityCode:{}", relationCode, relationTwinCode, relationEntityCode, e);
             }
-
-            saveEntityRelationIntoGraph(relationCode, relationTwinCode, relationEntityCode, propDtoArrayList);
-
             return true;
         } catch (Exception e) {
             log.error("Set twin relationship error !", e);
