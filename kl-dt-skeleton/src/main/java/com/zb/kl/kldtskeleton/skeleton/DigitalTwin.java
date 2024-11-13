@@ -468,7 +468,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     @Override
     public void cleanupEntity() throws Exception {
-        String url = HTTP_PREFIX + hostAddress + ":" + SpringContextUtil.getBean(NebulaUrlConfig.class).getDeleteTwinEntityUrl();
+        /*String url = HTTP_PREFIX + hostAddress + ":" + SpringContextUtil.getBean(NebulaUrlConfig.class).getDeleteTwinEntityUrl();
         Map<String, Object> responseMap;
         try {
             TwinEntityCreateDto entityCreateDto = TwinEntityCreateDto.builder().abilityCode(ymlPropConfig.getNebulaAbilityCenterCode()).twinCode(getCode()).build();
@@ -484,9 +484,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         if (Response.COMMON_FAILED == Convert.toInt(responseMap.get(code))) {
             log.error("Delete entity structure from nebula graph error [errorMsg={}].", responseMap.get("message"));
 
-            //TODO 待创建孪生体实现原子性操作后，放开该异常
-//            throw CommonException.error(String.format("Delete entity structure from nebula graph error [errorMsg=%s].", responseMap.get("message")));
-        }
+            throw CommonException.error(String.format("Delete entity structure from nebula graph error [errorMsg=%s].", responseMap.get("message")));
+        }*/
 
         for (AspectModel aspectModel : propName2AspectCollection.values()) {
             aspectModel.cleanupEntity();
@@ -1740,8 +1739,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                             .entityRelaPropValue(linkType.name()).build());
             try {
                 DataSet relatedEntityDataSet = getRelaEntitiesFromGraph(Lists.newArrayList(relationCode));
-                if (LinkType.O2M.equals(linkType)) {
-                    //检查图数据库中是否已经保存了该关联实体，如果保存了，则删掉该关联实体，重新保存
+                //如果保存了该关联实体，则删掉该关联实体
+                if (!relatedEntityDataSet.getData().isEmpty()) {
                     for (KVCollection kvCollection : relatedEntityDataSet.getData()) {
                         String nebulaRelationEntityCode = kvCollection.getStringValue("relationEntityCode");
 
@@ -1752,22 +1751,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                             break;
                         }
                     }
-
-                } else {
-                    //如果保存了该关联实体，则删掉该关联实体
-                    if (!relatedEntityDataSet.getData().isEmpty()) {
-                        String nebulaRelationEntityCode = relatedEntityDataSet.getFirstRow().getStringValue("relationEntityCode");
-
-                        if (relationEntityCode.equals(nebulaRelationEntityCode)) {
-                            //删除实体关系
-                            removeEntityRelationFromGraph(relationCode, relationTwinCode, relationEntityCode);
-                        }
-                    }
-
                 }
 
                 saveEntityRelationIntoGraph(relationCode, relationTwinCode, relationEntityCode, propDtoArrayList);
-            }catch (Exception e){
+            } catch (Exception e) {
                 log.error("Add entity relation to nebula graph failed, relationCode:{}, relationTwinCode:{}, relationEntityCode:{}", relationCode, relationTwinCode, relationEntityCode, e);
             }
             return true;
@@ -1904,8 +1891,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         String code = "code";
         if (Response.COMMON_FAILED == Convert.toInt(responseMap.get(code))) {
             log.error("Insert entity relation data into nebula graph error [errorMsg={}].", responseMap.get("message"));
-            // TODO: 先注释掉
-//            throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, String.format("Insert entity relation data into nebula graph error [errorMsg=%s].", responseMap.get("message")));
+
+            throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, String.format("Insert entity relation data into nebula graph error [errorMsg=%s].", responseMap.get("message")));
         }
     }
 
