@@ -41,8 +41,6 @@ public class ScriptValidateUtils extends ResourceModel {
 
             javaScriptServiceHandler.testCompilation(script);
 
-            //todo
-//      JavaScriptServiceHandler.testCompilation(script);
             result.put(STATUS, new BasicBoolean(Boolean.valueOf(true)));
             result.put(MESSAGE, new BasicString(""));
         } catch (EvaluatorException eCompile) {
