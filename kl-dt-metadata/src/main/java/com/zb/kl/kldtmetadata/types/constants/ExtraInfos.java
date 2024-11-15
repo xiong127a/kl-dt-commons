@@ -32,6 +32,7 @@ public final class ExtraInfos {
     public static final String EXTRA_INFO_MAXIMUMINCLUSIVE = "maximumInclusive";
     public static final String EXTRA_INFO_MININCLUSIVE = "minInclude";
     public static final String EXTRA_INFO_MINIMUMINCLUSIVE = "minimumInclusive";
+    public static final String EXTRA_INFO_MAXLENGTH = "maxLength";
     public static final String EXTRA_INFO_DEFAULTVALUE = "defaultValue";
     public static final String EXTRA_INFO_SELECTOPTIONS = "selectOptions";
     public static final String EXTRA_INFO_UNITS = "units";
@@ -125,6 +126,7 @@ public final class ExtraInfos {
         ALL_EXTRA_INFOS.put(EXTRA_INFO_STANDARDDEVIATIONVALUE, DataType.DOUBLE);
         ALL_EXTRA_INFOS.put(EXTRA_INFO_MAXINCLUSIVE, DataType.BOOLEAN);
         ALL_EXTRA_INFOS.put(EXTRA_INFO_MININCLUSIVE, DataType.BOOLEAN);
+        ALL_EXTRA_INFOS.put(EXTRA_INFO_MAXLENGTH, DataType.INT);
         ALL_EXTRA_INFOS.put(EXTRA_INFO_DEFAULTVALUE, DataType.STRING);
         ALL_EXTRA_INFOS.put(EXTRA_INFO_UNITS, DataType.STRING);
         ALL_EXTRA_INFOS.put(EXTRA_INFO_CACHETIME, DataType.DOUBLE);
@@ -208,6 +210,7 @@ public final class ExtraInfos {
         EXTRA_INFOS_BY_DATATYPE.get(DataType.STRING).put(EXTRA_INFO_PATTERN, DataType.STRING);
         EXTRA_INFOS_BY_DATATYPE.get(DataType.STRING).put(EXTRA_INFO_SELECTOPTIONS, DataType.STRING);
         EXTRA_INFOS_BY_DATATYPE.get(DataType.STRING).put(EXTRA_INFO_STARTTYPE, DataType.STRING);
+        EXTRA_INFOS_BY_DATATYPE.get(DataType.STRING).put(EXTRA_INFO_MAXLENGTH, DataType.INT);
 
         FIELD_DEFINITION_EXTRA_INFOS.put(EXTRA_INFO_ISPRIMARYKEY, DataType.BOOLEAN);
         FIELD_DEFINITION_EXTRA_INFOS.put(EXTRA_INFO_ISNULLABLE, DataType.BOOLEAN);
