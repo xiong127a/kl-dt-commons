@@ -1663,7 +1663,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     if (relationCode.equals(entityRelation.getRelationCode())) {
                         List<AssociationEntity.RelatedEntity> originRelationEntities = entityRelation.getRelatedEntities();
 
-                        // 获取老关系信息
+                        // 要取老关系信息
                         KVCollection result = new KVCollection();
                         result.put("relationCode", new BasicString(relationCode));
                         result.put("relationTwinCode", new BasicString(entityRelation.getRelationTwinCode()));
@@ -1706,7 +1706,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             // 新关系信息
             DataSet newDataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.TWIN_ENTITY_RELATION_INFO);
-            // 获取老关系信息
+            // 要取老关系信息
             KVCollection result = new KVCollection();
             result.put("relationCode", new BasicString(relationCode));
             result.put("relationTwinCode", new BasicString(relationTwinCode));
