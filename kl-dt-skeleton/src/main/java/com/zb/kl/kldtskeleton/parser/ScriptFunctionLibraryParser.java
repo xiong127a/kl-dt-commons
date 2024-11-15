@@ -101,6 +101,7 @@ public final class ScriptFunctionLibraryParser {
 
             /*Fill function base info*/
             ScriptFunctionDefinition funcDef = new ScriptFunctionDefinition();
+            funcDef.setCode(m.getName());
             funcDef.setName(m.getName());
             funcDef.setDescription(funcAnnt.description());
 

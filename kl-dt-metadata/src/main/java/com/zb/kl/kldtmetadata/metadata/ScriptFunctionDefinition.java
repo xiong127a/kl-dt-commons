@@ -15,6 +15,8 @@ import java.util.List;
 @Data
 public class ScriptFunctionDefinition implements Serializable {
 
+    private String code;
+
     private String name;
 
     private String description;
