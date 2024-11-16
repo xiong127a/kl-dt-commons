@@ -1,5 +1,6 @@
 package com.zb.kl.kldtskeleton.resource.entity;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
@@ -28,6 +29,7 @@ import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -48,7 +50,7 @@ public class DigitalTwinEntityService extends ResourceModel {
     private static final DigitalTwinEntityRelationMapper entityRelationMapper = SpringContextUtil.getBean(DigitalTwinEntityRelationMapper.class);
 
     @KLServiceDefinition(code = "addOrganizationEntity", name = "添加组织实体", description = "添加组织实体")
-    @KLServiceResult(code = "result", name = "添加组织实体操作结果", description = "添加组织实体操作结果", dataType = "BOOLEAN")
+    @KLServiceResult(code = "result", name = "添加组织实体操作结果", description = "添加组织实体操作结果", dataType = "DataSet")
     public DataSet addOrganizationEntity(
             @KLServiceParameter(code = "entityName", name = "实体名称", description = "实体名称", dataType = "STRING") String entityName,
             @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING") String entityCode,
@@ -125,7 +127,7 @@ public class DigitalTwinEntityService extends ResourceModel {
     }
 
     @KLServiceDefinition(code = "updateOrganizationEntity", name = "编辑组织实体", description = "添加组织实体")
-    @KLServiceResult(code = "result", name = "编辑组织实体操作结果", description = "编辑组织实体操作结果", dataType = "BOOLEAN")
+    @KLServiceResult(code = "result", name = "编辑组织实体操作结果", description = "编辑组织实体操作结果", dataType = "DataSet")
     public DataSet updateOrganizationEntity(
             @KLServiceParameter(code = "entityId", name = "实体id", description = "实体id", dataType = "STRING") String entityId,
             @KLServiceParameter(code = "entityName", name = "实体名称", description = "实体名称", dataType = "STRING") String entityName,
@@ -174,6 +176,46 @@ public class DigitalTwinEntityService extends ResourceModel {
         }
 
         dataSet.addRow(buildResult(true, "修改成功！！"));
+        return dataSet;
+    }
+
+    @KLServiceDefinition(code = "entityFind", name = "根据实体编码或名称查询实体", description = "根据实体编码或名称查询实体")
+    @KLServiceResult(code = "result", name = "实体结果", description = "实体结果", dataType = "DataSet")
+    public DataSet entityFind(
+            @KLServiceParameter(code = "abilityCode", name = "能力中心code", description = "能力中心code", dataType = "STRING") String abilityCode,
+            @KLServiceParameter(code = "param", name = "查询参数", description = "实体编码或实体名称", dataType = "STRING") String param) throws Exception {
+        if (StringUtils.isEmpty(abilityCode)) {
+            throw new RuntimeException("entityFind abilityCode 参数不能为null");
+        }
+        if (StringUtils.isEmpty(param)) {
+            throw new RuntimeException("entityFind param 参数不能为null");
+        }
+        final DataSet dataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.ABILITY_ENTITY);
+        List<DigitalTwinEntityRelation> relationList = entityRelationMapper.getEntityRelationList(abilityCode, null);
+        if(CollUtil.isEmpty(relationList)){
+            log.info("entityFind 该领域未查询到实体");
+            return dataSet;
+        }
+        DigitalTwinEntity twinEntity = new DigitalTwinEntity();
+        twinEntity.setAbilityCode(abilityCode);
+        twinEntity.setEntityName(param);
+        twinEntity.setEntityType(2);
+        List<String> entityCodeList = relationList.stream().map(DigitalTwinEntityRelation::getEntityCode).toList();
+        List<DigitalTwinEntity> twinEntities = digitalTwinEntityMapper.entityRelationPage(twinEntity, 0L, 999L, entityCodeList);
+        if(CollUtil.isEmpty(twinEntities)){
+            log.info("entityFind 未查询到实体");
+            return dataSet;
+        }
+        for(DigitalTwinEntity entity : twinEntities){
+            final KVCollection result = new KVCollection();
+            result.put("entityId", new BasicString(entity.getId()));
+            result.put("entityCode", new BasicString(entity.getEntityCode()));
+            result.put("entityName", new BasicString(entity.getEntityName()));
+            result.put("twinId", new BasicString(entity.getTwinId()));
+            result.put("twinCode", new BasicString(entity.getTwinCode()));
+            result.put("twinName", new BasicString(entity.getTwinName()));
+            dataSet.addRow(result);
+        }
         return dataSet;
     }
 

@@ -41,6 +41,8 @@ public final class DataSchemaDefinitionFactory {
     public static final String TWIN_ENTITY_SERVICE_EVENT = "twinEntityServiceEvent";
     public static final String TWIN_ENTITY_LIFE_CYCLE_EVENT = "twinEntityLifeCycleEvent";
 
+    public static final String ABILITY_ENTITY = "abilityEntity";
+
     private static final Map<String, DataSchemaDefinition> DATA_SCHEMA_DEFINITION_MAP = new HashMap<>();
 
     static {
@@ -206,6 +208,16 @@ public final class DataSchemaDefinitionFactory {
         ds.addFieldDefinition(new FieldDefinition("status", "状态", DataType.STRING));
         ds.setName(TWIN_ENTITY_LIFE_CYCLE_EVENT);
         DATA_SCHEMA_DEFINITION_MAP.put(TWIN_ENTITY_LIFE_CYCLE_EVENT, ds);
+
+        ds = new DataSchemaDefinition();
+        ds.addFieldDefinition(new FieldDefinition("entityId", "实体id", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("entityCode", "实体code", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("entityName", "实体名称", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("twinId", "孪生体id", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("twinCode", "孪生体code", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("twinName", "孪生体名称", DataType.STRING));
+        ds.setName(ABILITY_ENTITY);
+        DATA_SCHEMA_DEFINITION_MAP.put(ABILITY_ENTITY, ds);
     }
 
     private DataSchemaDefinitionFactory() {
