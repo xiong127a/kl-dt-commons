@@ -1924,6 +1924,30 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, String.format("Delete entity relation from nebula graph error [errorMsg=%s].", responseMap.get("message")));
         }
     }
+
+    @KLServiceDefinition(code = "getRelCodeByRelTwinCodeAndRelName", name = "根据关联孪生体code和关系名称获取关系code", description = "根据关联孪生体code和关系名称获取关系code")
+    @KLServiceResult(code = "result", name = "结果", description = "结果", dataType = "DATASET")
+    public DataSet getRelCodeByRelTwinCodeAndRelName(
+            @KLServiceParameter(code = "relationTwinCode", name = "关联孪生体code", description = "关联孪生体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationTwinCode,
+            @KLServiceParameter(code = "relationName", name = "关系名称", description = "关系名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationName
+    ) throws Exception {
+        DataSet dataSet = new DataSet(new DataSchemaDefinition(Lists.newArrayList(new FieldDefinition("relationCode", "关系编码", "关系编码", DataType.STRING))));
+
+        Optional<String> optional = getTwinningDefinition().getEntityReferences().getReferences().stream()
+                .filter(relationshipDefinition -> relationTwinCode.equals(relationshipDefinition.getModelCode()) && relationshipDefinition.getName().contains(relationName))
+                .map(RelationshipDefinition::getCode)
+                .findAny();
+
+        if (optional.isPresent()){
+            KVCollection kvCollection = new KVCollection();
+            kvCollection.put("relationCode",new BasicString(optional.get()));
+            dataSet.addRow(kvCollection);
+
+            return dataSet;
+        }
+
+        return null;
+    }
     //================================================Entity relation operation END=======================================//
 
     //================================================Entity operation START=============================================//
