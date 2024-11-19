@@ -4,14 +4,19 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
+import com.google.common.collect.Lists;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
+import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
+import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
+import com.zb.kl.kldtmetadata.metadata.RelationshipDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLResources;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
 import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicBoolean;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
@@ -30,6 +35,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -82,7 +88,7 @@ public class DigitalTwinEntityService extends ResourceModel {
                 // 元素实体 需要设置与组织孪生体关系
                 DigitalTwin organDigitalTwin = DigitalTwinManager.getInstance().getEntity(Constant.ORGANIZATION);
                 DigitalTwinEntity organEntity = digitalTwinEntityMapper.getById(organizationId);
-                if(organDigitalTwin != null && organEntity != null){
+                if (organDigitalTwin != null && organEntity != null) {
                     LocalStoreInfo newStoreInfo = LocalStoreInfo.builder()
                             .abilityCode(abilityCode)
                             .twinCode(Constant.ORGANIZATION)
@@ -167,9 +173,9 @@ public class DigitalTwinEntityService extends ResourceModel {
         entity.setRelationName(relationName);
         digitalTwinEntityMapper.update(entity);
 
-        if(entity.getEntityType() != 3){
+        if (entity.getEntityType() != 3) {
             DigitalTwinEntityRelation entityRelation = entityRelationMapper.getEntityRelation(entityCode, preAbilityCode, preOrganizationId);
-            if(entityRelation != null){
+            if (entityRelation != null) {
                 entityRelation.setAbilityCode(entity.getAbilityCode()).setOrganizationId(organizationId).setUpdateTime(new DateTime());
                 entityRelationMapper.update(entityRelation);
             }
@@ -192,7 +198,7 @@ public class DigitalTwinEntityService extends ResourceModel {
         }
         final DataSet dataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.ABILITY_ENTITY);
         List<DigitalTwinEntityRelation> relationList = entityRelationMapper.getEntityRelationList(abilityCode, null);
-        if(CollUtil.isEmpty(relationList)){
+        if (CollUtil.isEmpty(relationList)) {
             log.info("entityFind 该领域未查询到实体");
             return dataSet;
         }
@@ -202,11 +208,11 @@ public class DigitalTwinEntityService extends ResourceModel {
         twinEntity.setEntityType(2);
         List<String> entityCodeList = relationList.stream().map(DigitalTwinEntityRelation::getEntityCode).toList();
         List<DigitalTwinEntity> twinEntities = digitalTwinEntityMapper.entityRelationPage(twinEntity, 0L, 999L, entityCodeList);
-        if(CollUtil.isEmpty(twinEntities)){
+        if (CollUtil.isEmpty(twinEntities)) {
             log.info("entityFind 未查询到实体");
             return dataSet;
         }
-        for(DigitalTwinEntity entity : twinEntities){
+        for (DigitalTwinEntity entity : twinEntities) {
             final KVCollection result = new KVCollection();
             result.put("entityId", new BasicString(entity.getId()));
             result.put("entityCode", new BasicString(entity.getEntityCode()));
@@ -216,6 +222,49 @@ public class DigitalTwinEntityService extends ResourceModel {
             result.put("twinName", new BasicString(entity.getTwinName()));
             dataSet.addRow(result);
         }
+        return dataSet;
+    }
+
+    @KLServiceDefinition(code = "getRelCodeByRelNameAndEntityCodes", name = "根据关系名称和实体编码查询关系编码", description = "根据关系名称和实体编码查询关系编码")
+    @KLServiceResult(code = "result", name = "关系编码", description = "关系编码", dataType = "DataSet")
+    public DataSet getRelCodeByRelNameAndEntityCodes(
+            @KLServiceParameter(code = "relationName", name = "关系名称", description = "关系名称", dataType = "STRING") String relationName,
+            @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING") String entityCode,
+            @KLServiceParameter(code = "relationEntityCode", name = "关联实体编码", description = "关联实体编码", dataType = "STRING") String relationEntityCode) throws Exception {
+        if (StrUtil.isEmpty(relationName) || StringUtils.isEmpty(entityCode) || StringUtils.isEmpty(relationEntityCode)) {
+            throw new RuntimeException("relationName entityCode relationEntityCode 参数不能为null");
+        }
+
+        DataSet dataSet = new DataSet(new DataSchemaDefinition(Lists.newArrayList(new FieldDefinition("relationCode", "关系编码", DataType.STRING))));
+
+        DigitalTwinEntity twinEntity = digitalTwinEntityMapper.queryEntityByCode(entityCode);
+        DigitalTwinEntity relTwinEntity = digitalTwinEntityMapper.queryEntityByCode(relationEntityCode);
+        if (null == twinEntity || null == relTwinEntity) {
+            log.warn("EntityCode[{}] relTwinEntity[{}] not existed.", entityCode, relationEntityCode);
+
+            return dataSet;
+        }
+
+        DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinEntity.getTwinCode());
+        if (null == digitalTwin) {
+            log.warn("Digital twin [twinCode={}] is null.", twinEntity.getTwinCode());
+
+            return dataSet;
+        }
+
+        Optional<String> optional = digitalTwin.getTwinningDefinition().getEntityReferences().getReferences().stream()
+                .filter(relationshipDefinition -> relTwinEntity.getTwinCode().equals(relationshipDefinition.getModelCode()) && relationshipDefinition.getName().contains(relationName))
+                .map(RelationshipDefinition::getCode)
+                .findAny();
+
+        if (optional.isPresent()) {
+            KVCollection kvCollection = new KVCollection();
+            kvCollection.put("relationCode", new BasicString(optional.get()));
+            dataSet.addRow(kvCollection);
+
+            return dataSet;
+        }
+
         return dataSet;
     }
 
