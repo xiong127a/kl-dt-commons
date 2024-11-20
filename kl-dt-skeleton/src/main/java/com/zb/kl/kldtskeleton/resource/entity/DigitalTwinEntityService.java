@@ -193,9 +193,9 @@ public class DigitalTwinEntityService extends ResourceModel {
         if (StringUtils.isEmpty(abilityCode)) {
             throw new RuntimeException("entityFind abilityCode 参数不能为null");
         }
-        if (StringUtils.isEmpty(param)) {
-            throw new RuntimeException("entityFind param 参数不能为null");
-        }
+//        if (StringUtils.isEmpty(param)) {
+//            throw new RuntimeException("entityFind param 参数不能为null");
+//        }
         final DataSet dataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.ABILITY_ENTITY);
         List<DigitalTwinEntityRelation> relationList = entityRelationMapper.getEntityRelationList(abilityCode, null);
         if (CollUtil.isEmpty(relationList)) {
