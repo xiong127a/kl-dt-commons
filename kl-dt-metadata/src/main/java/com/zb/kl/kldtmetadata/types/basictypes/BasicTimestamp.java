@@ -1,5 +1,6 @@
 package com.zb.kl.kldtmetadata.types.basictypes;
 
+import cn.hutool.core.util.NumberUtil;
 import com.zb.kl.kldtmetadata.types.DataType;
 
 import java.time.ZonedDateTime;
@@ -40,6 +41,8 @@ public final class BasicTimestamp implements IBasicType<BasicTimestamp, Long>, C
     public static BasicTimestamp convertFromObject(Object data) {
         if (data instanceof Long) {
             return new BasicTimestamp((Long) data);
+        }else if (data instanceof String str && NumberUtil.isNumber(str)){
+            return new BasicTimestamp(Long.parseLong(str));
         }
 
         return null;
