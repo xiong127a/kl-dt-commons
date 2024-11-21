@@ -57,6 +57,7 @@ public class TwinningDefinition extends BaseModelDefinition {
             log.warn("The build parameter cannot be null.");
             return null;
         }
+        base = JSON.parseObject(JSON.toJSONString(base), TwinningDefinition.class);
 
         TwinningDefinition model = new TwinningDefinition();
         buildBase(model);
