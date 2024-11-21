@@ -11,6 +11,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.util.Date;
+import java.util.List;
 
 /**
  * @date 2024/3/14 15:37
@@ -153,4 +154,6 @@ public class DigitalTwinEntity {
     private String organizationName;
     @TableField(exist = false)
     private String organizationCode;
+    @TableField(exist = false)
+    private List<String> orgIds;
 }
