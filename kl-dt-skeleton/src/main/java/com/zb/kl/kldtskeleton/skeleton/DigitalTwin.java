@@ -1938,9 +1938,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 .map(RelationshipDefinition::getCode)
                 .findAny();
 
-        if (optional.isPresent()){
+        if (optional.isPresent()) {
             KVCollection kvCollection = new KVCollection();
-            kvCollection.put("relationCode",new BasicString(optional.get()));
+            kvCollection.put("relationCode", new BasicString(optional.get()));
             dataSet.addRow(kvCollection);
 
             return dataSet;
@@ -1967,11 +1967,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "entityId", name = "实体id", description = "实体唯一id", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityId,
             @KLServiceParameter(code = "twinName", name = "孪生体名称", description = "孪生体名称", dataType = "STRING", extraInfos = {"isRequired:false"}) String twinName
     ) throws Exception {
-        //TODO 先注释掉 js新增实体时可能会多次调用资源服务
-        /*if (!ThreadLocalUtil.isDigitalTwinInfoIntact()) {
+        if (!ThreadLocalUtil.isDigitalTwinInfoIntact()) {
 
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Execute environment is not intact[" + ThreadLocalUtil.print() + "] when add digital entity.");
-        }*/
+        }
         if (StringUtils.isBlank(entityCode) || StringUtils.isBlank(entityName)) {
 
             throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "Params[entityCode, entityName, entityDataId] can't be null or empty!");
@@ -2510,8 +2509,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return twinProperty.getAspectModel().getMultiPropertyValue(aspectPropertyNames);
     }
 
-    @KLServiceDefinition(code = "getAllValues", name = "获取实体所有属性上,数字模型所有字段值", description = "获取实体所有属性上,数字模型所有字段值")
-    @KLServiceResult(code = "result", name = "实体所有属性上,数字模型所有字段值", description = "实体所有属性上,数字模型所有字段值", dataType = "DATASET")
+    @KLServiceDefinition(code = "getAllValues", name = "获取实体所有非时序属性上,数字模型所有字段值", description = "获取实体所有非时序属性上,数字模型所有字段值")
+    @KLServiceResult(code = "result", name = "实体所有非时序属性上,数字模型所有字段值", description = "实体所有非时序属性上,数字模型所有字段值", dataType = "DATASET")
     public DataSet getAllValues() throws Exception {
         //Set schema
         List<FieldDefinition> fieldDefinitions = Lists.newArrayList();
@@ -2524,6 +2523,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             for (String propertyCode : propertyCodes) {
                 PropertyDefinition propertyDefinition = propertyDefinitionMap.get(propertyCode);
+
+                //展示非时序属性
+                if (propertyDefinition.getIsLogged()) {
+                    continue;
+                }
+
                 fieldDefinitions.add(new FieldDefinition(propertyCode, propertyDefinition.getName(), propertyDefinition.getDescription(), DataType.DATASET));
             }
         }
@@ -2540,6 +2545,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         if (CollUtil.isNotEmpty(propertyCodes)) {
 
             for (Map.Entry<String, AspectModel> aspectModelEntry : propName2AspectCollection.entrySet()) {
+
+                PropertyDefinition propertyDefinition = propertyDefinitionMap.get(aspectModelEntry.getKey());
+
+                //展示非时序属性
+                if (propertyDefinition.getIsLogged()) {
+                    continue;
+                }
+
                 String propertyCode = aspectModelEntry.getKey();
                 AspectModel aspectModel = aspectModelEntry.getValue();
                 kvCollection.put(propertyCode, new BasicDataSet(aspectModel.getMultiPropertyValue(null)));

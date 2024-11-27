@@ -86,18 +86,18 @@ public class DigitalTwinEntityService extends ResourceModel {
             digitalTwin.addTwinEntity(entityCode, description, null, entityName, organizationId, abilityCode, entityType, relationCode, relationName, id, twinName);
             if (entityType == 2 && StrUtil.isNotEmpty(relationCode)) {
                 // 元素实体 需要设置与组织孪生体关系
-                DigitalTwin organDigitalTwin = DigitalTwinManager.getInstance().getEntity(Constant.ORGANIZATION);
-                DigitalTwinEntity organEntity = digitalTwinEntityMapper.getById(organizationId);
-                if (organDigitalTwin != null && organEntity != null) {
+                DigitalTwin organizedDigitalTwin = DigitalTwinManager.getInstance().getEntity(Constant.ORGANIZATION);
+                DigitalTwinEntity organizedEntity = digitalTwinEntityMapper.getById(organizationId);
+                if (organizedDigitalTwin != null && organizedEntity != null) {
                     LocalStoreInfo newStoreInfo = LocalStoreInfo.builder()
                             .abilityCode(abilityCode)
                             .twinCode(Constant.ORGANIZATION)
-                            .entityCode(organEntity.getEntityCode())
-                            .entityDataId(organEntity.getEntityCode())
+                            .entityCode(organizedEntity.getEntityCode())
+                            .entityDataId(organizedEntity.getEntityCode())
                             .build();
                     try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
                         // 设置当前孪生体实体关联孪生体实体code
-                        organDigitalTwin.setRelationEntityCode(relationCode, twinCode, entityCode);
+                        organizedDigitalTwin.setRelationEntityCode(relationCode, twinCode, entityCode);
                     }
                 }
             }

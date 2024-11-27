@@ -31,7 +31,7 @@ public enum DataType implements Serializable {
     VARIANT(14, "Variant"),
     ASPECT(15, "Aspect"),
     DATASCHEMANAME(16, "DataSchemaName"),
-//    DATATYPENAME(17, "DataTypeName"),
+    //    DATATYPENAME(17, "DataTypeName"),
     STRING_ARRAY(18, "String_Array"),
     BOOLEAN_ARRAY(19, "Boolean_Array"),
     CHAR_ARRAY(20, "Char_Array"),
@@ -141,6 +141,8 @@ public enum DataType implements Serializable {
                     return BasicBiginteger.convertFromObject(data);
                 case TIMESTAMP:
                     return BasicTimestamp.convertFromObject(data);
+                case DATETIME:
+                    return BasicDatetime.convertFromObject(data);
                 case DATASET:
                     return BasicDataSet.convertFromObject(data);
                 case JSON:
