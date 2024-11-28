@@ -7,6 +7,7 @@ import cn.hutool.core.util.StrUtil;
 import com.google.common.collect.Lists;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlias;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
@@ -24,6 +25,7 @@ import com.zb.kl.kldtmetadata.utils.DataSchemaDefinitionFactory;
 import com.zb.kl.kldtmetadata.utils.DataSetInstanceFactory;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityAliasMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
@@ -34,9 +36,12 @@ import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * @Author: wyt
@@ -54,6 +59,8 @@ public class DigitalTwinEntityService extends ResourceModel {
 
     private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
     private static final DigitalTwinEntityRelationMapper entityRelationMapper = SpringContextUtil.getBean(DigitalTwinEntityRelationMapper.class);
+
+    private static final DigitalTwinEntityAliasMapper aliasMapper = SpringContextUtil.getBean(DigitalTwinEntityAliasMapper.class);
 
     @KLServiceDefinition(code = "addOrganizationEntity", name = "添加组织实体", description = "添加组织实体")
     @KLServiceResult(code = "result", name = "添加组织实体操作结果", description = "添加组织实体操作结果", dataType = "DataSet")
@@ -193,9 +200,6 @@ public class DigitalTwinEntityService extends ResourceModel {
         if (StringUtils.isEmpty(abilityCode)) {
             throw new RuntimeException("entityFind abilityCode 参数不能为null");
         }
-//        if (StringUtils.isEmpty(param)) {
-//            throw new RuntimeException("entityFind param 参数不能为null");
-//        }
         final DataSet dataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.ABILITY_ENTITY);
         List<DigitalTwinEntityRelation> relationList = entityRelationMapper.getEntityRelationList(abilityCode, null);
         if (CollUtil.isEmpty(relationList)) {
@@ -206,8 +210,31 @@ public class DigitalTwinEntityService extends ResourceModel {
         twinEntity.setAbilityCode(abilityCode);
         twinEntity.setEntityName(param);
         twinEntity.setEntityType(2);
+        // 根据实体名称查询
         List<String> entityCodeList = relationList.stream().map(DigitalTwinEntityRelation::getEntityCode).toList();
         List<DigitalTwinEntity> twinEntities = digitalTwinEntityMapper.entityRelationPage(twinEntity, 0L, 999L, entityCodeList);
+        // 根据别名查询
+        twinEntity.setEntityName(null);
+
+        List<String> idList = null;
+        if(StrUtil.isNotEmpty(param)){
+            List<DigitalTwinEntityAlias> aliasList = aliasMapper.getListByAliasName(param);
+            if(!aliasList.isEmpty()){
+                idList = aliasList.stream().map(DigitalTwinEntityAlias::getEntityId).toList();
+                twinEntity.setIdList(idList);
+            }
+        }
+        if(idList != null && !idList.isEmpty()){
+            List<DigitalTwinEntity> twinEntityAlias = digitalTwinEntityMapper.entityRelationPage(twinEntity, 0L, 999L, entityCodeList);
+            // 合并两个列表
+            List<DigitalTwinEntity> combinedList = Stream.concat(twinEntities.stream(), twinEntityAlias.stream()).toList();
+            // 根据对象ID去重
+            twinEntities = combinedList.stream()
+                    .collect(Collectors.collectingAndThen(
+                            Collectors.toMap(DigitalTwinEntity::getId, entity -> entity, (existing, replacement) -> existing),
+                            map -> new ArrayList<>(map.values())
+                    ));
+        }
         if (CollUtil.isEmpty(twinEntities)) {
             log.info("entityFind 未查询到实体");
             return dataSet;
