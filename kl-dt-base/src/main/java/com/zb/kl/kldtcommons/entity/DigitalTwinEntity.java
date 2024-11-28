@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.zb.kl.kldtcommons.entity.dto.Alias;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -156,4 +157,8 @@ public class DigitalTwinEntity {
     private String organizationCode;
     @TableField(exist = false)
     private List<String> orgIds;
+    @TableField(exist = false)
+    private List<String> idList;
+    @TableField(exist = false)
+    private List<Alias> aliasList;
 }

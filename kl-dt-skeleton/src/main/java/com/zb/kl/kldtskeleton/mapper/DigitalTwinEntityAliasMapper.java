@@ -39,4 +39,6 @@ public interface DigitalTwinEntityAliasMapper extends BaseMapper<DigitalTwinEnti
     long getByAlias(String alias);
 
     long entityByAlias(String alias);
+
+    List<DigitalTwinEntityAlias> getListByAliasName(String alias);
 }
