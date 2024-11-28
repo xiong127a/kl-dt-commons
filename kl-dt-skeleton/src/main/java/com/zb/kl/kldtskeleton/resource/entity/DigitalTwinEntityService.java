@@ -188,11 +188,16 @@ public class DigitalTwinEntityService extends ResourceModel {
             }
         }
 
+        List<DigitalTwinEntityAlias> aliasList = aliasMapper.getEntityAliasList(entityId);
+        if(CollUtil.isNotEmpty(aliasList)){
+            aliasMapper.updateEntityName(entityName, entityId);
+        }
+
         dataSet.addRow(buildResult(true, "修改成功！！"));
         return dataSet;
     }
 
-    @KLServiceDefinition(code = "entityFind", name = "根据实体编码或名称查询实体", description = "根据实体编码或名称查询实体")
+    @KLServiceDefinition(code = "entityFind", name = "根据实体名称、别名模糊查询实体", description = "根据实体名称、别名模糊查询实体")
     @KLServiceResult(code = "result", name = "实体结果", description = "实体结果", dataType = "DataSet")
     public DataSet entityFind(
             @KLServiceParameter(code = "abilityCode", name = "能力中心code", description = "能力中心code", dataType = "STRING") String abilityCode,

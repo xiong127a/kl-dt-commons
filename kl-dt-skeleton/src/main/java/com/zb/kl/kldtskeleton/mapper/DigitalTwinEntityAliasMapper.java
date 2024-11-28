@@ -3,6 +3,7 @@ package com.zb.kl.kldtskeleton.mapper;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlias;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
@@ -41,4 +42,6 @@ public interface DigitalTwinEntityAliasMapper extends BaseMapper<DigitalTwinEnti
     long entityByAlias(String alias);
 
     List<DigitalTwinEntityAlias> getListByAliasName(String alias);
+
+    void updateEntityName(@Param("entityName") String entityName, @Param("entityId") String entityId);
 }

@@ -322,6 +322,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     new FieldDefinition("relationName", "relationName", "relationName", DataType.STRING),
                     new FieldDefinition("twinCode", "twinCode", "twinCode", DataType.STRING),
                     new FieldDefinition("twinId", "twinId", "twinId", DataType.STRING),
+                    new FieldDefinition("entityId", "entityId", "entityId", DataType.STRING),
                     new FieldDefinition("entityCode", "entityCode", "entityCode", DataType.STRING),
                     new FieldDefinition("entityName", "entityName", "entityName", DataType.STRING),
                     new FieldDefinition("relationTwinCode", "relationTwinCode", "relationTwinCode", DataType.STRING),
@@ -364,6 +365,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         DigitalTwinEntity entity = digitalTwinEntityMapper.queryEntityByCode(associationEntity.getEntityCode());
         if (entity != null) {
             kvCollection.put("entityName", new BasicString(entity.getEntityName()));
+            kvCollection.put("entityId", new BasicString(entity.getId()));
         }
 
         kvCollections.add(kvCollection);
