@@ -322,7 +322,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     new FieldDefinition("relationName", "relationName", "relationName", DataType.STRING),
                     new FieldDefinition("twinCode", "twinCode", "twinCode", DataType.STRING),
                     new FieldDefinition("twinId", "twinId", "twinId", DataType.STRING),
-                    new FieldDefinition("entityId", "entityId", "entityId", DataType.STRING),
                     new FieldDefinition("entityCode", "entityCode", "entityCode", DataType.STRING),
                     new FieldDefinition("entityName", "entityName", "entityName", DataType.STRING),
                     new FieldDefinition("relationTwinCode", "relationTwinCode", "relationTwinCode", DataType.STRING),
@@ -359,13 +358,22 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         kvCollection.put("twinId", new BasicString(associationEntity.getTwinId()));
         kvCollection.put("entityCode", new BasicString(associationEntity.getEntityCode()));
         kvCollection.put("relationTwinCode", new BasicString(associationEntity.getRelationTwinCode()));
+
+        List<AssociationEntity.RelatedEntity> relatedEntities = associationEntity.getRelatedEntities();
+        if(CollUtil.isNotEmpty(relatedEntities)){
+            for(AssociationEntity.RelatedEntity relatedEntity : relatedEntities){
+                DigitalTwinEntity entity = digitalTwinEntityMapper.queryEntityByCode(relatedEntity.getRelationEntityCode());
+                if (entity != null) {
+                    relatedEntity.setRelationEntityId(entity.getId());
+                }
+            }
+        }
         kvCollection.put("relationEntities", new BasicArray<>(associationEntity.getRelatedEntities(), DataType.JSON));
 
         kvCollection.put("entityName", new BasicString(associationEntity.getEntityCode()));
         DigitalTwinEntity entity = digitalTwinEntityMapper.queryEntityByCode(associationEntity.getEntityCode());
         if (entity != null) {
             kvCollection.put("entityName", new BasicString(entity.getEntityName()));
-            kvCollection.put("entityId", new BasicString(entity.getId()));
         }
 
         kvCollections.add(kvCollection);

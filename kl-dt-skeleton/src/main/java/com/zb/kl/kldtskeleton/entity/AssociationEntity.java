@@ -63,6 +63,8 @@ public class AssociationEntity implements Serializable {
     @Builder
     @Data
     public static class RelatedEntity {
+
+        private String relationEntityId;
         /**
          * 关联实体code
          */
