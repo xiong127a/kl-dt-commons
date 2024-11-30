@@ -216,6 +216,7 @@ public final class DataSchemaDefinitionFactory {
         ds.addFieldDefinition(new FieldDefinition("twinId", "孪生体id", DataType.STRING));
         ds.addFieldDefinition(new FieldDefinition("twinCode", "孪生体code", DataType.STRING));
         ds.addFieldDefinition(new FieldDefinition("twinName", "孪生体名称", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("aliasList", "别名集合", DataType.STRING_ARRAY));
         ds.setName(ABILITY_ENTITY);
         DATA_SCHEMA_DEFINITION_MAP.put(ABILITY_ENTITY, ds);
     }

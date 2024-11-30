@@ -9,6 +9,7 @@ import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlias;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
+import com.zb.kl.kldtcommons.entity.dto.Alias;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.RelationshipDefinition;
@@ -18,6 +19,7 @@ import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.DataType;
+import com.zb.kl.kldtmetadata.types.basictypes.BasicArray;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicBoolean;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
@@ -200,19 +202,19 @@ public class DigitalTwinEntityService extends ResourceModel {
     @KLServiceDefinition(code = "entityFind", name = "根据实体名称、别名模糊查询实体", description = "根据实体名称、别名模糊查询实体")
     @KLServiceResult(code = "result", name = "实体结果", description = "实体结果", dataType = "DataSet")
     public DataSet entityFind(
-            @KLServiceParameter(code = "abilityCode", name = "能力中心code", description = "能力中心code", dataType = "STRING") String abilityCode,
+            @KLServiceParameter(code = "abilityId", name = "能力中心Id", description = "能力中心Id", dataType = "STRING") String abilityId,
             @KLServiceParameter(code = "param", name = "查询参数", description = "实体编码或实体名称", dataType = "STRING") String param) throws Exception {
-        if (StringUtils.isEmpty(abilityCode)) {
+        if (StringUtils.isEmpty(abilityId)) {
             throw new RuntimeException("entityFind abilityCode 参数不能为null");
         }
         final DataSet dataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.ABILITY_ENTITY);
-        List<DigitalTwinEntityRelation> relationList = entityRelationMapper.getEntityRelationList(abilityCode, null);
+        List<DigitalTwinEntityRelation> relationList = entityRelationMapper.getEntityRelationList(abilityId, null);
         if (CollUtil.isEmpty(relationList)) {
             log.info("entityFind 该领域未查询到实体");
             return dataSet;
         }
         DigitalTwinEntity twinEntity = new DigitalTwinEntity();
-        twinEntity.setAbilityCode(abilityCode);
+        twinEntity.setAbilityCode(abilityId);
         twinEntity.setEntityName(param);
         twinEntity.setEntityType(2);
         // 根据实体名称查询
@@ -245,6 +247,7 @@ public class DigitalTwinEntityService extends ResourceModel {
             return dataSet;
         }
         for (DigitalTwinEntity entity : twinEntities) {
+            List<String> aliasList = new ArrayList<>();
             final KVCollection result = new KVCollection();
             result.put("entityId", new BasicString(entity.getId()));
             result.put("entityCode", new BasicString(entity.getEntityCode()));
@@ -252,6 +255,14 @@ public class DigitalTwinEntityService extends ResourceModel {
             result.put("twinId", new BasicString(entity.getTwinId()));
             result.put("twinCode", new BasicString(entity.getTwinCode()));
             result.put("twinName", new BasicString(entity.getTwinName()));
+            // 获取别名
+            List<DigitalTwinEntityAlias> list = aliasMapper.getEntityAliasList(entity.getId());
+            if(CollUtil.isNotEmpty(list)){
+                for(DigitalTwinEntityAlias alias: list){
+                    aliasList.add(alias.getAlias());
+                }
+            }
+            result.put("aliasList", new BasicArray(aliasList, DataType.STRING_ARRAY));
             dataSet.addRow(result);
         }
         return dataSet;
