@@ -66,7 +66,7 @@ public class InternalTwinningParser extends AnnotationParser<DigitalTwin, Twinni
         if (null != annotation) {
             document.setParentId(annotation.name());
         } else {
-            log.error("内置孪生体类的父类不是孪生体定义！");
+            log.error("内置孪生体类[{}]的父类[{}]未识别到孪生体定义标识[@KLDigitalTwin]！", document.getCode(), superclass.getSimpleName());
         }
         // 添加血缘
         if (ModelType.DigitalTwin.name().equalsIgnoreCase(document.getName())) {
