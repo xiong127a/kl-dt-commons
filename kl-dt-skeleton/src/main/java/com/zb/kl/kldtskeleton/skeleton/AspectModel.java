@@ -481,7 +481,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
 
         internalSetProperty(property, propertyValue, utcMillis);
 
-        if (definition.getIsLogged() || this.digitalTwin.getPropertyDefinition(digitalTwinPropertyName).getIsLogged()) {
+        if ((definition.getIsLogged() || this.digitalTwin.getPropertyDefinition(digitalTwinPropertyName).getIsLogged())) {
             tsdbPersistence.save(TSDBSaveDto.builder()
                     .abilityCode(ThreadLocalUtil.getAbilityCode())
                     .entityCode(ThreadLocalUtil.getEntityCode())
