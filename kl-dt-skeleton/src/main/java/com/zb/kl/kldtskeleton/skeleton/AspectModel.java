@@ -129,7 +129,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         entity.setAspectDefinition(document);
         entity.setPropertyDefinitionMap(document.getProperties());
 
-        if (ModelType.DataSchema.equals(document.getModelType())){
+        if (ModelType.DataSchema.equals(document.getModelType())) {
             return entity;
         }
 
@@ -482,13 +482,18 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
         internalSetProperty(property, propertyValue, utcMillis);
 
         if ((definition.getIsLogged() || this.digitalTwin.getPropertyDefinition(digitalTwinPropertyName).getIsLogged())) {
-            tsdbPersistence.save(TSDBSaveDto.builder()
-                    .abilityCode(ThreadLocalUtil.getAbilityCode())
-                    .entityCode(ThreadLocalUtil.getEntityCode())
-                    .entityPropCode(getDigitalTwinPropertyName())
-                    .aspectAttrCode(propertyName)
-                    .propertyValue(propertyValue)
-                    .millis(utcMillis).build());
+            try {
+                tsdbPersistence.save(TSDBSaveDto.builder()
+                        .abilityCode(ThreadLocalUtil.getAbilityCode())
+                        .entityCode(ThreadLocalUtil.getEntityCode())
+                        .entityPropCode(getDigitalTwinPropertyName())
+                        .aspectAttrCode(propertyName)
+                        .propertyValue(propertyValue)
+                        .millis(utcMillis).build());
+            } catch (Exception e) {
+                LOG.error("The entity[entityCode={} entityPropCode={} aspectAttrCode={}] failed to save time series data.",
+                        ThreadLocalUtil.getEntityCode(), getDigitalTwinPropertyName(), propertyName);
+            }
         }
     }
 
@@ -981,7 +986,7 @@ public class AspectModel extends BaseSkeleton implements IServiceProvider, IProp
                     continue;
                 }
 
-                if (INNER_PROPERTIES.contains(propertyDefinition.getCode()) || "showName".equals(propertyDefinition.getCode())){
+                if (INNER_PROPERTIES.contains(propertyDefinition.getCode()) || "showName".equals(propertyDefinition.getCode())) {
                     continue;
                 }
 
