@@ -1931,7 +1931,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         if (Response.COMMON_FAILED == Convert.toInt(responseMap.get(code))) {
             log.error("Delete entity relation from nebula graph error [errorMsg={}].", responseMap.get("message"));
 
-            throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, String.format("Delete entity relation from nebula graph error [errorMsg=%s].", responseMap.get("message")));
+//            throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, String.format("Delete entity relation from nebula graph error [errorMsg=%s].", responseMap.get("message")));
         }
     }
 
