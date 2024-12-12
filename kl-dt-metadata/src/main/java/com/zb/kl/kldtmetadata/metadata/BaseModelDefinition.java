@@ -16,19 +16,6 @@ import java.util.List;
 @Data
 public class BaseModelDefinition extends BaseDefinition {
 
-//  private Long entity_id;
-//
-//  private String className;
-//
-//  private String implementedShapes;
-//
-//  private String baseTemplate;
-//
-//  private String owner;
-//
-//  private Boolean isSystem;
-
-
     private List<PropertyDefinition> properties = new ArrayList<>();
 
     private List<ServiceDefinition> services = new ArrayList<>();

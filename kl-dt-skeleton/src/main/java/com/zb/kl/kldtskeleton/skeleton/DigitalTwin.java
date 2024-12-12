@@ -52,6 +52,7 @@ import com.zb.kl.kldtskeleton.service.IEventObserver;
 import com.zb.kl.kldtskeleton.service.IEventProvider;
 import com.zb.kl.kldtskeleton.service.IPropertyProvider;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
+import com.zb.kl.kldtskeleton.skeleton.option.DigitalTwinOption;
 import com.zb.kl.kldtskeleton.utils.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -1975,7 +1976,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "relationCode", name = "关系code", description = "关系code", dataType = "STRING", extraInfos = {"isRequired:false"}) String relationCode,
             @KLServiceParameter(code = "relationName", name = "关系名称", description = "关系名称", dataType = "STRING", extraInfos = {"isRequired:false"}) String relationName,
             @KLServiceParameter(code = "entityId", name = "实体id", description = "实体唯一id", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityId,
-            @KLServiceParameter(code = "twinName", name = "孪生体名称", description = "孪生体名称", dataType = "STRING", extraInfos = {"isRequired:false"}) String twinName
+            @KLServiceParameter(code = "twinName", name = "孪生体名称", description = "孪生体名称", dataType = "STRING", extraInfos = {"isRequired:false"}) String twinName,
+            @KLServiceParameter(code = "generateType", name = "生成方式: 1-数据驱动生成; 2-用户页面添加;", description = "生成方式: 1-数据驱动生成; 2-用户页面添加; ",
+                    dataType = "INT", extraInfos = {"isRequired:false", "defaultValue:1"}) Integer generateType
     ) throws Exception {
         //TODO 暂时注释校验，js中会重复调用
         if (!ThreadLocalUtil.isDigitalTwinInfoIntact()) {
@@ -2026,6 +2029,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             if (StrUtil.isEmpty(twinName)) {
                 twinName = getName();
             }
+            if(generateType == null){
+                generateType = 1;
+            }
             DateTime dateTime = DateUtil.date();
             DigitalTwinEntity digitalTwinEntity = DigitalTwinEntity.builder()
                     .id(entityId)
@@ -2036,7 +2042,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     .twinName(twinName)
                     .abilityCode(abilityCode)
                     .entityDataId(getCode())
-                    .generateType(1)
+                    .generateType(generateType)
                     .createTime(dateTime)
                     .updateTime(dateTime)
                     .description(description)

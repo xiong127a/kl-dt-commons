@@ -92,7 +92,7 @@ public class DigitalTwinEntityService extends ResourceModel {
         DigitalTwin digitalTwin = verificationData(entityName, entityCode, twinCode);
         try {
             // 初始化实体属性值，并持久化实体对象
-            digitalTwin.addTwinEntity(entityCode, description, null, entityName, organizationId, abilityCode, entityType, relationCode, relationName, id, twinName);
+            digitalTwin.addTwinEntity(entityCode, description, null, entityName, organizationId, abilityCode, entityType, relationCode, relationName, id, twinName, 2);
             if (entityType == 2 && StrUtil.isNotEmpty(relationCode)) {
                 // 元素实体 需要设置与组织孪生体关系
                 DigitalTwin organizedDigitalTwin = DigitalTwinManager.getInstance().getEntity(Constant.ORGANIZATION);

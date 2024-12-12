@@ -16,5 +16,6 @@ public enum ModelType {
     DataSchema,
     FunctionLibrary,
     Resource,
-    DigitalThread
+    DigitalThread,
+    DataTableModel
 }
