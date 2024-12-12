@@ -2,8 +2,8 @@ package com.zb.kl.kldtskeleton.skeleton;
 
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
-import com.zb.kl.kldtcommons.jdbc.Jdbc;
-import com.zb.kl.kldtcommons.jdbc.handler.ResultSetHandler;
+import com.zb.kl.kldtcommons.jdbckl.KLJdbc;
+import com.zb.kl.kldtcommons.jdbckl.handler.ResultSetHandler;
 import com.zb.kl.kldtmetadata.metadata.*;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLAspectModel;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
@@ -12,15 +12,11 @@ import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
 import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.ModelType;
 import com.zb.kl.kldtmetadata.utils.EntityUtilities;
-import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
-import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
-import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 
 import java.util.List;
 import java.util.Map;
@@ -68,11 +64,11 @@ public class DataTableModel extends BaseAspectModel {
 
         List<String> codeList = properties.stream().map(PropertyDefinition::getCode).toList();
         String tableSql = "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?";
-        Map<String, Object> map = Jdbc.queryForMap(Jdbc.currentUse(), tableSql, TABLE_SCHEMA, tableName);
+        Map<String, Object> map = KLJdbc.queryForMap(KLJdbc.currentUse(), tableSql, TABLE_SCHEMA, tableName);
         if(!map.isEmpty() && Integer.parseInt(map.get("COUNT(*)").toString()) > 0){
             // 如果表已存在，判断列是否相同
             tableSql = "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?";
-            List<Object[]> array = Jdbc.query(Jdbc.currentUse(), tableSql, ResultSetHandler.arrayListHandler(), TABLE_SCHEMA, tableName);
+            List<Object[]> array = KLJdbc.query(KLJdbc.currentUse(), tableSql, ResultSetHandler.arrayListHandler(), TABLE_SCHEMA, tableName);
             if(!array.isEmpty()){
 
             }
@@ -105,7 +101,7 @@ public class DataTableModel extends BaseAspectModel {
         sql.append("CONSTRAINT ID PRIMARY KEY (ID)");
         sql.append(")");
         log.info("Create table sql: {}", sql);
-        Jdbc.update(sql.toString());
+        KLJdbc.update(sql.toString());
     }
 
 
