@@ -3,6 +3,7 @@ package com.zb.kl.kldtskeleton.resource.entity;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.StrUtil;
 import com.google.common.collect.Lists;
 import com.zb.kl.kldtcommons.common.Constant;
@@ -13,6 +14,7 @@ import com.zb.kl.kldtcommons.entity.dto.Alias;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.RelationshipDefinition;
+import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLResources;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
@@ -38,10 +40,7 @@ import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -170,6 +169,20 @@ public class DigitalTwinEntityService extends ResourceModel {
                 return dataSet;
             }
         }
+        // 如果是组织实体，并且修改了上级组织，则判断是否是当前组织的子节点
+        if(entity.getEntityType() == 1 && !entity.getOrganizationId().equals(organizationId)){
+            List<DigitalTwinEntity> list = getDigitalTwinEntityList(entity.getAbilityCode(), 1);
+            if(CollUtil.isNotEmpty(list)){
+                // 获取organizationId节点下所有子节点
+                Set<String> idSet = new HashSet<>();
+                buildChileTree(organizationId, list, idSet);
+                if(idSet.contains(organizationId)){
+                    dataSet.addRow(buildResult(false, "不能选择当前组织的下级组织"));
+                    return dataSet;
+                }
+            }
+        }
+
         String preAbilityCode = entity.getAbilityCode();
         String preOrganizationId = entity.getOrganizationId();
 
@@ -197,6 +210,28 @@ public class DigitalTwinEntityService extends ResourceModel {
 
         dataSet.addRow(buildResult(true, "修改成功！！"));
         return dataSet;
+    }
+
+    public List<DigitalTwinEntity> getDigitalTwinEntityList(String abilityCode, Integer entityType) {
+        List<DigitalTwinEntityRelation> relationList = entityRelationMapper.getEntityRelationByAbilityCode(abilityCode);
+        if(relationList.isEmpty()){
+            return null;
+        }
+        List<String> entityCodeList = relationList.stream().map(DigitalTwinEntityRelation::getEntityCode).collect(Collectors.toList());
+        return digitalTwinEntityMapper.getTwinEntityRelationByEntityType(entityCodeList, entityType, null);
+
+    }
+
+    public void buildChileTree(String id, List<DigitalTwinEntity> list, Set<String> idList) {
+        for (DigitalTwinEntity entity : list) {
+            if (CharSequenceUtil.isEmpty(entity.getOrganizationId())) {
+                continue;
+            }
+            if (entity.getOrganizationId().equals(id)) {
+                idList.add(entity.getId());
+                buildChileTree(entity.getId(), list, idList);
+            }
+        }
     }
 
     @KLServiceDefinition(code = "entityFind", name = "根据实体名称、别名模糊查询实体", description = "根据实体名称、别名模糊查询实体")
@@ -307,6 +342,51 @@ public class DigitalTwinEntityService extends ResourceModel {
 
             return dataSet;
         }
+
+        return dataSet;
+    }
+
+    @KLServiceDefinition(code = "getEntityByTwinCode", name = "根据孪生体获取实体名称（包括了孪生体的下位孪生体）", description = "根据孪生体获取实体名称（包括了孪生体的下位孪生体）")
+    @KLServiceResult(code = "result", name = "实体结果", description = "实体结果", dataType = "DataSet")
+    public DataSet getEntityByTwinCode(
+            @KLServiceParameter(code = "abilityCode", name = "能力中心Code", description = "能力中心Code", dataType = "STRING") String abilityCode,
+            @KLServiceParameter(code = "twinCode", name = "孪生体Code", description = "孪生体编码", dataType = "STRING") String twinCode) throws Exception {
+        if (StrUtil.isEmpty(abilityCode) || StrUtil.isEmpty(twinCode)) {
+            throw new RuntimeException("getEntityByTwinCode abilityCode 和 twinCode 参数不能为null");
+        }
+        DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
+        if(digitalTwin == null){
+            log.error("没有当前孪生体 {}", twinCode);
+            throw new RuntimeException("没有当前孪生体 " + twinCode);
+        }
+        TwinningDefinition twinDef = digitalTwin.getTwinningDefinition();
+        if(twinDef == null){
+            log.error("该孪生体={}定义为null ", twinCode);
+            throw new RuntimeException("该孪生体={}定义为null " + twinCode);
+        }
+        String lineages = twinDef.getLineages();
+        if(StrUtil.isEmpty(lineages)){
+            log.error("孪生体{}的血缘为空", twinCode);
+            throw new RuntimeException("孪生体{}的血缘为空" + twinCode);
+        }
+        String[] split = lineages.split("->");
+        List<String> lineageList = Arrays.asList(split);
+
+        DataSet dataSet = new DataSet(new DataSchemaDefinition(Lists.newArrayList(new FieldDefinition("entityNames", "实体名称集合", DataType.STRING_ARRAY))));
+
+        // 查询某一领域下的所有实体
+        List<DigitalTwinEntity> list = getDigitalTwinEntityList(abilityCode, null);
+        if(CollUtil.isEmpty(list)){
+            return dataSet;
+        }
+        // 过滤出非组织实体的数据
+        List<DigitalTwinEntity> entityList = list.stream().filter(entity -> entity.getEntityType() != 1).toList();
+        // 过滤当前孪生体（包括所有子孪生体）的实体
+        List<String> entityNameList = entityList.stream().filter(entity -> lineageList.contains(entity.getTwinCode())).map(DigitalTwinEntity::getEntityName).toList();
+
+        KVCollection kvCollection = new KVCollection();
+        kvCollection.put("entityNames", new BasicArray(entityNameList, DataType.STRING_ARRAY));
+        dataSet.addRow(kvCollection);
 
         return dataSet;
     }
