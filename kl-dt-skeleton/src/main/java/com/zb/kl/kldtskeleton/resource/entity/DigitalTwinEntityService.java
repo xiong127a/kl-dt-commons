@@ -365,12 +365,6 @@ public class DigitalTwinEntityService extends ResourceModel {
             throw new RuntimeException("该孪生体={}定义为null " + twinCode);
         }
         String lineages = twinDef.getLineages();
-        if(StrUtil.isEmpty(lineages)){
-            log.error("孪生体{}的血缘为空", twinCode);
-            throw new RuntimeException("孪生体{}的血缘为空" + twinCode);
-        }
-        String[] split = lineages.split("->");
-        List<String> lineageList = Arrays.asList(split);
 
         DataSet dataSet = new DataSet(new DataSchemaDefinition(Lists.newArrayList(new FieldDefinition("entityNames", "实体名称集合", DataType.STRING_ARRAY))));
 
@@ -382,7 +376,13 @@ public class DigitalTwinEntityService extends ResourceModel {
         // 过滤出非组织实体的数据
         List<DigitalTwinEntity> entityList = list.stream().filter(entity -> entity.getEntityType() != 1).toList();
         // 过滤当前孪生体（包括所有子孪生体）的实体
-        List<String> entityNameList = entityList.stream().filter(entity -> lineageList.contains(entity.getTwinCode())).map(DigitalTwinEntity::getEntityName).toList();
+        List<String> entityNameList = entityList.stream().filter(entity -> {
+            DigitalTwin parent = DigitalTwinManager.getInstance().getEntity(entity.getTwinCode());
+            if (null == parent) {
+                return false;
+            }
+            return StringUtils.startsWith(parent.getTwinningDefinition().getLineages(), lineages);
+        }).map(DigitalTwinEntity::getEntityName).toList();
 
         KVCollection kvCollection = new KVCollection();
         kvCollection.put("entityNames", new BasicArray(entityNameList, DataType.STRING_ARRAY));
