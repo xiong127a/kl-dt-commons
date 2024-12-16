@@ -175,7 +175,7 @@ public class DigitalTwinEntityService extends ResourceModel {
             if(CollUtil.isNotEmpty(list)){
                 // 获取organizationId节点下所有子节点
                 Set<String> idSet = new HashSet<>();
-                buildChileTree(organizationId, list, idSet);
+                buildChileTree(entity.getOrganizationId(), list, idSet);
                 if(idSet.contains(organizationId)){
                     dataSet.addRow(buildResult(false, "不能选择当前组织的下级组织"));
                     return dataSet;
