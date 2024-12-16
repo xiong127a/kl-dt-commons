@@ -76,6 +76,8 @@ public class Constant {
     public static final String updateOrganizationEntity = "updateOrganizationEntity";
 
     public static final String DOLPHIN_IP = "192.168.6.104";
+    //存活引擎节点缓存key
+    public static final String ALIVE_ENGINE_NODE_IP = "ALIVE_ENGINE_NODE";
 
     private Constant() {
         throw new IllegalStateException("Utility class");
