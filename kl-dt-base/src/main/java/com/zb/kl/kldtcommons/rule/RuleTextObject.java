@@ -47,6 +47,11 @@ public class RuleTextObject implements Serializable {
      */
     private Long ruleTextId;
     /**
+     * 孪生体编码
+     * 孪生体编码
+     */
+    private String twinCode;
+    /**
      * 孪生体名字
      */
     private String twinName;
@@ -55,11 +60,19 @@ public class RuleTextObject implements Serializable {
      */
     private String relationCode;
     /**
-     * 属性面
+     * 属性面编码
+     */
+    private String propertyCode;
+    /**
+     * 属性面名称
      */
     private String propertyName;
     /**
-     * 属性
+     * 属性编码
+     */
+    private String aspectPropCode;
+    /**
+     * 属性名称
      */
     private String aspectPropName;
     /**
