@@ -17,8 +17,6 @@ public interface MinioAble {
 
     MinIoUploadResDTO upload(MultipartFile multipartFile, String bucketName, String directory) throws Exception;
 
-    MinIoUploadResDTO upload(InputStream inputStream, String bucketName, String directory, String contentType, String originalFileName) throws Exception;
-
     String getObjectUrl(String bucketName, String objectName, Integer expiry);
 
     void removeObject(String bucketName, String fileName);
