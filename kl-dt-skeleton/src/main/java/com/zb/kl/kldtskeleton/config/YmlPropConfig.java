@@ -19,4 +19,7 @@ public class YmlPropConfig {
 
     @Value("${nebula.abilityCenterCode:}")
     private String nebulaAbilityCenterCode;
+
+    @Value("${nebula.enabled:false}")
+    private Boolean nebulaEnabled;
 }

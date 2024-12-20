@@ -716,15 +716,18 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         eventCode = Constant.DIGITAL_TWIN_ANY_PROPERTY_EVENT;
         propertyChangeEvent(oldValue, propertyValue, eventCode, null);
 
-        List<TwinEntityPropertyDto> propertyList = Lists.newArrayList(
-                TwinEntityPropertyDto.builder()
-                        .propertyCode(propertyName + "·" + aspectPropName)
-                        .propertyValue(propertyValue.getStringValue())
-                        .build()
-        );
         //TODO: The type of json string handle error.
         if (!DataType.JSON.name().equals(propertyValue.getDataType().name())) {
-            saveOrUpdateTwinEntityIntoGraph(ThreadLocalUtil.getEntityCode(), propertyList);
+            if (ymlPropConfig.getNebulaEnabled()){
+                List<TwinEntityPropertyDto> propertyList = Lists.newArrayList(
+                        TwinEntityPropertyDto.builder()
+                                .propertyCode(propertyName + "·" + aspectPropName)
+                                .propertyValue(propertyValue.getStringValue())
+                                .build()
+                );
+
+                saveOrUpdateTwinEntityIntoGraph(ThreadLocalUtil.getEntityCode(), propertyList);
+            }
         }
     }
 
@@ -1739,34 +1742,36 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             relationEntityCodeEvent(relationCode, oldDataSet, newDataSet);
 
             //Insert entity relation data into nebula graph
-            LinkType linkType = relationshipDefinition.getLinkType();
+            if (ymlPropConfig.getNebulaEnabled()){
+                LinkType linkType = relationshipDefinition.getLinkType();
 
-            List<TwinEntityRelaPropDto> propDtoArrayList = Lists.newArrayList(
-                    TwinEntityRelaPropDto.builder()
-                            .entityRelaPropCode("relationCode")
-                            .entityRelaPropValue(relationCode).build(),
-                    TwinEntityRelaPropDto.builder()
-                            .entityRelaPropCode("linkType")
-                            .entityRelaPropValue(linkType.name()).build());
-            try {
-                DataSet relatedEntityDataSet = getRelaEntitiesFromGraph(Lists.newArrayList(relationCode));
-                //如果保存了该关联实体，则删掉该关联实体
-                if (!relatedEntityDataSet.getData().isEmpty()) {
-                    for (KVCollection kvCollection : relatedEntityDataSet.getData()) {
-                        String nebulaRelationEntityCode = kvCollection.getStringValue("relationEntityCode");
+                List<TwinEntityRelaPropDto> propDtoArrayList = Lists.newArrayList(
+                        TwinEntityRelaPropDto.builder()
+                                .entityRelaPropCode("relationCode")
+                                .entityRelaPropValue(relationCode).build(),
+                        TwinEntityRelaPropDto.builder()
+                                .entityRelaPropCode("linkType")
+                                .entityRelaPropValue(linkType.name()).build());
+                try {
+                    DataSet relatedEntityDataSet = getRelaEntitiesFromGraph(Lists.newArrayList(relationCode));
+                    //如果保存了该关联实体，则删掉该关联实体
+                    if (!relatedEntityDataSet.getData().isEmpty()) {
+                        for (KVCollection kvCollection : relatedEntityDataSet.getData()) {
+                            String nebulaRelationEntityCode = kvCollection.getStringValue("relationEntityCode");
 
-                        if (relationEntityCode.equals(nebulaRelationEntityCode)) {
-                            //删除实体关系
-                            removeEntityRelationFromGraph(relationCode, relationTwinCode, relationEntityCode);
+                            if (relationEntityCode.equals(nebulaRelationEntityCode)) {
+                                //删除实体关系
+                                removeEntityRelationFromGraph(relationCode, relationTwinCode, relationEntityCode);
 
-                            break;
+                                break;
+                            }
                         }
                     }
-                }
 
-                saveEntityRelationIntoGraph(relationCode, relationTwinCode, relationEntityCode, propDtoArrayList);
-            } catch (Exception e) {
-                log.error("Add entity relation to nebula graph failed, relationCode:{}, relationTwinCode:{}, relationEntityCode:{}", relationCode, relationTwinCode, relationEntityCode, e);
+                    saveEntityRelationIntoGraph(relationCode, relationTwinCode, relationEntityCode, propDtoArrayList);
+                } catch (Exception e) {
+                    log.error("Add entity relation to nebula graph failed, relationCode:{}, relationTwinCode:{}, relationEntityCode:{}", relationCode, relationTwinCode, relationEntityCode, e);
+                }
             }
             return true;
         } catch (Exception e) {
@@ -1851,7 +1856,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 igniteCacheAble.addHashValue(relationCacheKey, ThreadLocalUtil.getEntityCode(), associations);
             }
 
-            removeEntityRelationFromGraph(relationCode, relationTwinCodeAtomic.get(), relationEntityCode);
+            if (ymlPropConfig.getNebulaEnabled()){
+                removeEntityRelationFromGraph(relationCode, relationTwinCodeAtomic.get(), relationEntityCode);
+            }
 
             refreshTwinScope();
         } catch (Exception e) {
@@ -2071,15 +2078,17 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             // 实体创建事件
             twinEntityLifeCycleEvent(getCode(), entityCode, "CREATE");
 
-            List<TwinEntityPropertyDto> propertyList = Lists.newArrayList();
-            for (String innerProperty : INNER_PROPERTIES) {
-                propertyList.add(TwinEntityPropertyDto.builder()
-                        .propertyCode(innerProperty)
-                        .propertyValue(getPropertyValue(innerProperty).getStringValue())
-                        .build());
-            }
+            if (ymlPropConfig.getNebulaEnabled()){
+                List<TwinEntityPropertyDto> propertyList = Lists.newArrayList();
+                for (String innerProperty : INNER_PROPERTIES) {
+                    propertyList.add(TwinEntityPropertyDto.builder()
+                            .propertyCode(innerProperty)
+                            .propertyValue(getPropertyValue(innerProperty).getStringValue())
+                            .build());
+                }
 
-            saveOrUpdateTwinEntityIntoGraph(ThreadLocalUtil.getEntityCode(), propertyList);
+                saveOrUpdateTwinEntityIntoGraph(ThreadLocalUtil.getEntityCode(), propertyList);
+            }
 
             log.info("Add twin entity completed [DigitalTwinEntity = {}].", objectMapper.writeValueAsString(digitalTwinEntity));
         }
