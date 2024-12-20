@@ -10,7 +10,6 @@ import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlias;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
-import com.zb.kl.kldtcommons.entity.dto.Alias;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.RelationshipDefinition;
@@ -36,7 +35,6 @@ import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
-import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
@@ -112,9 +110,11 @@ public class DigitalTwinEntityService extends ResourceModel {
         } catch (Exception e) {
             log.error("addOrganizationEntity 添加组织孪生体程序异常", e);
             throw new RuntimeException("addOrganizationEntity 添加组织孪生体程序异常", e);
-        } finally {
-            ThreadLocalUtil.clear();
         }
+        //在设置线程变量的地方clean
+//        finally {
+//            ThreadLocalUtil.clear();
+//        }
         dataSet.addRow(buildResult(true, id));
         return dataSet;
     }
