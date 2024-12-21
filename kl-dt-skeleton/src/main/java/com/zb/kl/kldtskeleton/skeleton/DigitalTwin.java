@@ -6,7 +6,6 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.http.HttpUtil;
 import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -35,8 +34,8 @@ import com.zb.kl.kldtmetadata.utils.DataSchemaDefinitionFactory;
 import com.zb.kl.kldtmetadata.utils.DataSetInstanceFactory;
 import com.zb.kl.kldtmetadata.utils.EntityUtilities;
 import com.zb.kl.kldtppp.entity.dto.*;
+import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
-import com.zb.kl.kldtskeleton.config.NebulaUrlConfig;
 import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import com.zb.kl.kldtskeleton.entity.AssociationEntity;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
@@ -160,7 +159,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     private static final String ADD_TWIN_ENTITY_SERVICE = "addTwinEntity";
     private static final List<String> ENTITY_RELATED_SERVICE = List.of("setRelationEntityCode", "getRelationEntityCode");
-    private static final String HTTP_PREFIX = "http://";
     private static final String SET_ASPECT_PROP_VALUES_DESC = """
             Aspect property values in JSON format:
             {
@@ -212,6 +210,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     private Scriptable scriptable;
     private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
     private static final DigitalTwinEntityRelationMapper entityRelationMapper = SpringContextUtil.getBean(DigitalTwinEntityRelationMapper.class);
+    private static final GraphDBOperations graphDBOperations = SpringContextUtil.getBean(GraphDBOperations.class);
     private static final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
     private static final YmlPropConfig ymlPropConfig = SpringContextUtil.getBean(YmlPropConfig.class);
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
@@ -361,8 +360,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         kvCollection.put("relationTwinCode", new BasicString(associationEntity.getRelationTwinCode()));
 
         List<AssociationEntity.RelatedEntity> relatedEntities = associationEntity.getRelatedEntities();
-        if(CollUtil.isNotEmpty(relatedEntities)){
-            for(AssociationEntity.RelatedEntity relatedEntity : relatedEntities){
+        if (CollUtil.isNotEmpty(relatedEntities)) {
+            for (AssociationEntity.RelatedEntity relatedEntity : relatedEntities) {
                 DigitalTwinEntity entity = digitalTwinEntityMapper.queryEntityByCode(relatedEntity.getRelationEntityCode());
                 if (entity != null) {
                     relatedEntity.setRelationEntityId(entity.getId());
@@ -718,7 +717,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         //TODO: The type of json string handle error.
         if (!DataType.JSON.name().equals(propertyValue.getDataType().name())) {
-            if (ymlPropConfig.getNebulaEnabled()){
+            if (ymlPropConfig.getNebulaEnabled()) {
                 List<TwinEntityPropertyDto> propertyList = Lists.newArrayList(
                         TwinEntityPropertyDto.builder()
                                 .propertyCode(propertyName + "·" + aspectPropName)
@@ -1627,7 +1626,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "relationCode", name = "关系编码", description = "关系编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationCode,
             @KLServiceParameter(code = "relationTwinCode", name = "关联孪生体编码", description = "关联孪生体编码", dataType = "STRING", extraInfos = {"isRequired:false"}) String relationTwinCode,
             @KLServiceParameter(code = "relationEntityCode", name = "关联实体编码", description = "关联实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationEntityCode
-    ) throws Exception {
+    ) {
         log.info("setRelationEntityCode twinCode={}, relationCode={}, relationTwinCode={}, relationEntityCode={}", getCode(), relationCode, relationTwinCode, relationEntityCode);
         try {
             //校验当前孪生体是否有这个关系
@@ -1742,7 +1741,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             relationEntityCodeEvent(relationCode, oldDataSet, newDataSet);
 
             //Insert entity relation data into nebula graph
-            if (ymlPropConfig.getNebulaEnabled()){
+            if (ymlPropConfig.getNebulaEnabled()) {
                 LinkType linkType = relationshipDefinition.getLinkType();
 
                 List<TwinEntityRelaPropDto> propDtoArrayList = Lists.newArrayList(
@@ -1752,26 +1751,38 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                         TwinEntityRelaPropDto.builder()
                                 .entityRelaPropCode("linkType")
                                 .entityRelaPropValue(linkType.name()).build());
-                try {
-                    DataSet relatedEntityDataSet = getRelaEntitiesFromGraph(Lists.newArrayList(relationCode));
-                    //如果保存了该关联实体，则删掉该关联实体
-                    if (!relatedEntityDataSet.getData().isEmpty()) {
-                        for (KVCollection kvCollection : relatedEntityDataSet.getData()) {
-                            String nebulaRelationEntityCode = kvCollection.getStringValue("relationEntityCode");
 
-                            if (relationEntityCode.equals(nebulaRelationEntityCode)) {
-                                //删除实体关系
-                                removeEntityRelationFromGraph(relationCode, relationTwinCode, relationEntityCode);
+                if (LinkType.O2M == linkType) {
+                    //如果一对多的关系，直接写入图数据库
+                    saveEntityRelationIntoGraph(relationCode, relationTwinCode, relationEntityCode, propDtoArrayList);
+                } else if (LinkType.O2O == linkType) {
+                    //删除实体关系
+                    removeEntityRelationFromGraph(relationCode, relationTwinCode, relationEntityCode);
+                    saveEntityRelationIntoGraph(relationCode, relationTwinCode, relationEntityCode, propDtoArrayList);
+                } else {
+                    log.warn("不支持关系类型[linkType={}].", linkType);
+                }
+                    /*try {
+                        DataSet relatedEntityDataSet = getRelaEntitiesFromGraph(Lists.newArrayList(relationCode));
+                        //如果保存了该关联实体，则删掉该关联实体
+                        if (!relatedEntityDataSet.getData().isEmpty()) {
+                            for (KVCollection kvCollection : relatedEntityDataSet.getData()) {
+                                String nebulaRelationEntityCode = kvCollection.getStringValue("relationEntityCode");
 
-                                break;
+                                if (relationEntityCode.equals(nebulaRelationEntityCode)) {
+                                    //删除实体关系
+                                    removeEntityRelationFromGraph(relationCode, relationTwinCode, relationEntityCode);
+
+                                    break;
+                                }
                             }
                         }
-                    }
 
-                    saveEntityRelationIntoGraph(relationCode, relationTwinCode, relationEntityCode, propDtoArrayList);
-                } catch (Exception e) {
-                    log.error("Add entity relation to nebula graph failed, relationCode:{}, relationTwinCode:{}, relationEntityCode:{}", relationCode, relationTwinCode, relationEntityCode, e);
-                }
+                        saveEntityRelationIntoGraph(relationCode, relationTwinCode, relationEntityCode, propDtoArrayList);
+                    } catch (Exception e) {
+                        log.error("Add entity relation to nebula graph failed, relationCode:{}, relationTwinCode:{}, relationEntityCode:{}", relationCode, relationTwinCode, relationEntityCode, e);
+                    }*/
+
             }
             return true;
         } catch (Exception e) {
@@ -1856,7 +1867,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 igniteCacheAble.addHashValue(relationCacheKey, ThreadLocalUtil.getEntityCode(), associations);
             }
 
-            if (ymlPropConfig.getNebulaEnabled()){
+            if (ymlPropConfig.getNebulaEnabled()) {
                 removeEntityRelationFromGraph(relationCode, relationTwinCodeAtomic.get(), relationEntityCode);
             }
 
@@ -1891,7 +1902,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "relationTwinCode", name = "关联孪生体编码", description = "关联孪生体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationTwinCode,
             @KLServiceParameter(code = "relationEntityCode", name = "关联的实体编码", description = "关联的实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationEntityCode,
             @KLServiceParameter(code = "relaPropList", name = "关系属性列表", description = "关系属性列表", dataType = "Json_Array", extraInfos = {"isRequired:true"}) List<TwinEntityRelaPropDto> relaPropList
-    ) throws Exception {
+    ) {
         TwinEntityRelaDataInsertDto relaDataInsertDto = TwinEntityRelaDataInsertDto.builder()
                 .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
                 .twinCode(getCode())
@@ -1902,16 +1913,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 .relaPropList(relaPropList)
                 .build();
 
-        String url = HTTP_PREFIX + hostAddress + ":" + SpringContextUtil.getBean(NebulaUrlConfig.class).getInsertTwinEntityRelaDataUrl();
-        String responseStr = HttpUtil.post(url, objectMapper.writeValueAsString(relaDataInsertDto));
-        Map<String, Object> responseMap = objectMapper.readValue(responseStr, new TypeReference<>() {
-        });
-        String code = "code";
-        if (Response.COMMON_FAILED == Convert.toInt(responseMap.get(code))) {
-            log.error("Insert entity relation data into nebula graph error [errorMsg={}].", responseMap.get("message"));
-
-            throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, String.format("Insert entity relation data into nebula graph error [errorMsg=%s].", responseMap.get("message")));
-        }
+        graphDBOperations.insertTwinEntityRelaData(relaDataInsertDto);
     }
 
     @KLServiceDefinition(code = "removeEntityRelationFromGraph", name = "删除孪生体实体关联实体时,从图数据库Edge Type中删除对应数据", description = "删除孪生体实体关联实体时,从图数据库Edge Type中删除对应数据")
@@ -1920,7 +1922,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "relationCode", name = "关系编码", description = "关系编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationCode,
             @KLServiceParameter(code = "relationTwinCode", name = "关联孪生体编码", description = "关联孪生体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationTwinCode,
             @KLServiceParameter(code = "relationEntityCode", name = "关联的实体编码", description = "关联的实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationEntityCode
-    ) throws Exception {
+    ) {
         //Delete entity relation from nebula graph
         TwinEntityRelaDataDeleteDto relaDataDeleteDto = TwinEntityRelaDataDeleteDto.builder()
                 .abilityCode(ThreadLocalUtil.getAbilityCode())
@@ -1931,16 +1933,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 .twinRelationCode(relationCode)
                 .build();
 
-        String url = HTTP_PREFIX + hostAddress + ":" + SpringContextUtil.getBean(NebulaUrlConfig.class).getDeleteTwinEntityRelaDataUrl();
-        String responseStr = HttpUtil.post(url, objectMapper.writeValueAsString(relaDataDeleteDto));
-        Map<String, Object> responseMap = objectMapper.readValue(responseStr, new TypeReference<>() {
-        });
-        String code = "code";
-        if (Response.COMMON_FAILED == Convert.toInt(responseMap.get(code))) {
-            log.error("Delete entity relation from nebula graph error [errorMsg={}].", responseMap.get("message"));
-
-//            throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, String.format("Delete entity relation from nebula graph error [errorMsg=%s].", responseMap.get("message")));
-        }
+        graphDBOperations.deleteTwinEntityRelaData(relaDataDeleteDto);
     }
 
     @KLServiceDefinition(code = "getRelCodeByRelTwinCodeAndRelName", name = "根据关联孪生体code和关系名称获取关系code", description = "根据关联孪生体code和关系名称获取关系code")
@@ -1987,7 +1980,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "generateType", name = "生成方式: 1-数据驱动生成; 2-用户页面添加;", description = "生成方式: 1-数据驱动生成; 2-用户页面添加; ",
                     dataType = "INT", extraInfos = {"isRequired:false", "defaultValue:1"}) Integer generateType
     ) throws Exception {
-        //TODO 暂时注释校验，js中会重复调用
         if (!ThreadLocalUtil.isDigitalTwinInfoIntact()) {
 
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Execute environment is not intact[" + ThreadLocalUtil.print() + "] when add digital entity.");
@@ -2036,7 +2028,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             if (StrUtil.isEmpty(twinName)) {
                 twinName = getName();
             }
-            if(generateType == null){
+            if (generateType == null) {
                 generateType = 1;
             }
             DateTime dateTime = DateUtil.date();
@@ -2078,7 +2070,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             // 实体创建事件
             twinEntityLifeCycleEvent(getCode(), entityCode, "CREATE");
 
-            if (ymlPropConfig.getNebulaEnabled()){
+            if (ymlPropConfig.getNebulaEnabled()) {
                 List<TwinEntityPropertyDto> propertyList = Lists.newArrayList();
                 for (String innerProperty : INNER_PROPERTIES) {
                     propertyList.add(TwinEntityPropertyDto.builder()
@@ -2197,17 +2189,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 .entityName(twinEntity.getEntityName())
                 .propertyList(propList).build();
 
-        String url = HTTP_PREFIX + hostAddress + ":" + SpringContextUtil.getBean(NebulaUrlConfig.class).getInsertTwinEntityDataUrl();
-        String responseStr = HttpUtil.post(url, objectMapper.writeValueAsString(entityDataInsertDto));
-        Map<String, Object> responseMap = objectMapper.readValue(responseStr, new TypeReference<>() {
-        });
-        String code = "code";
-        if (Response.COMMON_FAILED == Convert.toInt(responseMap.get(code))) {
-            log.error("Insert entity data into nebula graph error [errorMsg={}].", responseMap.get("message"));
-
-            // TODO: 抛异常，导致后续逻辑不执行，现注释掉
-//            throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, String.format("Insert entity data into nebula graph error [errorMsg=%s].", responseMap.get("message")));
-        }
+        graphDBOperations.insertTwinEntityData(entityDataInsertDto);
     }
 
     @KLServiceDefinition(code = "removeTwinEntityFromGraph", name = "删除孪生体实体时,从图数据库TAG中删除对应数据", description = "删除孪生体实体时,从图数据库TAG中删除对应数据")
@@ -2231,15 +2213,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 .twinRelationCodeList(relationCodes)
                 .build();
 
-        String url = HTTP_PREFIX + hostAddress + ":" + SpringContextUtil.getBean(NebulaUrlConfig.class).getRelaEntities();
-        String responseStr = HttpUtil.post(url, objectMapper.writeValueAsString(relaDataQueryDto));
-        Map<String, Object> responseMap = objectMapper.readValue(responseStr, new TypeReference<>() {
-        });
-        String code = "code";
-        if (Response.COMMON_FAILED == Convert.toInt(responseMap.get(code))) {
+        Response response = graphDBOperations.getRelaEntitys(relaDataQueryDto);
+        if (Response.COMMON_FAILED == Convert.toInt(response.getCode())) {
 //            log.error("Obtain entity data from nebula graph error [errorMsg={}].", responseMap.get("message"));
 
-            throw CommonException.error(String.valueOf(responseMap.get("message")));
+            throw CommonException.error(response.getMessage());
         }
 
         List<FieldDefinition> fieldDefinitions = Lists.newArrayList(
@@ -2248,7 +2226,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 new FieldDefinition("relationTwinCode", "关联孪生体编码", "关联孪生体编码", DataType.STRING)
         );
 
-        List<Map<String, Object>> dataList = objectMapper.convertValue(responseMap.get("data"), new TypeReference<>() {
+        List<Map<String, Object>> dataList = objectMapper.convertValue(response.getData(), new TypeReference<>() {
         });
 
         DataSet dataSet;

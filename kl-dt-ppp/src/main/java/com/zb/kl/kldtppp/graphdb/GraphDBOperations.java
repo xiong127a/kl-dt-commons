@@ -3,10 +3,7 @@ package com.zb.kl.kldtppp.graphdb;
 
 
 import com.zb.kl.kldtcommons.utils.response.Response;
-import com.zb.kl.kldtppp.entity.dto.AbilityCenterCreateDto;
-import com.zb.kl.kldtppp.entity.dto.TwinEntityCreateDto;
-import com.zb.kl.kldtppp.entity.dto.TwinEntityDataInsertDto;
-import com.zb.kl.kldtppp.entity.dto.TwinEntityRelaCreateDto;
+import com.zb.kl.kldtppp.entity.dto.*;
 
 
 /**
@@ -56,5 +53,10 @@ public abstract class GraphDBOperations {
      */
     public abstract Response insertTwinEntityData(TwinEntityDataInsertDto request);
 
+    public abstract Response insertTwinEntityRelaData(TwinEntityRelaDataInsertDto request);
+
+    public abstract Response deleteTwinEntityRelaData(TwinEntityRelaDataDeleteDto request);
+
+    public abstract Response getRelaEntitys(TwinEntityRelaDataQueryDto request);
 }
 
