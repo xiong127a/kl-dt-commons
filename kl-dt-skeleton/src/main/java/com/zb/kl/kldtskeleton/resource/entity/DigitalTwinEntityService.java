@@ -243,18 +243,13 @@ public class DigitalTwinEntityService extends ResourceModel {
             throw new RuntimeException("entityFind abilityCode 参数不能为null");
         }
         final DataSet dataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.ABILITY_ENTITY);
-        List<DigitalTwinEntityRelation> relationList = entityRelationMapper.getEntityRelationList(abilityId, null);
-        if (CollUtil.isEmpty(relationList)) {
-            log.info("entityFind 该领域未查询到实体");
-            return dataSet;
-        }
         DigitalTwinEntity twinEntity = new DigitalTwinEntity();
         twinEntity.setAbilityCode(abilityId);
         twinEntity.setEntityName(param);
         twinEntity.setEntityType(2);
         // 根据实体名称查询
-        List<String> entityCodeList = relationList.stream().map(DigitalTwinEntityRelation::getEntityCode).toList();
-        List<DigitalTwinEntity> twinEntities = digitalTwinEntityMapper.entityRelationPage(twinEntity, 0L, 999L, entityCodeList);
+
+        List<DigitalTwinEntity> twinEntities = digitalTwinEntityMapper.entityRelationPage(twinEntity, 0L, 999L, null);
         // 根据别名查询
         twinEntity.setEntityName(null);
 
@@ -267,7 +262,7 @@ public class DigitalTwinEntityService extends ResourceModel {
             }
         }
         if(idList != null && !idList.isEmpty()){
-            List<DigitalTwinEntity> twinEntityAlias = digitalTwinEntityMapper.entityRelationPage(twinEntity, 0L, 999L, entityCodeList);
+            List<DigitalTwinEntity> twinEntityAlias = digitalTwinEntityMapper.entityRelationPage(twinEntity, 0L, 999L, null);
             // 合并两个列表
             List<DigitalTwinEntity> combinedList = Stream.concat(twinEntities.stream(), twinEntityAlias.stream()).toList();
             // 根据对象ID去重
@@ -368,13 +363,8 @@ public class DigitalTwinEntityService extends ResourceModel {
 
         DataSet dataSet = new DataSet(new DataSchemaDefinition(Lists.newArrayList(new FieldDefinition("entityNames", "实体名称集合", DataType.STRING_ARRAY))));
 
-        // 查询某一领域下的所有实体
-        List<DigitalTwinEntity> list = getDigitalTwinEntityList(abilityCode, null);
-        if(CollUtil.isEmpty(list)){
-            return dataSet;
-        }
-        // 过滤出非组织实体的数据
-        List<DigitalTwinEntity> entityList = list.stream().filter(entity -> entity.getEntityType() != 1).toList();
+        // 查询某一领域下的所有实体(除组织实体)
+        List<DigitalTwinEntity> entityList = digitalTwinEntityMapper.getEntityByAbilityCode(abilityCode);
         // 过滤当前孪生体（包括所有子孪生体）的实体
         List<String> entityNameList = entityList.stream().filter(entity -> {
             DigitalTwin parent = DigitalTwinManager.getInstance().getEntity(entity.getTwinCode());

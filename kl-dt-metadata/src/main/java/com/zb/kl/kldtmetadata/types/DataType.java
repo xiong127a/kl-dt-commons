@@ -1,5 +1,6 @@
 package com.zb.kl.kldtmetadata.types;
 
+import cn.hutool.log.Log;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtmetadata.types.basictypes.*;
@@ -9,6 +10,8 @@ import org.json.JSONObject;
 import java.io.Serializable;
 import java.math.BigInteger;
 import java.sql.Types;
+import java.util.HashMap;
+import java.util.Map;
 
 public enum DataType implements Serializable {
     NOTHING(-1, "Nothing"),
@@ -57,6 +60,9 @@ public enum DataType implements Serializable {
     VIDEO(37, "Video"),
     ;
 
+    private static final Map<String, Integer> typeMapping = new HashMap<>();
+
+
     private static final String CONVERSION_EXCEPTION = "Unable To Convert From ";
     private final int _code;
     private final String _friendlyName;
@@ -64,6 +70,64 @@ public enum DataType implements Serializable {
     DataType(int code, String friendlyName) {
         this._code = code;
         this._friendlyName = friendlyName;
+    }
+
+    static {
+        // 添加常见的数据库列类型与 java.sql.Types 常量的映射关系
+        typeMapping.put("VARCHAR", Types.VARCHAR);
+        typeMapping.put("CHAR", Types.CHAR);
+        typeMapping.put("INTEGER", Types.INTEGER);
+        typeMapping.put("INT", Types.INTEGER); // 处理常见的别名
+        typeMapping.put("BIGINT", Types.BIGINT);
+        typeMapping.put("SMALLINT", Types.SMALLINT);
+        typeMapping.put("TINYINT", Types.TINYINT);
+        typeMapping.put("FLOAT", Types.FLOAT);
+        typeMapping.put("REAL", Types.REAL);
+        typeMapping.put("DOUBLE", Types.DOUBLE);
+        typeMapping.put("DECIMAL", Types.DECIMAL);
+        typeMapping.put("NUMERIC", Types.NUMERIC);
+        typeMapping.put("BOOLEAN", Types.BOOLEAN);
+        typeMapping.put("BIT", Types.BIT);
+        typeMapping.put("DATE", Types.DATE);
+        typeMapping.put("TIME", Types.TIME);
+        typeMapping.put("TIMESTAMP", Types.TIMESTAMP);
+        typeMapping.put("BLOB", Types.BLOB);
+        typeMapping.put("CLOB", Types.CLOB);
+        typeMapping.put("ARRAY", Types.ARRAY);
+        typeMapping.put("STRUCT", Types.STRUCT);
+        typeMapping.put("REF", Types.REF);
+        typeMapping.put("DATALINK", Types.DATALINK);
+        typeMapping.put("DISTINCT", Types.DISTINCT);
+        typeMapping.put("JAVA_OBJECT", Types.JAVA_OBJECT);
+        typeMapping.put("LONGVARBINARY", Types.LONGVARBINARY);
+        typeMapping.put("LONGVARCHAR", Types.LONGVARCHAR);
+        typeMapping.put("NULL", Types.NULL);
+        typeMapping.put("OTHER", Types.OTHER);
+        typeMapping.put("ROWID", Types.ROWID);
+        typeMapping.put("SQLXML", Types.SQLXML);
+        typeMapping.put("NCHAR", Types.NCHAR);
+        typeMapping.put("NVARCHAR", Types.NVARCHAR);
+        typeMapping.put("LONGNVARCHAR", Types.LONGNVARCHAR);
+        typeMapping.put("NCLOB", Types.NCLOB);
+        typeMapping.put("REF_CURSOR", Types.REF_CURSOR);
+        typeMapping.put("TIME_WITH_TIMEZONE", Types.TIME_WITH_TIMEZONE);
+        typeMapping.put("TIMESTAMP_WITH_TIMEZONE", Types.TIMESTAMP_WITH_TIMEZONE);
+    }
+
+    /**
+     * 根据数据库列类型名称获取对应的 java.sql.Types 常量
+     * @param typeName 数据库列类型名称（例如 "VARCHAR"）
+     * @return 对应的 java.sql.Types 常量，如果没有找到则返回 Types.OTHER
+     */
+    public static int getType(String typeName) {
+        if (typeName == null) {
+            return Types.OTHER;
+        }
+        Integer type = typeMapping.get(typeName.toUpperCase());
+        if (type == null) {
+            throw new RuntimeException("Unable To Convert From " + typeName);
+        }
+        return type;
     }
 
     /**
@@ -302,56 +366,28 @@ public enum DataType implements Serializable {
      */
     public static int toJdbcType(DataType dtType) {
 
-        switch (dtType) {
-            case BOOLEAN:
-                return Types.BOOLEAN;
-            case CHAR:
-                return Types.CHAR;
-            case BYTE:
-                return Types.TINYINT;
-            case SHORT:
-                return Types.SMALLINT;
-            case INT:
-                return Types.INTEGER;
-            case LONG:
-            case BIGINTEGER:
-                return Types.BIGINT;
-            case FLOAT:
-                return Types.FLOAT;
-            case DOUBLE:
-                return Types.DOUBLE;
-            case TIMESTAMP:
-                return Types.TIMESTAMP;
-            case DATETIME:
-                return Types.DATE;
+        return switch (dtType) {
+            case BOOLEAN -> Types.BOOLEAN;
+            case CHAR -> Types.CHAR;
+            case BYTE -> Types.TINYINT;
+            case SHORT -> Types.SMALLINT;
+            case INT -> Types.INTEGER;
+            case LONG, BIGINTEGER -> Types.BIGINT;
+            case FLOAT -> Types.FLOAT;
+            case DOUBLE -> Types.DOUBLE;
+            case TIMESTAMP -> Types.TIMESTAMP;
+            case DATETIME -> Types.DATE;
             //return Types.TIMESTAMP;
-            case BYTE_ARRAY:
-                return Types.BINARY;
-            case JSON:
-            case STRING:
-            case DATASCHEMANAME:
-                return Types.VARCHAR;
-            case STRING_ARRAY:
-            case BOOLEAN_ARRAY:
-            case CHAR_ARRAY:
-            case SHORT_ARRAY:
-            case INT_ARRAY:
-            case LONG_ARRAY:
-            case FLOAT_ARRAY:
-            case DOUBLE_ARRAY:
-            case BIGINTEGER_ARRAY:
-            case TIMESTAMP_ARRAY:
-            case JSON_ARRAY:
-            case ARRAY:
-                return Types.ARRAY;
+            case BYTE_ARRAY -> Types.BINARY;
+            case JSON, STRING, DATASCHEMANAME -> Types.VARCHAR;
+            case STRING_ARRAY, BOOLEAN_ARRAY, CHAR_ARRAY, SHORT_ARRAY, INT_ARRAY, LONG_ARRAY, FLOAT_ARRAY, DOUBLE_ARRAY, BIGINTEGER_ARRAY, TIMESTAMP_ARRAY, JSON_ARRAY, ARRAY ->
+                    Types.ARRAY;
 //            case DATASET:
 //            case OBJECT:
 //                return Types.JAVA_OBJECT;
-            case NOTHING:
-                return Types.NULL;
-            default:
-                return Types.VARCHAR;
-        }
+            case NOTHING -> Types.NULL;
+            default -> Types.VARCHAR;
+        };
     }
 
     /**
@@ -360,55 +396,27 @@ public enum DataType implements Serializable {
      */
     public static String toJdbcTypeName(DataType dtType) {
 
-        switch (dtType) {
-            case BOOLEAN:
-                return "BOOLEAN";
-            case CHAR:
-                return "CHAR";
-            case BYTE:
-                return "TINYINT";
-            case SHORT:
-                return "SMALLINT";
-            case INT:
-                return "INTEGER";
-            case LONG:
-            case BIGINTEGER:
-                return "BIGINT";
-            case FLOAT:
-                return "FLOAT";
-            case DOUBLE:
-                return "DOUBLE";
-            case TIMESTAMP:
-                return "TIMESTAMP";
-            case DATETIME:
-                return "DATE";
+        return switch (dtType) {
+            case BOOLEAN -> "BOOLEAN";
+            case CHAR -> "CHAR";
+            case BYTE -> "TINYINT";
+            case SHORT -> "SMALLINT";
+            case INT -> "INTEGER";
+            case LONG, BIGINTEGER -> "BIGINT";
+            case FLOAT -> "FLOAT";
+            case DOUBLE -> "DOUBLE";
+            case TIMESTAMP -> "TIMESTAMP";
+            case DATETIME -> "DATE";
             //return Types.TIMESTAMP;
-            case JSON:
-            case STRING:
-            case DATASCHEMANAME:
-                return "VARCHAR";
-            case STRING_ARRAY:
-            case BOOLEAN_ARRAY:
-            case CHAR_ARRAY:
-            case BYTE_ARRAY:
-            case SHORT_ARRAY:
-            case INT_ARRAY:
-            case LONG_ARRAY:
-            case FLOAT_ARRAY:
-            case DOUBLE_ARRAY:
-            case BIGINTEGER_ARRAY:
-            case TIMESTAMP_ARRAY:
-            case JSON_ARRAY:
-            case ARRAY:
-                return "ARRAY";
+            case JSON, STRING, DATASCHEMANAME -> "VARCHAR";
+            case STRING_ARRAY, BOOLEAN_ARRAY, CHAR_ARRAY, BYTE_ARRAY, SHORT_ARRAY, INT_ARRAY, LONG_ARRAY, FLOAT_ARRAY, DOUBLE_ARRAY, BIGINTEGER_ARRAY, TIMESTAMP_ARRAY, JSON_ARRAY, ARRAY ->
+                    "ARRAY";
 //            case DATASET:
 //            case OBJECT:
 //                return "JAVA_OBJECT";
-            case NOTHING:
-                return "NULL";
-            default:
-                return "VARCHAR";
-        }
+            case NOTHING -> null;
+            default -> "VARCHAR";
+        };
     }
 
     /**
@@ -419,88 +427,48 @@ public enum DataType implements Serializable {
      */
     public static String getJdbcTypeName(int jdbcTypeCode) {
 
-        switch (jdbcTypeCode) {
-            case Types.ARRAY:
-                return "ARRAY";
-            case Types.BIGINT:
-                return "BIGINT";
-            case Types.BOOLEAN:
-                return "BOOLEAN";
-            case Types.CHAR:
-                return "CHAR";
-            case Types.DATE:
-                return "DATE";
-            case Types.DOUBLE:
-                return "DOUBLE";
-            case Types.FLOAT:
-                return "FLOAT";
-            case Types.INTEGER:
-                return "INTEGER";
-            case Types.SMALLINT:
-                return "SMALLINT";
-            case Types.TIME:
-                return "TIME";
-            case Types.TIME_WITH_TIMEZONE:
-                return "TIME_WITH_TIMEZONE";
-            case Types.TIMESTAMP:
-                return "TIMESTAMP";
-            case Types.TIMESTAMP_WITH_TIMEZONE:
-                return "TIMESTAMP_WITH_TIMEZONE";
-            case Types.TINYINT:
-                return "TINYINT";
-            case Types.VARCHAR:
-                return "VARCHAR";
-            case Types.NULL:
-                return "NULL";
-            case Types.BINARY:
-                return "BINARY";
-            case Types.BIT:
-                return "BIT";
-            case Types.BLOB:
-                return "BLOB";
-            case Types.CLOB:
-                return "CLOB";
-            case Types.DATALINK:
-                return "DATALINK";
-            case Types.DECIMAL:
-                return "DECIMAL";
-            case Types.DISTINCT:
-                return "DISTINCT";
-            case Types.JAVA_OBJECT:
-                return "JAVA_OBJECT";
-            case Types.LONGNVARCHAR:
-                return "LONGNVARCHAR";
-            case Types.LONGVARBINARY:
-                return "LONGVARBINARY";
-            case Types.LONGVARCHAR:
-                return "LONGVARCHAR";
-            case Types.NCHAR:
-                return "NCHAR";
-            case Types.NCLOB:
-                return "NCLOB";
-            case Types.NUMERIC:
-                return "NUMERIC";
-            case Types.NVARCHAR:
-                return "NVARCHAR";
-            case Types.OTHER:
-                return "OTHER";
-            case Types.REAL:
-                return "REAL";
-            case Types.REF:
-                return "REF";
-            case Types.REF_CURSOR:
-                return "REF_CURSOR";
-            case Types.ROWID:
-                return "ROWID";
-            case Types.SQLXML:
-                return "SQLXML";
-            case Types.STRUCT:
-                return "STRUCT";
-            case Types.VARBINARY:
-                return "VARBINARY";
-            default:
-                throw new RuntimeException("Unknow jdbc type code:" + jdbcTypeCode);
-        }
+        return switch (jdbcTypeCode) {
+            case Types.ARRAY -> "ARRAY";
+            case Types.BIGINT -> "BIGINT";
+            case Types.BOOLEAN -> "BOOLEAN";
+            case Types.CHAR -> "CHAR";
+            case Types.DATE -> "DATE";
+            case Types.DOUBLE -> "DOUBLE";
+            case Types.FLOAT -> "FLOAT";
+            case Types.INTEGER -> "INTEGER";
+            case Types.SMALLINT -> "SMALLINT";
+            case Types.TIME -> "TIME";
+            case Types.TIME_WITH_TIMEZONE -> "TIME_WITH_TIMEZONE";
+            case Types.TIMESTAMP -> "TIMESTAMP";
+            case Types.TIMESTAMP_WITH_TIMEZONE -> "TIMESTAMP_WITH_TIMEZONE";
+            case Types.TINYINT -> "TINYINT";
+            case Types.VARCHAR -> "VARCHAR";
+            case Types.NULL -> "NULL";
+            case Types.BINARY -> "BINARY";
+            case Types.BIT -> "BIT";
+            case Types.BLOB -> "BLOB";
+            case Types.CLOB -> "CLOB";
+            case Types.DATALINK -> "DATALINK";
+            case Types.DECIMAL -> "DECIMAL";
+            case Types.DISTINCT -> "DISTINCT";
+            case Types.JAVA_OBJECT -> "JAVA_OBJECT";
+            case Types.LONGNVARCHAR -> "LONGNVARCHAR";
+            case Types.LONGVARBINARY -> "LONGVARBINARY";
+            case Types.LONGVARCHAR -> "LONGVARCHAR";
+            case Types.NCHAR -> "NCHAR";
+            case Types.NCLOB -> "NCLOB";
+            case Types.NUMERIC -> "NUMERIC";
+            case Types.NVARCHAR -> "NVARCHAR";
+            case Types.OTHER -> "OTHER";
+            case Types.REAL -> "REAL";
+            case Types.REF -> "REF";
+            case Types.REF_CURSOR -> "REF_CURSOR";
+            case Types.ROWID -> "ROWID";
+            case Types.SQLXML -> "SQLXML";
+            case Types.STRUCT -> "STRUCT";
+            case Types.VARBINARY -> "VARBINARY";
+            default -> throw new RuntimeException("Unknow jdbc type code:" + jdbcTypeCode);
+        };
     }
 
     /**
@@ -643,6 +611,8 @@ public enum DataType implements Serializable {
                 return ARRAY;
         }
     }
+
+
 
 }
 
