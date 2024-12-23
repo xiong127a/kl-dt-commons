@@ -41,7 +41,6 @@ import com.zb.kl.kldtskeleton.entity.AssociationEntity;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.eventrouting.EventRouter;
-import com.zb.kl.kldtskeleton.handlers.AbstractServiceHandler;
 import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
 import com.zb.kl.kldtskeleton.managers.BaseManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
@@ -1332,7 +1331,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @NotNull
     private void refreshTwinScope() throws Exception {
         //Refresh the AssociationEntities property in the scope of the current twin.
-        AbstractServiceHandler.addAssociationEntities(getCode(), scriptable);
+        //todo 刷新运行环境scope暂时注释
+        //AbstractServiceHandler.addAssociationEntities(getCode(), scriptable);
     }
 
     private void setPropertyValues(String propertyName, JSONObject values) throws Exception {
