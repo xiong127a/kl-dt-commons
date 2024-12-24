@@ -2,6 +2,7 @@ package com.zb.kl.kldtskeleton.mapper;
 
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
 import org.apache.ibatis.annotations.Param;
 
@@ -29,6 +30,8 @@ public interface DigitalTwinEntityRelationMapper extends BaseMapper<DigitalTwinE
      */
     void update(DigitalTwinEntityRelation entityRelation);
 
+    void deleteById(String id);
+
     /**
      * 根据实体编码、能力编码、组织编码查询实体关联关系
      * @param entityCode
@@ -44,6 +47,12 @@ public interface DigitalTwinEntityRelationMapper extends BaseMapper<DigitalTwinE
 
     List<DigitalTwinEntityRelation> getEntityRelationList(@Param("abilityCode")String abilityCode, @Param("organizationId")String organizationId);
 
-    List<DigitalTwinEntityRelation> page(@Param("abilityCode")String abilityCode, @Param("organizationId")String organizationId, @Param("param")String param, @Param("limitCount") Long limitCount, @Param("pageSize") Long pageSize);
+    List<DigitalTwinEntityRelation> page(@Param("twinEntity") DigitalTwinEntity twinEntity, @Param("limitCount") Long limitCount, @Param("pageSize") Long pageSize);
+    Long countPage(@Param("twinEntity") DigitalTwinEntity twinEntity);
 
+    Long countTwinEntityByRelation(@Param("idList") List<String> idList);
+
+    List<DigitalTwinEntityRelation> getTwinEntityByEntityType(@Param("abilityCode") String abilityCode, @Param("entityType") Integer entityType, @Param("queryParam") String queryParam);
+
+    List<DigitalTwinEntityRelation> getEntityByNode(@Param("abilityCode") String abilityCode, @Param("idList") List<String> idList, @Param("limitCount") Long limitCount, @Param("pageSize") Long pageSize);
 }
