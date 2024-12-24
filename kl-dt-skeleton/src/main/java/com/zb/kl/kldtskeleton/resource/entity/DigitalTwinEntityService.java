@@ -171,7 +171,7 @@ public class DigitalTwinEntityService extends ResourceModel {
         }
         // 如果是组织实体，并且修改了上级组织，则判断是否是当前组织的子节点
         if(entity.getEntityType() == 1 && !entity.getOrganizationId().equals(organizationId)){
-            List<DigitalTwinEntity> list = getDigitalTwinEntityList(entity.getAbilityCode(), 1);
+            List<DigitalTwinEntity> list = digitalTwinEntityMapper.getTwinEntityByEntityType(entity.getAbilityCode(), 1, null);
             if(CollUtil.isNotEmpty(list)){
                 // 获取organizationId节点下所有子节点
                 Set<String> idSet = new HashSet<>();
@@ -198,8 +198,20 @@ public class DigitalTwinEntityService extends ResourceModel {
         if (entity.getEntityType() != 3) {
             DigitalTwinEntityRelation entityRelation = entityRelationMapper.getEntityRelation(entityCode, preAbilityCode, preOrganizationId);
             if (entityRelation != null) {
-                entityRelation.setAbilityCode(entity.getAbilityCode()).setOrganizationId(organizationId).setUpdateTime(new DateTime());
+                entityRelation.setAbilityCode(entity.getAbilityCode())
+                        .setEntityCode(entityCode).setEntityName(entityName)
+                        .setOrganizationId(organizationId).setUpdateTime(new DateTime());
                 entityRelationMapper.update(entityRelation);
+            }
+        }else{
+            List<DigitalTwinEntityRelation> entityRelationList = entityRelationMapper.getEntityRelationByEntityCode(entityCode);
+            if(!entityRelationList.isEmpty()){
+                for(DigitalTwinEntityRelation entityRelation : entityRelationList){
+                    entityRelation.setAbilityCode(entity.getAbilityCode())
+                            .setEntityCode(entityCode).setEntityName(entityName)
+                            .setOrganizationId(organizationId).setUpdateTime(new DateTime());
+                    entityRelationMapper.update(entityRelation);
+                }
             }
         }
 
@@ -210,16 +222,6 @@ public class DigitalTwinEntityService extends ResourceModel {
 
         dataSet.addRow(buildResult(true, "修改成功！！"));
         return dataSet;
-    }
-
-    public List<DigitalTwinEntity> getDigitalTwinEntityList(String abilityCode, Integer entityType) {
-        List<DigitalTwinEntityRelation> relationList = entityRelationMapper.getEntityRelationByAbilityCode(abilityCode);
-        if(relationList.isEmpty()){
-            return null;
-        }
-        List<String> entityCodeList = relationList.stream().map(DigitalTwinEntityRelation::getEntityCode).collect(Collectors.toList());
-        return digitalTwinEntityMapper.getTwinEntityRelationByEntityType(entityCodeList, entityType, null);
-
     }
 
     public void buildChileTree(String id, List<DigitalTwinEntity> list, Set<String> idList) {

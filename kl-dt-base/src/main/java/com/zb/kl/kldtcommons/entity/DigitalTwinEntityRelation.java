@@ -30,10 +30,40 @@ public class DigitalTwinEntityRelation {
     private String id;
 
     /**
+     * 孪生体实体id
+     */
+    @TableField("entity_id")
+    private String entityId;
+
+    /**
      * 孪生体实体code
      */
     @TableField("entity_code")
     private String entityCode;
+
+    /**
+     * 孪生体实体名称
+     */
+    @TableField("entity_name")
+    private String entityName;
+
+    /**
+     * 孪生体id
+     */
+    @TableField("twin_id")
+    private String twinId;
+
+    /**
+     * 孪生体code
+     */
+    @TableField("twin_code")
+    private String twinCode;
+
+    /**
+     * 实体类型 1-组织实体;2-孪生体实体;
+     */
+    @TableField("entity_type")
+    private Integer entityType;
 
     /**
      * 能力code
@@ -46,6 +76,12 @@ public class DigitalTwinEntityRelation {
      */
     @TableField("organization_id")
     private String organizationId;
+
+    /**
+     * 管理中心标识 0-非管理中心;1-管理中心
+     */
+    @TableField("manage_center_flag")
+    private Integer manageCenterFlag;
 
     /**
      * 创建时间

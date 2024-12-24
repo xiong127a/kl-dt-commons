@@ -2057,7 +2057,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 if (entityRelation == null) {
                     entityRelation = new DigitalTwinEntityRelation();
                     entityRelation.setId(idWorker.nextId() + "")
+                            .setEntityId(entityId)
                             .setEntityCode(entityCode)
+                            .setEntityName(entityName)
+                            .setEntityType(entityType)
+                            .setTwinCode(getCode())
+                            .setTwinId(getId())
+                            .setManageCenterFlag(0)
                             .setAbilityCode(abilityCode)
                             .setOrganizationId(organizationId)
                             .setCreateTime(dateTime)
