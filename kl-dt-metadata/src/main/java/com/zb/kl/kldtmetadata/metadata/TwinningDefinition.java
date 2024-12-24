@@ -80,6 +80,13 @@ public class TwinningDefinition extends BaseModelDefinition {
         } else {
             model.setSkeleton(this.getSkeleton());
         }
+
+        if (StringUtils.isBlank(this.getIconUrl())) {
+            model.setIconUrl(base.getIconUrl());
+        } else {
+            model.setIconUrl(this.getIconUrl());
+        }
+
         // merge the RelationshipDefinition
         // 继承关系定义（排除隐式关系 如属性相关的数字模型）
         List<RelationshipDefinition> references = this.getEntityReferences().getReferences();
