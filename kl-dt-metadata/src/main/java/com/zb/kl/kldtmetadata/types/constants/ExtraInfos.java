@@ -35,6 +35,7 @@ public final class ExtraInfos {
     public static final String EXTRA_INFO_MAXLENGTH = "maxLength";
     public static final String EXTRA_INFO_DEFAULTVALUE = "defaultValue";
     public static final String EXTRA_INFO_SELECTOPTIONS = "selectOptions";
+    public static final String EXTRA_INFO_ENUMOPTIONS = "enumOptions";
     public static final String EXTRA_INFO_UNITS = "units";
     public static final String EXTRA_INFO_CACHETIME = "cacheTime";
     public static final String EXTRA_INFO_THINGSCHEMA = "thingSchema";
@@ -132,6 +133,7 @@ public final class ExtraInfos {
         ALL_EXTRA_INFOS.put(EXTRA_INFO_CACHETIME, DataType.DOUBLE);
         ALL_EXTRA_INFOS.put(EXTRA_INFO_PATTERN, DataType.STRING);
         ALL_EXTRA_INFOS.put(EXTRA_INFO_SELECTOPTIONS, DataType.STRING);
+        ALL_EXTRA_INFOS.put(EXTRA_INFO_ENUMOPTIONS, DataType.STRING);
         ALL_EXTRA_INFOS.put(EXTRA_INFO_EXPRESSION, DataType.STRING);
         ALL_EXTRA_INFOS.put(EXTRA_INFO_DATACHANGETYPE, DataType.STRING);
         ALL_EXTRA_INFOS.put(EXTRA_INFO_DATACHANGETHRESHOLD, DataType.DOUBLE);
