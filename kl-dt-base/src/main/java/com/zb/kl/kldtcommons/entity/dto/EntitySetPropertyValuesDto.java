@@ -21,6 +21,9 @@ public class EntitySetPropertyValuesDto extends EntityServiceExecuteDto {
     @ApiModelProperty("属性名称")
     private String propertyName;
 
+    @ApiModelProperty("字段名称")
+    private String aspectPropertyNames;
+
     @ApiModelProperty(name = "属性值", dataType = "Map")
     private Map<String,Object> aspectPropValues;
 }
