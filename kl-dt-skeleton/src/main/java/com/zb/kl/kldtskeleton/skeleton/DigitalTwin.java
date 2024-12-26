@@ -357,6 +357,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         kvCollection.put("twinId", new BasicString(associationEntity.getTwinId()));
         kvCollection.put("entityCode", new BasicString(associationEntity.getEntityCode()));
         kvCollection.put("relationTwinCode", new BasicString(associationEntity.getRelationTwinCode()));
+        kvCollection.put("linkType",new BasicString(associationEntity.getLinkType().name()));
 
         List<AssociationEntity.RelatedEntity> relatedEntities = associationEntity.getRelatedEntities();
         if (CollUtil.isNotEmpty(relatedEntities)) {
@@ -1331,7 +1332,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @NotNull
     private void refreshTwinScope() throws Exception {
         //Refresh the AssociationEntities property in the scope of the current twin.
-        //todo 刷新运行环境scope暂时注释
+        //todo 刷新运行环境scope暂时注释 优化方式：一、组织实体不刷新；二、scope只新增或删除具体的关联实体
         //AbstractServiceHandler.addAssociationEntities(getCode(), scriptable);
     }
 
@@ -1664,6 +1665,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             List<AssociationEntity> entityRelationsCache = igniteCacheAble.getHashValue(relationCacheKey, ThreadLocalUtil.getEntityCode());
 
             List<AssociationEntity.RelatedEntity> relatedEntities = Lists.newArrayList(AssociationEntity.RelatedEntity.builder()
+                    .relationEntityId(dbRelationTwinEntity.getId())
                     .relationEntityCode(relationEntityCode)
                     .relationEntityName(dbRelationTwinEntity.getEntityName())
                     .relationTwinId(dbRelationTwinEntity.getTwinId())
@@ -2524,10 +2526,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public DataSet getAllValues() throws Exception {
         //Set schema
         List<FieldDefinition> fieldDefinitions = Lists.newArrayList();
-        //页面不展示内置属性 1105--光宇
-//        for (String innerProperty : INNER_PROPERTIES) {
-//            fieldDefinitions.add(new FieldDefinition(innerProperty, innerProperty, "", DataType.STRING));
-//        }
         Set<String> propertyCodes = propName2AspectCollection.keySet();
         if (CollUtil.isNotEmpty(propertyCodes)) {
 
@@ -2548,10 +2546,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         //Add data
         KVCollection kvCollection = new KVCollection();
-//        for (String innerProperty : INNER_PROPERTIES) {
-//            kvCollection.put(innerProperty, getPropertyValue(innerProperty));
-//        }
-
         if (CollUtil.isNotEmpty(propertyCodes)) {
 
             for (Map.Entry<String, AspectModel> aspectModelEntry : propName2AspectCollection.entrySet()) {

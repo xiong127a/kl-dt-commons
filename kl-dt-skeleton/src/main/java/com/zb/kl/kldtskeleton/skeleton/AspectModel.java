@@ -13,7 +13,10 @@ import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtmetadata.metadata.*;
-import com.zb.kl.kldtmetadata.metadata.annotations.*;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLAspectModel;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.ModelType;
@@ -36,9 +39,9 @@ import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.parser.managers.InternalDigitalSystemManager;
 import com.zb.kl.kldtskeleton.service.IEventObserver;
 import com.zb.kl.kldtskeleton.service.IEventProvider;
-import com.zb.kl.kldtskeleton.service.IPropertyProvider;
-import com.zb.kl.kldtskeleton.service.IServiceProvider;
-import com.zb.kl.kldtskeleton.utils.*;
+import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
+import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
+import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.Getter;
 import lombok.Setter;
 import org.apache.commons.lang3.StringUtils;
@@ -46,14 +49,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 
 @Setter
 @Getter
 @KLAspectModel(name = "AspectModel")
-public class AspectModel extends BaseAspectModel implements IEventObserver{
+public class AspectModel extends BaseAspectModel implements IEventObserver {
     private static final Logger LOG = LoggerFactory.getLogger(AspectModel.class);
     private static final String INIT_PROP_FLAG = "init_prop_flag";
     private static final Set<String> INNER_PROPERTIES;
@@ -168,7 +170,7 @@ public class AspectModel extends BaseAspectModel implements IEventObserver{
         return ModelType.AspectModel;
     }
 
-    public AspectDefinition getAspectDefinition(){
+    public AspectDefinition getAspectDefinition() {
         return (AspectDefinition) getBaseModelDef();
     }
 
@@ -485,6 +487,11 @@ public class AspectModel extends BaseAspectModel implements IEventObserver{
         initBuildInProperties();
 
         AspectProperty aspectProperty = getPropertyCollection().get(ThreadLocalUtil.getEntityCode()).get(propertyName);
+
+        //内存中不为空，直接返回，如果内存中为空，则再去缓存中获取
+        if (null != aspectProperty.getTimeValue() && null != aspectProperty.getTimeValue().getValue()) {
+            return aspectProperty;
+        }
 
         Object propValJsonStr = getIgniteCacheAble().getHashValue(getEntityDataKey(), getDigitalTwinPropertyName() + "_" + propertyName);
 
