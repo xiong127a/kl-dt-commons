@@ -223,7 +223,7 @@ public class DataTableModel extends BaseAspectModel {
 
     @Override
     public ModelType getModelType() {
-        return ModelType.DataTableModel;
+        return ModelType.DataTable;
     }
 
     @Override

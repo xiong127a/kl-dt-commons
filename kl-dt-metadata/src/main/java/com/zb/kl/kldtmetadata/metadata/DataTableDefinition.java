@@ -1,5 +1,6 @@
 package com.zb.kl.kldtmetadata.metadata;
 
+import com.alibaba.fastjson.JSON;
 import com.zb.kl.kldtmetadata.types.ModelType;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -28,7 +29,11 @@ public class DataTableDefinition extends BaseModelDefinition{
 
     @Override
     public ModelType getModelType() {
-        return ModelType.DataTableModel;
+        return ModelType.DataTable;
+    }
+
+    public static DataSchemaDefinition from(String text) {
+        return JSON.parseObject(text, DataSchemaDefinition.class);
     }
 
     public DataTableDefinition build(DataTableDefinition dtDef){
