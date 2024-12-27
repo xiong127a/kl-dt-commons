@@ -203,7 +203,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @Setter
     private TwinningDefinition twinningDefinition;
 
-    private SnowflakeIdWorker idWorker = new SnowflakeIdWorker(1, 1);
+    @Getter
+    @Setter
+    private String iconUrl;
+
+    private final SnowflakeIdWorker idWorker = new SnowflakeIdWorker(1, 1);
 
     /*JS context*/
     private Scriptable scriptable;
@@ -270,7 +274,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         if (entity == null) {
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Cannot create DigitalTwin due to skeleton of template [" + templateName + "] not exists.");
         }
-
+        entity.setIconUrl(document.getIconUrl());
         entity.setId(document.getId());
         entity.setCode(document.getCode());
         entity.setName(document.getName());
@@ -1207,7 +1211,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         propName2AspectCollection = new LinkedHashMap<>(propertyDefinitions.size());
 
         if (null != propertyBindingDefinitionMap && !propertyBindingDefinitionMap.isEmpty()) {
-            propertyBindingDefinitionMap.forEach((propertyName, bindingDocument) -> {
+            propertyBindingDefinitionMap.forEach((propertyCode, bindingDocument) -> {
                 try {
 
                     String id = bindingDocument.getAspectId() != null ? bindingDocument.getAspectId() : bindingDocument.getDataSchemaId();
@@ -1216,12 +1220,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     AspectModel aspectModel = AspectModel.fromDocument(aspectDefinition);
                     aspectModel.setDigitalTwin(this);
                     aspectModel.setDigitalTwinPropertyId(bindingDocument.getId());
-                    aspectModel.setDigitalTwinPropertyName(propertyName);
+                    aspectModel.setDigitalTwinPropertyName(propertyCode);
                     aspectModel.initializeEntity();
 
-                    DigitalTwinProperty prop = new DigitalTwinProperty(getCode(), propertyDefinitions.get(propertyName), bindingDocument, aspectModel);
-                    propertyCollection.put(propertyName, prop);
-                    propName2AspectCollection.put(propertyName, aspectModel);
+                    DigitalTwinProperty prop = new DigitalTwinProperty(getCode(), propertyDefinitions.get(propertyCode), bindingDocument, aspectModel);
+                    propertyCollection.put(propertyCode, prop);
+                    propName2AspectCollection.put(propertyCode, aspectModel);
                 } catch (Exception e) {
                     log.error("Failed to initialize twin properties.", e);
 
@@ -1964,24 +1968,28 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     //================================================Entity relation operation END=======================================//
 
     //================================================Entity operation START=============================================//
-    @KLServiceDefinition(code = "addTwinEntity", name = "生成孪生体实体", description = "生成孪生体实体")
-    @KLServiceResult(code = "result", name = "生成孪生体实体结果", description = "生成孪生体实体成功时返回true", dataType = "BOOLEAN")
-    public Boolean addTwinEntity(
-            @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode,
-            @KLServiceParameter(code = "description", name = "描述", description = "描述", dataType = "STRING", extraInfos = {"isRequired:false"}) String description,
-            @KLServiceParameter(code = "entityDataId", name = "entityDataId", description = "实体唯一标识", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityDataId,
-            @KLServiceParameter(code = "entityName", name = "实体名称", description = "实体名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityName,
-            @KLServiceParameter(code = "organizationId", name = "组织id", description = "组织id", dataType = "STRING", extraInfos = {"isRequired:false"}) String organizationId,
-            @KLServiceParameter(code = "abilityCode", name = "能力code", description = "能力code", dataType = "STRING", extraInfos = {"isRequired:false"}) String abilityCode,
-            @KLServiceParameter(code = "entityType", name = "实体类型 1-组织实体;2-孪生体实体", description = "实体类型 1-组织实体;2-孪生体实体",
-                    dataType = "INT", extraInfos = {"isRequired:false", "defaultValue:2"}) Integer entityType,
-            @KLServiceParameter(code = "relationCode", name = "关系code", description = "关系code", dataType = "STRING", extraInfos = {"isRequired:false"}) String relationCode,
-            @KLServiceParameter(code = "relationName", name = "关系名称", description = "关系名称", dataType = "STRING", extraInfos = {"isRequired:false"}) String relationName,
-            @KLServiceParameter(code = "entityId", name = "实体id", description = "实体唯一id", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityId,
-            @KLServiceParameter(code = "twinName", name = "孪生体名称", description = "孪生体名称", dataType = "STRING", extraInfos = {"isRequired:false"}) String twinName,
-            @KLServiceParameter(code = "generateType", name = "生成方式: 1-数据驱动生成; 2-用户页面添加;", description = "生成方式: 1-数据驱动生成; 2-用户页面添加; ",
-                    dataType = "INT", extraInfos = {"isRequired:false", "defaultValue:1"}) Integer generateType
-    ) throws Exception {
+//    @KLServiceDefinition(code = "addTwinEntity", name = "生成孪生体实体", description = "生成孪生体实体")
+//    @KLServiceResult(code = "result", name = "生成孪生体实体结果", description = "生成孪生体实体成功时返回true", dataType = "BOOLEAN")
+
+    /**
+     *
+     * @param entityCode 实体编码
+     * @param description 描述
+     * @param entityDataId 实体唯一标识 目前没用
+     * @param entityName 实体名称
+     * @param organizationId 组织id
+     * @param abilityCode 能力code
+     * @param entityType 实体类型 1-组织实体;2-元素实体;3-管理中心实体
+     * @param relationCode 关系code
+     * @param relationName 关系名称
+     * @param entityId 实体id
+     * @param twinName 孪生体名称
+     * @param generateType 生成方式: 1-数据驱动生成; 2-用户页面添加;
+     * @return
+     * @throws Exception
+     */
+    public Boolean addTwinEntity(String entityCode, String description, String entityDataId, String entityName, String organizationId, String abilityCode,
+                                 Integer entityType, String relationCode, String relationName, String entityId, String twinName, Integer generateType ) throws Exception {
         if (!ThreadLocalUtil.isDigitalTwinInfoIntact()) {
 
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Execute environment is not intact[" + ThreadLocalUtil.print() + "] when add digital entity.");
@@ -2055,24 +2063,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             digitalTwinEntityMapper.save(digitalTwinEntity);
 
             if (entityType != 3) {
-                DigitalTwinEntityRelation entityRelation = entityRelationMapper.getEntityRelation(entityCode, abilityCode, organizationId);
-                if (entityRelation == null) {
-                    entityRelation = new DigitalTwinEntityRelation();
-                    entityRelation.setId(idWorker.nextId() + "")
-                            .setEntityId(entityId)
-                            .setEntityCode(entityCode)
-                            .setEntityName(entityName)
-                            .setEntityType(entityType)
-                            .setTwinCode(getCode())
-                            .setTwinId(getId())
-                            .setManageCenterFlag(0)
-                            .setAbilityCode(abilityCode)
-                            .setOrganizationId(organizationId)
-                            .setCreateTime(dateTime)
-                            .setUpdateTime(dateTime);
-                    entityRelationMapper.save(entityRelation);
-                } else {
-                    log.warn("实体关系数据已存在 entityRelation = " + entityRelation);
+                if(StrUtil.isNotEmpty(organizationId)){
+                    String[] organizationIds = organizationId.split(",");
+                    for(String id : organizationIds){
+                        saveEntityRelation(entityId, entityCode, entityName, entityType, id, abilityCode, dateTime);
+                    }
+                }else{
+                    // organizationId为null 说明该实体为根节点组织实体
+                    saveEntityRelation(entityId, entityCode, entityName, entityType, organizationId, abilityCode, dateTime);
                 }
             }
             // 实体创建事件
@@ -2094,6 +2092,28 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         return Boolean.TRUE;
+    }
+
+    public void saveEntityRelation(String entityId, String entityCode, String entityName, Integer entityType, String organizationId, String abilityCode, Date dateTime){
+        DigitalTwinEntityRelation entityRelation = entityRelationMapper.getEntityRelation(entityCode, abilityCode, organizationId);
+        if (entityRelation == null) {
+            entityRelation = new DigitalTwinEntityRelation();
+            entityRelation.setId(idWorker.nextId() + "")
+                    .setEntityId(entityId)
+                    .setEntityCode(entityCode)
+                    .setEntityName(entityName)
+                    .setEntityType(entityType)
+                    .setTwinCode(getCode())
+                    .setTwinId(getId())
+                    .setManageCenterFlag(0)
+                    .setAbilityCode(abilityCode)
+                    .setOrganizationId(organizationId)
+                    .setCreateTime(dateTime)
+                    .setUpdateTime(dateTime);
+            entityRelationMapper.save(entityRelation);
+        } else {
+            log.warn("实体关系数据已存在 entityRelation = " + entityRelation);
+        }
     }
 
     /**

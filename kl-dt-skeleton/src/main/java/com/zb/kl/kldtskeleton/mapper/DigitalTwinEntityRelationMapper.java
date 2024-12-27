@@ -30,6 +30,8 @@ public interface DigitalTwinEntityRelationMapper extends BaseMapper<DigitalTwinE
      */
     void update(DigitalTwinEntityRelation entityRelation);
 
+    void updateByCode(DigitalTwinEntityRelation entityRelation);
+
     void deleteById(String id);
 
     /**
@@ -40,6 +42,8 @@ public interface DigitalTwinEntityRelationMapper extends BaseMapper<DigitalTwinE
      * @return
      */
     DigitalTwinEntityRelation getEntityRelation(@Param("entityCode") String entityCode, @Param("abilityCode") String abilityCode, @Param("organizationId") String organizationId);
+
+    List<DigitalTwinEntityRelation> getEntityRelations(@Param("entityCode") String entityCode, @Param("abilityCode") String abilityCode);
 
     void deleteEntityRelation(@Param("entityCode") String entityCode, @Param("abilityCode") String abilityCode, @Param("organizationId") String organizationId);
 
@@ -52,7 +56,13 @@ public interface DigitalTwinEntityRelationMapper extends BaseMapper<DigitalTwinE
 
     Long countTwinEntityByRelation(@Param("idList") List<String> idList);
 
+    Long countByEntityCode(@Param("entityCode") String entityCode);
+
     List<DigitalTwinEntityRelation> getTwinEntityByEntityType(@Param("abilityCode") String abilityCode, @Param("entityType") Integer entityType, @Param("queryParam") String queryParam);
 
     List<DigitalTwinEntityRelation> getEntityByNode(@Param("abilityCode") String abilityCode, @Param("idList") List<String> idList, @Param("limitCount") Long limitCount, @Param("pageSize") Long pageSize);
+
+    void deleteByEntityAbilityCode(@Param("entityCode") String entityCode, @Param("abilityCode") String abilityCode);
+
+    List<DigitalTwinEntityRelation> getEntityByAbilityCode(@Param("abilityCode") String abilityCode, @Param("entityType") Integer entityType);
 }

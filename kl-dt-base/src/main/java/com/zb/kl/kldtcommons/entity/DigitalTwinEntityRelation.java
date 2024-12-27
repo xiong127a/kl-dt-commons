@@ -97,6 +97,10 @@ public class DigitalTwinEntityRelation {
     @TableField("update_time")
     private Date updateTime;
 
+
+    @TableField(exist = false)
+    private String entityCodeWhere;
+
     public String toString() {
         return "DigitalTwinEntityRelation{" +
                 "id = " + id +
