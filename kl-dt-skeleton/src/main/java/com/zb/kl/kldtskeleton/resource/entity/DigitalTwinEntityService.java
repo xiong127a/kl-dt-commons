@@ -10,6 +10,7 @@ import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlias;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
+import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.RelationshipDefinition;
@@ -56,6 +57,8 @@ public class DigitalTwinEntityService extends ResourceModel {
     private static final String STATUS = "status";
     private static final String MESSAGE = "message";
 
+    private final SnowflakeIdWorker idWorker = new SnowflakeIdWorker(1, 3);
+
     private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
     private static final DigitalTwinEntityRelationMapper entityRelationMapper = SpringContextUtil.getBean(DigitalTwinEntityRelationMapper.class);
 
@@ -81,10 +84,10 @@ public class DigitalTwinEntityService extends ResourceModel {
             dataSet.addRow(buildResult(false, "entityCode = " + entityCode + " 已存在"));
             return dataSet;
         }
-        if (digitalTwinEntityMapper.countByName(entityName) > 0) {
-            dataSet.addRow(buildResult(false, "entityName = " + entityName + " 已存在"));
-            return dataSet;
-        }
+//        if (digitalTwinEntityMapper.countByName(entityName) > 0) {
+//            dataSet.addRow(buildResult(false, "entityName = " + entityName + " 已存在"));
+//            return dataSet;
+//        }
         String id = UUID.randomUUID().toString();
         DigitalTwin digitalTwin = verificationData(entityName, entityCode, twinCode);
         try {
@@ -157,12 +160,12 @@ public class DigitalTwinEntityService extends ResourceModel {
             throw new RuntimeException("addOrganizationEntity entityId 参数不能为null");
         }
         DigitalTwinEntity entity = digitalTwinEntityMapper.getById(entityId);
-        if (!entity.getEntityName().equals(entityName)) {
-            if (digitalTwinEntityMapper.countByName(entityName) > 0) {
-                dataSet.addRow(buildResult(false, "entityName = " + entityName + " 已存在"));
-                return dataSet;
-            }
-        }
+//        if (!entity.getEntityName().equals(entityName)) {
+//            if (digitalTwinEntityMapper.countByName(entityName) > 0) {
+//                dataSet.addRow(buildResult(false, "entityName = " + entityName + " 已存在"));
+//                return dataSet;
+//            }
+//        }
         if (!entity.getEntityCode().equals(entityCode)) {
             if (digitalTwinEntityMapper.countByCode(entityCode) > 0) {
                 dataSet.addRow(buildResult(false, "entityCode = " + entityCode + " 已存在"));
@@ -171,20 +174,18 @@ public class DigitalTwinEntityService extends ResourceModel {
         }
         // 如果是组织实体，并且修改了上级组织，则判断是否是当前组织的子节点
         if(entity.getEntityType() == 1 && !entity.getOrganizationId().equals(organizationId)){
-            List<DigitalTwinEntity> list = digitalTwinEntityMapper.getTwinEntityByEntityType(entity.getAbilityCode(), 1, null);
-            if(CollUtil.isNotEmpty(list)){
-                // 获取organizationId节点下所有子节点
-                Set<String> idSet = new HashSet<>();
-                buildChileTree(entity.getOrganizationId(), list, idSet);
-                if(idSet.contains(organizationId)){
-                    dataSet.addRow(buildResult(false, "不能选择当前组织的下级组织"));
-                    return dataSet;
-                }
+            List<DigitalTwinEntityRelation> list = entityRelationMapper.getTwinEntityByEntityType(entity.getAbilityCode(), 1, null);
+            // 获取organizationId节点下所有子节点
+            Set<String> idSet = new HashSet<>();
+            buildChileTreeByRelation(entity.getOrganizationId(), list, idSet);
+            if(idSet.contains(organizationId)){
+                dataSet.addRow(buildResult(false, "不能选择当前组织的下级组织"));
+                return dataSet;
             }
         }
 
         String preAbilityCode = entity.getAbilityCode();
-        String preOrganizationId = entity.getOrganizationId();
+        String preEntityCode = entity.getEntityCode();
 
         entity.setEntityCode(entityCode);
         entity.setEntityName(entityName);
@@ -195,22 +196,33 @@ public class DigitalTwinEntityService extends ResourceModel {
         entity.setRelationName(relationName);
         digitalTwinEntityMapper.update(entity);
 
-        if (entity.getEntityType() != 3) {
-            DigitalTwinEntityRelation entityRelation = entityRelationMapper.getEntityRelation(entityCode, preAbilityCode, preOrganizationId);
-            if (entityRelation != null) {
-                entityRelation.setAbilityCode(entity.getAbilityCode())
-                        .setEntityCode(entityCode).setEntityName(entityName)
-                        .setOrganizationId(organizationId).setUpdateTime(new DateTime());
-                entityRelationMapper.update(entityRelation);
-            }
-        }else{
-            List<DigitalTwinEntityRelation> entityRelationList = entityRelationMapper.getEntityRelationByEntityCode(entityCode);
-            if(!entityRelationList.isEmpty()){
-                for(DigitalTwinEntityRelation entityRelation : entityRelationList){
-                    entityRelation.setAbilityCode(entity.getAbilityCode())
-                            .setEntityCode(entityCode).setEntityName(entityName)
-                            .setOrganizationId(organizationId).setUpdateTime(new DateTime());
-                    entityRelationMapper.update(entityRelation);
+        // 更新关联表中的数据
+        long entityCodeCount = entityRelationMapper.countByEntityCode(entityCode);
+        if(entityCodeCount > 0){
+            if(StrUtil.isEmpty(organizationId)){
+                DigitalTwinEntityRelation entityRelation = new DigitalTwinEntityRelation();
+                entityRelation.setEntityId(entity.getId()).setEntityCode(entityCode).setEntityName(entityName).setEntityCodeWhere(preEntityCode);
+                entityRelationMapper.updateByCode(entityRelation);
+            }else if(entity.getEntityType() != 3){
+                // 删除原有关联数据
+                DateTime dateTime = DateUtil.date();
+                entityRelationMapper.deleteByEntityAbilityCode(preEntityCode, preAbilityCode);
+                String[] organizationIds = organizationId.split(",");
+                for(String id : organizationIds){
+                    DigitalTwinEntityRelation entityRelation = new DigitalTwinEntityRelation();
+                    entityRelation.setId(idWorker.nextId() + "")
+                            .setEntityId(entityId)
+                            .setEntityCode(entityCode)
+                            .setEntityName(entityName)
+                            .setEntityType(entity.getEntityType())
+                            .setTwinCode(entity.getTwinCode())
+                            .setTwinId(entity.getTwinId())
+                            .setManageCenterFlag(0)
+                            .setAbilityCode(preAbilityCode)
+                            .setOrganizationId(id)
+                            .setCreateTime(dateTime)
+                            .setUpdateTime(dateTime);
+                    entityRelationMapper.save(entityRelation);
                 }
             }
         }
@@ -224,14 +236,20 @@ public class DigitalTwinEntityService extends ResourceModel {
         return dataSet;
     }
 
-    public void buildChileTree(String id, List<DigitalTwinEntity> list, Set<String> idList) {
-        for (DigitalTwinEntity entity : list) {
+    /**
+     *
+     * @param id 实体id
+     * @param list 实体关系列表
+     * @param idList 某一节点下的所有子节点id
+     */
+    public void buildChileTreeByRelation(String id, List<DigitalTwinEntityRelation> list, Set<String> idList) {
+        for (DigitalTwinEntityRelation entity : list) {
             if (CharSequenceUtil.isEmpty(entity.getOrganizationId())) {
                 continue;
             }
             if (entity.getOrganizationId().equals(id)) {
-                idList.add(entity.getId());
-                buildChileTree(entity.getId(), list, idList);
+                idList.add(entity.getEntityId());
+                buildChileTreeByRelation(entity.getEntityId(), list, idList);
             }
         }
     }
@@ -366,15 +384,30 @@ public class DigitalTwinEntityService extends ResourceModel {
         DataSet dataSet = new DataSet(new DataSchemaDefinition(Lists.newArrayList(new FieldDefinition("entityNames", "实体名称集合", DataType.STRING_ARRAY))));
 
         // 查询某一领域下的所有实体(除组织实体)
-        List<DigitalTwinEntity> entityList = digitalTwinEntityMapper.getEntityByAbilityCode(abilityCode);
+        List<DigitalTwinEntityRelation> entityList = entityRelationMapper.getEntityByAbilityCode(abilityCode, 2);
+        if (CollUtil.isEmpty(entityList)) {
+            return dataSet;
+        }
+
+        // 使用 Stream API 过滤出 entityId 不重复的数据
+        List<DigitalTwinEntityRelation> uniqueIdList = entityList.stream()
+                .collect(Collectors.toMap(
+                        DigitalTwinEntityRelation::getEntityId, // key
+                        entity -> entity, // value
+                        (existing, replacement) -> existing // mergeFunction, 保留第一个出现的对象
+                ))
+                .values() // 获取 map 的 values
+                .stream() // 转换为流
+                .toList(); // 收集为列表
+
         // 过滤当前孪生体（包括所有子孪生体）的实体
-        List<String> entityNameList = entityList.stream().filter(entity -> {
+        List<String> entityNameList = uniqueIdList.stream().filter(entity -> {
             DigitalTwin parent = DigitalTwinManager.getInstance().getEntity(entity.getTwinCode());
             if (null == parent) {
                 return false;
             }
             return StringUtils.startsWith(parent.getTwinningDefinition().getLineages(), lineages);
-        }).map(DigitalTwinEntity::getEntityName).toList();
+        }).map(DigitalTwinEntityRelation::getEntityName).toList();
 
         KVCollection kvCollection = new KVCollection();
         kvCollection.put("entityNames", new BasicArray(entityNameList, DataType.STRING_ARRAY));
