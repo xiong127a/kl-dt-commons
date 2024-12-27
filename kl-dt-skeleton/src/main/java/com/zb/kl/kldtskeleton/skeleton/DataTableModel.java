@@ -24,7 +24,6 @@ import lombok.experimental.Accessors;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
 
-import java.lang.reflect.Array;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -220,7 +219,7 @@ public class DataTableModel extends BaseAspectModel {
 
     @Override
     public ModelType getModelType() {
-        return ModelType.DataTableModel;
+        return ModelType.DataTable;
     }
 
     @Override
