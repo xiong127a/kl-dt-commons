@@ -14,6 +14,7 @@ import lombok.experimental.FieldDefaults;
 @Setter
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class Organization {
+    String organizationId;
     String organizationCode;
     String organizationName;
 
