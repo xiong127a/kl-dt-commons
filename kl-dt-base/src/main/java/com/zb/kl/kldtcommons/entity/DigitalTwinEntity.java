@@ -136,6 +136,12 @@ public class DigitalTwinEntity {
     private String relationName;
 
     /**
+     * 组织code
+     */
+    @TableField("ORGANIZATION_CODE")
+    private String organizationCode;
+
+    /**
      * 创建时间
      */
     @JsonFormat(pattern = DatePattern.NORM_DATETIME_PATTERN, timezone = "Asia/Shanghai")
@@ -154,8 +160,6 @@ public class DigitalTwinEntity {
 
     @TableField(exist = false)
     private String organizationName;
-    @TableField(exist = false)
-    private String organizationCode;
     @TableField(exist = false)
     private List<String> orgIds;
     @TableField(exist = false)
