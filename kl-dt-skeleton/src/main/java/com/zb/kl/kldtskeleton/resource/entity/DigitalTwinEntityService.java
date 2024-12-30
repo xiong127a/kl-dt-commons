@@ -436,8 +436,8 @@ public class DigitalTwinEntityService extends ResourceModel {
                     extraInfos = {"isRequired:false"}) String organizationCode,
             @KLServiceParameter(code = "twinCode", name = "孪生体编码", dataType = "STRING",
                     extraInfos = {"isRequired:true"}) String twinCode,
-            @KLServiceParameter(code = "propCodes", name = "筛选条件", description = "属性编码字符串数组", dataType = "STRING_ARRAY",
-                    extraInfos = {"isRequired:false"}) List<String> propCodes,
+            @KLServiceParameter(code = "selectPropCodes", name = "筛选条件", description = "属性编码字符串数组", dataType = "STRING_ARRAY",
+                    extraInfos = {"isRequired:false"}) List<String> selectPropCodes,
             @KLServiceParameter(code = "filter", name = "过滤条件", description = "过滤条件", dataType = "STRING",
                     extraInfos = {"isRequired:false"}) String filter,
             @KLServiceParameter(code = "maxResultCount", name = "最大返回数量", description = "整型，必须，默认及最大值10000", dataType = "INT",
@@ -450,8 +450,8 @@ public class DigitalTwinEntityService extends ResourceModel {
         List<PropertyDefinition> propertyDefinitions = result.digitalTwin().getTwinningDefinition().getProperties()
                 .stream()
                 .filter(propertyDefinition -> {
-                    if (null != propCodes && !propCodes.isEmpty()) {
-                        return propCodes.contains(propertyDefinition.getCode());
+                    if (null != selectPropCodes && !selectPropCodes.isEmpty()) {
+                        return selectPropCodes.contains(propertyDefinition.getCode());
                     }
                     return true;
                 })
@@ -518,13 +518,13 @@ public class DigitalTwinEntityService extends ResourceModel {
         String filterPropCodes = null;
         if (null != filter && !filter.isEmpty()) {
             JSONObject jsonObject = JSONUtilities.readJSON(filter);
-            if (!jsonObject.has("propCode") || !jsonObject.has("filters") || !jsonObject.has("type")) {
+            if (!jsonObject.has("filterPropCodes") || !jsonObject.has("filters") || !jsonObject.has("type")) {
                 log.error("Specify the query attribute face and specify the filter criteria.");
 
                 throw CommonException.error("Specify the query attribute face and specify the filter criteria.");
             }
 
-            filterPropCodes = jsonObject.getString("propCode");
+            filterPropCodes = jsonObject.getString("filterPropCodes");
             String conditionType = jsonObject.getString("type");
 
             if ("AND".equalsIgnoreCase(conditionType)) {
