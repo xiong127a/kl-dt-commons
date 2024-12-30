@@ -426,11 +426,23 @@ public class AspectModel extends BaseAspectModel implements IEventObserver {
 
     public void initBuildInProperties() {
         Map<String, PropertyDefinition> propertyDefinitions = getPropertyDefinitions();
-
         Map<String, AspectProperty> propertyLinkedHashMap = getPropertyCollection().computeIfAbsent(ThreadLocalUtil.getEntityCode(), k -> Maps.newLinkedHashMap());
 
+        boolean needInit = true;
+
+        // 如果内存中没有将要初始化的属性，则初始化，否则不初始化
+        String currentProp = getDigitalTwinPropertyName() + "#" + propertyDefinitions.keySet().stream().toList().get(0);
+        for (String waitCompareProp : propertyLinkedHashMap.keySet()) {
+
+            if (currentProp.equals(getDigitalTwinPropertyName() + "#" + waitCompareProp)) {
+                needInit = false;
+                break;
+            }
+        }
+
         //Aim at entity data already deleted, but memory data not deleted.
-        if (propertyDefinitions.size() != propertyLinkedHashMap.size() || !getIgniteCacheAble().hasHashKey(getEntityDataKey(), getDigitalTwinPropertyName() + INIT_PROP_FLAG)) {
+        if (needInit || propertyDefinitions.size() != propertyLinkedHashMap.size() || !getIgniteCacheAble().hasHashKey(getEntityDataKey(), getDigitalTwinPropertyName() + INIT_PROP_FLAG)) {
+
 
             String hashKey;
             //初始化数字模型内置属性
@@ -487,11 +499,6 @@ public class AspectModel extends BaseAspectModel implements IEventObserver {
         initBuildInProperties();
 
         AspectProperty aspectProperty = getPropertyCollection().get(ThreadLocalUtil.getEntityCode()).get(propertyName);
-
-        //内存中不为空，直接返回，如果内存中为空，则再去缓存中获取
-        if (null != aspectProperty.getTimeValue() && null != aspectProperty.getTimeValue().getValue()) {
-            return aspectProperty;
-        }
 
         Object propValJsonStr = getIgniteCacheAble().getHashValue(getEntityDataKey(), getDigitalTwinPropertyName() + "_" + propertyName);
 
@@ -936,5 +943,31 @@ public class AspectModel extends BaseAspectModel implements IEventObserver {
         }
 
         return getPropertyValues(names);
+    }
+
+    public DataSet getAllPropertyValue() throws Exception {
+        DataSet result = new DataSet();
+
+        KVCollection values = new KVCollection();
+
+        for (PropertyDefinition propertyDefinition : getPropertyDefinitions().values()) {
+            if (INIT_PROP_FLAG.equalsIgnoreCase(propertyDefinition.getCode())) {
+                //not need handle if it's INIT_PROP_FLAG
+                continue;
+            }
+
+            if (INNER_PROPERTIES.contains(propertyDefinition.getCode()) || "showName".equals(propertyDefinition.getCode())) {
+                continue;
+            }
+
+            AspectProperty prop = internalGetProperty(propertyDefinition.getCode());
+
+            result.addField(new FieldDefinition(getDigitalTwinPropertyName() + "#" + propertyDefinition.getCode(), propertyDefinition.getDataType()));
+            values.put(getDigitalTwinPropertyName() + "#" + propertyDefinition.getCode(), prop.getTimeValue().getValue());
+        }
+
+        result.addRow(values);
+
+        return result;
     }
 }

@@ -361,7 +361,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         kvCollection.put("twinId", new BasicString(associationEntity.getTwinId()));
         kvCollection.put("entityCode", new BasicString(associationEntity.getEntityCode()));
         kvCollection.put("relationTwinCode", new BasicString(associationEntity.getRelationTwinCode()));
-        kvCollection.put("linkType",new BasicString(associationEntity.getLinkType().name()));
+        kvCollection.put("linkType", new BasicString(associationEntity.getLinkType().name()));
 
         List<AssociationEntity.RelatedEntity> relatedEntities = associationEntity.getRelatedEntities();
         if (CollUtil.isNotEmpty(relatedEntities)) {
@@ -2040,6 +2040,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             if (generateType == null) {
                 generateType = 1;
             }
+
+            DigitalTwinEntity organizationEntity = digitalTwinEntityMapper.getById(organizationId);
             DateTime dateTime = DateUtil.date();
             DigitalTwinEntity digitalTwinEntity = DigitalTwinEntity.builder()
                     .id(entityId)
@@ -2055,6 +2057,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     .updateTime(dateTime)
                     .description(description)
                     .organizationId(organizationId)
+                    .organizationCode(organizationEntity != null ? organizationEntity.getEntityCode() : null)
                     .entityType(entityType)
                     .relationCode(relationCode)
                     .relationName(relationName)
@@ -2540,6 +2543,34 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return twinProperty.getAspectModel().getMultiPropertyValue(aspectPropertyNames);
     }
 
+    public DataSet getMultiAspectValues(String propertyCodes) throws Exception {
+        if (StringUtils.isBlank(propertyCodes)) {
+            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Argument[" + propertyCodes + "] can't be null or empty.");
+        }
+
+        //Set schema
+        List<FieldDefinition> fieldDefinitions = Lists.newArrayList();
+        for (String propertyCode : propertyCodes.split(",")) {
+
+            if (null != getProperty(propertyCode) && !INNER_PROPERTIES.contains(propertyCode)) {
+                Map<String, PropertyDefinition> aspectPropertyDefinitions = getProperty(propertyCode).getAspectModel().getPropertyDefinitions();
+                for (Map.Entry<String, PropertyDefinition> aspectDefinitionEntry : aspectPropertyDefinitions.entrySet()) {
+                    fieldDefinitions.add(new FieldDefinition(propertyCode + "#" + aspectDefinitionEntry.getKey(), aspectDefinitionEntry.getValue().getDataType()));
+                }
+            }
+        }
+        DataSet dataSet = new DataSet(new DataSchemaDefinition(fieldDefinitions));
+
+        for (String propertyCode : propertyCodes.split(",")) {
+
+            if (null != getProperty(propertyCode) && !INNER_PROPERTIES.contains(propertyCode)) {
+                dataSet.addRowsFrom(getProperty(propertyCode).getAspectModel().getAllPropertyValue(), false);
+            }
+        }
+
+        return dataSet;
+    }
+
     @KLServiceDefinition(code = "getAllValues", name = "获取实体所有非时序属性上,数字模型所有字段值", description = "获取实体所有非时序属性上,数字模型所有字段值")
     @KLServiceResult(code = "result", name = "实体所有非时序属性上,数字模型所有字段值", description = "实体所有非时序属性上,数字模型所有字段值", dataType = "DATASET")
     public DataSet getAllValues() throws Exception {
@@ -2552,9 +2583,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 PropertyDefinition propertyDefinition = propertyDefinitionMap.get(propertyCode);
 
                 //展示非时序属性
-                if (propertyDefinition.getIsLogged()) {
+                /*if (propertyDefinition.getIsLogged()) {
                     continue;
-                }
+                }*/
 
                 fieldDefinitions.add(new FieldDefinition(propertyCode, propertyDefinition.getName(), propertyDefinition.getDescription(), DataType.DATASET));
             }
@@ -2569,12 +2600,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             for (Map.Entry<String, AspectModel> aspectModelEntry : propName2AspectCollection.entrySet()) {
 
-                PropertyDefinition propertyDefinition = propertyDefinitionMap.get(aspectModelEntry.getKey());
+                /*PropertyDefinition propertyDefinition = propertyDefinitionMap.get(aspectModelEntry.getKey());
 
                 //展示非时序属性
                 if (propertyDefinition.getIsLogged()) {
                     continue;
-                }
+                }*/
 
                 String propertyCode = aspectModelEntry.getKey();
                 AspectModel aspectModel = aspectModelEntry.getValue();

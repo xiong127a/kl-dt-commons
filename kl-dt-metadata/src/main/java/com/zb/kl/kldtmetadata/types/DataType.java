@@ -1,6 +1,5 @@
 package com.zb.kl.kldtmetadata.types;
 
-import cn.hutool.log.Log;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtmetadata.types.basictypes.*;

@@ -7,14 +7,13 @@ import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.StrUtil;
 import com.google.common.collect.Lists;
 import com.zb.kl.kldtcommons.common.Constant;
+import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlias;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
+import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
 import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
-import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
-import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
-import com.zb.kl.kldtmetadata.metadata.RelationshipDefinition;
-import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
+import com.zb.kl.kldtmetadata.metadata.*;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLResources;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
@@ -25,8 +24,10 @@ import com.zb.kl.kldtmetadata.types.basictypes.BasicArray;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicBoolean;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
+import com.zb.kl.kldtmetadata.types.data.filters.*;
 import com.zb.kl.kldtmetadata.utils.DataSchemaDefinitionFactory;
 import com.zb.kl.kldtmetadata.utils.DataSetInstanceFactory;
+import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityAliasMapper;
@@ -38,6 +39,9 @@ import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.jetbrains.annotations.NotNull;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -71,7 +75,7 @@ public class DigitalTwinEntityService extends ResourceModel {
             @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING") String entityCode,
             @KLServiceParameter(code = "twinCode", name = "孪生体code", description = "孪生体code", dataType = "STRING") String twinCode,
             @KLServiceParameter(code = "twinName", name = "孪生体名称", description = "孪生体名称", dataType = "STRING") String twinName,
-            @KLServiceParameter(code = "organizationId", name = "上级组织", description = "上级组织", dataType = "STRING") String organizationId,
+            @KLServiceParameter(code = "organizationId", name = "上级组织id", description = "上级组织id", dataType = "STRING") String organizationId,
             @KLServiceParameter(code = "description", name = "描述", description = "描述", dataType = "STRING") String description,
             @KLServiceParameter(code = "abilityCode", name = "能力code", description = "能力code", dataType = "STRING") String abilityCode,
             @KLServiceParameter(code = "entityType", name = "实体类型 1-组织实体;2-孪生体实体", description = "实体类型 1-组织实体;2-元素实体;3-管理中心实体", dataType = "INT") Integer entityType,
@@ -173,12 +177,12 @@ public class DigitalTwinEntityService extends ResourceModel {
             }
         }
         // 如果是组织实体，并且修改了上级组织，则判断是否是当前组织的子节点
-        if(entity.getEntityType() == 1 && !entity.getOrganizationId().equals(organizationId)){
+        if (entity.getEntityType() == 1 && !entity.getOrganizationId().equals(organizationId)) {
             List<DigitalTwinEntityRelation> list = entityRelationMapper.getTwinEntityByEntityType(entity.getAbilityCode(), 1, null);
             // 获取organizationId节点下所有子节点
             Set<String> idSet = new HashSet<>();
             buildChileTreeByRelation(entity.getOrganizationId(), list, idSet);
-            if(idSet.contains(organizationId)){
+            if (idSet.contains(organizationId)) {
                 dataSet.addRow(buildResult(false, "不能选择当前组织的下级组织"));
                 return dataSet;
             }
@@ -198,17 +202,17 @@ public class DigitalTwinEntityService extends ResourceModel {
 
         // 更新关联表中的数据
         long entityCodeCount = entityRelationMapper.countByEntityCode(entityCode);
-        if(entityCodeCount > 0){
-            if(StrUtil.isEmpty(organizationId)){
+        if (entityCodeCount > 0) {
+            if (StrUtil.isEmpty(organizationId)) {
                 DigitalTwinEntityRelation entityRelation = new DigitalTwinEntityRelation();
                 entityRelation.setEntityId(entity.getId()).setEntityCode(entityCode).setEntityName(entityName).setEntityCodeWhere(preEntityCode);
                 entityRelationMapper.updateByCode(entityRelation);
-            }else if(entity.getEntityType() != 3){
+            } else if (entity.getEntityType() != 3) {
                 // 删除原有关联数据
                 DateTime dateTime = DateUtil.date();
                 entityRelationMapper.deleteByEntityAbilityCode(preEntityCode, preAbilityCode);
                 String[] organizationIds = organizationId.split(",");
-                for(String id : organizationIds){
+                for (String id : organizationIds) {
                     DigitalTwinEntityRelation entityRelation = new DigitalTwinEntityRelation();
                     entityRelation.setId(idWorker.nextId() + "")
                             .setEntityId(entityId)
@@ -228,7 +232,7 @@ public class DigitalTwinEntityService extends ResourceModel {
         }
 
         List<DigitalTwinEntityAlias> aliasList = aliasMapper.getEntityAliasList(entityId);
-        if(CollUtil.isNotEmpty(aliasList)){
+        if (CollUtil.isNotEmpty(aliasList)) {
             aliasMapper.updateEntityName(entityName, entityId);
         }
 
@@ -274,14 +278,14 @@ public class DigitalTwinEntityService extends ResourceModel {
         twinEntity.setEntityName(null);
 
         List<String> idList = null;
-        if(StrUtil.isNotEmpty(param)){
+        if (StrUtil.isNotEmpty(param)) {
             List<DigitalTwinEntityAlias> aliasList = aliasMapper.getListByAliasName(param);
-            if(!aliasList.isEmpty()){
+            if (!aliasList.isEmpty()) {
                 idList = aliasList.stream().map(DigitalTwinEntityAlias::getEntityId).toList();
                 twinEntity.setIdList(idList);
             }
         }
-        if(idList != null && !idList.isEmpty()){
+        if (idList != null && !idList.isEmpty()) {
             List<DigitalTwinEntity> twinEntityAlias = digitalTwinEntityMapper.entityRelationPage(twinEntity, 0L, 999L, null);
             // 合并两个列表
             List<DigitalTwinEntity> combinedList = Stream.concat(twinEntities.stream(), twinEntityAlias.stream()).toList();
@@ -307,8 +311,8 @@ public class DigitalTwinEntityService extends ResourceModel {
             result.put("twinName", new BasicString(entity.getTwinName()));
             // 获取别名
             List<DigitalTwinEntityAlias> list = aliasMapper.getEntityAliasList(entity.getId());
-            if(CollUtil.isNotEmpty(list)){
-                for(DigitalTwinEntityAlias alias: list){
+            if (CollUtil.isNotEmpty(list)) {
+                for (DigitalTwinEntityAlias alias : list) {
                     aliasList.add(alias.getAlias());
                 }
             }
@@ -370,12 +374,12 @@ public class DigitalTwinEntityService extends ResourceModel {
             throw new RuntimeException("getEntityByTwinCode abilityCode 和 twinCode 参数不能为null");
         }
         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
-        if(digitalTwin == null){
+        if (digitalTwin == null) {
             log.error("没有当前孪生体 {}", twinCode);
             throw new RuntimeException("没有当前孪生体 " + twinCode);
         }
         TwinningDefinition twinDef = digitalTwin.getTwinningDefinition();
-        if(twinDef == null){
+        if (twinDef == null) {
             log.error("该孪生体={}定义为null ", twinCode);
             throw new RuntimeException("该孪生体={}定义为null " + twinCode);
         }
@@ -421,6 +425,260 @@ public class DigitalTwinEntityService extends ResourceModel {
         result.put(STATUS, new BasicBoolean(status));
         result.put(MESSAGE, new BasicString(msg));
         return result;
+    }
+
+    @KLServiceDefinition(code = "filter", name = "根据孪生体各属性面字段当前值，筛选过滤实体")
+    @KLServiceResult(code = "result", name = "过滤结果", dataType = "DATASET")
+    public DataSet filter(
+            @KLServiceParameter(code = "abilityCode", name = "能力中心编码", dataType = "STRING",
+                    extraInfos = {"isRequired:true"}) String abilityCode,
+            @KLServiceParameter(code = "organizationCode", name = "组织编码", dataType = "STRING",
+                    extraInfos = {"isRequired:false"}) String organizationCode,
+            @KLServiceParameter(code = "twinCode", name = "孪生体编码", dataType = "STRING",
+                    extraInfos = {"isRequired:true"}) String twinCode,
+            @KLServiceParameter(code = "propCodes", name = "筛选条件", description = "属性编码字符串数组", dataType = "STRING_ARRAY",
+                    extraInfos = {"isRequired:false"}) List<String> propCodes,
+            @KLServiceParameter(code = "filter", name = "过滤条件", description = "过滤条件", dataType = "STRING",
+                    extraInfos = {"isRequired:false"}) String filter,
+            @KLServiceParameter(code = "maxResultCount", name = "最大返回数量", description = "整型，必须，默认及最大值10000", dataType = "INT",
+                    extraInfos = {"isRequired:true", "defaultValue:10000"}) Integer maxResultCount) {
+
+        // 查询符合条件的实体集合
+        Result result = getResult(abilityCode, organizationCode, twinCode, filter);
+
+        DataSet dataSet = new DataSet();
+        List<PropertyDefinition> propertyDefinitions = result.digitalTwin().getTwinningDefinition().getProperties()
+                .stream()
+                .filter(propertyDefinition -> {
+                    if (null != propCodes && !propCodes.isEmpty()) {
+                        return propCodes.contains(propertyDefinition.getCode());
+                    }
+                    return true;
+                })
+                .toList();
+        DataSchemaDefinition schema = new DataSchemaDefinition(new ArrayList<>(propertyDefinitions));
+        dataSet.setSchema(schema);
+
+        for (DigitalTwinEntity entity : result.entityList()) {
+            LocalStoreInfo localStoreInfo = LocalStoreInfo.builder()
+                    .abilityCode(abilityCode)
+                    .twinCode(twinCode)
+                    .entityCode(entity.getEntityCode())
+                    .entityDataId(entity.getEntityCode()).build();
+
+            try (DigitalEntityReserver ignore = new DigitalEntityReserver(localStoreInfo)) {
+
+                if (null != result.filterPropCodes()) {
+                    DataSet aspectValue = result.digitalTwin().getMultiAspectValues(result.filterPropCodes());
+
+                    aspectValue.filterRows(result.filterCollection());
+
+                    // 符合条件，添加到返回结果集
+                    if (!aspectValue.getData().isEmpty()) {
+                        DataSet allValues = result.digitalTwin().getAllValues();
+                        dataSet.addRowsFrom(allValues, false);
+                    }
+                } else {
+                    DataSet allValues = result.digitalTwin().getAllValues();
+                    dataSet.addRowsFrom(allValues, false);
+                }
+
+                if (dataSet.getRowCount() >= maxResultCount) {
+                    break;
+                }
+
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+
+        }
+        return dataSet;
+    }
+
+    @NotNull
+    private static Result getResult(String abilityCode, String organizationCode, String twinCode, String filter) {
+        TwinEntityQuery twinEntityQuery = new TwinEntityQuery();
+        twinEntityQuery.setAbilityCode(abilityCode);
+        twinEntityQuery.setTwinCode(twinCode);
+        if (null != organizationCode && !organizationCode.isEmpty()) {
+            twinEntityQuery.setOrganizationCode(organizationCode);
+        }
+        List<DigitalTwinEntity> entityList = digitalTwinEntityMapper.getDigitalTwinEntityList(twinEntityQuery);
+
+        // 根据IFilter对象进行过滤
+        DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
+        if (null == digitalTwin) {
+            log.error("The twin instance[twinCode={}] does not exist.", twinCode);
+
+            throw CommonException.error(String.format("The twin instance[twinCode=%s] does not exist.", twinCode));
+        }
+
+        // 将字符串转换为IFilter对象
+        FilterCollection filterCollection = null;
+        String filterPropCodes = null;
+        if (null != filter && !filter.isEmpty()) {
+            JSONObject jsonObject = JSONUtilities.readJSON(filter);
+            if (!jsonObject.has("propCode") || !jsonObject.has("filters") || !jsonObject.has("type")) {
+                log.error("Specify the query attribute face and specify the filter criteria.");
+
+                throw CommonException.error("Specify the query attribute face and specify the filter criteria.");
+            }
+
+            filterPropCodes = jsonObject.getString("propCode");
+            String conditionType = jsonObject.getString("type");
+
+            if ("AND".equalsIgnoreCase(conditionType)) {
+                filterCollection = new AndFilterCollection();
+            } else if ("OR".equalsIgnoreCase(conditionType)) {
+                filterCollection = new OrFilterCollection();
+            }
+            if (null == filterCollection) {
+                throw CommonException.error("Filtering inter-condition relationships should only be and or OR.");
+            }
+
+            JSONArray filters = jsonObject.getJSONArray("filters");
+            if (!filters.isEmpty()) {
+
+                JSONObject filterJsonObject;
+                String filterType;
+                String fieldName;
+                RangeFilter rangeFilter;
+                for (Object filterObj : filters) {
+
+                    filterJsonObject = JSONUtilities.readJSON(filterObj.toString());
+
+                    if (!filterJsonObject.has("type") || !filterJsonObject.has("fieldName")) {
+                        log.error("Specify the filter criteria type or fieldName.");
+                        throw CommonException.error("Specify the filter criteria type or fieldName.");
+                    }
+                    filterType = filterJsonObject.getString("type");
+                    fieldName = filterJsonObject.getString("fieldName");
+
+                    switch (filterType) {
+                        case "LT":
+                            if (filterJsonObject.has("caseSensitive")) {
+                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.LT, filterJsonObject.get("value"), filterJsonObject.getBoolean("caseSensitive"));
+                            } else {
+                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.LT, filterJsonObject.get("value"));
+                            }
+
+                            filterCollection.addFilter(rangeFilter);
+                            break;
+                        case "LE":
+                            if (filterJsonObject.has("caseSensitive")) {
+                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.LE, filterJsonObject.get("value"), filterJsonObject.getBoolean("caseSensitive"));
+                            } else {
+                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.LE, filterJsonObject.get("value"));
+                            }
+
+                            filterCollection.addFilter(rangeFilter);
+                            break;
+                        case "EQ":
+                            if (filterJsonObject.has("caseSensitive")) {
+                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.EQ, filterJsonObject.get("value"), filterJsonObject.getBoolean("caseSensitive"));
+                            } else {
+                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.EQ, filterJsonObject.get("value"));
+                            }
+
+                            filterCollection.addFilter(rangeFilter);
+                            break;
+                        case "GE":
+                            if (filterJsonObject.has("caseSensitive")) {
+                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.GE, filterJsonObject.get("value"), filterJsonObject.getBoolean("caseSensitive"));
+                            } else {
+                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.GE, filterJsonObject.get("value"));
+                            }
+
+                            filterCollection.addFilter(rangeFilter);
+                            break;
+                        case "GT":
+                            if (filterJsonObject.has("caseSensitive")) {
+                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.GT, filterJsonObject.get("value"), filterJsonObject.getBoolean("caseSensitive"));
+                            } else {
+                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.GT, filterJsonObject.get("value"));
+                            }
+
+                            filterCollection.addFilter(rangeFilter);
+                            break;
+                        case "NE":
+                            if (filterJsonObject.has("caseSensitive")) {
+                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.NE, filterJsonObject.get("value"), filterJsonObject.getBoolean("caseSensitive"));
+                            } else {
+                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.NE, filterJsonObject.get("value"));
+                            }
+
+                            filterCollection.addFilter(rangeFilter);
+                            break;
+                        case "IN":
+                            if (!filterJsonObject.has("values") || !filterJsonObject.has("inclusive")) {
+                                log.error("Missing data set or inclusive.");
+
+                                throw CommonException.error("Missing data set or inclusive.");
+                            }
+
+                            if (filterJsonObject.has("caseSensitive")) {
+                                filterCollection.addFilter(new SetFilter(fieldName, filterJsonObject.getJSONArray("values").toList(),
+                                        filterJsonObject.getBoolean("inclusive"), filterJsonObject.getBoolean("caseSensitive")));
+                            } else {
+                                filterCollection.addFilter(new SetFilter(fieldName, filterJsonObject.getJSONArray("values").toList(),
+                                        filterJsonObject.getBoolean("inclusive")));
+                            }
+
+                            break;
+                    }
+                }
+            }
+        }
+        return new Result(entityList, digitalTwin, filterCollection, filterPropCodes);
+    }
+
+    private record Result(List<DigitalTwinEntity> entityList, DigitalTwin digitalTwin,
+                          FilterCollection filterCollection, String filterPropCodes) {
+    }
+
+    @KLServiceDefinition(code = "count", name = "根据孪生体各属性面字段当前值，统计符合过滤条件的实体数量")
+    @KLServiceResult(code = "result", name = "过滤结果", dataType = "INT")
+    public Integer count(
+            @KLServiceParameter(code = "abilityCode", name = "能力中心编码", dataType = "STRING",
+                    extraInfos = {"isRequired:true"}) String abilityCode,
+            @KLServiceParameter(code = "organizationCode", name = "组织编码", dataType = "STRING",
+                    extraInfos = {"isRequired:false"}) String organizationCode,
+            @KLServiceParameter(code = "twinCode", name = "孪生体编码", dataType = "STRING",
+                    extraInfos = {"isRequired:true"}) String twinCode,
+            @KLServiceParameter(code = "filter", name = "过滤条件", description = "过滤条件", dataType = "STRING",
+                    extraInfos = {"isRequired:false"}) String filter) {
+        Result result = getResult(abilityCode, organizationCode, twinCode, filter);
+
+        if (null == result.filterPropCodes) {
+            return result.entityList.size();
+        }
+
+        int count = 0;
+        for (DigitalTwinEntity entity : result.entityList()) {
+            LocalStoreInfo localStoreInfo = LocalStoreInfo.builder()
+                    .abilityCode(abilityCode)
+                    .twinCode(twinCode)
+                    .entityCode(entity.getEntityCode())
+                    .entityDataId(entity.getEntityCode()).build();
+
+            try (DigitalEntityReserver ignore = new DigitalEntityReserver(localStoreInfo)) {
+
+                if (null != result.filterPropCodes()) {
+                    DataSet aspectValue = result.digitalTwin().getMultiAspectValues(result.filterPropCodes());
+
+                    aspectValue.filterRows(result.filterCollection());
+
+                    // 符合条件，添加到返回结果集
+                    if (!aspectValue.getData().isEmpty()) {
+                        count++;
+                    }
+                }
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        }
+
+        return count;
     }
 
 }
