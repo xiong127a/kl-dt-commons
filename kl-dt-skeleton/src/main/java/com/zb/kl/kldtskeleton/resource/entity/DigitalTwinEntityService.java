@@ -459,6 +459,7 @@ public class DigitalTwinEntityService extends ResourceModel {
         DataSchemaDefinition schema = new DataSchemaDefinition(new ArrayList<>(propertyDefinitions));
         dataSet.setSchema(schema);
 
+        KVCollection param;
         for (DigitalTwinEntity entity : result.entityList()) {
             LocalStoreInfo localStoreInfo = LocalStoreInfo.builder()
                     .abilityCode(abilityCode)
@@ -469,17 +470,19 @@ public class DigitalTwinEntityService extends ResourceModel {
             try (DigitalEntityReserver ignore = new DigitalEntityReserver(localStoreInfo)) {
 
                 if (null != result.filterPropCodes()) {
-                    DataSet aspectValue = result.digitalTwin().getMultiAspectValues(result.filterPropCodes());
+                    param = new KVCollection();
+                    param.put("propertyCodes", new BasicString(result.filterPropCodes));
+                    DataSet aspectValue = result.digitalTwin.executeService("getMultiAspectValues", param);
 
                     aspectValue.filterRows(result.filterCollection());
 
                     // 符合条件，添加到返回结果集
                     if (!aspectValue.getData().isEmpty()) {
-                        DataSet allValues = result.digitalTwin().getAllValues();
+                        DataSet allValues = result.digitalTwin.executeService("getAllValues", new KVCollection());
                         dataSet.addRowsFrom(allValues, false);
                     }
                 } else {
-                    DataSet allValues = result.digitalTwin().getAllValues();
+                    DataSet allValues = result.digitalTwin.executeService("getAllValues", new KVCollection());
                     dataSet.addRowsFrom(allValues, false);
                 }
 
@@ -654,6 +657,7 @@ public class DigitalTwinEntityService extends ResourceModel {
         }
 
         int count = 0;
+        KVCollection param;
         for (DigitalTwinEntity entity : result.entityList()) {
             LocalStoreInfo localStoreInfo = LocalStoreInfo.builder()
                     .abilityCode(abilityCode)
@@ -664,7 +668,9 @@ public class DigitalTwinEntityService extends ResourceModel {
             try (DigitalEntityReserver ignore = new DigitalEntityReserver(localStoreInfo)) {
 
                 if (null != result.filterPropCodes()) {
-                    DataSet aspectValue = result.digitalTwin().getMultiAspectValues(result.filterPropCodes());
+                    param = new KVCollection();
+                    param.put("propertyCodes", new BasicString(result.filterPropCodes));
+                    DataSet aspectValue = result.digitalTwin.executeService("getMultiAspectValues", param);
 
                     aspectValue.filterRows(result.filterCollection());
 

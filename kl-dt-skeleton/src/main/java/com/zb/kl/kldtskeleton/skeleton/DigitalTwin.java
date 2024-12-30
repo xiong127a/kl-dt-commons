@@ -2065,12 +2065,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             digitalTwinEntityMapper.save(digitalTwinEntity);
 
             if (entityType != 3) {
-                if(StrUtil.isNotEmpty(organizationId)){
+                if (StrUtil.isNotEmpty(organizationId)) {
                     String[] organizationIds = organizationId.split(",");
-                    for(String id : organizationIds){
+                    for (String id : organizationIds) {
                         saveEntityRelation(entityId, entityCode, entityName, entityType, id, abilityCode, dateTime);
                     }
-                }else{
+                } else {
                     // organizationId为null 说明该实体为根节点组织实体
                     saveEntityRelation(entityId, entityCode, entityName, entityType, organizationId, abilityCode, dateTime);
                 }
@@ -2096,7 +2096,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return Boolean.TRUE;
     }
 
-    public void saveEntityRelation(String entityId, String entityCode, String entityName, Integer entityType, String organizationId, String abilityCode, Date dateTime){
+    public void saveEntityRelation(String entityId, String entityCode, String entityName, Integer entityType, String organizationId, String abilityCode, Date dateTime) {
         DigitalTwinEntityRelation entityRelation = entityRelationMapper.getEntityRelation(entityCode, abilityCode, organizationId);
         if (entityRelation == null) {
             entityRelation = new DigitalTwinEntityRelation();
@@ -2543,7 +2543,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return twinProperty.getAspectModel().getMultiPropertyValue(aspectPropertyNames);
     }
 
-    public DataSet getMultiAspectValues(String propertyCodes) throws Exception {
+    @KLServiceDefinition(code = "getMultiAspectValues", name = "获取孪生体多个属性字段值", description = "获取孪生体多个属性字段值")
+    @KLServiceResult(code = "result", name = "孪生体多个属性字段值", description = "孪生体多个属性字段值", dataType = "DATASET")
+    public DataSet getMultiAspectValues(
+            @KLServiceParameter(code = "propertyCodes", name = "属性编码集合", dataType = "STRING", description = "属性编码集合，多个以逗号分割") String propertyCodes
+    ) throws Exception {
         if (StringUtils.isBlank(propertyCodes)) {
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Argument[" + propertyCodes + "] can't be null or empty.");
         }
