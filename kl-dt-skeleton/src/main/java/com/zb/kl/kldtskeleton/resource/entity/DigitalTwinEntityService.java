@@ -20,9 +20,7 @@ import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.DataType;
-import com.zb.kl.kldtmetadata.types.basictypes.BasicArray;
-import com.zb.kl.kldtmetadata.types.basictypes.BasicBoolean;
-import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
+import com.zb.kl.kldtmetadata.types.basictypes.*;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.types.data.filters.*;
 import com.zb.kl.kldtmetadata.utils.DataSchemaDefinitionFactory;
@@ -459,7 +457,8 @@ public class DigitalTwinEntityService extends ResourceModel {
         DataSchemaDefinition schema = new DataSchemaDefinition(new ArrayList<>(propertyDefinitions));
         dataSet.setSchema(schema);
 
-        KVCollection param;
+        KVCollection param = new KVCollection();
+        DataSet filterDataSet;
         for (DigitalTwinEntity entity : result.entityList()) {
             LocalStoreInfo localStoreInfo = LocalStoreInfo.builder()
                     .abilityCode(abilityCode)
@@ -470,26 +469,59 @@ public class DigitalTwinEntityService extends ResourceModel {
             try (DigitalEntityReserver ignore = new DigitalEntityReserver(localStoreInfo)) {
 
                 if (null != result.filterPropCodes()) {
-                    param = new KVCollection();
                     param.put("propertyCodes", new BasicString(result.filterPropCodes));
-                    DataSet aspectValue = result.digitalTwin.executeService("getMultiAspectValues", param);
+                    DataSet allValues = result.digitalTwin.executeService("getAllValues", param);
 
-                    aspectValue.filterRows(result.filterCollection());
+                    // 将结果处理成 属性编码#字段编码 格式
+                    if (allValues.getData().isEmpty()) {
+                        continue;
+                    }
+
+
+                    List<FieldDefinition> fieldDefinitions = new ArrayList<>();
+                    KVCollection kvCollection = new KVCollection();
+                    KVCollection firstRow = allValues.getData().getFirstRow();
+                    for (Map.Entry<String, IBasicType> firstRowEntry : firstRow.entrySet()) {
+
+                        String propCode = firstRowEntry.getKey();
+                        DataSet aspectValue = ((BasicDataSet) firstRowEntry.getValue()).getValue();
+
+                        List<FieldDefinition> fields = aspectValue.getSchema().getFields();
+                        if (fields.isEmpty()) {
+                            continue;
+                        }
+
+                        for (FieldDefinition field : fields) {
+                            fieldDefinitions.add(new FieldDefinition(propCode + "#" + field.getCode(), field.getName(), field.getDescription(), field.getDataType()));
+                        }
+
+                        KVCollection aspectFirstRow = aspectValue.getData().getFirstRow();
+                        if (null == aspectFirstRow || aspectFirstRow.isEmpty()) {
+                            continue;
+                        }
+
+                        for (Map.Entry<String, IBasicType> aspectFirstRowEntry : aspectFirstRow.entrySet()) {
+                            kvCollection.put(propCode + "#" + aspectFirstRowEntry.getKey(), aspectFirstRowEntry.getValue());
+                        }
+                    }
+
+                    filterDataSet = new DataSet();
+                    filterDataSet.setSchema(new DataSchemaDefinition(fieldDefinitions));
+                    filterDataSet.addRow(kvCollection);
+                    filterDataSet.filterRows(result.filterCollection());
 
                     // 符合条件，添加到返回结果集
-                    if (!aspectValue.getData().isEmpty()) {
-                        DataSet allValues = result.digitalTwin.executeService("getAllValues", new KVCollection());
-                        dataSet.addRowsFrom(allValues, false);
+                    if (!filterDataSet.getData().isEmpty()) {
+                        dataSet.addRow(allValues.getFirstRow());
                     }
                 } else {
-                    DataSet allValues = result.digitalTwin.executeService("getAllValues", new KVCollection());
-                    dataSet.addRowsFrom(allValues, false);
+                    DataSet allValues = result.digitalTwin.executeService("getAllValues", param);
+                    dataSet.addRow(allValues.getFirstRow());
                 }
 
                 if (dataSet.getRowCount() >= maxResultCount) {
                     break;
                 }
-
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }
@@ -657,7 +689,8 @@ public class DigitalTwinEntityService extends ResourceModel {
         }
 
         int count = 0;
-        KVCollection param;
+        DataSet filterDataSet;
+        KVCollection param = new KVCollection();
         for (DigitalTwinEntity entity : result.entityList()) {
             LocalStoreInfo localStoreInfo = LocalStoreInfo.builder()
                     .abilityCode(abilityCode)
@@ -668,14 +701,49 @@ public class DigitalTwinEntityService extends ResourceModel {
             try (DigitalEntityReserver ignore = new DigitalEntityReserver(localStoreInfo)) {
 
                 if (null != result.filterPropCodes()) {
-                    param = new KVCollection();
                     param.put("propertyCodes", new BasicString(result.filterPropCodes));
-                    DataSet aspectValue = result.digitalTwin.executeService("getMultiAspectValues", param);
+                    DataSet allValues = result.digitalTwin.executeService("getAllValues", param);
 
-                    aspectValue.filterRows(result.filterCollection());
+                    // 将结果处理成 属性编码#字段编码 格式
+                    if (allValues.getData().isEmpty()) {
+                        continue;
+                    }
+
+
+                    List<FieldDefinition> fieldDefinitions = new ArrayList<>();
+                    KVCollection kvCollection = new KVCollection();
+                    KVCollection firstRow = allValues.getData().getFirstRow();
+                    for (Map.Entry<String, IBasicType> firstRowEntry : firstRow.entrySet()) {
+
+                        String propCode = firstRowEntry.getKey();
+                        DataSet aspectValue = ((BasicDataSet) firstRowEntry.getValue()).getValue();
+
+                        List<FieldDefinition> fields = aspectValue.getSchema().getFields();
+                        if (fields.isEmpty()) {
+                            continue;
+                        }
+
+                        for (FieldDefinition field : fields) {
+                            fieldDefinitions.add(new FieldDefinition(propCode + "#" + field.getCode(), field.getName(), field.getDescription(), field.getDataType()));
+                        }
+
+                        KVCollection aspectFirstRow = aspectValue.getData().getFirstRow();
+                        if (null == aspectFirstRow || aspectFirstRow.isEmpty()) {
+                            continue;
+                        }
+
+                        for (Map.Entry<String, IBasicType> aspectFirstRowEntry : aspectFirstRow.entrySet()) {
+                            kvCollection.put(propCode + "#" + aspectFirstRowEntry.getKey(), aspectFirstRowEntry.getValue());
+                        }
+                    }
+
+                    filterDataSet = new DataSet();
+                    filterDataSet.setSchema(new DataSchemaDefinition(fieldDefinitions));
+                    filterDataSet.addRow(kvCollection);
+                    filterDataSet.filterRows(result.filterCollection());
 
                     // 符合条件，添加到返回结果集
-                    if (!aspectValue.getData().isEmpty()) {
+                    if (!filterDataSet.getData().isEmpty()) {
                         count++;
                     }
                 }

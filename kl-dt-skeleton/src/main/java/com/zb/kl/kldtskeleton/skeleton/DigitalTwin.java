@@ -2543,38 +2543,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return twinProperty.getAspectModel().getMultiPropertyValue(aspectPropertyNames);
     }
 
-    @KLServiceDefinition(code = "getMultiAspectValues", name = "获取孪生体多个属性字段值", description = "获取孪生体多个属性字段值")
-    @KLServiceResult(code = "result", name = "孪生体多个属性字段值", description = "孪生体多个属性字段值", dataType = "DATASET")
-    public DataSet getMultiAspectValues(
-            @KLServiceParameter(code = "propertyCodes", name = "属性编码集合", dataType = "STRING", description = "属性编码集合，多个以逗号分割") String propertyCodes
-    ) throws Exception {
-        if (StringUtils.isBlank(propertyCodes)) {
-            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Argument[" + propertyCodes + "] can't be null or empty.");
-        }
-
-        //Set schema
-        List<FieldDefinition> fieldDefinitions = Lists.newArrayList();
-        for (String propertyCode : propertyCodes.split(",")) {
-
-            if (null != getProperty(propertyCode) && !INNER_PROPERTIES.contains(propertyCode)) {
-                Map<String, PropertyDefinition> aspectPropertyDefinitions = getProperty(propertyCode).getAspectModel().getPropertyDefinitions();
-                for (Map.Entry<String, PropertyDefinition> aspectDefinitionEntry : aspectPropertyDefinitions.entrySet()) {
-                    fieldDefinitions.add(new FieldDefinition(propertyCode + "#" + aspectDefinitionEntry.getKey(), aspectDefinitionEntry.getValue().getDataType()));
-                }
-            }
-        }
-        DataSet dataSet = new DataSet(new DataSchemaDefinition(fieldDefinitions));
-
-        for (String propertyCode : propertyCodes.split(",")) {
-
-            if (null != getProperty(propertyCode) && !INNER_PROPERTIES.contains(propertyCode)) {
-                dataSet.addRowsFrom(getProperty(propertyCode).getAspectModel().getAllPropertyValue(), false);
-            }
-        }
-
-        return dataSet;
-    }
-
     @KLServiceDefinition(code = "getAllValues", name = "获取实体所有非时序属性上,数字模型所有字段值", description = "获取实体所有非时序属性上,数字模型所有字段值")
     @KLServiceResult(code = "result", name = "实体所有非时序属性上,数字模型所有字段值", description = "实体所有非时序属性上,数字模型所有字段值", dataType = "DATASET")
     public DataSet getAllValues() throws Exception {
