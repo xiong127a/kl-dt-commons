@@ -1,7 +1,6 @@
 package com.zb.kl.kldtskeleton.entity;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.zb.kl.kldtmetadata.types.DataSet;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.AllArgsConstructor;
@@ -10,6 +9,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * @date 2024/12/25 16:36
@@ -32,7 +32,7 @@ public class EntityStartMix {
     private RelationDTO relation;
     @JsonProperty("propInfo")
     @ApiModelProperty(value = "属性信息")
-    private PropInfoDTO propInfo;
+    private Map<String,Object> propInfo;
 
     @AllArgsConstructor
     @Builder
@@ -193,12 +193,5 @@ public class EntityStartMix {
                 private String entityName;
             }
         }
-    }
-
-    @ApiModel("属性")
-    @NoArgsConstructor
-    @Data
-    public static class PropInfoDTO {
-        private DataSet dataSet;
     }
 }
