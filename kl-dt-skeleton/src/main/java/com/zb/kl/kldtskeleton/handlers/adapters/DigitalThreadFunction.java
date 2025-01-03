@@ -1,6 +1,10 @@
 package com.zb.kl.kldtskeleton.handlers.adapters;
 
+import cn.hutool.core.convert.Convert;
 import cn.hutool.http.HttpUtil;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Maps;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
@@ -26,6 +30,8 @@ import java.util.Map;
 @Slf4j
 public class DigitalThreadFunction implements Function {
     private final String digitalThreadCode;
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     public DigitalThreadFunction(String digitalThreadCode) {
         this.digitalThreadCode = digitalThreadCode;
@@ -60,20 +66,27 @@ public class DigitalThreadFunction implements Function {
                 requestMap.put("digitalThreadCode", digitalThreadCode);
                 requestMap.put("startParams", paramValue);
 
-                String responseStr = HttpUtil.post(SpringContextUtil.getBean(YmlPropConfig.class).getDolphinIp()
-                        + ":3304/kl-dt-models/executor/startDigitalThreadByCode", requestMap);
+                String responseStr = HttpUtil.post(SpringContextUtil.getBean(YmlPropConfig.class).getGatewayUrl()
+                        + "/twin/startDigitalThreadByCode", objectMapper.writeValueAsString(requestMap));
+                Map<String, Object> responseMap = objectMapper.readValue(responseStr, new TypeReference<>() {
+                });
 
-                if (!"0".equals(requestMap.get("code"))) {
+                if (!"0".equals(Convert.toStr(responseMap.get("code")))) {
                     log.error("Request digitalThread[DigitalThreadCode={}] error [ResponseStr={}].", digitalThreadCode, responseStr);
 
                     throw new Exception(String.format("Request digitalThread[DigitalThreadCode=%s] error [ResponseStr=%s].", digitalThreadCode, responseStr));
                 }
             }
-        } catch (Exception e) {
-            log.error("Execute DigitalThread[digitalThreadCode={}] error[Reason={}].", digitalThreadCode, e.getMessage());
+        } catch (JsonProcessingException ex) {
+            log.error("The request to execute the number thread[digitalThreadCode={}] failed.", digitalThreadCode, ex);
 
-            throw CommonException.error(String.format("Execute DigitalThread[digitalThreadCode=%s] error[Reason=%s].",
-                    digitalThreadCode, e.getMessage()));
+            throw CommonException.error(String.format("The request to execute the number thread[digitalThreadCode=%s] failed.",
+                    digitalThreadCode), ex);
+        } catch (Exception e) {
+            log.error("Execute DigitalThread[digitalThreadCode={}].", digitalThreadCode, e);
+
+            throw CommonException.error(String.format("Execute DigitalThread[digitalThreadCode=%s].",
+                    digitalThreadCode), e);
         }
 
         //数字线程执行不用获取结果

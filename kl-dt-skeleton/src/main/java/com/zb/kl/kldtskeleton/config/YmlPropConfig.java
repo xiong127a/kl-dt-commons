@@ -14,8 +14,8 @@ import org.springframework.context.annotation.Configuration;
 @Data
 @Configuration
 public class YmlPropConfig {
-    @Value("${dolphin.ip:}")
-    private String dolphinIp;
+    @Value("${digitaltwin.gatewayUrl}")
+    private String gatewayUrl;
 
     @Value("${nebula.abilityCenterCode:}")
     private String nebulaAbilityCenterCode;

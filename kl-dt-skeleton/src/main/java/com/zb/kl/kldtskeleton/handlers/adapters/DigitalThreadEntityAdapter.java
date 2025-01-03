@@ -35,7 +35,6 @@ public class DigitalThreadEntityAdapter extends NativeJavaObject {
 
     @Override
     public String getClassName() {
-
         return "DigitalThreadEntity";
     }
 
