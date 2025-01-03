@@ -1,5 +1,6 @@
 package com.zb.kl.kldtskeleton.handlers.adapters;
 
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.entity.AssociationEntity;
@@ -98,6 +99,11 @@ public final class JavaScriptWrapFactory extends WrapFactory {
         if (javaObject instanceof DigitalThreadEntity2) {
 
             return new DigitalThreadEntityAdapter(scope, javaObject, staticType);
+        }
+
+        if (javaObject instanceof DigitalTwinEntity) {
+
+            return new DigitalEntityAdapter(scope, javaObject, staticType);
         }
 
         return new NativeJavaObject(scope, javaObject, staticType);

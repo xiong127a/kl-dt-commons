@@ -1,6 +1,5 @@
 package com.zb.kl.kldtskeleton.managers;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtskeleton.entity.DigitalThreadEntity2;
 import lombok.extern.slf4j.Slf4j;
 
@@ -31,8 +30,6 @@ public class DigitalThreadManager {
     }
 
     private final Map<String, DigitalThreadEntity2> entityCollections = new ConcurrentHashMap<>();
-
-    private final ObjectMapper objectMapper = new ObjectMapper();
 
     public void createEntity(DigitalThreadEntity2 digitalThread) {
         entityCollections.put("#" + digitalThread.getCode(), digitalThread);

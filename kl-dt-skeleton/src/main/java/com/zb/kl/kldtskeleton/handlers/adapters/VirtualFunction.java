@@ -1,5 +1,6 @@
 package com.zb.kl.kldtskeleton.handlers.adapters;
 
+import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
@@ -7,11 +8,13 @@ import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
+import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.handlers.DSLConverter;
 import com.zb.kl.kldtskeleton.handlers.ValueConverter;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
+import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.Setter;
 import org.json.JSONObject;
 import org.mozilla.javascript.*;
@@ -29,6 +32,12 @@ public final class VirtualFunction implements Function {
 
     @Setter
     private String relationCode;
+
+    @Setter
+    private String abilityCode;
+    @Setter
+    private String entityCode;
+
 
     VirtualFunction(IServiceProvider target, String name) {
         this.target = target;
@@ -149,9 +158,32 @@ public final class VirtualFunction implements Function {
             DataSet serviceResult;
             if (target instanceof DigitalTwin digitalTwin) {
 
-                try (DigitalEntityReserver reserver = new DigitalEntityReserver(digitalTwin, relationCode, name, values)) {
+                // 支持在js服务中调用同一领域下其他实体服务（两个实体间没有关联关系）
+                if (null == relationCode && null != abilityCode && null != entityCode) {
+                    if (!abilityCode.equals(ThreadLocalUtil.getAbilityCode())){
+                        LOG.error("Invoking services that are not entities in the domain is not supported. " +
+                                "[currentAbilityCode={}] [invokeAbilityCode={}].",ThreadLocalUtil.getAbilityCode(),abilityCode);
 
-                    serviceResult = target.executeService(name, values);
+                        throw CommonException.error(String.format("Invoking services that are not entities in the domain is not supported. " +
+                                "[currentAbilityCode=%s] [invokeAbilityCode=%s].",ThreadLocalUtil.getAbilityCode(),abilityCode));
+                    }
+
+                    LocalStoreInfo localStoreInfo = LocalStoreInfo.builder()
+                            .abilityCode(abilityCode)
+                            .twinCode(digitalTwin.getCode())
+                            .entityCode(entityCode)
+                            .entityDataId(entityCode)
+                            .build();
+
+                    try (DigitalEntityReserver ignore = new DigitalEntityReserver(localStoreInfo)) {
+                        serviceResult = target.executeService(name, values);
+                    }
+                } else {
+                    // 支持在js服务中调用同一领域下其他实体服务（两个实体间有关联关系）
+                    try (DigitalEntityReserver ignore = new DigitalEntityReserver(digitalTwin, relationCode, name, values)) {
+
+                        serviceResult = target.executeService(name, values);
+                    }
                 }
             } else {
 
