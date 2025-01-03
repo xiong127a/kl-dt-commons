@@ -1,6 +1,5 @@
 package com.zb.kl.kldtskeleton.handlers.adapters;
 
-import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
@@ -14,7 +13,6 @@ import com.zb.kl.kldtskeleton.handlers.ValueConverter;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
-import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.Setter;
 import org.json.JSONObject;
 import org.mozilla.javascript.*;
@@ -160,13 +158,6 @@ public final class VirtualFunction implements Function {
 
                 // 支持在js服务中调用同一领域下其他实体服务（两个实体间没有关联关系）
                 if (null == relationCode && null != abilityCode && null != entityCode) {
-                    if (!abilityCode.equals(ThreadLocalUtil.getAbilityCode())){
-                        LOG.error("Invoking services that are not entities in the domain is not supported. " +
-                                "[currentAbilityCode={}] [invokeAbilityCode={}].",ThreadLocalUtil.getAbilityCode(),abilityCode);
-
-                        throw CommonException.error(String.format("Invoking services that are not entities in the domain is not supported. " +
-                                "[currentAbilityCode=%s] [invokeAbilityCode=%s].",ThreadLocalUtil.getAbilityCode(),abilityCode));
-                    }
 
                     LocalStoreInfo localStoreInfo = LocalStoreInfo.builder()
                             .abilityCode(abilityCode)
