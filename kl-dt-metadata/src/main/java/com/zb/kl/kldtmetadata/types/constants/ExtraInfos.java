@@ -18,6 +18,7 @@ public final class ExtraInfos {
     public static final String EXTRA_INFO_DATASCHEMA = "dataSchema";
     public static final String EXTRA_INFO_LOCALDATASCHEMA = "localDataSchema";
     public static final String EXTRA_INFO_ISNULLABLE = "isNullable";
+    public static final String EXTRA_INFO_ISUNIQUE = "isUnique";
     public static final String EXTRA_INFO_ISDELETED = "isDeleted";
     public static final String EXTRA_INFO_TOOLTIP = "tooltip";
     public static final String EXTRA_INFO_FRIENDLYNAME = "friendlyName";
@@ -156,6 +157,7 @@ public final class ExtraInfos {
         ALL_EXTRA_INFOS.put(EXTRA_INFO_ISCONTENTCRAWLERENTRY, DataType.BOOLEAN);
         ALL_EXTRA_INFOS.put(EXTRA_INFO_ISEDITABLE, DataType.BOOLEAN);
         ALL_EXTRA_INFOS.put(EXTRA_INFO_ISNULLABLE, DataType.BOOLEAN);
+        ALL_EXTRA_INFOS.put(EXTRA_INFO_ISUNIQUE, DataType.BOOLEAN);
         ALL_EXTRA_INFOS.put(EXTRA_INFO_ISDELETED, DataType.BOOLEAN);
         ALL_EXTRA_INFOS.put(EXTRA_INFO_ISSYSTEMSHAPE, DataType.BOOLEAN);
         ALL_EXTRA_INFOS.put(EXTRA_INFO_ISASYNC, DataType.BOOLEAN);
@@ -229,6 +231,8 @@ public final class ExtraInfos {
         PROPERTY_DEFINITION_EXTRA_INFOS.put(EXTRA_INFO_ISBUILTIN, DataType.BOOLEAN);
         PROPERTY_DEFINITION_EXTRA_INFOS.put(EXTRA_INFO_ISREADONLY, DataType.BOOLEAN);
         PROPERTY_DEFINITION_EXTRA_INFOS.put(EXTRA_INFO_ISEDITABLE, DataType.BOOLEAN);
+        PROPERTY_DEFINITION_EXTRA_INFOS.put(EXTRA_INFO_ISNULLABLE, DataType.BOOLEAN);
+        PROPERTY_DEFINITION_EXTRA_INFOS.put(EXTRA_INFO_ISUNIQUE, DataType.BOOLEAN);
 
         ROOT_ENTITY_EXTRA_INFOS.put(EXTRA_INFO_ISSYSTEMOBJECT, DataType.BOOLEAN);
         ROOT_ENTITY_EXTRA_INFOS.put(EXTRA_INFO_ISEDITABLESYSTEMOBJECT, DataType.BOOLEAN);
