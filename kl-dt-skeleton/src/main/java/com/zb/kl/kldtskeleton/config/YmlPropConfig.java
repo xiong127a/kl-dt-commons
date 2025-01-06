@@ -14,7 +14,7 @@ import org.springframework.context.annotation.Configuration;
 @Data
 @Configuration
 public class YmlPropConfig {
-    @Value("${digitaltwin.gatewayUrl}")
+    @Value("${digitaltwin.gatewayUrl}:")
     private String gatewayUrl;
 
     @Value("${nebula.abilityCenterCode:}")
