@@ -32,8 +32,8 @@ public class DataTableDefinition extends BaseModelDefinition{
         return ModelType.DataTable;
     }
 
-    public static DataSchemaDefinition from(String text) {
-        return JSON.parseObject(text, DataSchemaDefinition.class);
+    public static DataTableDefinition from(String text) {
+        return JSON.parseObject(text, DataTableDefinition.class);
     }
 
     public DataTableDefinition build(DataTableDefinition dtDef){
