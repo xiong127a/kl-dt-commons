@@ -40,7 +40,7 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
                 return null;
             }
             D baseModelDocument = createInternalShape(entityClass, false);
-            baseModelDocument.setSkeleton(entityClass.getName());
+            baseModelDocument.setSkeleton(getSkeleton(entityClass));
             baseModelDocument.setClassLoader(entityClass.getClassLoader());
             return baseModelDocument;
         } catch (Exception e) {
@@ -115,6 +115,10 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
 
 
     public abstract String getName(Class<? extends T> clazz);
+
+    public String getSkeleton(Class<? extends T> clazz) {
+        return clazz.getName();
+    }
 
     public String getCode(String code) {
         return code;
