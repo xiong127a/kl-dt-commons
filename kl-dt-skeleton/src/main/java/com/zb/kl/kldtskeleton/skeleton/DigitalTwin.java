@@ -20,6 +20,7 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
+import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
 import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
 import com.zb.kl.kldtcommons.utils.NetUtil;
 import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
@@ -30,9 +31,11 @@ import com.zb.kl.kldtmetadata.types.*;
 import com.zb.kl.kldtmetadata.types.basictypes.*;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
+import com.zb.kl.kldtmetadata.types.data.filters.*;
 import com.zb.kl.kldtmetadata.utils.DataSchemaDefinitionFactory;
 import com.zb.kl.kldtmetadata.utils.DataSetInstanceFactory;
 import com.zb.kl.kldtmetadata.utils.EntityUtilities;
+import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtppp.entity.dto.*;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
@@ -57,6 +60,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.mozilla.javascript.Scriptable;
 
@@ -1158,6 +1162,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         this.propertyDefinitionMap = propertyDefinitions.stream().collect(Collectors.toMap(PropertyDefinition::getCode, p -> p));
     }
 
+    public void setPropertyBindingDefinitionMap(Map<String, PropertyBindingDefinition> propertyBindingDefinitionMap) {
+        this.propertyBindingDefinitionMap = propertyBindingDefinitionMap;
+    }
+
     public void setPropertyBindingDefinitionMap(List<PropertyBindingDefinition> bindingDocuments) {
         if (null == bindingDocuments || bindingDocuments.isEmpty()) {
             return;
@@ -2152,6 +2160,139 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
     }
 
+    @NotNull
+    private DigitalTwin.Result getResult(String abilityCode, String organizationCode, String filter) {
+        TwinEntityQuery twinEntityQuery = new TwinEntityQuery();
+        twinEntityQuery.setAbilityCode(abilityCode);
+        twinEntityQuery.setTwinCode(this.getCode());
+        if (null != organizationCode && !organizationCode.isEmpty()) {
+            twinEntityQuery.setOrganizationCode(organizationCode);
+        }
+        List<DigitalTwinEntity> entityList = digitalTwinEntityMapper.getDigitalTwinEntityList(twinEntityQuery);
+
+        // 将字符串转换为IFilter对象
+        FilterCollection filterCollection = null;
+        String filterPropCodes = null;
+        if (null != filter && !filter.isEmpty()) {
+            JSONObject jsonObject = JSONUtilities.readJSON(filter);
+            if (!jsonObject.has("filterPropCodes") || !jsonObject.has("filters") || !jsonObject.has("type")) {
+                log.error("Specify the query attribute face and specify the filter criteria.");
+
+                throw CommonException.error("Specify the query attribute face and specify the filter criteria.");
+            }
+
+            filterPropCodes = jsonObject.getString("filterPropCodes");
+            String conditionType = jsonObject.getString("type");
+
+            if ("AND".equalsIgnoreCase(conditionType)) {
+                filterCollection = new AndFilterCollection();
+            } else if ("OR".equalsIgnoreCase(conditionType)) {
+                filterCollection = new OrFilterCollection();
+            }
+            if (null == filterCollection) {
+                throw CommonException.error("Filtering inter-condition relationships should only be and or OR.");
+            }
+
+            JSONArray filters = jsonObject.getJSONArray("filters");
+            if (!filters.isEmpty()) {
+
+                JSONObject filterJsonObject;
+                String filterType;
+                String fieldName;
+                RangeFilter rangeFilter;
+                for (Object filterObj : filters) {
+
+                    filterJsonObject = JSONUtilities.readJSON(filterObj.toString());
+
+                    if (!filterJsonObject.has("type") || !filterJsonObject.has("fieldName")) {
+                        log.error("Specify the filter criteria type or fieldName.");
+                        throw CommonException.error("Specify the filter criteria type or fieldName.");
+                    }
+                    filterType = filterJsonObject.getString("type");
+                    fieldName = filterJsonObject.getString("fieldName");
+
+                    switch (filterType) {
+                        case "LT":
+                            if (filterJsonObject.has("caseSensitive")) {
+                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.LT, filterJsonObject.get("value"), filterJsonObject.getBoolean("caseSensitive"));
+                            } else {
+                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.LT, filterJsonObject.get("value"));
+                            }
+
+                            filterCollection.addFilter(rangeFilter);
+                            break;
+                        case "LE":
+                            if (filterJsonObject.has("caseSensitive")) {
+                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.LE, filterJsonObject.get("value"), filterJsonObject.getBoolean("caseSensitive"));
+                            } else {
+                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.LE, filterJsonObject.get("value"));
+                            }
+
+                            filterCollection.addFilter(rangeFilter);
+                            break;
+                        case "EQ":
+                            if (filterJsonObject.has("caseSensitive")) {
+                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.EQ, filterJsonObject.get("value"), filterJsonObject.getBoolean("caseSensitive"));
+                            } else {
+                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.EQ, filterJsonObject.get("value"));
+                            }
+
+                            filterCollection.addFilter(rangeFilter);
+                            break;
+                        case "GE":
+                            if (filterJsonObject.has("caseSensitive")) {
+                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.GE, filterJsonObject.get("value"), filterJsonObject.getBoolean("caseSensitive"));
+                            } else {
+                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.GE, filterJsonObject.get("value"));
+                            }
+
+                            filterCollection.addFilter(rangeFilter);
+                            break;
+                        case "GT":
+                            if (filterJsonObject.has("caseSensitive")) {
+                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.GT, filterJsonObject.get("value"), filterJsonObject.getBoolean("caseSensitive"));
+                            } else {
+                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.GT, filterJsonObject.get("value"));
+                            }
+
+                            filterCollection.addFilter(rangeFilter);
+                            break;
+                        case "NE":
+                            if (filterJsonObject.has("caseSensitive")) {
+                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.NE, filterJsonObject.get("value"), filterJsonObject.getBoolean("caseSensitive"));
+                            } else {
+                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.NE, filterJsonObject.get("value"));
+                            }
+
+                            filterCollection.addFilter(rangeFilter);
+                            break;
+                        case "IN":
+                            if (!filterJsonObject.has("values") || !filterJsonObject.has("inclusive")) {
+                                log.error("Missing data set or inclusive.");
+
+                                throw CommonException.error("Missing data set or inclusive.");
+                            }
+
+                            if (filterJsonObject.has("caseSensitive")) {
+                                filterCollection.addFilter(new SetFilter(fieldName, filterJsonObject.getJSONArray("values").toList(),
+                                        filterJsonObject.getBoolean("inclusive"), filterJsonObject.getBoolean("caseSensitive")));
+                            } else {
+                                filterCollection.addFilter(new SetFilter(fieldName, filterJsonObject.getJSONArray("values").toList(),
+                                        filterJsonObject.getBoolean("inclusive")));
+                            }
+
+                            break;
+                    }
+                }
+            }
+        }
+        return new DigitalTwin.Result(entityList, filterCollection, filterPropCodes);
+    }
+
+    private record Result(List<DigitalTwinEntity> entityList, FilterCollection filterCollection,
+                          String filterPropCodes) {
+    }
+
 
     @KLServiceDefinition(code = "editTwinEntity", name = "编辑孪生体实体", description = "编辑孪生体实体")
     @KLServiceResult(code = "result", name = "编辑结果", description = "编辑成功时返回true", dataType = "BOOLEAN")
@@ -2592,6 +2733,191 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         return result;
     }
+
+    @KLServiceDefinition(code = "filter", name = "根据孪生体各属性面字段当前值，筛选过滤实体")
+    @KLServiceResult(code = "result", name = "过滤结果", dataType = "DATASET")
+    public DataSet filter(
+            @KLServiceParameter(code = "abilityCode", name = "能力中心编码", dataType = "STRING",
+                    extraInfos = {"isRequired:true"}) String abilityCode,
+            @KLServiceParameter(code = "organizationCode", name = "组织编码", dataType = "STRING",
+                    extraInfos = {"isRequired:false"}) String organizationCode,
+            @KLServiceParameter(code = "selectPropCodes", name = "筛选条件", description = "属性编码字符串数组", dataType = "STRING_ARRAY",
+                    extraInfos = {"isRequired:false"}) List<String> selectPropCodes,
+            @KLServiceParameter(code = "filter", name = "过滤条件", description = "过滤条件", dataType = "STRING",
+                    extraInfos = {"isRequired:false"}) String filter,
+            @KLServiceParameter(code = "maxResultCount", name = "最大返回数量", description = "整型，必须，默认及最大值10000", dataType = "INT",
+                    extraInfos = {"isRequired:true", "defaultValue:10000"}) Integer maxResultCount) {
+
+        if (maxResultCount > 10000) {
+            maxResultCount = 10000;
+        }
+
+        // 查询符合条件的实体集合
+        Result result = getResult(abilityCode, organizationCode, filter);
+
+        DataSet dataSet = new DataSet();
+        List<PropertyDefinition> propertyDefinitions = getTwinningDefinition().getProperties()
+                .stream()
+                .filter(propertyDefinition -> {
+                    if (null != selectPropCodes && !selectPropCodes.isEmpty()) {
+                        return selectPropCodes.contains(propertyDefinition.getCode());
+                    }
+                    return true;
+                })
+                .toList();
+        DataSchemaDefinition schema = new DataSchemaDefinition(new ArrayList<>(propertyDefinitions));
+        dataSet.setSchema(schema);
+
+        DataSet filterDataSet;
+        LocalStoreInfo localStoreInfo = LocalStoreInfo.builder()
+                .abilityCode(abilityCode)
+                .twinCode(this.getCode()).build();
+        for (DigitalTwinEntity entity : result.entityList()) {
+            localStoreInfo.setEntityCode(entity.getEntityCode());
+            localStoreInfo.setEntityDataId(entity.getEntityCode());
+
+            try (DigitalEntityReserver ignore = new DigitalEntityReserver(localStoreInfo)) {
+
+                if (null != result.filterPropCodes()) {
+                    DataSet allValues = getAllValues();
+
+                    // 将结果处理成 属性编码#字段编码 格式
+                    if (allValues.getData().isEmpty()) {
+                        continue;
+                    }
+
+                    List<FieldDefinition> fieldDefinitions = new ArrayList<>();
+                    KVCollection kvCollection = new KVCollection();
+                    KVCollection firstRow = allValues.getData().getFirstRow();
+                    for (Map.Entry<String, IBasicType> firstRowEntry : firstRow.entrySet()) {
+
+                        String propCode = firstRowEntry.getKey();
+                        DataSet aspectValue = ((BasicDataSet) firstRowEntry.getValue()).getValue();
+
+                        List<FieldDefinition> fields = aspectValue.getSchema().getFields();
+                        if (fields.isEmpty()) {
+                            continue;
+                        }
+
+                        for (FieldDefinition field : fields) {
+                            fieldDefinitions.add(new FieldDefinition(propCode + "#" + field.getCode(), field.getName(), field.getDescription(), field.getDataType()));
+                        }
+
+                        KVCollection aspectFirstRow = aspectValue.getData().getFirstRow();
+                        if (null == aspectFirstRow || aspectFirstRow.isEmpty()) {
+                            continue;
+                        }
+
+                        for (Map.Entry<String, IBasicType> aspectFirstRowEntry : aspectFirstRow.entrySet()) {
+                            kvCollection.put(propCode + "#" + aspectFirstRowEntry.getKey(), aspectFirstRowEntry.getValue());
+                        }
+                    }
+
+                    filterDataSet = new DataSet();
+                    filterDataSet.setSchema(new DataSchemaDefinition(fieldDefinitions));
+                    filterDataSet.addRow(kvCollection);
+                    filterDataSet.filterRows(result.filterCollection());
+
+                    // 符合条件，添加到返回结果集
+                    if (!filterDataSet.getData().isEmpty()) {
+                        dataSet.addRow(allValues.getFirstRow());
+                    }
+                } else {
+                    dataSet.addRow(getAllValues().getFirstRow());
+                }
+
+                if (dataSet.getRowCount() >= maxResultCount) {
+                    break;
+                }
+            } catch (Exception e) {
+                log.error("Filtering failure.",e);
+            }
+
+        }
+        return dataSet;
+    }
+
+    @KLServiceDefinition(code = "count", name = "根据孪生体各属性面字段当前值，统计符合过滤条件的实体数量")
+    @KLServiceResult(code = "result", name = "过滤结果", dataType = "INT")
+    public Integer count(
+            @KLServiceParameter(code = "abilityCode", name = "能力中心编码", dataType = "STRING",
+                    extraInfos = {"isRequired:true"}) String abilityCode,
+            @KLServiceParameter(code = "organizationCode", name = "组织编码", dataType = "STRING",
+                    extraInfos = {"isRequired:false"}) String organizationCode,
+            @KLServiceParameter(code = "filter", name = "过滤条件", description = "过滤条件", dataType = "STRING",
+                    extraInfos = {"isRequired:false"}) String filter) {
+        Result result = getResult(abilityCode, organizationCode, filter);
+
+        if (null == result.filterPropCodes) {
+            return result.entityList.size();
+        }
+
+        int count = 0;
+        DataSet filterDataSet;
+        LocalStoreInfo localStoreInfo = LocalStoreInfo.builder()
+                .abilityCode(abilityCode)
+                .twinCode(this.getCode()).build();
+        for (DigitalTwinEntity entity : result.entityList()) {
+            localStoreInfo.setEntityCode(localStoreInfo.getEntityCode());
+            localStoreInfo.setEntityDataId(localStoreInfo.getEntityCode());
+
+            try (DigitalEntityReserver ignore = new DigitalEntityReserver(localStoreInfo)) {
+
+                if (null != result.filterPropCodes()) {
+                    DataSet allValues = getAllValues();
+
+                    // 将结果处理成 属性编码#字段编码 格式
+                    if (allValues.getData().isEmpty()) {
+                        continue;
+                    }
+
+                    List<FieldDefinition> fieldDefinitions = new ArrayList<>();
+                    KVCollection kvCollection = new KVCollection();
+                    KVCollection firstRow = allValues.getData().getFirstRow();
+                    for (Map.Entry<String, IBasicType> firstRowEntry : firstRow.entrySet()) {
+
+                        String propCode = firstRowEntry.getKey();
+                        DataSet aspectValue = ((BasicDataSet) firstRowEntry.getValue()).getValue();
+
+                        List<FieldDefinition> fields = aspectValue.getSchema().getFields();
+                        if (fields.isEmpty()) {
+                            continue;
+                        }
+
+                        for (FieldDefinition field : fields) {
+                            fieldDefinitions.add(new FieldDefinition(propCode + "#" + field.getCode(), field.getName(), field.getDescription(), field.getDataType()));
+                        }
+
+                        KVCollection aspectFirstRow = aspectValue.getData().getFirstRow();
+                        if (null == aspectFirstRow || aspectFirstRow.isEmpty()) {
+                            continue;
+                        }
+
+                        for (Map.Entry<String, IBasicType> aspectFirstRowEntry : aspectFirstRow.entrySet()) {
+                            kvCollection.put(propCode + "#" + aspectFirstRowEntry.getKey(), aspectFirstRowEntry.getValue());
+                        }
+                    }
+
+                    filterDataSet = new DataSet();
+                    filterDataSet.setSchema(new DataSchemaDefinition(fieldDefinitions));
+                    filterDataSet.addRow(kvCollection);
+                    filterDataSet.filterRows(result.filterCollection());
+
+                    // 符合条件，添加到返回结果集
+                    if (!filterDataSet.getData().isEmpty()) {
+                        count++;
+                    }
+                }
+            } catch (Exception e) {
+                log.error("Filtering failure.", e);
+
+                count = 0;
+            }
+        }
+
+        return count;
+    }
+
     //================================================Property values operation END=========================================//
 
     //================================================Event operation START=========================================//

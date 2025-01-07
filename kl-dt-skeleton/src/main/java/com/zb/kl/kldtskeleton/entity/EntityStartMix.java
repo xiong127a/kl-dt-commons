@@ -1,6 +1,7 @@
 package com.zb.kl.kldtskeleton.entity;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.zb.kl.kldtcommons.entity.dto.Alias;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.AllArgsConstructor;
@@ -39,6 +40,15 @@ public class EntityStartMix {
     @NoArgsConstructor
     @Data
     public static class BaseInfoDTO {
+        @ApiModelProperty(value = "icon")
+        @JsonProperty("icon")
+        private IconDTO icon;
+        @ApiModelProperty(value = "entityName")
+        @JsonProperty("entityName")
+        private EntityNameDTO entityName;
+        @ApiModelProperty(value = "entityCode")
+        @JsonProperty("entityCode")
+        private EntityCodeDTO entityCode;
         @ApiModelProperty(value = "能力中心")
         @JsonProperty("abilityCode")
         private String abilityCode;
@@ -64,6 +74,47 @@ public class EntityStartMix {
         @ApiModelProperty(value = "描述")
         private DescriptionDTO description;
 
+        @Builder
+        @AllArgsConstructor
+        @NoArgsConstructor
+        @Data
+        public static class IconDTO {
+            @JsonProperty("master")
+            @ApiModelProperty("主实体icon url")
+            private String master;
+            @JsonProperty("deputy")
+            @ApiModelProperty("副实体icon url")
+            private String deputy;
+        }
+
+        @Builder
+        @AllArgsConstructor
+        @NoArgsConstructor
+        @Data
+        public static class EntityNameDTO {
+            @JsonProperty("master")
+            @ApiModelProperty("主实体实体名称")
+            private String master;
+            @JsonProperty("deputy")
+            @ApiModelProperty("副实体实体名称")
+            private String deputy;
+        }
+
+        @Builder
+        @AllArgsConstructor
+        @NoArgsConstructor
+        @Data
+        public static class EntityCodeDTO {
+            @JsonProperty("master")
+            @ApiModelProperty("主实体实体编码")
+            private String master;
+            @JsonProperty("deputy")
+            @ApiModelProperty("副实体实体编码")
+            private String deputy;
+        }
+
+        @Builder
+        @AllArgsConstructor
         @NoArgsConstructor
         @Data
         public static class OrganizationIdDTO {
@@ -75,6 +126,8 @@ public class EntityStartMix {
             private String deputy;
         }
 
+        @Builder
+        @AllArgsConstructor
         @NoArgsConstructor
         @Data
         public static class OrganizationCodeDTO {
@@ -86,6 +139,8 @@ public class EntityStartMix {
             private String deputy;
         }
 
+        @Builder
+        @AllArgsConstructor
         @NoArgsConstructor
         @Data
         public static class OrganizationNameDTO {
@@ -97,39 +152,21 @@ public class EntityStartMix {
             private String deputy;
         }
 
+        @Builder
+        @AllArgsConstructor
         @NoArgsConstructor
         @Data
         public static class AliasListDTO {
             @JsonProperty("master")
             @ApiModelProperty("主实体")
-            private List<MasterDTO> master;
+            private List<Alias> master;
             @JsonProperty("deputy")
             @ApiModelProperty("副实体")
-            private List<DeputyDTO> deputy;
-
-            @NoArgsConstructor
-            @Data
-            public static class MasterDTO {
-                @ApiModelProperty("主实体别名id")
-                @JsonProperty("id")
-                private String id;
-                @ApiModelProperty("主实体别名名称")
-                @JsonProperty("alias")
-                private String alias;
-            }
-
-            @NoArgsConstructor
-            @Data
-            public static class DeputyDTO {
-                @JsonProperty("id")
-                @ApiModelProperty("副实体别名id")
-                private String id;
-                @JsonProperty("alias")
-                @ApiModelProperty("副实体别名名称")
-                private String alias;
-            }
+            private List<Alias> deputy;
         }
 
+        @Builder
+        @AllArgsConstructor
         @NoArgsConstructor
         @Data
         public static class DescriptionDTO {
