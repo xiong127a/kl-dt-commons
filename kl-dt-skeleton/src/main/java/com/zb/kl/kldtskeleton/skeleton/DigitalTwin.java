@@ -2858,8 +2858,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 .abilityCode(abilityCode)
                 .twinCode(this.getCode()).build();
         for (DigitalTwinEntity entity : result.entityList()) {
-            localStoreInfo.setEntityCode(localStoreInfo.getEntityCode());
-            localStoreInfo.setEntityDataId(localStoreInfo.getEntityCode());
+            localStoreInfo.setEntityCode(entity.getEntityCode());
+            localStoreInfo.setEntityDataId(entity.getEntityCode());
 
             try (DigitalEntityReserver ignore = new DigitalEntityReserver(localStoreInfo)) {
 
