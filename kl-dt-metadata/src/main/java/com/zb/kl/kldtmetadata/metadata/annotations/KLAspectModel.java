@@ -1,5 +1,7 @@
 package com.zb.kl.kldtmetadata.metadata.annotations;
 
+import com.zb.kl.kldtmetadata.types.AspectType;
+
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -16,4 +18,6 @@ import java.lang.annotation.Target;
 public @interface KLAspectModel {
 
     String name();
+
+    AspectType category() default AspectType.GENERAL;
 }

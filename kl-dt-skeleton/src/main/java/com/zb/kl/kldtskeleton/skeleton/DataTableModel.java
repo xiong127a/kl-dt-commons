@@ -11,10 +11,7 @@ import com.zb.kl.kldtmetadata.metadata.annotations.KLAspectModel;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
-import com.zb.kl.kldtmetadata.types.BaseObject;
-import com.zb.kl.kldtmetadata.types.DataSet;
-import com.zb.kl.kldtmetadata.types.DataType;
-import com.zb.kl.kldtmetadata.types.ModelType;
+import com.zb.kl.kldtmetadata.types.*;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.EntityUtilities;
@@ -38,7 +35,7 @@ import java.util.stream.Collectors;
 @Getter
 @Setter(AccessLevel.PACKAGE)
 @Accessors(chain = true)
-@KLAspectModel(name = "DataTableModel")
+@KLAspectModel(name = "DataTableModel", category = AspectType.DATA_TABLE)
 public class DataTableModel extends BaseAspectModel {
 
     private static final String TABLE_SCHEMA = "BUILDER";

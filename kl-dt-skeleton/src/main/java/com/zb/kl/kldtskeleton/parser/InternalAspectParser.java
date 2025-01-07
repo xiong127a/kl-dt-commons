@@ -5,7 +5,9 @@ import com.zb.kl.kldtmetadata.metadata.SubscriptionDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLAspectModel;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLSubscriptionDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLSubscriptionDefinitions;
+import com.zb.kl.kldtmetadata.types.AspectType;
 import com.zb.kl.kldtskeleton.skeleton.AspectModel;
+import com.zb.kl.kldtskeleton.skeleton.DataTableModel;
 import lombok.extern.slf4j.Slf4j;
 import org.reflections.Reflections;
 import org.springframework.stereotype.Component;
@@ -31,7 +33,9 @@ public class InternalAspectParser extends AnnotationParser<AspectModel, AspectDe
         if (annotation == null) {
             return null;
         }
-        return super.createInternalShape(entityClass);
+        AspectDefinition aspectDefinition = super.createInternalShape(entityClass);
+        aspectDefinition.setCategory(annotation.category().getName());
+        return aspectDefinition;
     }
 
     public List<AspectDefinition> createInternalShapes(Class<KLAspectModel> annotationClass, String packagePath) {
@@ -62,6 +66,19 @@ public class InternalAspectParser extends AnnotationParser<AspectModel, AspectDe
             return null;
         }
         return klAspectModel.name();
+    }
+
+    public String getSkeleton(Class<? extends AspectModel> entityClass) {
+        KLAspectModel annotation = entityClass.getAnnotation(KLAspectModel.class);
+        if (annotation == null) {
+            return null;
+        }
+        AspectType category = annotation.category();
+        if (category.equals(AspectType.DATA_TABLE)) {
+            return DataTableModel.class.getName();
+        } else {
+            return AspectModel.class.getName();
+        }
     }
 
     @Override
