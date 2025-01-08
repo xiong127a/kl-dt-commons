@@ -446,6 +446,9 @@ public class DigitalTwinEntityService extends ResourceModel {
             return new DataSet();
         }
 
+        // digitalTwin#getAllValues方法中propName2AspectCollection 远程digitalTwin没办法初始化
+//        digitalTwin.filter(abilityCode, organizationCode, selectPropCodes, filter, maxResultCount);
+
         KVCollection kvCollection = new KVCollection();
         kvCollection.put("abilityCode",new BasicString(abilityCode));
         kvCollection.put("organizationCode",new BasicString(organizationCode));
