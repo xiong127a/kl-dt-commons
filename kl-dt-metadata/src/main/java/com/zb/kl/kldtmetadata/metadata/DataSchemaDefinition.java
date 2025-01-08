@@ -21,6 +21,7 @@ import java.util.Objects;
 @NoArgsConstructor
 @AllArgsConstructor
 @Data
+@Deprecated
 public class DataSchemaDefinition extends AspectDefinition {
 
     private List<FieldDefinition> fields = new ArrayList<>();
