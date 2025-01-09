@@ -122,7 +122,11 @@ public enum DataType implements Serializable {
         if (typeName == null) {
             return Types.OTHER;
         }
-        Integer type = typeMapping.get(typeName.toUpperCase());
+        // VARCHAR(100)
+        int index = typeName.indexOf('(');
+        String jdbcType = index != -1 ? typeName.substring(0, index) : typeName;
+        // VARCHAR
+        Integer type = typeMapping.get(jdbcType.toUpperCase());
         if (type == null) {
             throw new RuntimeException("Unable To Convert From " + typeName);
         }

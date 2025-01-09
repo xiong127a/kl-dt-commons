@@ -42,7 +42,7 @@ public class DataTableModel extends BaseAspectModel {
 
     private final SnowflakeIdWorker idWorker = new SnowflakeIdWorker(1, 2);
 
-    private static final List<String> default_columns = List.of("_KEY","_VAL","ID","ABILITY_CODE","TWIN_CODE","CREATE_TIME","UPDATE_TIME");
+    private static final List<String> default_columns = List.of("_KEY","_VAL","ID","ABILITY_CODE","TWIN_CODE","ENTITY_CODE","CREATE_TIME","UPDATE_TIME");
 
     public DataTableDefinition getDataTableDefinition() {
         return (DataTableDefinition) getBaseModelDef();
@@ -70,7 +70,7 @@ public class DataTableModel extends BaseAspectModel {
         // 表名 孪生体code+面code+属性code
         String tableName = getTableName();
 
-        Map<String, PropertyDefinition> propertyMap = properties.stream().collect(Collectors.toMap(BaseObject::getCode, Function.identity()));
+        Map<String, PropertyDefinition> propertyMap = properties.stream().collect(Collectors.toMap(k -> k.getCode().toUpperCase(), Function.identity()));
 
         String tableSql = "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?";
         Map<String, Object> map = KLJdbc.queryForMap(KLJdbc.currentUse(), tableSql, TABLE_SCHEMA, tableName);
@@ -86,7 +86,9 @@ public class DataTableModel extends BaseAspectModel {
                             column -> column[0].toString(),
                             column -> new DataBaseTableInfo(column[0].toString(), column[1].toString())
                     ));
-            tableInfoMap.remove("_KEY");tableInfoMap.remove("_VAL");
+            for(String str : default_columns){
+                tableInfoMap.remove(str);
+            }
             // 属性定义集合
             Set<String> propertySet = propertyMap.keySet();
             // 表列名集合
@@ -141,7 +143,7 @@ public class DataTableModel extends BaseAspectModel {
                     continue;
                 }
                 // 添加新列
-                String updateSql = "ALTER TABLE " + tableName + " ADD COLUMN "+ proDef.getCode() +"_copy "+DataType.toJdbcTypeName(dataType);
+                String updateSql = "ALTER TABLE " + tableName + " ADD COLUMN "+ proDef.getCode().toUpperCase() +"_copy "+DataType.toJdbcTypeName(dataType);
                 String JdbcType = DataType.toJdbcTypeName(dataType);
                 if(JdbcType == null){
                     log.error("JdbcType is null, propertyName: {}", propertyCode);
@@ -154,29 +156,29 @@ public class DataTableModel extends BaseAspectModel {
                 updateSql += length;
                 KLJdbc.update(updateSql);
                 // 把数据复制到新列  CAST(AGE AS BIGINT)
-                updateSql = "UPDATE " + tableName + " SET " + proDef.getCode() + "_copy = " + proDef.getCode();
+                updateSql = "UPDATE " + tableName + " SET " + proDef.getCode().toUpperCase() + "_copy = " + proDef.getCode().toUpperCase();
                 KLJdbc.update(updateSql);
                 // 删除旧列
-                updateSql = "ALTER TABLE " + tableName + " DROP COLUMN " + proDef.getCode();
+                updateSql = "ALTER TABLE " + tableName + " DROP COLUMN " + proDef.getCode().toUpperCase();
                 KLJdbc.update(updateSql);
 
                 // 添加原来新列
-                updateSql = "ALTER TABLE " + tableName + " ADD COLUMN "+ proDef.getCode() +" "+DataType.toJdbcTypeName(dataType) + length;
+                updateSql = "ALTER TABLE " + tableName + " ADD COLUMN "+ proDef.getCode().toUpperCase() +" "+DataType.toJdbcTypeName(dataType) + length;
                 KLJdbc.update(updateSql);
                 // 把数据复制到新列
-                updateSql = "UPDATE " + tableName + " SET " + proDef.getCode() + " = " + proDef.getCode() + "_copy";
+                updateSql = "UPDATE " + tableName + " SET " + proDef.getCode().toUpperCase() + " = " + proDef.getCode().toUpperCase() + "_copy";
                 KLJdbc.update(updateSql);
                 // 删除copy列
-                updateSql = "ALTER TABLE " + tableName + " DROP COLUMN " + proDef.getCode() + "_copy";
+                updateSql = "ALTER TABLE " + tableName + " DROP COLUMN " + proDef.getCode().toUpperCase() + "_copy";
                 KLJdbc.update(updateSql);
             }
             return;
         }
-        StringBuilder sql = new StringBuilder("create table " + tableName + "( ");
-        sql.append("ID VARCHAR(255) DEFAULT '' NOT NULL, ");
-        sql.append("ABILITY_CODE VARCHAR(255) DEFAULT '' NOT NULL, ");
-        sql.append("TWIN_CODE VARCHAR(255) DEFAULT '' NOT NULL, ");
-        sql.append("ENTITY_CODE VARCHAR(255) DEFAULT '' NOT NULL, ");
+        StringBuilder sql = new StringBuilder("CREATE TABLE "+TABLE_SCHEMA+"."+tableName+"( \n");
+        sql.append("ID VARCHAR(255) NOT NULL PRIMARY KEY, \n");
+        sql.append("ABILITY_CODE VARCHAR(255) DEFAULT '' NOT NULL, \n");
+        sql.append("TWIN_CODE VARCHAR(255) DEFAULT '' NOT NULL, \n");
+        sql.append("ENTITY_CODE VARCHAR(255) DEFAULT '' NOT NULL, \n");
         for(PropertyDefinition property : properties){
             String dataType = property.getDataType();
             DataType dy = DataType.fromFriendlyName(dataType);
@@ -189,22 +191,22 @@ public class DataTableModel extends BaseAspectModel {
                 continue;
             }
             sql.append(property.getCode()).append(" ").append(DataType.toJdbcTypeName(dy)).append(" ");
-            String defaultBlank = " , ";
+            String defaultBlank = " , \n";
             if("VARCHAR".equals(jdbcType)){
                 sql.append("(").append(255).append(") DEFAULT '' ");
             }
             sql.append(defaultBlank);
         }
-        sql.append("CREATE_TIME TIMESTAMP, UPDATE_TIME TIMESTAMP, ");
-        sql.append("CONSTRAINT ID PRIMARY KEY (ID) ");
-        sql.append(")");
+        sql.append("CREATE_TIME TIMESTAMP,\nUPDATE_TIME TIMESTAMP \n");
+//        sql.append("CONSTRAINT ID PRIMARY KEY (ID) \n");
+        sql.append(");");
         log.info("Create table sql: {}", sql);
         KLJdbc.update(sql.toString());
     }
 
     public String getTableName(){
         // 表名 孪生体code+面code+属性code
-        return this.getDigitalTwin().getCode() + "_" + getDigitalTwinPropertyName()+"_"+this.getCode();
+        return (this.getDigitalTwin().getCode() + "_" + getDigitalTwinPropertyName()+"_"+this.getCode()).toUpperCase();
     }
 
 

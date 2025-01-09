@@ -9,12 +9,10 @@ import java.util.concurrent.*;
 /**
  * 线程工具类
  *
- * @author wyt
+ * @author wubo
  */
 @UtilityClass
 public class ThreadUtils {
-
-  private static int residentPool_maxSize = 100;
 
   private final ThreadLocal<Map<String, Object>> LOCAL = ThreadLocal.withInitial(HashMap::new);
 
@@ -73,7 +71,7 @@ public class ThreadUtils {
   public ScheduledExecutorService newScheduledExecutor(int corePoolSize, String nameFormat,
       RejectedExecutionHandler handler) {
     return new ScheduledThreadPoolExecutor(corePoolSize,
-        new ThreadFactoryBuilderKL().setNameFormat(nameFormat).setDaemon(true).build(), handler);
+        new ThreadFactoryBuilder().setNameFormat(nameFormat).setDaemon(true).build(), handler);
   }
 
   /**
@@ -106,22 +104,11 @@ public class ThreadUtils {
    */
   public synchronized ThreadFactory defaultThreadFactory() {
     if (threadFactory == null) {
-      threadFactory = new ThreadFactoryBuilderKL().setDaemon(true).setPriority(Thread.NORM_PRIORITY)
+      threadFactory = new ThreadFactoryBuilder().setDaemon(true).setPriority(Thread.NORM_PRIORITY)
           .setNameFormat("def-pool-%d").build();
     }
     return threadFactory;
   }
 
 
-  /**
-   * 全局常驻线程池
-   *
-   * @return ResidentPool
-   */
-  public synchronized ResidentPool residentPool() {
-    if (residentPool == null) {
-      residentPool = new ResidentPool(residentPool_maxSize);
-    }
-    return residentPool;
-  }
 }

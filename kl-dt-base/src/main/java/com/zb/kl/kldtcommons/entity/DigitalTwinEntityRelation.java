@@ -60,6 +60,12 @@ public class DigitalTwinEntityRelation {
     private String twinCode;
 
     /**
+     * 孪生体Name
+     */
+    @TableField("twin_name")
+    private String twinName;
+
+    /**
      * 实体类型 1-组织实体;2-孪生体实体;
      */
     @TableField("entity_type")
@@ -82,6 +88,18 @@ public class DigitalTwinEntityRelation {
      */
     @TableField("manage_center_flag")
     private Integer manageCenterFlag;
+
+    /**
+     * 关系code
+     */
+    @TableField("relation_code")
+    private String relationCode;
+
+    /**
+     * 关系名称
+     */
+    @TableField("relation_name")
+    private String relationName;
 
     /**
      * 创建时间

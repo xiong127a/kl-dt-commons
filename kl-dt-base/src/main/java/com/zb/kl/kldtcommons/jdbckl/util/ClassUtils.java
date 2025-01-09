@@ -633,4 +633,5 @@ public class ClassUtils {
       recursivelyCollectAnnotations(visited, metaAnnotation);
     }
   }
+
 }

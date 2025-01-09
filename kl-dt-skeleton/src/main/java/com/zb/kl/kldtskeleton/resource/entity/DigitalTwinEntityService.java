@@ -218,8 +218,11 @@ public class DigitalTwinEntityService extends ResourceModel {
                             .setEntityType(entity.getEntityType())
                             .setTwinCode(entity.getTwinCode())
                             .setTwinId(entity.getTwinId())
+                            .setTwinName(entity.getTwinName())
                             .setManageCenterFlag(0)
                             .setAbilityCode(preAbilityCode)
+                            .setRelationCode(relationCode)
+                            .setRelationName(relationName)
                             .setOrganizationId(id)
                             .setCreateTime(dateTime)
                             .setUpdateTime(dateTime);

@@ -1,6 +1,9 @@
 package com.zb.kl.kldtcommons.jdbckl;
 
 import lombok.Data;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.stereotype.Component;
 
 /**
  * 数据源配置

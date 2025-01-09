@@ -67,9 +67,19 @@ public class TestWyt {
 //            KLJdbc.update(addColumnSql);
 //        }
 
-
         sql = "select * from model_information where model_type = ? ";
         List<Map<String, Object>> arrayMap = KLJdbc.query(KLJdbc.currentUse(), sql, ResultSetHandler.mapListHandler(), "DigitalTwin");
         arrayMap.forEach(System.out::println);
+
+        sql = "create table DT_wyt_PROP_C_DATATABLE_TEST( \n" +
+                "ID VARCHAR(255) NOT NULL PRIMARY KEY, \n" +
+                "ABILITY_CODE VARCHAR(255) DEFAULT '' NOT NULL, \n" +
+                "TWIN_CODE VARCHAR(255) DEFAULT '' NOT NULL, \n" +
+                "ENTITY_CODE VARCHAR(255) DEFAULT '' NOT NULL, \n" +
+                "ADS_test VARCHAR (255) DEFAULT ''  , \n" +
+                "CREATE_TIME TIMESTAMP,\n" +
+                "UPDATE_TIME TIMESTAMP \n" +
+                ");";
+        KLJdbc.update(sql);
     }
 }
