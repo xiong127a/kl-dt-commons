@@ -20,6 +20,7 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
+import com.zb.kl.kldtcommons.entity.DigitalTwinMixEntity;
 import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
 import com.zb.kl.kldtcommons.enums.DigitalTwinStatus;
 import com.zb.kl.kldtcommons.utils.NetUtil;
@@ -50,6 +51,7 @@ import com.zb.kl.kldtskeleton.managers.DigitalEntitiesManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinMixEntityMapper;
 import com.zb.kl.kldtskeleton.service.IEventObserver;
 import com.zb.kl.kldtskeleton.service.IEventProvider;
 import com.zb.kl.kldtskeleton.service.IPropertyProvider;
@@ -217,6 +219,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     /*JS context*/
     private Scriptable scriptable;
     private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
+    private static final DigitalTwinMixEntityMapper digitalTwinMixEntityMapper = SpringContextUtil.getBean(DigitalTwinMixEntityMapper.class);
     private static final DigitalTwinEntityRelationMapper entityRelationMapper = SpringContextUtil.getBean(DigitalTwinEntityRelationMapper.class);
     private static final GraphDBOperations graphDBOperations = SpringContextUtil.getBean(GraphDBOperations.class);
     private static final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
@@ -2010,14 +2013,16 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "entityName", name = "实体名称", description = "实体名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityName,
             @KLServiceParameter(code = "organizationId", name = "组织id", description = "组织id", dataType = "STRING", extraInfos = {"isRequired:false"}) String organizationId,
             @KLServiceParameter(code = "abilityCode", name = "能力code", description = "能力code", dataType = "STRING", extraInfos = {"isRequired:false"}) String abilityCode,
-            @KLServiceParameter(code = "entityType", name = "实体类型 1-组织实体;2-孪生体实体", description = "实体类型 1-组织实体;2-孪生体实体",
+            @KLServiceParameter(code = "entityType", name = "实体类型 1-组织实体;2-元素实体;3-管理中心实体;4-融合实体;", description = "实体类型 1-组织实体;2-元素实体;3-管理中心实体;4-融合实体;",
                     dataType = "INT", extraInfos = {"isRequired:false", "defaultValue:2"}) Integer entityType,
             @KLServiceParameter(code = "relationCode", name = "关系code", description = "关系code", dataType = "STRING", extraInfos = {"isRequired:false"}) String relationCode,
             @KLServiceParameter(code = "relationName", name = "关系名称", description = "关系名称", dataType = "STRING", extraInfos = {"isRequired:false"}) String relationName,
             @KLServiceParameter(code = "entityId", name = "实体id", description = "实体唯一id", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityId,
             @KLServiceParameter(code = "twinName", name = "孪生体名称", description = "孪生体名称", dataType = "STRING", extraInfos = {"isRequired:false"}) String twinName,
             @KLServiceParameter(code = "generateType", name = "生成方式: 1-数据驱动生成; 2-用户页面添加;", description = "生成方式: 1-数据驱动生成; 2-用户页面添加; ",
-                    dataType = "INT", extraInfos = {"isRequired:false", "defaultValue:1"}) Integer generateType
+                    dataType = "INT", extraInfos = {"isRequired:false", "defaultValue:1"}) Integer generateType,
+            @KLServiceParameter(code = "primaryEntityCode", name = "主实体code", description = "主实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String primaryEntityCode,
+            @KLServiceParameter(code = "secondaryEntityCode", name = "副实体code", description = "副实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String secondaryEntityCode
     ) throws Exception {
         if (!ThreadLocalUtil.isDigitalTwinInfoIntact()) {
 
@@ -2093,6 +2098,19 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     .relationName(relationName)
                     .build();
             digitalTwinEntityMapper.save(digitalTwinEntity);
+
+            // 融合实体入库
+            if (4 == entityType) {
+                DigitalTwinMixEntity digitalTwinEntityMix = DigitalTwinMixEntity.builder()
+                        .id(entityId)
+                        .mixEntityCode(entityCode)
+                        .primaryEntityCode(primaryEntityCode)
+                        .secondaryEntityCode(secondaryEntityCode)
+                        .createTime(dateTime)
+                        .updateTime(dateTime).build();
+
+                digitalTwinMixEntityMapper.save(digitalTwinEntityMix);
+            }
 
             if (entityType != 3) {
                 if (StrUtil.isNotEmpty(organizationId)) {
@@ -2865,7 +2883,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     break;
                 }
             } catch (Exception e) {
-                log.error("Filtering failure.",e);
+                log.error("Filtering failure.", e);
             }
 
         }

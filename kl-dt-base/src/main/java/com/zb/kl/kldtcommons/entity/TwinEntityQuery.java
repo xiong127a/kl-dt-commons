@@ -21,7 +21,7 @@ public class TwinEntityQuery implements Serializable {
     @Serial
     private static final long serialVersionUID = 6290261401371767659L;
 
-    @ApiModelProperty("实体类型 1-组织实体;2-孪生体实体；3-管理中心实体")
+    @ApiModelProperty("实体类型 1-组织实体;2-孪生体实体；3-管理中心实体；4-融合实体；")
     private Integer entityType;
 
     @ApiModelProperty("孪生体实体名称")

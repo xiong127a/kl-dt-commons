@@ -142,6 +142,12 @@ public class DigitalTwinEntity {
     private String organizationCode;
 
     /**
+     * 删除标识: 0-未删除;1-删除;
+     */
+    @TableField("DELETE_FLAG")
+    private Integer deleteFlag;
+
+    /**
      * 创建时间
      */
     @JsonFormat(pattern = DatePattern.NORM_DATETIME_PATTERN, timezone = "Asia/Shanghai")

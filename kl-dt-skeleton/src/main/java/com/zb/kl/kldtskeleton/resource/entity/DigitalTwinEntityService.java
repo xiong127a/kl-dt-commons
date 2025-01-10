@@ -75,9 +75,11 @@ public class DigitalTwinEntityService extends ResourceModel {
             @KLServiceParameter(code = "organizationId", name = "上级组织id", description = "上级组织id", dataType = "STRING") String organizationId,
             @KLServiceParameter(code = "description", name = "描述", description = "描述", dataType = "STRING") String description,
             @KLServiceParameter(code = "abilityCode", name = "能力code", description = "能力code", dataType = "STRING") String abilityCode,
-            @KLServiceParameter(code = "entityType", name = "实体类型 1-组织实体;2-孪生体实体", description = "实体类型 1-组织实体;2-元素实体;3-管理中心实体", dataType = "INT") Integer entityType,
+            @KLServiceParameter(code = "entityType", name = "实体类型 1-组织实体;2-孪生体实体", description = "实体类型 1-组织实体;2-元素实体;3-管理中心实体;4-融合实体;", dataType = "INT") Integer entityType,
             @KLServiceParameter(code = "relationCode", name = "关系code", description = "关系code", dataType = "STRING") String relationCode,
-            @KLServiceParameter(code = "relationName", name = "关系名称", description = "关系名称", dataType = "STRING") String relationName) throws Exception {
+            @KLServiceParameter(code = "relationName", name = "关系名称", description = "关系名称", dataType = "STRING") String relationName,
+            @KLServiceParameter(code = "primaryEntityCode", name = "主实体code", description = "主实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String primaryEntityCode,
+            @KLServiceParameter(code = "secondaryEntityCode", name = "副实体code", description = "副实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String secondaryEntityCode) throws Exception {
 
         final DataSet dataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.CHECK_SCRIPT_RESULT);
 
@@ -93,8 +95,9 @@ public class DigitalTwinEntityService extends ResourceModel {
         DigitalTwin digitalTwin = verificationData(entityName, entityCode, twinCode);
         try {
             // 初始化实体属性值，并持久化实体对象
-            digitalTwin.addTwinEntity(entityCode, description, null, entityName, organizationId, abilityCode, entityType, relationCode, relationName, id, twinName, 2);
-            if (entityType == 2 && StrUtil.isNotEmpty(relationCode)) {
+            digitalTwin.addTwinEntity(entityCode, description, null, entityName, organizationId, abilityCode, entityType, relationCode, relationName, id, twinName, 2,
+                    primaryEntityCode, secondaryEntityCode);
+            if ((entityType == 2 || entityType == 4) && StrUtil.isNotEmpty(relationCode)) {
                 // 元素实体 需要设置与组织孪生体关系
                 DigitalTwin organizedDigitalTwin = DigitalTwinManager.getInstance().getEntity(Constant.ORGANIZATION);
                 DigitalTwinEntity organizedEntity = digitalTwinEntityMapper.getById(organizationId);
@@ -453,13 +456,13 @@ public class DigitalTwinEntityService extends ResourceModel {
 //        digitalTwin.filter(abilityCode, organizationCode, selectPropCodes, filter, maxResultCount);
 
         KVCollection kvCollection = new KVCollection();
-        kvCollection.put("abilityCode",new BasicString(abilityCode));
-        kvCollection.put("organizationCode",new BasicString(organizationCode));
-        kvCollection.put("selectPropCodes",new BasicArray(selectPropCodes,DataType.STRING));
-        kvCollection.put("filter",new BasicString(filter));
-        kvCollection.put("maxResultCount",new BasicInteger(maxResultCount));
+        kvCollection.put("abilityCode", new BasicString(abilityCode));
+        kvCollection.put("organizationCode", new BasicString(organizationCode));
+        kvCollection.put("selectPropCodes", new BasicArray(selectPropCodes, DataType.STRING));
+        kvCollection.put("filter", new BasicString(filter));
+        kvCollection.put("maxResultCount", new BasicInteger(maxResultCount));
 
-        return digitalTwin.executeService("filter",kvCollection);
+        return digitalTwin.executeService("filter", kvCollection);
     }
 
     @KLServiceDefinition(code = "count", name = "根据孪生体各属性面字段当前值，统计符合过滤条件的实体数量")
@@ -481,15 +484,15 @@ public class DigitalTwinEntityService extends ResourceModel {
         }
 
         KVCollection kvCollection = new KVCollection();
-        kvCollection.put("abilityCode",new BasicString(abilityCode));
-        kvCollection.put("organizationCode",new BasicString(organizationCode));
-        kvCollection.put("filter",new BasicString(filter));
+        kvCollection.put("abilityCode", new BasicString(abilityCode));
+        kvCollection.put("organizationCode", new BasicString(organizationCode));
+        kvCollection.put("filter", new BasicString(filter));
 
         DataSet dataSet = digitalTwin.executeService("count", kvCollection);
-        if (dataSet.getData().isEmpty()){
+        if (dataSet.getData().isEmpty()) {
             return 0;
         }
 
-        return (Integer)dataSet.getFirstRow().getValue("result");
+        return (Integer) dataSet.getFirstRow().getValue("result");
     }
 }

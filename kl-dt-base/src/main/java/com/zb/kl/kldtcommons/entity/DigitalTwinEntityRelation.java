@@ -5,11 +5,9 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.annotation.JsonFormat;
-import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
-import lombok.experimental.FieldDefaults;
 
 import java.util.Date;
 
@@ -82,6 +80,12 @@ public class DigitalTwinEntityRelation {
      */
     @TableField("organization_id")
     private String organizationId;
+
+    /**
+     * 是否删除: 0-未删除;1-删除;
+     */
+    @TableField("DELETE_FLAG")
+    private Integer deleteFlag;
 
     /**
      * 管理中心标识 0-非管理中心;1-管理中心
