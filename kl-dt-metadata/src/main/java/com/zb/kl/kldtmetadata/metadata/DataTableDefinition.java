@@ -23,6 +23,7 @@ import java.util.stream.Collectors;
 @Setter
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = true)
+@Deprecated
 public class DataTableDefinition extends BaseModelDefinition{
 
     private String category;
