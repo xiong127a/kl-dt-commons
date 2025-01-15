@@ -83,4 +83,19 @@ public enum AspectType {
         return null;
     }
 
+    /**
+     * 判断是否是通用模型
+     * @param aspectType 数字模型类型（时空模型、几何模型、地理模型、气象模型、AI模型、LLM模型、数据表模型、数据模型）
+     * @return 是否是通用模型
+     */
+    public static boolean isGeneral(String aspectType) {
+        return GENERAL.getName().equals(aspectType) || GENERAL.getCode().equals(aspectType) ||
+                SPACETIME.getName().equals(aspectType) || SPACETIME.getCode().equals(aspectType) ||
+                GEOMETRY.getName().equals(aspectType) || GEOMETRY.getCode().equals(aspectType) ||
+                GEOGRAPHY.getName().equals(aspectType) || GEOGRAPHY.getCode().equals(aspectType) ||
+                ATMOSPHERE.getName().equals(aspectType) || ATMOSPHERE.getCode().equals(aspectType) ||
+                AI.getName().equals(aspectType) || AI.getCode().equals(aspectType) ||
+                LLM.getName().equals(aspectType) || LLM.getCode().equals(aspectType);
+    }
+
 }
