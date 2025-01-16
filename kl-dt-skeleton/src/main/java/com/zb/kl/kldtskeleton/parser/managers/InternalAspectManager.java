@@ -3,6 +3,7 @@ package com.zb.kl.kldtskeleton.parser.managers;
 import com.zb.kl.kldtmetadata.metadata.AspectDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLAspectModel;
 import com.zb.kl.kldtmetadata.types.AspectType;
+import com.zb.kl.kldtmetadata.types.ModelType;
 import com.zb.kl.kldtskeleton.parser.InternalAspectParser;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -59,7 +60,7 @@ public class InternalAspectManager extends InternalModelManager<String, AspectDe
     public void initBuild() {
         for (String key : this.keySet()) {
             AspectDefinition aspectDefinition = this.get(key);
-            if (AspectType.isGeneral(aspectDefinition.getCategory())) {
+            if (AspectType.isGeneral(aspectDefinition.getCategory()) && !ModelType.AspectModel.name().equals(key)) {
                 aspectDefinition = this.builtinBuild(aspectDefinition);
                 this.put(key, aspectDefinition);
             }

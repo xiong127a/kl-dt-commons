@@ -144,6 +144,7 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             propertyDocument.setDataType(internalPropertyDefinition.dataType());
             propertyDocument.setSourceType(OriginType.Builtin.name());
             propertyDocument.setSourceCode(baseModelDocument.getCode());
+            propertyDocument.setSourceName(baseModelDocument.getName());
 
             baseModelDocument.getProperties().add(propertyDocument);
         }

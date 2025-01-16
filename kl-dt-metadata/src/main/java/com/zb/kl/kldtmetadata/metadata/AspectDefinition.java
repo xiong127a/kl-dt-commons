@@ -3,6 +3,7 @@ package com.zb.kl.kldtmetadata.metadata;
 import com.alibaba.fastjson.JSON;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLUnvalid;
 import com.zb.kl.kldtmetadata.types.ModelType;
+import com.zb.kl.kldtmetadata.types.OriginType;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
@@ -72,7 +73,8 @@ public class AspectDefinition extends BaseModelDefinition {
         if (null != this.getProperties() && !this.getProperties().isEmpty()) {
             this.getProperties().parallelStream().forEachOrdered(prop -> {
                 prop.setSourceName(this.getName());
-                prop.setSourceType(getModelType().name());
+                prop.setSourceCode(this.getCode());
+                prop.setSourceType(OriginType.UserDef.name());
                 model.getProperties().add(prop);
             });
         }
