@@ -1235,6 +1235,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     }
 
                     BaseModelDefinition aspectDefinition = getAspectDefinitionMap(id);
+                    if(bindingDocument.getDataTableId() != null){
+                        aspectDefinition.setCategory(AspectType.DATA_TABLE.getName());
+                    }
 
                     BaseAspectModel baseAspectModel;
                     if(AspectType.DATA_TABLE.getName().equals(aspectDefinition.getCategory())){
