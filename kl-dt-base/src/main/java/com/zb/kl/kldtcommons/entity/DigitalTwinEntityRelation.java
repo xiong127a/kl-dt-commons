@@ -123,6 +123,9 @@ public class DigitalTwinEntityRelation {
     @TableField(exist = false)
     private String entityCodeWhere;
 
+    @TableField(exist = false)
+    private String imageUrl;
+
     public String toString() {
         return "DigitalTwinEntityRelation{" +
                 "id = " + id +

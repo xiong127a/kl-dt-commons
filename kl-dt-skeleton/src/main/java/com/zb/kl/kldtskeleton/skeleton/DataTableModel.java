@@ -44,8 +44,8 @@ public class DataTableModel extends BaseAspectModel {
 
     private static final List<String> default_columns = List.of("_KEY","_VAL","ID","ABILITY_CODE","TWIN_CODE","ENTITY_CODE","CREATE_TIME","UPDATE_TIME");
 
-    public DataTableDefinition getDataTableDefinition() {
-        return (DataTableDefinition) getBaseModelDef();
+    public AspectDefinition getDataTableDefinition() {
+        return (AspectDefinition) getBaseModelDef();
     }
 
     @Override
@@ -56,7 +56,7 @@ public class DataTableModel extends BaseAspectModel {
     }
 
     public void createTable(){
-        DataTableDefinition def = getDataTableDefinition();
+        AspectDefinition def = getDataTableDefinition();
         if(def == null){
             throw new RuntimeException("DataTableDefinition is null");
         }
@@ -246,7 +246,7 @@ public class DataTableModel extends BaseAspectModel {
      * @return 返回一个根据定义创建的DataTableModel实例
      * @throws Exception 如果定义为null或定义的骨架结构为null，则抛出异常
      */
-    public static DataTableModel fromDocument(DataTableDefinition definition) throws Exception {
+    public static DataTableModel fromDocument(AspectDefinition definition) throws Exception {
         if (null == definition) {
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Cannot create DataTableModel due to Document is NULL");
         }
@@ -269,7 +269,7 @@ public class DataTableModel extends BaseAspectModel {
      * @return 返回创建的数据表模型实例，如果无法创建则返回null
      * @throws Exception 如果实例化过程中发生错误则抛出异常
      */
-    private static DataTableModel createDataTableModelInstance(DataTableDefinition document) throws Exception {
+    private static DataTableModel createDataTableModelInstance(AspectDefinition document) throws Exception {
         Class<? extends BaseAspectModel> skeleton = getSkeletonClass(document);
         if (null == skeleton) {
             return null;
@@ -286,7 +286,7 @@ public class DataTableModel extends BaseAspectModel {
      * @return Class<? extends BaseAspectModel> 返回继承自BaseAspectModel的类的Class对象
      * @throws ClassNotFoundException 如果根据给定的条件找不到对应的类，则抛出ClassNotFoundException
      */
-    private static Class<? extends BaseAspectModel> getSkeletonClass(DataTableDefinition document) throws ClassNotFoundException {
+    private static Class<? extends BaseAspectModel> getSkeletonClass(AspectDefinition document) throws ClassNotFoundException {
         if (null == document) {
             return null;
         }
@@ -300,7 +300,7 @@ public class DataTableModel extends BaseAspectModel {
 
     @Override
     protected Class<? extends BaseAspectModel> getModelSkeletonClass(BaseModelDefinition baseModelDefinition) throws ClassNotFoundException {
-        return getSkeletonClass((DataTableDefinition) baseModelDefinition);
+        return getSkeletonClass((AspectDefinition) baseModelDefinition);
     }
 
 

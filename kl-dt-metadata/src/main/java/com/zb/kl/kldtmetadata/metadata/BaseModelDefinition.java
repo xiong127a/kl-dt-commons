@@ -16,6 +16,8 @@ import java.util.List;
 @Data
 public class BaseModelDefinition extends BaseDefinition {
 
+    protected String category;
+
     private List<PropertyDefinition> properties = new ArrayList<>();
 
     private List<ServiceDefinition> services = new ArrayList<>();

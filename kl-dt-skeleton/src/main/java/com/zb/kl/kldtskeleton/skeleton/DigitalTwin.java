@@ -1237,8 +1237,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     BaseModelDefinition aspectDefinition = getAspectDefinitionMap(id);
 
                     BaseAspectModel baseAspectModel;
-                    if(ModelType.DataTable.equals(aspectDefinition.getModelType())){
-                        baseAspectModel = DataTableModel.fromDocument((DataTableDefinition) aspectDefinition);
+                    if(AspectType.DATA_TABLE.getName().equals(aspectDefinition.getCategory())){
+                        baseAspectModel = DataTableModel.fromDocument((AspectDefinition) aspectDefinition);
                     }else{
                         baseAspectModel = AspectModel.fromDocument((AspectDefinition) aspectDefinition);
                     }
@@ -1247,7 +1247,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     baseAspectModel.setDigitalTwinPropertyName(propertyCode);
                     baseAspectModel.initializeEntity();
 
-                    if(ModelType.AspectModel.equals(aspectDefinition.getModelType()) || ModelType.DataSchema.equals(aspectDefinition.getModelType())){
+                    if(!AspectType.DATA_TABLE.getName().equals(aspectDefinition.getCategory())){
                         assert baseAspectModel instanceof AspectModel;
                         DigitalTwinProperty prop = new DigitalTwinProperty(getCode(), propertyDefinitions.get(propertyCode), bindingDocument, (AspectModel) baseAspectModel);
                         propertyCollection.put(propertyCode, prop);

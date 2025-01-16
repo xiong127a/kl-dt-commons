@@ -17,10 +17,7 @@ import com.zb.kl.kldtmetadata.metadata.annotations.KLAspectModel;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
-import com.zb.kl.kldtmetadata.types.DataSet;
-import com.zb.kl.kldtmetadata.types.DataType;
-import com.zb.kl.kldtmetadata.types.ModelType;
-import com.zb.kl.kldtmetadata.types.TimeValue;
+import com.zb.kl.kldtmetadata.types.*;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
@@ -92,7 +89,7 @@ public class AspectModel extends BaseAspectModel implements IEventObserver {
         EntityUtilities.validateEntityName(document.getCode());
 
         AspectModel entity;
-        if (ModelType.DataSchema.equals(document.getModelType())) {
+        if (AspectType.DATA_SCHEMA.getName().equals(document.getCategory())) {
             entity = createDataSchemaModelInstance(document);
         } else {
             entity = createAspectModelInstance(document);
