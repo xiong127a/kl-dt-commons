@@ -88,12 +88,7 @@ public class AspectModel extends BaseAspectModel implements IEventObserver {
 
         EntityUtilities.validateEntityName(document.getCode());
 
-        AspectModel entity;
-        if (AspectType.DATA_SCHEMA.getName().equals(document.getCategory())) {
-            entity = createDataSchemaModelInstance(document);
-        } else {
-            entity = createAspectModelInstance(document);
-        }
+        AspectModel entity = createAspectModelInstance(document);
 
         if (entity == null) {
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Cannot create AspectModel due to skeleton not exists.");
@@ -104,29 +99,6 @@ public class AspectModel extends BaseAspectModel implements IEventObserver {
         entity.setSubscriptionDefinitionsMap(document.getSubscriptions());
 
         return entity;
-    }
-
-    private static AspectModel createDataSchemaModelInstance(AspectDefinition document) throws Exception {
-        Class<? extends AspectModel> skeleton = getDataSchemaSkeletonClass(document);
-
-        if (null == skeleton) {
-            return null;
-        }
-
-        return skeleton.getDeclaredConstructor().newInstance();
-    }
-
-    private static Class<? extends AspectModel> getDataSchemaSkeletonClass(AspectDefinition document) throws Exception {
-        if (null == document) {
-            return null;
-        }
-
-        if (null == document.getSkeleton()) {
-            //use the aspectModel info if not transfer skeleton info
-            return Class.forName(DataSchemaModel.class.getName()).asSubclass(DataSchemaModel.class);
-        }
-
-        return Class.forName(document.getSkeleton(), true, DataSchemaModel.class.getClassLoader()).asSubclass(DataSchemaModel.class);
     }
 
     private static AspectModel createAspectModelInstance(AspectDefinition document) throws Exception {
