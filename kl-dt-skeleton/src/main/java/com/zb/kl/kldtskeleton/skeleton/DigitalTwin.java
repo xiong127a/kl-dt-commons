@@ -1226,23 +1226,23 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             propertyBindingDefinitionMap.forEach((propertyCode, bindingDocument) -> {
                 try {
                     String id = null;
-                    if(bindingDocument.getAspectId() != null){
+                    if (bindingDocument.getAspectId() != null) {
                         id = bindingDocument.getAspectId();
                     } else if (bindingDocument.getDataSchemaId() != null) {
                         id = bindingDocument.getDataSchemaId();
-                    }else if(bindingDocument.getDataTableId() != null){
+                    } else if (bindingDocument.getDataTableId() != null) {
                         id = bindingDocument.getDataTableId();
                     }
 
                     BaseModelDefinition aspectDefinition = getAspectDefinitionMap(id);
-                    if(bindingDocument.getDataTableId() != null){
+                    if (bindingDocument.getDataTableId() != null) {
                         aspectDefinition.setCategory(AspectType.DATA_TABLE.getName());
                     }
 
                     BaseAspectModel baseAspectModel;
-                    if(AspectType.DATA_TABLE.getName().equals(aspectDefinition.getCategory())){
+                    if (AspectType.DATA_TABLE.getName().equals(aspectDefinition.getCategory())) {
                         baseAspectModel = DataTableModel.fromDocument((AspectDefinition) aspectDefinition);
-                    }else{
+                    } else {
                         baseAspectModel = AspectModel.fromDocument((AspectDefinition) aspectDefinition);
                     }
                     baseAspectModel.setDigitalTwin(this);
@@ -1250,7 +1250,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     baseAspectModel.setDigitalTwinPropertyName(propertyCode);
                     baseAspectModel.initializeEntity();
 
-                    if(!AspectType.DATA_TABLE.getName().equals(aspectDefinition.getCategory())){
+                    if (!AspectType.DATA_TABLE.getName().equals(aspectDefinition.getCategory())) {
                         assert baseAspectModel instanceof AspectModel;
                         DigitalTwinProperty prop = new DigitalTwinProperty(getCode(), propertyDefinitions.get(propertyCode), bindingDocument, (AspectModel) baseAspectModel);
                         propertyCollection.put(propertyCode, prop);
@@ -2207,13 +2207,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     @NotNull
-    private DigitalTwin.Result getResult(String abilityCode, String organizationCode, String filter) {
+    private DigitalTwin.Result getResult(String abilityCode, String organizationCode, String filter, String sortField) {
         TwinEntityQuery twinEntityQuery = new TwinEntityQuery();
         twinEntityQuery.setAbilityCode(abilityCode);
         twinEntityQuery.setTwinCode(this.getCode());
-        if (null != organizationCode && !organizationCode.isEmpty()) {
-            twinEntityQuery.setOrganizationCode(organizationCode);
-        }
+        twinEntityQuery.setOrganizationCode(organizationCode);
+        twinEntityQuery.setSortField(sortField);
+
         List<DigitalTwinEntity> entityList = digitalTwinEntityMapper.getDigitalTwinEntityList(twinEntityQuery);
 
         // 将字符串转换为IFilter对象
@@ -2311,6 +2311,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                             }
 
                             filterCollection.addFilter(rangeFilter);
+                            break;
+                        case "LIKE":
+                            LikeFilter likeFilter = new LikeFilter(fieldName, "%" + filterJsonObject.get("value") + "%", true, true, false);
+                            filterCollection.addFilter(likeFilter);
                             break;
                         case "IN":
                             if (!filterJsonObject.has("values") || !filterJsonObject.has("inclusive")) {
@@ -2645,10 +2649,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         TSDBSingleAspectQueryDto tsdbSingleAspectQueryDto = BeanUtil.copyProperties(tsdbCommonQueryDto, TSDBSingleAspectQueryDto.class);
         tsdbSingleAspectQueryDto.setTwinPropCode(twinPropCode);
         BaseAspectModel baseAspectModel = propName2AspectCollection.get(twinPropCode);
-        if(baseAspectModel.getModelType().equals(ModelType.DataTable)){
+        if (baseAspectModel.getModelType().equals(ModelType.DataTable)) {
             throw new RuntimeException("数据表模型暂不支持");
         }
-        AspectModel aspectModel = (AspectModel)baseAspectModel;
+        AspectModel aspectModel = (AspectModel) baseAspectModel;
         return aspectModel.getAspectPropertiesValueHis(aspectPropertyCodes, tsdbSingleAspectQueryDto);
     }
 
@@ -2701,7 +2705,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         for (Map.Entry<String, BaseAspectModel> aspectModelEntry : propName2AspectCollection.entrySet()) {
             String propCode = aspectModelEntry.getKey();
             BaseAspectModel aspectModel = aspectModelEntry.getValue();
-            if(aspectModel.getModelType().equals(ModelType.DataTable)){
+            if (aspectModel.getModelType().equals(ModelType.DataTable)) {
                 continue;
             }
             propCodesAapectFieldsMap.put(propCode, aspectModel.getPropertyDefinitions());
@@ -2777,7 +2781,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
                 String propertyCode = aspectModelEntry.getKey();
                 BaseAspectModel baseAspectModel = aspectModelEntry.getValue();
-                if(baseAspectModel.getModelType().equals(ModelType.DataTable)){
+                if (baseAspectModel.getModelType().equals(ModelType.DataTable)) {
                     continue;
                 }
                 AspectModel aspectModel = (AspectModel) baseAspectModel;
@@ -2801,15 +2805,23 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     extraInfos = {"isRequired:false"}) List<String> selectPropCodes,
             @KLServiceParameter(code = "filter", name = "过滤条件", description = "过滤条件", dataType = "STRING",
                     extraInfos = {"isRequired:false"}) String filter,
+            @KLServiceParameter(code = "sortField", name = "排序字段", description = "排序字段", dataType = "STRING",
+                    extraInfos = {"isRequired:false"}) String sortField,
             @KLServiceParameter(code = "maxResultCount", name = "最大返回数量", description = "整型，必须，默认及最大值10000", dataType = "INT",
-                    extraInfos = {"isRequired:true", "defaultValue:10000"}) Integer maxResultCount) {
-
-        if (maxResultCount > 10000) {
-            maxResultCount = 10000;
+                    extraInfos = {"isRequired:true", "defaultValue:10000"}) Integer maxResultCount,
+            @KLServiceParameter(code = "limitCount", name = "是否限制查询数量", description = "是否限制查询数量", dataType = "BOOLEAN",
+                    extraInfos = {"isRequired:false"}) Boolean notLimitCount,
+            @KLServiceParameter(code = "fillExtraInfo", name = "是否添加额外信息", description = "是否添加孪生体code，实体code，实体id信息", dataType = "BOOLEAN",
+                    extraInfos = {"isRequired:false"}) Boolean fillExtraInfo) {
+        // 如果不为null 并且 限制数量
+        if (null != notLimitCount && notLimitCount) {
+            if (maxResultCount > 10000) {
+                maxResultCount = 10000;
+            }
         }
 
         // 查询符合条件的实体集合
-        Result result = getResult(abilityCode, organizationCode, filter);
+        Result result = getResult(abilityCode, organizationCode, filter, sortField);
 
         DataSet dataSet = new DataSet();
         List<PropertyDefinition> propertyDefinitions = getTwinningDefinition().getProperties()
@@ -2819,9 +2831,17 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                         return selectPropCodes.contains(propertyDefinition.getCode());
                     }
                     return true;
-                })
-                .toList();
-        DataSchemaDefinition schema = new DataSchemaDefinition(new ArrayList<>(propertyDefinitions));
+                }).toList();
+
+        List<FieldDefinition> fileDefinitions = new ArrayList<>(propertyDefinitions);
+        // 是否添加额外信息
+        if (null != fillExtraInfo && fillExtraInfo) {
+            fileDefinitions.add(new FieldDefinition("twinCode", "孪生体编码", "孪生体编码", DataType.STRING));
+            fileDefinitions.add(new FieldDefinition("entityCode", "实体编码", "实体编码", DataType.STRING));
+            fileDefinitions.add(new FieldDefinition("entityId", "实体id", "实体id", DataType.STRING));
+        }
+
+        DataSchemaDefinition schema = new DataSchemaDefinition(fileDefinitions);
         dataSet.setSchema(schema);
 
         DataSet filterDataSet;
@@ -2872,10 +2892,20 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     filterDataSet = new DataSet();
                     filterDataSet.setSchema(new DataSchemaDefinition(fieldDefinitions));
                     filterDataSet.addRow(kvCollection);
-                    filterDataSet.filterRows(result.filterCollection());
 
+                    filterDataSet.filterRows(result.filterCollection());
                     // 符合条件，添加到返回结果集
                     if (!filterDataSet.getData().isEmpty()) {
+
+                        if (null != fillExtraInfo && fillExtraInfo) {
+                            KVCollection collection = allValues.getFirstRow();
+                            collection.put("twinCode", new BasicString(getCode()));
+                            collection.put("entityCode", new BasicString(entity.getEntityCode()));
+                            collection.put("entityId", new BasicString(entity.getId()));
+                            dataSet.addRow(collection);
+                            continue;
+                        }
+
                         dataSet.addRow(allValues.getFirstRow());
                     }
                 } else {
@@ -2902,7 +2932,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     extraInfos = {"isRequired:false"}) String organizationCode,
             @KLServiceParameter(code = "filter", name = "过滤条件", description = "过滤条件", dataType = "STRING",
                     extraInfos = {"isRequired:false"}) String filter) {
-        Result result = getResult(abilityCode, organizationCode, filter);
+        Result result = getResult(abilityCode, organizationCode, filter, null);
 
         if (null == result.filterPropCodes) {
             return result.entityList.size();
