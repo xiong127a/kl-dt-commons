@@ -527,7 +527,13 @@ public class DigitalTwinEntityService extends ResourceModel {
                     continue;
                 }
 
-                DataSet aspectDataSet = (DataSet) value.getValue();
+                // 如果是远程调用，返回的数据经过了序列化变成了String
+                DataSet aspectDataSet;
+                if (value.getValue() instanceof String) {
+                    aspectDataSet = DataSet.fromJSON(JSONUtilities.readJSON(value.getValue().toString()));
+                } else {
+                    aspectDataSet = (DataSet) value.getValue();
+                }
                 KVCollection aspectFirstRow = aspectDataSet.getFirstRow();
 
                 aspectDataObject = new JSONObject();
