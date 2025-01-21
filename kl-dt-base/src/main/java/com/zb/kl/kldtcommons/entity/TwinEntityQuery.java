@@ -48,6 +48,9 @@ public class TwinEntityQuery implements Serializable {
     @ApiModelProperty("别名")
     private String alias;
 
+    @ApiModelProperty("排序字段")
+    private String sortField;
+
     @ApiModelProperty(value = "当前页数", example = "1")
     private Long pageNo;
 

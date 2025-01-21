@@ -21,13 +21,11 @@ import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.DataType;
-import com.zb.kl.kldtmetadata.types.basictypes.BasicArray;
-import com.zb.kl.kldtmetadata.types.basictypes.BasicBoolean;
-import com.zb.kl.kldtmetadata.types.basictypes.BasicInteger;
-import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
+import com.zb.kl.kldtmetadata.types.basictypes.*;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.DataSchemaDefinitionFactory;
 import com.zb.kl.kldtmetadata.utils.DataSetInstanceFactory;
+import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityAliasMapper;
@@ -39,6 +37,8 @@ import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -463,6 +463,102 @@ public class DigitalTwinEntityService extends ResourceModel {
         kvCollection.put("maxResultCount", new BasicInteger(maxResultCount));
 
         return digitalTwin.executeService("filter", kvCollection);
+    }
+
+    @KLServiceDefinition(code = "pageFilter", name = "根据孪生体各属性面字段当前值，分页筛选过滤实体")
+    @KLServiceResult(code = "result", name = "过滤结果", dataType = "JSON")
+    public String pageFilter(
+            @KLServiceParameter(code = "abilityCode", name = "能力中心编码", dataType = "STRING",
+                    extraInfos = {"isRequired:true"}) String abilityCode,
+            @KLServiceParameter(code = "organizationCode", name = "组织编码", dataType = "STRING",
+                    extraInfos = {"isRequired:false"}) String organizationCode,
+            @KLServiceParameter(code = "twinCode", name = "孪生体编码", dataType = "STRING",
+                    extraInfos = {"isRequired:true"}) String twinCode,
+            @KLServiceParameter(code = "selectPropCodes", name = "筛选条件", description = "属性编码字符串数组", dataType = "STRING_ARRAY",
+                    extraInfos = {"isRequired:false"}) List<String> selectPropCodes,
+            @KLServiceParameter(code = "filter", name = "过滤条件", description = "过滤条件", dataType = "STRING",
+                    extraInfos = {"isRequired:false"}) String filter,
+            @KLServiceParameter(code = "sortField", name = "排序字段", description = "排序字段", dataType = "STRING",
+                    extraInfos = {"isRequired:false"}) String sortField,
+            @KLServiceParameter(code = "pageNum", name = "页码", description = "页码", dataType = "LONG",
+                    extraInfos = {"isRequired:true"}) Long pageNum,
+            @KLServiceParameter(code = "pageSize", name = "每页展示数量", description = "每页展示数量", dataType = "LONG",
+                    extraInfos = {"isRequired:true"}) Long pageSize) throws Exception {
+        DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
+        if (null == digitalTwin) {
+            log.error("No twin instance[{}] was obtained.", twinCode);
+
+            return null;
+        }
+
+        KVCollection params = new KVCollection();
+        params.put("abilityCode", new BasicString(abilityCode));
+        params.put("organizationCode", new BasicString(organizationCode));
+        params.put("selectPropCodes", new BasicArray(selectPropCodes, DataType.STRING));
+        params.put("filter", new BasicString(filter));
+        params.put("sortField", new BasicString(sortField));
+        params.put("maxResultCount", new BasicInteger(10000));
+        params.put("limitCount", new BasicBoolean(Boolean.FALSE));
+        params.put("fillExtraInfo", new BasicBoolean(Boolean.TRUE));
+
+        DataSet filterResult = digitalTwin.executeService("filter", params);
+
+        JSONObject result = new JSONObject();
+        result.put("pageNum", pageNum);
+        result.put("pageSize", pageSize);
+        result.put("totalNum", filterResult.getData().size());
+        result.put("totalPage", (int) Math.ceil((double) filterResult.getData().size() / pageSize));
+
+        JSONArray data = new JSONArray();
+        JSONObject jsonObject;
+        JSONObject aspectDataObject;
+
+        List<KVCollection> filterCollect = filterResult.getData().stream().skip(pageNum == 1 ? 0 : (pageNum - 1) * pageSize).limit(pageSize).toList();
+        for (KVCollection kvCollection : filterCollect) {
+
+            jsonObject = new JSONObject();
+            for (Map.Entry<String, IBasicType> kvEntry : kvCollection.entrySet()) {
+
+                // 设置twinCode、entityCode、entityId
+                String key = kvEntry.getKey();
+                IBasicType value = kvEntry.getValue();
+                if ("twinCode".equals(key) || "entityCode".equals(key) || "entityId".equals(key)) {
+                    jsonObject.put(key, value.getValue());
+                    continue;
+                }
+
+                // 如果是远程调用，返回的数据经过了序列化变成了String
+                DataSet aspectDataSet;
+                if (value.getValue() instanceof String) {
+                    aspectDataSet = DataSet.fromJSON(JSONUtilities.readJSON(value.getValue().toString()));
+                } else {
+                    aspectDataSet = (DataSet) value.getValue();
+                }
+                KVCollection aspectFirstRow = aspectDataSet.getFirstRow();
+
+                aspectDataObject = new JSONObject();
+                if (!aspectFirstRow.isEmpty()) {
+
+                    for (Map.Entry<String, IBasicType> aspectDataEntry : aspectFirstRow.entrySet()) {
+
+                        if (null == aspectDataEntry.getValue()) {
+                            // 没有值的话，不往JSON中放
+                            continue;
+                        }
+                        aspectDataObject.put(aspectDataEntry.getKey(), aspectDataEntry.getValue().getValue());
+                    }
+                }
+
+                // 属性编码：kvEntry.getKey()
+                jsonObject.put(key, aspectDataObject);
+            }
+
+            data.put(jsonObject);
+        }
+
+        result.put("data", data);
+
+        return JSONUtilities.writeJSON(result);
     }
 
     @KLServiceDefinition(code = "count", name = "根据孪生体各属性面字段当前值，统计符合过滤条件的实体数量")
