@@ -2813,8 +2813,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     extraInfos = {"isRequired:false"}) Boolean notLimitCount,
             @KLServiceParameter(code = "fillExtraInfo", name = "是否添加额外信息", description = "是否添加孪生体code，实体code，实体id信息", dataType = "BOOLEAN",
                     extraInfos = {"isRequired:false"}) Boolean fillExtraInfo) {
-        // 如果不为null 并且 限制数量
-        if (null != notLimitCount && notLimitCount) {
+        // 如果为null 或者 不限制数量
+        if (null == notLimitCount || notLimitCount) {
             if (maxResultCount > 10000) {
                 maxResultCount = 10000;
             }
