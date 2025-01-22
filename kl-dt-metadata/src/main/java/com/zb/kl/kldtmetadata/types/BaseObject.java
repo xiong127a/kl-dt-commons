@@ -37,6 +37,13 @@ public abstract class BaseObject extends IdDefinition implements IBaseObject, IT
         this.description = description;
     }
 
+    public BaseObject(String id, String code, String name, String description) {
+        setId(id);
+        this.code = code;
+        this.name = name;
+        this.description = description;
+    }
+
     @Override
     public void setCreateTime(LocalDateTime createTime) {
         this.createTime = createTime;

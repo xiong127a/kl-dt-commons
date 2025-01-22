@@ -2759,7 +2759,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     continue;
                 }*/
 
-                fieldDefinitions.add(new FieldDefinition(propertyCode, propertyDefinition.getName(), propertyDefinition.getDescription(), DataType.DATASET));
+                fieldDefinitions.add(new FieldDefinition(propertyDefinition.getId(), propertyCode, propertyDefinition.getName(), propertyDefinition.getDescription(), DataType.DATASET));
             }
         }
 
