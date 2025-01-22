@@ -2079,7 +2079,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 generateType = 1;
             }
 
-            DigitalTwinEntity organizationEntity = digitalTwinEntityMapper.getById(organizationId);
+            DigitalTwinEntity organizationEntity = null;
+            if(StrUtil.isNotEmpty(organizationId)){
+                organizationEntity = digitalTwinEntityMapper.getById(organizationId);
+            }
             DateTime dateTime = DateUtil.date();
             DigitalTwinEntity digitalTwinEntity = DigitalTwinEntity.builder()
                     .id(entityId)
