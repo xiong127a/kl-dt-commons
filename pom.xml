@@ -393,11 +393,11 @@
                     <testTarget>${java.version}</testTarget>
                 </configuration>
             </plugin>
-            <dependency>
+            <plugin>
               <groupId>org.sonarsource.scanner.maven</groupId>
               <artifactId>sonar-maven-plugin</artifactId>
               <version>5.0.0.4389</version>
-            </dependency>
+           </plugin>
         </plugins>
 
         <!-- 定义资源目录 -->
