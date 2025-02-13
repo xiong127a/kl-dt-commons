@@ -537,7 +537,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         this.scriptable = null;
 
         boolean removedTwinCodeCacheResult = igniteCacheAble.delKey(getTwinCodeCacheKey());
-        log.warn("Removed twin service cache [twinCode={}] completed.", removedTwinCodeCacheResult);
+        log.warn("Removed twin service cache [twinCode={}] completed.", getCode());
     }
 
     /**
@@ -2624,7 +2624,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     dataType = "STRING", extraInfos = {"isRequired:false"}) String tagk,
             @KLServiceParameter(code = "filter", name = "和type相对应", description = "和type相对应",
                     dataType = "STRING", extraInfos = {"isRequired:false"}) String filter,
-            @KLServiceParameter(code = "groupBy", name = "结束时间(时间的时间戳(秒))", description = "结束时间(时间的时间戳(秒))",
+            @KLServiceParameter(code = "groupBy", name = "", description = "",
                     dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) Boolean groupBy
     ) throws Exception {
         if (!propName2AspectCollection.containsKey(twinPropCode)) {
@@ -2812,7 +2812,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     extraInfos = {"isRequired:false"}) String sortField,
             @KLServiceParameter(code = "maxResultCount", name = "最大返回数量", description = "整型，必须，默认及最大值10000", dataType = "INT",
                     extraInfos = {"isRequired:true", "defaultValue:10000"}) Integer maxResultCount,
-            @KLServiceParameter(code = "limitCount", name = "是否限制查询数量", description = "是否限制查询数量", dataType = "BOOLEAN",
+            @KLServiceParameter(code = "notLimitCount", name = "是否限制查询数量", description = "是否限制查询数量", dataType = "BOOLEAN",
                     extraInfos = {"isRequired:false"}) Boolean notLimitCount,
             @KLServiceParameter(code = "fillExtraInfo", name = "是否添加额外信息", description = "是否添加孪生体code，实体code，实体id信息", dataType = "BOOLEAN",
                     extraInfos = {"isRequired:false"}) Boolean fillExtraInfo) {

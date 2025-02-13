@@ -444,7 +444,11 @@ public class DigitalTwinEntityService extends ResourceModel {
             @KLServiceParameter(code = "filter", name = "过滤条件", description = "过滤条件", dataType = "STRING",
                     extraInfos = {"isRequired:false"}) String filter,
             @KLServiceParameter(code = "maxResultCount", name = "最大返回数量", description = "整型，必须，默认及最大值10000", dataType = "INT",
-                    extraInfos = {"isRequired:true", "defaultValue:10000"}) Integer maxResultCount) throws Exception {
+                    extraInfos = {"isRequired:true", "defaultValue:10000"}) Integer maxResultCount,
+            @KLServiceParameter(code = "notLimitCount", name = "是否限制查询数量", description = "是否限制查询数量", dataType = "BOOLEAN",
+                    extraInfos = {"isRequired:false"}) Boolean notLimitCount,
+            @KLServiceParameter(code = "fillExtraInfo", name = "是否添加额外信息", description = "是否添加孪生体code，实体code，实体id信息", dataType = "BOOLEAN",
+                    extraInfos = {"isRequired:false"}) Boolean fillExtraInfo) throws Exception {
         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
         if (null == digitalTwin) {
             log.error("No twin instance[{}] was obtained.", twinCode);
@@ -461,6 +465,8 @@ public class DigitalTwinEntityService extends ResourceModel {
         kvCollection.put("selectPropCodes", new BasicArray(selectPropCodes, DataType.STRING));
         kvCollection.put("filter", new BasicString(filter));
         kvCollection.put("maxResultCount", new BasicInteger(maxResultCount));
+        kvCollection.put("notLimitCount", new BasicBoolean(notLimitCount));
+        kvCollection.put("fillExtraInfo", new BasicBoolean(fillExtraInfo));
 
         return digitalTwin.executeService("filter", kvCollection);
     }

@@ -645,9 +645,10 @@ public class AspectModel extends BaseAspectModel implements IEventObserver {
         if (utcMillis >= oldTimestamp) {
             property.setTimeValue(newTimeValue);
 
-            if (definition.getIsPersistent()) {
+//            if (definition.getIsPersistent()) {
+            // 去掉是否持久化校验 --0213
                 getIgniteCacheAble().addHashValue(getEntityDataKey(), getDigitalTwinPropertyName() + "_" + propertyName, newTimeValue.serialize());
-            }
+//            }
         } else {
             String oldStrValue = oldTimeValue == null || oldTimeValue.getValue() == null ? "NULL" : oldTimeValue.getStringValue();
             String newStrValue = value == null || value.getValue() == null ? "null" : value.getStringValue();
