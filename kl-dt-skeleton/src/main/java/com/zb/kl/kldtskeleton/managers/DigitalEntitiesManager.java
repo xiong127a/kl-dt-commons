@@ -3,7 +3,6 @@ package com.zb.kl.kldtskeleton.managers;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * @date 2025/1/3 14:15
@@ -27,7 +26,7 @@ public class DigitalEntitiesManager {
         return SINGLETON;
     }
 
-    private final Map<String, DigitalTwinEntity> entityCollections = new ConcurrentHashMap<>();
+    private final Map<String, DigitalTwinEntity> entityCollections = new DigitalEntityCollection();
 
     public Map<String, DigitalTwinEntity> getEntityCollection() {
         return entityCollections;
