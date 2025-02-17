@@ -443,6 +443,9 @@ public class DigitalTwinEntityService extends ResourceModel {
                     extraInfos = {"isRequired:false"}) List<String> selectPropCodes,
             @KLServiceParameter(code = "filter", name = "过滤条件", description = "过滤条件", dataType = "STRING",
                     extraInfos = {"isRequired:false"}) String filter,
+            @KLServiceParameter(code = "sortCondition", name = "排序条件", description = "构建排序条件，组织成JSON_ARRAY格式，每一个JSON对象是一个排序条件，" +
+                    "JSON属性code值为排序字段，ascending为true时为升序，为false时为降序，多个条件按照顺序排列,例如 [{\"code\":\"createTime\",\"ascending\":false}]", dataType = "JSON_ARRAY",
+                    extraInfos = {"isRequired:false"}) List<JSONObject> sortCondition,
             @KLServiceParameter(code = "maxResultCount", name = "最大返回数量", description = "整型，必须，默认及最大值10000", dataType = "INT",
                     extraInfos = {"isRequired:true", "defaultValue:10000"}) Integer maxResultCount,
             @KLServiceParameter(code = "notLimitCount", name = "是否限制查询数量", description = "是否限制查询数量", dataType = "BOOLEAN",
@@ -467,6 +470,14 @@ public class DigitalTwinEntityService extends ResourceModel {
         kvCollection.put("maxResultCount", new BasicInteger(maxResultCount));
         kvCollection.put("notLimitCount", new BasicBoolean(notLimitCount));
         kvCollection.put("fillExtraInfo", new BasicBoolean(fillExtraInfo));
+
+        if (null != sortCondition){
+            JSONArray jsonArray = JSONUtilities.createJSONArray();
+            for (JSONObject jsonObject : sortCondition) {
+                jsonArray.put(jsonObject);
+            }
+            kvCollection.put("sortCondition", new BasicJSONArray(jsonArray));
+        }
 
         return digitalTwin.executeService("filter", kvCollection);
     }

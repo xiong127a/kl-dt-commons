@@ -33,6 +33,8 @@ import com.zb.kl.kldtmetadata.types.basictypes.*;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
 import com.zb.kl.kldtmetadata.types.data.filters.*;
+import com.zb.kl.kldtmetadata.types.data.sorters.GenericSorter;
+import com.zb.kl.kldtmetadata.types.data.sorters.SortCollection;
 import com.zb.kl.kldtmetadata.utils.DataSchemaDefinitionFactory;
 import com.zb.kl.kldtmetadata.utils.DataSetInstanceFactory;
 import com.zb.kl.kldtmetadata.utils.EntityUtilities;
@@ -2080,7 +2082,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
 
             DigitalTwinEntity organizationEntity = null;
-            if(StrUtil.isNotEmpty(organizationId)){
+            if (StrUtil.isNotEmpty(organizationId)) {
                 organizationEntity = digitalTwinEntityMapper.getById(organizationId);
             }
             DateTime dateTime = DateUtil.date();
@@ -2209,13 +2211,136 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
     }
 
+    /**
+     * 结果中删除 属性编码#字段编码 值
+     * @param dataSet
+     */
+    private static void reducePropField(DataSet dataSet) {
+        List<Map.Entry<String, IBasicType>> collect = dataSet.getFirstRow().entrySet().stream()
+                .filter(stringIBasicTypeEntry -> stringIBasicTypeEntry.getValue() instanceof BasicDataSet)
+                .toList();
+
+        for (Map.Entry<String, IBasicType> entry : collect) {
+
+            String propCode = entry.getKey();
+            DataSet aspectValue = ((BasicDataSet) entry.getValue()).getValue();
+
+            List<FieldDefinition> fields = aspectValue.getSchema().getFields();
+            if (fields.isEmpty()) {
+                return;
+            }
+
+            for (FieldDefinition field : fields) {
+                try {
+                    dataSet.removeField(propCode + "#" + field.getCode());
+                } catch (Exception e) {
+                    log.error("Failed to delete header data", e);
+                }
+            }
+        }
+    }
+
+    /**
+     * 结果中增加 属性编码#字段编码 值
+     * @param dataSet
+     * @return
+     */
+    private static void fillPropField(DataSet dataSet) {
+        List<Map.Entry<String, IBasicType>> collect = dataSet.getFirstRow().entrySet().stream()
+                .filter(stringIBasicTypeEntry -> stringIBasicTypeEntry.getValue() instanceof BasicDataSet)
+                .toList();
+
+        for (Map.Entry<String, IBasicType> entry : collect) {
+
+            String propCode = entry.getKey();
+            DataSet aspectValue = ((BasicDataSet) entry.getValue()).getValue();
+
+            List<FieldDefinition> fields = aspectValue.getSchema().getFields();
+            if (fields.isEmpty()) {
+                return;
+            }
+
+            for (FieldDefinition field : fields) {
+                try {
+                    dataSet.addField(new FieldDefinition(propCode + "#" + field.getCode(), field.getName(), field.getDescription(), field.getDataType()));
+                } catch (Exception e) {
+                    log.error("Failed to delete header data", e);
+                }
+            }
+        }
+
+        for (KVCollection kvCollection : dataSet.getData()) {
+
+            for (Map.Entry<String, IBasicType> entry : kvCollection.entrySet()) {
+
+                String propCode = entry.getKey();
+                IBasicType value = entry.getValue();
+                if (!(value instanceof BasicDataSet)) {
+                    continue;
+                }
+                DataSet aspectValue = ((BasicDataSet) entry.getValue()).getValue();
+
+                List<FieldDefinition> fields = aspectValue.getSchema().getFields();
+                if (fields.isEmpty()) {
+                    continue;
+                }
+
+                KVCollection aspectFirstRow = aspectValue.getData().getFirstRow();
+                if (null == aspectFirstRow || aspectFirstRow.isEmpty()) {
+                    continue;
+                }
+
+                for (Map.Entry<String, IBasicType> aspectFirstRowEntry : aspectFirstRow.entrySet()) {
+                    kvCollection.put(propCode + "#" + aspectFirstRowEntry.getKey(), aspectFirstRowEntry.getValue());
+                }
+            }
+        }
+    }
+
+    /**
+     * 将结果处理成 属性编码#字段编码
+     * @param firstRow
+     * @return
+     */
+    private static DataSet getPropFieldDataSet(KVCollection firstRow) {
+        List<FieldDefinition> fieldDefinitions = new ArrayList<>();
+        KVCollection kvCollection = new KVCollection();
+        for (Map.Entry<String, IBasicType> firstRowEntry : firstRow.entrySet()) {
+
+            String propCode = firstRowEntry.getKey();
+            DataSet aspectValue = ((BasicDataSet) firstRowEntry.getValue()).getValue();
+
+            List<FieldDefinition> fields = aspectValue.getSchema().getFields();
+            if (fields.isEmpty()) {
+                continue;
+            }
+
+            for (FieldDefinition field : fields) {
+                fieldDefinitions.add(new FieldDefinition(propCode + "#" + field.getCode(), field.getName(), field.getDescription(), field.getDataType()));
+            }
+
+            KVCollection aspectFirstRow = aspectValue.getData().getFirstRow();
+            if (null == aspectFirstRow || aspectFirstRow.isEmpty()) {
+                continue;
+            }
+
+            for (Map.Entry<String, IBasicType> aspectFirstRowEntry : aspectFirstRow.entrySet()) {
+                kvCollection.put(propCode + "#" + aspectFirstRowEntry.getKey(), aspectFirstRowEntry.getValue());
+            }
+        }
+
+        DataSet filterDataSet = new DataSet();
+        filterDataSet.setSchema(new DataSchemaDefinition(fieldDefinitions));
+        filterDataSet.addRow(kvCollection);
+        return filterDataSet;
+    }
+
     @NotNull
-    private DigitalTwin.Result getResult(String abilityCode, String organizationCode, String filter, String sortField) {
+    private DigitalTwin.Result getResult(String abilityCode, String organizationCode, String filter) {
         TwinEntityQuery twinEntityQuery = new TwinEntityQuery();
         twinEntityQuery.setAbilityCode(abilityCode);
         twinEntityQuery.setTwinCode(this.getCode());
         twinEntityQuery.setOrganizationCode(organizationCode);
-        twinEntityQuery.setSortField(sortField);
 
         List<DigitalTwinEntity> entityList = digitalTwinEntityMapper.getDigitalTwinEntityList(twinEntityQuery);
 
@@ -2808,8 +2933,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     extraInfos = {"isRequired:false"}) List<String> selectPropCodes,
             @KLServiceParameter(code = "filter", name = "过滤条件", description = "过滤条件", dataType = "STRING",
                     extraInfos = {"isRequired:false"}) String filter,
-            @KLServiceParameter(code = "sortField", name = "排序字段", description = "排序字段", dataType = "STRING",
-                    extraInfos = {"isRequired:false"}) String sortField,
+            @KLServiceParameter(code = "sortCondition", name = "排序条件", description = "构建排序条件，组织成JSON_ARRAY格式，每一个JSON对象是一个排序条件，" +
+                    "JSON属性code值为排序字段，ascending为true时为升序，为false时为降序，多个条件按照顺序排列,例如 [{\"code\":\"createTime\",\"ascending\":false}]", dataType = "JSON_ARRAY",
+                    extraInfos = {"isRequired:false"}) List<JSONObject> sortCondition,
             @KLServiceParameter(code = "maxResultCount", name = "最大返回数量", description = "整型，必须，默认及最大值10000", dataType = "INT",
                     extraInfos = {"isRequired:true", "defaultValue:10000"}) Integer maxResultCount,
             @KLServiceParameter(code = "notLimitCount", name = "是否限制查询数量", description = "是否限制查询数量", dataType = "BOOLEAN",
@@ -2824,7 +2950,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         // 查询符合条件的实体集合
-        Result result = getResult(abilityCode, organizationCode, filter, sortField);
+        Result result = getResult(abilityCode, organizationCode, filter);
 
         DataSet dataSet = new DataSet();
         List<PropertyDefinition> propertyDefinitions = getTwinningDefinition().getProperties()
@@ -2847,7 +2973,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         DataSchemaDefinition schema = new DataSchemaDefinition(fileDefinitions);
         dataSet.setSchema(schema);
 
-        DataSet filterDataSet;
         LocalStoreInfo localStoreInfo = LocalStoreInfo.builder()
                 .abilityCode(abilityCode)
                 .twinCode(this.getCode()).build();
@@ -2865,36 +2990,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                         continue;
                     }
 
-                    List<FieldDefinition> fieldDefinitions = new ArrayList<>();
-                    KVCollection kvCollection = new KVCollection();
-                    KVCollection firstRow = allValues.getData().getFirstRow();
-                    for (Map.Entry<String, IBasicType> firstRowEntry : firstRow.entrySet()) {
-
-                        String propCode = firstRowEntry.getKey();
-                        DataSet aspectValue = ((BasicDataSet) firstRowEntry.getValue()).getValue();
-
-                        List<FieldDefinition> fields = aspectValue.getSchema().getFields();
-                        if (fields.isEmpty()) {
-                            continue;
-                        }
-
-                        for (FieldDefinition field : fields) {
-                            fieldDefinitions.add(new FieldDefinition(propCode + "#" + field.getCode(), field.getName(), field.getDescription(), field.getDataType()));
-                        }
-
-                        KVCollection aspectFirstRow = aspectValue.getData().getFirstRow();
-                        if (null == aspectFirstRow || aspectFirstRow.isEmpty()) {
-                            continue;
-                        }
-
-                        for (Map.Entry<String, IBasicType> aspectFirstRowEntry : aspectFirstRow.entrySet()) {
-                            kvCollection.put(propCode + "#" + aspectFirstRowEntry.getKey(), aspectFirstRowEntry.getValue());
-                        }
-                    }
-
-                    filterDataSet = new DataSet();
-                    filterDataSet.setSchema(new DataSchemaDefinition(fieldDefinitions));
-                    filterDataSet.addRow(kvCollection);
+                    DataSet filterDataSet = getPropFieldDataSet(Objects.requireNonNull(allValues.getData().getFirstRow()));
 
                     filterDataSet.filterRows(result.filterCollection());
                     // 符合条件，添加到返回结果集
@@ -2921,8 +3017,38 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             } catch (Exception e) {
                 log.error("Filtering failure.", e);
             }
-
         }
+
+        // 排序
+        if (null != sortCondition && !sortCondition.isEmpty() && !dataSet.getData().isEmpty()) {
+
+            SortCollection sortCollection = new SortCollection();
+            for (JSONObject jsonObject : sortCondition) {
+                // propCode#fieldCode
+                String sortFiled = jsonObject.optString("code");
+                boolean ascending = jsonObject.optBoolean("ascending");
+
+                if (!sortFiled.contains("#")) {
+                    log.error("排序字段格式错误：{}", sortFiled);
+                    continue;
+                }
+                String propCode = sortFiled.split("#")[0];
+
+                if (dataSet.getSchema().getFields().stream().noneMatch(fieldDefinition -> fieldDefinition.getCode().equals(propCode))) {
+                    log.error("排序字段不存在：{}", sortFiled);
+                    continue;
+                }
+
+                sortCollection.addSort(new GenericSorter(sortFiled, ascending));
+            }
+
+            fillPropField(dataSet);
+
+            dataSet.sortRows(sortCollection);
+
+            reducePropField(dataSet);
+        }
+
         return dataSet;
     }
 
@@ -2935,7 +3061,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     extraInfos = {"isRequired:false"}) String organizationCode,
             @KLServiceParameter(code = "filter", name = "过滤条件", description = "过滤条件", dataType = "STRING",
                     extraInfos = {"isRequired:false"}) String filter) {
-        Result result = getResult(abilityCode, organizationCode, filter, null);
+        Result result = getResult(abilityCode, organizationCode, filter);
 
         if (null == result.filterPropCodes) {
             return result.entityList.size();
