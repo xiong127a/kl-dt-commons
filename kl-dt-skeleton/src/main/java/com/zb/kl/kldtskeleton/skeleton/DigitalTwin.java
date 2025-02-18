@@ -708,6 +708,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, String.format("Property [%s] in [%s] can not set to null", propertyName, getCode()));
         }
 
+        if (AspectType.DATA_TABLE.getName().equals(property.getAspectModel().getCategory())) {
+            log.error("The property [{}] is a data table, unusable setPropertyValue", aspectPropName);
+            throw new StatusCodeException(StatusCode.E_SERVICE_UNAVAILABLE, String.format("The property [%s] is a data table, unusable setPropertyValue", propertyName));
+        }
+
         TimeValue oldValue = property.getTimeValue(aspectPropName);
         internalSetProperty(property, aspectPropName, propertyValue, utcMillis);
 
@@ -894,7 +899,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     @Override
-    public AspectModel getAspect(String propertyName) throws Exception {
+    public BaseAspectModel getAspect(String propertyName) throws Exception {
         if (null == propertyCollection) {
             return null;
         }
@@ -1247,16 +1252,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     } else {
                         baseAspectModel = AspectModel.fromDocument((AspectDefinition) aspectDefinition);
                     }
+                    baseAspectModel.setCategory(aspectDefinition.getCategory());
                     baseAspectModel.setDigitalTwin(this);
                     baseAspectModel.setDigitalTwinPropertyId(bindingDocument.getId());
                     baseAspectModel.setDigitalTwinPropertyName(propertyCode);
                     baseAspectModel.initializeEntity();
 
-                    if (!AspectType.DATA_TABLE.getName().equals(aspectDefinition.getCategory())) {
-                        assert baseAspectModel instanceof AspectModel;
-                        DigitalTwinProperty prop = new DigitalTwinProperty(getCode(), propertyDefinitions.get(propertyCode), bindingDocument, (AspectModel) baseAspectModel);
-                        propertyCollection.put(propertyCode, prop);
-                    }
+                    DigitalTwinProperty prop = new DigitalTwinProperty(getCode(), propertyDefinitions.get(propertyCode), bindingDocument, baseAspectModel);
+                    propertyCollection.put(propertyCode, prop);
                     propName2AspectCollection.put(propertyCode, baseAspectModel);
                 } catch (Exception e) {
                     log.error("Failed to initialize twin properties.", e);
@@ -1298,7 +1301,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         DigitalTwinProperty twinProperty = propertyCollection.get(propertyName);
 
         if (null != twinProperty) {
-            return twinProperty.getAspectModel();
+            if (AspectType.DATA_TABLE.getName().equals(twinProperty.getAspectModel().getCategory())) {
+                log.error("The property [{}] is a data table, can not get aspect model.", propertyName);
+                return null;
+            }
+            return (AspectModel)twinProperty.getAspectModel();
         }
 
         return null;
@@ -2060,7 +2067,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 Set<Map.Entry<String, DigitalTwinProperty>> entries = propertyCollection.entrySet();
                 for (Map.Entry<String, DigitalTwinProperty> entry : entries) {
                     DigitalTwinProperty twinProperty = entry.getValue();
-                    twinProperty.getAspectModel().initBuildInProperties();
+                    if (!AspectType.DATA_TABLE.getName().equals(twinProperty.getAspectModel().getCategory())) {
+                        ((AspectModel)twinProperty.getAspectModel()).initBuildInProperties();
+                    }
                 }
             }
 
@@ -2868,7 +2877,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, String.format("Property [%s] is not a DigitalModel in DigitalTwin[%s]", propertyName, getCode()));
         }
 
-        return twinProperty.getAspectModel().getMultiPropertyValue(aspectPropertyNames);
+        if (AspectType.DATA_TABLE.getName().equals(twinProperty.getAspectModel().getCategory())) {
+            log.error("The property [{}] is a data table, unusable getAspectValues", propertyName);
+            return null;
+        }
+
+        return ((AspectModel)twinProperty.getAspectModel()).getMultiPropertyValue(aspectPropertyNames);
     }
 
     @KLServiceDefinition(code = "getAllValues", name = "获取实体所有非时序属性上,数字模型所有字段值", description = "获取实体所有非时序属性上,数字模型所有字段值")

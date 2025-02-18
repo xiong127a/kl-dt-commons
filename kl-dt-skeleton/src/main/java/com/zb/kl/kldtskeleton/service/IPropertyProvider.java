@@ -6,6 +6,7 @@ import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtskeleton.skeleton.AspectModel;
+import com.zb.kl.kldtskeleton.skeleton.BaseAspectModel;
 
 public interface IPropertyProvider {
 
@@ -55,7 +56,7 @@ public interface IPropertyProvider {
      * @param propertyName the digital twin propery name
      * @return the aspect bind on this digital twin property
      */
-    default AspectModel getAspect(String propertyName) throws Exception {
+    default BaseAspectModel getAspect(String propertyName) throws Exception {
 
         throw new UnsupportedOperationException();
     }

@@ -1,6 +1,7 @@
 package com.zb.kl.kldtskeleton.handlers.adapters;
 
 
+import com.zb.kl.kldtmetadata.types.AspectType;
 import com.zb.kl.kldtskeleton.handlers.DSLConverter;
 import com.zb.kl.kldtskeleton.handlers.ValueConverter;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
@@ -14,6 +15,8 @@ import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.service.IPropertyProvider;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.AspectModel;
+import com.zb.kl.kldtskeleton.skeleton.BaseAspectModel;
+import com.zb.kl.kldtskeleton.skeleton.DataTableModel;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -78,16 +81,18 @@ public final class DigitalTwinAdapter extends NativeJavaObject {
                 Context cx = Context.getCurrentContext();
                 if (DataType.ASPECT == propType) {
 
-                    AspectModel aspect = getPropertyProvider().getAspect(name);
+                    BaseAspectModel aspect = getPropertyProvider().getAspect(name);
                     if (null != aspect) {
-
                         if (LOG.isDebugEnabled()) {
-
-                            LOG.debug("The value for property [{}] in entity was AspectModel[{}].", name,
-                                    entityName, aspect.getCode());
+                            LOG.debug("The value for property [{}], entityName = {}, in entity was AspectModel[{}].", name, entityName, aspect.getCode());
                         }
-
-                        return cx.getWrapFactory().wrap(cx, this, aspect, null);
+                        if (AspectType.DATA_TABLE.getName().equals(aspect.getCategory())) {
+                            DataTableModel dataTable = (DataTableModel) aspect;
+                            return cx.getWrapFactory().wrap(cx, this, dataTable, null);
+                        } else {
+                            AspectModel aspectModel = (AspectModel) aspect;
+                            return cx.getWrapFactory().wrap(cx, this, aspectModel, null);
+                        }
                     }
                 }
 
@@ -96,8 +101,7 @@ public final class DigitalTwinAdapter extends NativeJavaObject {
 
                     if (LOG.isDebugEnabled()) {
 
-                        LOG.debug("The value for property [{}] in entity was [{}].", name,
-                                entityName, rawValue.getStringValue());
+                        LOG.debug("The value for property [{}], entityName = {}, in entity was [{}].", name, entityName, rawValue.getStringValue());
                     }
 
                     Object value = rawValue.getValue();
@@ -108,8 +112,7 @@ public final class DigitalTwinAdapter extends NativeJavaObject {
 
             if (LOG.isDebugEnabled()) {
 
-                LOG.debug("Getting [{}] in entity [{}] was unsuccessful: the name was not found.",
-                        name, entityName);
+                LOG.debug("Getting [{}] in entity [{}] was unsuccessful: the name was not found.", name, entityName);
             }
 
             return Scriptable.NOT_FOUND;

@@ -39,6 +39,8 @@ import java.util.stream.Collectors;
         @KLPropertyDefinition(code = "description", name = "description", description = "AspectModel description", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"})
 })
 public abstract class BaseAspectModel extends BaseSkeleton implements IPropertyProvider, IServiceProvider {
+
+    private String category;
     protected static final String DESCRIPTION = "description";
     // 模型定义
     private BaseModelDefinition baseModelDef;

@@ -1,5 +1,7 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
+import cn.hutool.core.date.DateTime;
+import cn.hutool.core.util.StrUtil;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.dto.DataBaseTableInfo;
@@ -15,6 +17,9 @@ import com.zb.kl.kldtmetadata.types.*;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.EntityUtilities;
+import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
+import com.zb.kl.kldtskeleton.utils.QueryConverter;
+import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -41,6 +46,10 @@ public class DataTableModel extends BaseAspectModel {
     private static final String TABLE_SCHEMA = "BUILDER";
 
     private final SnowflakeIdWorker idWorker = new SnowflakeIdWorker(1, 2);
+
+    private static final String _KEY = "_KEY";
+
+    private static final String _VAL = "_VAL";
 
     private static final List<String> default_columns = List.of("_KEY","_VAL","ID","ABILITY_CODE","TWIN_CODE","ENTITY_CODE","CREATE_TIME","UPDATE_TIME");
 
@@ -307,24 +316,28 @@ public class DataTableModel extends BaseAspectModel {
     @KLServiceDefinition(code = "dataAdd", name = "添加数据", description = "模型数据添加")
     @KLServiceResult(code = "result", name = "返回结果", description = "true: 成功，false: 失败", dataType = "BOOLEAN")
     public Boolean dataAdd(
-            @KLServiceParameter(code = "abilityCode", name = "能力code", description = "能力中心code", dataType = "STRING", extraInfos = {"isRequired:true"}) String abilityCode,
-            @KLServiceParameter(code = "twinCode", name = "孪生体code", description = "孪生体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String twinCode,
-            @KLServiceParameter(code = "entityCode", name = "实体code", description = "实体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode,
-            @KLServiceParameter(code = "dataJson", name = "数据", description = "需要添加的数据", dataType = "DATASET", extraInfos = {"isRequired:true"}) String dataJson
+            @KLServiceParameter(code = "dataJson", name = "数据", description = "需要添加的数据", dataType = "DATASET", extraInfos = {"isRequired:true"}) DataSet dataJson
             ) throws Exception {
-        DataSet dataSet = DataSet.fromJSON(new JSONObject(dataJson));
-        if(dataSet.getData().getLength() <= 0){
-            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "dataAdd DataSet is empty");
+        LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
+        if(storeInfo == null){
+            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "dataAdd LocalStoreInfo is null");
         }
+
         String tableName = getTableName();
         StringBuilder columns = new StringBuilder();
-        for(KVCollection row : dataSet.getData()){
+        DateTime dateTime = new DateTime();
+        for(KVCollection row : dataJson.getData()){
             List<Object> value = new ArrayList<>(row.size());
             value.add(idWorker.nextId()+"");
-            value.add(abilityCode);
-            value.add(twinCode);
-            value.add(entityCode);
-            columns.append("INSERT INTO ").append(tableName).append(" (ID, ABILITY_CODE, TWIN_CODE, ENTITY_CODE,");
+            value.add(storeInfo.getAbilityCode());
+            value.add(storeInfo.getTwinCode());
+            value.add(storeInfo.getEntityCode());
+            value.add(this.getCode());
+            value.add(this.getName());
+            value.add(this.getDescription());
+            value.add(dateTime);
+            value.add(dateTime);
+            columns.append("INSERT INTO ").append(tableName).append(" (ID, ABILITY_CODE, TWIN_CODE, ENTITY_CODE, CODE, NAME, DESCRIPTION, CREATE_TIME, UPDATE_Time, ");
             // 列名
             for(Map.Entry<String, IBasicType> entry : row.entrySet()){
                 columns.append(entry.getKey()).append(",");
@@ -336,8 +349,10 @@ public class DataTableModel extends BaseAspectModel {
             columns.append("?,".repeat(value.size()));
             columns.deleteCharAt(columns.length() - 1);
             columns.append(" )");
+            System.out.println(columns);
             // 添加数据
             KLJdbc.update(columns.toString(), value);
+            columns.delete(0, columns.length());
         }
         return true;
     }
@@ -345,88 +360,176 @@ public class DataTableModel extends BaseAspectModel {
     @KLServiceDefinition(code = "dataDelete", name = "数据删除", description = "数据删除")
     @KLServiceResult(code = "result", name = "返回结果", description = "true: 成功，false: 失败", dataType = "BOOLEAN")
     public boolean dataDelete(
-            @KLServiceParameter(code = "abilityCode", name = "能力code", description = "能力中心code", dataType = "STRING", extraInfos = {"isRequired:true"}) String abilityCode,
-            @KLServiceParameter(code = "twinCode", name = "孪生体code", description = "孪生体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String twinCode,
-            @KLServiceParameter(code = "entityCode", name = "实体code", description = "实体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode,
-            @KLServiceParameter(code = "whereData", name = "删除条件", description = "删除条件", dataType = "DATASET", extraInfos = {"isRequired:true"}) String whereData
+            @KLServiceParameter(code = "whereData", name = "查询条件", description = "查询条件", dataType = "JSON", extraInfos = {"isRequired:true"}) JSONObject whereData
     ) throws Exception {
-        DataSet dataSet = DataSet.fromJSON(new JSONObject(whereData));
-        if(dataSet.getData().getLength() <= 0){
-            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "dataDelete DataSet is empty");
+        LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
+        if(storeInfo == null){
+            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "dataAdd LocalStoreInfo is null");
         }
+        // 表名
+        String tableName = getTableName();
+        // 构建查询语句
+        String sql = "delete from "+ tableName + " where ABILITY_CODE = ? and TWIN_CODE = ? and ENTITY_CODE = ? ";
+        String whereStr = QueryConverter.convertToSqlWhereClause(whereData.toString(), false);
+        if(StrUtil.isNotEmpty(whereStr)){
+            sql += " and "+ whereStr;
+        }
+        log.info("dataQuery sql: {}", sql);
+        // 构建查询参数
         List<Object> value = new ArrayList<>();
-        value.add(abilityCode); value.add(twinCode); value.add(entityCode);
-        String sql = getSql(dataSet, "delete", value);
+        value.add(storeInfo.getAbilityCode());
+        value.add(storeInfo.getTwinCode());
+        value.add(storeInfo.getEntityCode());
+        List<Object> whereValue = QueryConverter.convertToSqlWhereValue(whereData.toString());
+        if(whereValue != null && !whereValue.isEmpty()){
+            value.addAll(whereValue);
+        }
+        String resultStr = value.stream().map(Object::toString).collect(Collectors.joining(", "));
+        System.out.println("dataQuery value: " + resultStr);
         return KLJdbc.update(sql, value) > 0;
     }
 
     @KLServiceDefinition(code = "dataUpdate", name = "数据更新", description = "数据更新")
     @KLServiceResult(code = "result", name = "返回结果", description = "true: 成功，false: 失败", dataType = "BOOLEAN")
     public boolean dataUpdate(
-            @KLServiceParameter(code = "abilityCode", name = "能力code", description = "能力中心code", dataType = "STRING", extraInfos = {"isRequired:true"}) String abilityCode,
-            @KLServiceParameter(code = "twinCode", name = "孪生体code", description = "孪生体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String twinCode,
-            @KLServiceParameter(code = "entityCode", name = "实体code", description = "实体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode,
-            @KLServiceParameter(code = "whereData", name = "更新条件", description = "更新条件", dataType = "DATASET", extraInfos = {"isRequired:true"}) String whereData,
-            @KLServiceParameter(code = "updateData", name = "更新数据", description = "更新数据", dataType = "DATASET", extraInfos = {"isRequired:true"}) String updateData
+            @KLServiceParameter(code = "whereData", name = "查询条件", description = "查询条件", dataType = "JSON", extraInfos = {"isRequired:true"}) JSONObject whereData,
+            @KLServiceParameter(code = "updateData", name = "更新数据", description = "更新数据", dataType = "JSON", extraInfos = {"isRequired:true"}) JSONObject updateData
     ) throws Exception{
-        DataSet whereDataSet = DataSet.fromJSON(new JSONObject(whereData));
-        if(whereDataSet.getData().getLength() <= 0){
-            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "dataUpdate whereDataSet is empty");
+        LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
+        if(storeInfo == null){
+            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "dataAdd LocalStoreInfo is null");
         }
-        DataSet updateDataSet = DataSet.fromJSON(new JSONObject(updateData));
-        if(updateDataSet.getData().getLength() <= 0){
-            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "dataUpdate updateDataSet is empty");
-        }
+
         String tableName = getTableName();
         List<Object> value = new ArrayList<>();
         // 更新数据
-        KVCollection updateRow = updateDataSet.getFirstRow();
         StringBuilder updateSql = new StringBuilder("update "+ tableName + " set ");
-        for(Map.Entry<String, IBasicType> entry : updateRow.entrySet()){
-            updateSql.append(entry.getKey()).append(" = ?,");
-            value.add(entry.getValue().getValue());
+        for(String entry : updateData.keySet()){
+            updateSql.append(entry).append(" = ?,");
+            value.add(updateData.get(entry));
         }
         updateSql.deleteCharAt(updateSql.length() - 1);
         // 更新条件
-        value.add(abilityCode); value.add(twinCode); value.add(entityCode);
+        value.add(storeInfo.getAbilityCode());
+        value.add(storeInfo.getTwinCode());
+        value.add(storeInfo.getEntityCode());
         updateSql.append(" where ABILITY_CODE = ? and TWIN_CODE = ? and ENTITY_CODE = ? ");
-        KVCollection whereRow = whereDataSet.getFirstRow();
-        for(Map.Entry<String, IBasicType> entry : whereRow.entrySet()){
-            updateSql.append(" and ").append(entry.getKey()).append(" = ?,");
-            value.add(entry.getValue().getValue());
+        String whereStr = QueryConverter.convertToSqlWhereClause(whereData.toString(), false);
+        if(StrUtil.isNotEmpty(whereStr)){
+            updateSql.append(" and ").append(whereStr);
         }
-        updateSql.deleteCharAt(updateSql.length() - 1);
+        List<Object> whereValue = QueryConverter.convertToSqlWhereValue(whereData.toString());
+        if(whereValue != null && !whereValue.isEmpty()){
+            value.addAll(whereValue);
+        }
         return KLJdbc.update(updateSql.toString(), value) > 0;
     }
 
     @KLServiceDefinition(code = "dataQuery", name = "数据查询", description = "数据查询")
-    @KLServiceResult(code = "result", name = "返回结果", description = "List<Map<列名, 值>>", dataType = "BOOLEAN")
-    public List<Map<String, Object>> dataQuery(
-            @KLServiceParameter(code = "abilityCode", name = "能力code", description = "能力中心code", dataType = "STRING", extraInfos = {"isRequired:true"}) String abilityCode,
-            @KLServiceParameter(code = "twinCode", name = "孪生体code", description = "孪生体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String twinCode,
-            @KLServiceParameter(code = "entityCode", name = "实体code", description = "实体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode,
-            @KLServiceParameter(code = "whereData", name = "查询条件", description = "查询条件", dataType = "DATASET", extraInfos = {"isRequired:true"}) String whereData
+    @KLServiceResult(code = "result", name = "返回结果", description = "List<Map<列名, 值>>", dataType = "DataSet")
+    public DataSet dataQuery(
+            @KLServiceParameter(code = "pageNumber", name = "页数", description = "table page number，default 1.", dataType = "INT", extraInfos = {"defaultValue:0", "isRequired:true"}) Integer pageNumber,
+            @KLServiceParameter(code = "pageSize", name = "当前多少页", description = "pagination size，default 500. max size is 10000.", dataType = "INT", extraInfos = {"defaultValue:500", "isRequired:true"}) Integer pageSize,
+            @KLServiceParameter(code = "columns", name = "查询列名", description = "select columns ; All columns default null", dataType = "STRING") String fields,
+            @KLServiceParameter(code = "whereData", name = "查询条件", description = "查询条件", dataType = "JSON", extraInfos = {"isRequired:true"}) JSONObject whereData
     ) throws Exception {
-        DataSet dataSet = DataSet.fromJSON(new JSONObject(whereData));
-        if(dataSet.getData().getLength() <= 0){
-            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "dataQuery DataSet is empty");
+        LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
+        if(storeInfo == null){
+            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "dataAdd LocalStoreInfo is null");
         }
-        List<Object> value = new ArrayList<>();
-        value.add(abilityCode); value.add(twinCode); value.add(entityCode);
-        String sql = getSql(dataSet, "select * ", value);
-        return KLJdbc.query(sql, ResultSetHandler.mapListHandler(), value);
-    }
-
-    public String getSql(DataSet dataSet, String sqlType, List<Object> value) {
+        if(pageNumber == null){
+            pageNumber = 0;
+        }
+        if(pageSize == null){
+            pageSize = 20;
+        }
+        // 表名
         String tableName = getTableName();
-        KVCollection row = dataSet.getFirstRow();
-        StringBuilder querySql = new StringBuilder(sqlType + " from "+ tableName + " where 1 = 1 ");
-        querySql.append(" and ABILITY_CODE = ? and TWIN_CODE = ? and ENTITY_CODE = ? ");
-        for(Map.Entry<String, IBasicType> entry : row.entrySet()){
-            querySql.append(" and ").append(entry.getKey()).append(" = ?");
-            value.add(entry.getValue().getValue());
+        // 查询列名
+        String field = " * ";
+        if(fields != null && !fields.isEmpty()){
+            field = fields;
         }
-        return querySql.toString();
+        // 构建查询语句
+        String sql = "select "+field+" from "+ tableName + " where ABILITY_CODE = ? and TWIN_CODE = ? and ENTITY_CODE = ? ";
+        String whereStr = QueryConverter.convertToSqlWhereClause(whereData.toString(), false);
+        if(StrUtil.isNotEmpty(whereStr)){
+            sql += " and "+ whereStr;
+        }
+        sql += " limit ?,?";
+        log.info("dataQuery sql: {}", sql);
+        // 构建查询参数
+        List<Object> value = new ArrayList<>();
+        value.add(storeInfo.getAbilityCode());
+        value.add(storeInfo.getTwinCode());
+        value.add(storeInfo.getEntityCode());
+        List<Object> whereValue = QueryConverter.convertToSqlWhereValue(whereData.toString());
+        if(whereValue != null && !whereValue.isEmpty()){
+            value.addAll(whereValue);
+        }
+        value.add(pageNumber);value.add(pageSize);
+
+        String resultStr = value.stream().map(Object::toString).collect(Collectors.joining(", "));
+        System.out.println("dataQuery value: " + resultStr);
+
+        List<Map<String, Object>> result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), value);
+        if(result.isEmpty()){
+            return new DataSet();
+        }
+
+        Map<String, Object> map1 = result.get(0);
+        map1.keySet().forEach(key -> {
+            System.out.println(key + ":" + map1.get(key));
+        });
+
+        Map<String, DataBaseTableInfo> tableInfoMap = null;
+        String tableSql = "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?";
+        Map<String, Object> map = KLJdbc.queryForMap(KLJdbc.currentUse(), tableSql, TABLE_SCHEMA, tableName);
+
+        // 判断表是否存在，如果存在，判断列是否相同
+        if(!map.isEmpty() && Integer.parseInt(map.get("COUNT(*)").toString()) > 0) {
+            // 如果表已存在，判断列是否相同
+            tableSql = "SELECT COLUMN_NAME, COLUMN_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?";
+            // 获取表列名
+            List<Object[]> array = KLJdbc.query(KLJdbc.currentUse(), tableSql, ResultSetHandler.arrayListHandler(), TABLE_SCHEMA, tableName);
+            // 获取表列名 obj -> string
+            tableInfoMap = array.stream()
+                    .collect(Collectors.toMap(
+                            column -> column[0].toString(),
+                            column -> new DataBaseTableInfo(column[0].toString(), column[1].toString())
+                    ));
+            tableInfoMap.remove(_KEY);
+            tableInfoMap.remove(_VAL);
+        }
+
+        Map<String, Object> fieldMap = result.get(0);
+        Map<String, DataType> fieldType = new HashMap<>();
+        // 列名
+        DataSchemaDefinition dsd = new DataSchemaDefinition();
+        for(String key : fieldMap.keySet()){
+            DataType dataType = DataType.STRING;
+            // jdbc 转 dataType
+            if(tableInfoMap != null && tableInfoMap.containsKey(key)){
+                DataBaseTableInfo dbTableInfo = tableInfoMap.get(key);
+                int dbType = DataType.getType(dbTableInfo.getColumnType());
+                dataType = DataType.fromJdbcType(dbType, DataType.getStrType(dbTableInfo.getColumnType()));
+                fieldType.put(key, dataType);
+            }
+            dsd.addFieldDefinition(new FieldDefinition(key, dataType));
+        }
+        DataSet ResultDataSet = new DataSet(dsd);
+        for(Map<String, Object> dataMap : result){
+            KVCollection kvCollection = new KVCollection();
+            for(String key : dataMap.keySet()){
+                IBasicType basicType;
+                DataType dataType = fieldType.get(key);
+                basicType = DataType.convertToPrimitive(dataMap.get(key), Objects.requireNonNullElse(dataType, DataType.STRING));
+                kvCollection.put(key, basicType);
+            }
+            ResultDataSet.addRow(kvCollection);
+        }
+        System.out.println(ResultDataSet.toJSON().toString());
+        return ResultDataSet;
     }
 
 }

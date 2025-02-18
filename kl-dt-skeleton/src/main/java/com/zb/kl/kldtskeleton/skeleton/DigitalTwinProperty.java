@@ -1,9 +1,11 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
 
+import cn.hutool.log.Log;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtmetadata.metadata.PropertyBindingDefinition;
 import com.zb.kl.kldtmetadata.metadata.PropertyDefinition;
+import com.zb.kl.kldtmetadata.types.AspectType;
 import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.TimeValue;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
@@ -28,11 +30,13 @@ public class DigitalTwinProperty {
     private final PropertyDefinition definition;
     private final ObjectMapper objectMapper = new ObjectMapper();
     private PropertyBindingDefinition bindingDocument;
-    private AspectModel aspectModel;
+
+    private BaseAspectModel baseAspectModel;
+
     private DataType dataType;
     private final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
 
-    public DigitalTwinProperty(String entityName, PropertyDefinition definition, PropertyBindingDefinition bindingDocument, AspectModel aspectModel) {
+    public DigitalTwinProperty(String entityName, PropertyDefinition definition, PropertyBindingDefinition bindingDocument, BaseAspectModel baseAspectModel) {
         this.entityName = entityName;
         this.definition = definition;
 
@@ -40,7 +44,7 @@ public class DigitalTwinProperty {
             this.dataType = DataType.lookup(definition.getDataType());
             if (DataType.ASPECT == dataType) {
                 this.bindingDocument = bindingDocument;
-                this.aspectModel = aspectModel;
+                this.baseAspectModel = baseAspectModel;
             }
         }
     }
@@ -52,10 +56,14 @@ public class DigitalTwinProperty {
     public TimeValue getTimeValue(String aspectPropName) throws Exception {
         TimeValue tmpTimeValue;
 
-        if (isAspect()) {
-            if (null != aspectModel && StringUtils.isNotBlank(aspectPropName)) {
+        if (AspectType.DATA_TABLE.getName().equals(baseAspectModel.getCategory())) {
+            LOG.error("The property [{}] is a data table, unusable getTimeValue", aspectPropName);
+            return null;
+        }
 
-                tmpTimeValue = aspectModel.getPropertyTimeValue(aspectPropName);
+        if (isAspect()) {
+            if (null != baseAspectModel && StringUtils.isNotBlank(aspectPropName)) {
+                tmpTimeValue = ((AspectModel) baseAspectModel).getPropertyTimeValue(aspectPropName);
                 if (null != tmpTimeValue) {
 
                     return tmpTimeValue;
@@ -84,13 +92,13 @@ public class DigitalTwinProperty {
 
     public void setTimeValue(String aspectPropName, IBasicType value, long utcMillis) throws Exception {
         if (isAspect()) {
-            if (null == aspectModel) {
+            if (null == baseAspectModel) {
                 LOG.warn("Set value to digital entity [{}]:[{}] failed, aspect model is null.", entityName, definition.getName());
 
                 return;
             }
 
-            aspectModel.setPropertyValue(aspectPropName, value, utcMillis);
+            ((AspectModel) baseAspectModel).setPropertyValue(aspectPropName, value, utcMillis);
         } else {
             String entityCode = ThreadLocalUtil.getEntityCode();
 
@@ -98,12 +106,12 @@ public class DigitalTwinProperty {
         }
     }
 
-    public AspectModel getAspectModel() {
-        return aspectModel;
+    public BaseAspectModel getAspectModel() {
+        return baseAspectModel;
     }
 
-    public void setAspectModel(AspectModel aspectModel) {
-        this.aspectModel = aspectModel;
+    public void setAspectModel(BaseAspectModel baseAspectModel) {
+        this.baseAspectModel = baseAspectModel;
     }
 
     public DataType getDataType() {

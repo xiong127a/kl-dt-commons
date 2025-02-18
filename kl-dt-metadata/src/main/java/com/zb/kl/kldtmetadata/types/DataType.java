@@ -133,6 +133,15 @@ public enum DataType implements Serializable {
         return type;
     }
 
+    public static String getStrType(String typeName){
+        if (typeName == null) {
+            return null;
+        }
+        // VARCHAR(100)
+        int index = typeName.indexOf('(');
+        return index != -1 ? typeName.substring(0, index) : typeName;
+    }
+
     /**
      * 忽略大小写
      *
