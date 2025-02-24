@@ -1,6 +1,6 @@
 package com.zb.kl.kldtcommons.common.exceptions;
 
-public class StatusCodeException extends Exception {
+public class StatusCodeException extends RuntimeException{
     private final StatusCode statusCode;
 
     public StatusCodeException(StatusCode statusCode, String message) {

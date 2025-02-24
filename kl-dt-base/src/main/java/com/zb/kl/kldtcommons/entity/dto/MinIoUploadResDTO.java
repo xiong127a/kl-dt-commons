@@ -17,10 +17,17 @@ public class MinIoUploadResDTO implements Serializable {
     private static final long serialVersionUID = 475040120689218785L;
     private String minFileName;
     private String minFileUrl;
+    private String contentType;
 
     public MinIoUploadResDTO(){}
     public MinIoUploadResDTO(String minFileName, String minFileUrl) {
         this.minFileName = minFileName;
         this.minFileUrl = minFileUrl;
+    }
+
+    public MinIoUploadResDTO(String minFileName, String minFileUrl,String contentType) {
+        this.minFileName = minFileName;
+        this.minFileUrl = minFileUrl;
+        this.contentType = contentType;
     }
 }

@@ -1,5 +1,7 @@
 package com.zb.kl.kldtskeleton.managers;
 
+import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
@@ -29,7 +31,7 @@ public class DigitalEntityCollection extends ConcurrentHashMap<String, DigitalTw
 
         DigitalTwinEntity digitalTwinEntity = digitalTwinEntityMapper.queryEntityByCode(entityCode.toString());
         if (null == digitalTwinEntity) {
-            return null;
+            throw new StatusCodeException(StatusCode.E_NOT_FOUND,String.format("该实体[编码=%s]不存在.", entityCode));
         }
 
         put(digitalTwinEntity.getEntityCode(), digitalTwinEntity);
