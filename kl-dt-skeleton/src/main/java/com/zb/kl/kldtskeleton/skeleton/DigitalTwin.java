@@ -3148,16 +3148,15 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     // ================================================数据表=========================================//
-    @KLServiceDefinition(code = "dataQuery", name = "数据查询", description = "数据表查询")
+    @KLServiceDefinition(code = "dataQueryList", name = "数据查询", description = "数据表查询")
     @KLServiceResult(code = "result", name = "数据列表", description = "数据列表", dataType = "Json_Array")
-    public JSONArray dataQuery(
+    public JSONArray dataQueryList(
             @KLServiceParameter(code = "pageNumber", name = "当前页数", description = "table page number，default 1.", dataType = "INT", extraInfos = {"defaultValue:0", "isRequired:true"}) Integer pageNumber,
             @KLServiceParameter(code = "pageSize", name = "每页条数", description = "pagination size，default 500. max size is 10000.", dataType = "INT", extraInfos = {"defaultValue:500", "isRequired:true"}) Integer pageSize,
             @KLServiceParameter(code = "whereData", name = "查询条件", description = "查询条件", dataType = "JSON", extraInfos = {"isRequired:false"}) JSONObject whereData,
             @KLServiceParameter(code = "propCode", name = "孪生体属性code", description = "孪生体属性code", dataType = "String", extraInfos = {"isRequired:false"}) String propCode
     ) throws Exception {
         JSONArray array = new JSONArray();
-
         if(propCode != null && !propCode.isEmpty()){
             BaseAspectModel baseAspectModel = propName2AspectCollection.get(propCode);
             if(baseAspectModel == null){
