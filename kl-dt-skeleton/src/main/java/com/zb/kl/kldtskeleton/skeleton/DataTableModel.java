@@ -509,7 +509,7 @@ public class DataTableModel extends BaseAspectModel {
         String tableName = getTableName();
         // 构建查询语句
         String sql = "delete from "+ tableName + " where id = ?";
-        return KLJdbc.update(sql, id) > 0;
+        return KLJdbc.update(KLJdbc.currentUse(), sql, id) > 0;
     }
 
     @KLServiceDefinition(code = "dataDelete", name = "数据删除", description = "数据删除")

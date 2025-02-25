@@ -3182,7 +3182,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceResult(code = "result", name = "返回结果", description = "true: 成功，false: 失败", dataType = "Boolean")
     public Boolean addDataTable(
             @KLServiceParameter(code = "propCode", name = "孪生体属性code", description = "孪生体属性code", dataType = "String", extraInfos = {"isRequired:true"}) String propCode,
-            @KLServiceParameter(code = "dataJson", name = "数据", description = "数据", dataType = "JSON_ARRAY", extraInfos = {"isRequired:true"}) List<JSONObject> list
+            @KLServiceParameter(code = "dataJson", name = "数据", description = "数据", dataType = "JSON_ARRAY", extraInfos = {"isRequired:true"}) List<JSONObject> dataJson
     ) throws Exception {
         BaseAspectModel dataTableModel = propName2AspectCollection.get(propCode);
         if(dataTableModel == null){
@@ -3191,7 +3191,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         if (!dataTableModel.getModelType().equals(ModelType.DataTable)) {
             throw CommonException.error(String.format("Twin[twinCode=%s] this Model[propCode=%s] not DataTableModel", getCode(), propCode));
         }
-        return ((DataTableModel)dataTableModel).addOrUpdateData(list);
+        return ((DataTableModel)dataTableModel).addOrUpdateData(dataJson);
     }
 
     @KLServiceDefinition(code = "dataTableDelete", name = "删除数据", description = "删除数据")
