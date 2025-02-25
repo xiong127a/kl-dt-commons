@@ -3147,6 +3147,86 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return count;
     }
 
+    // ================================================数据表=========================================//
+    @KLServiceDefinition(code = "dataQuery", name = "数据查询", description = "数据表查询")
+    @KLServiceResult(code = "result", name = "数据列表", description = "数据列表", dataType = "Json_Array")
+    public JSONArray dataQuery(
+            @KLServiceParameter(code = "pageNumber", name = "当前页数", description = "table page number，default 1.", dataType = "INT", extraInfos = {"defaultValue:0", "isRequired:true"}) Integer pageNumber,
+            @KLServiceParameter(code = "pageSize", name = "每页条数", description = "pagination size，default 500. max size is 10000.", dataType = "INT", extraInfos = {"defaultValue:500", "isRequired:true"}) Integer pageSize,
+            @KLServiceParameter(code = "whereData", name = "查询条件", description = "查询条件", dataType = "JSON", extraInfos = {"isRequired:false"}) JSONObject whereData,
+            @KLServiceParameter(code = "propCode", name = "孪生体属性code", description = "孪生体属性code", dataType = "String", extraInfos = {"isRequired:false"}) String propCode
+    ) throws Exception {
+        JSONArray array = new JSONArray();
+
+        if(propCode != null && !propCode.isEmpty()){
+            BaseAspectModel baseAspectModel = propName2AspectCollection.get(propCode);
+            if(baseAspectModel == null){
+                throw CommonException.error(String.format("Twin[twinCode=%s] not found DataTableModel[propCode=%s]", getCode(), propCode));
+            }
+            JSONObject jsonObject = ((DataTableModel)baseAspectModel).dataQuery(pageNumber, pageSize, whereData);
+            array.put(jsonObject);
+        }else {
+            for (Map.Entry<String, BaseAspectModel> aspectModelEntry : propName2AspectCollection.entrySet()) {
+                BaseAspectModel baseAspectModel = aspectModelEntry.getValue();
+                if (!baseAspectModel.getModelType().equals(ModelType.DataTable)) {
+                    continue;
+                }
+                DataTableModel aspectModel = (DataTableModel) baseAspectModel;
+                JSONObject jsonObject = aspectModel.dataQuery(pageNumber, pageSize, whereData);
+                array.put(jsonObject);
+            }
+        }
+        return array;
+    }
+
+    @KLServiceDefinition(code = "addDataTable", name = "数据表添加数据", description = "数据表添加数据")
+    @KLServiceResult(code = "result", name = "返回结果", description = "true: 成功，false: 失败", dataType = "Boolean")
+    public Boolean addDataTable(
+            @KLServiceParameter(code = "propCode", name = "孪生体属性code", description = "孪生体属性code", dataType = "String", extraInfos = {"isRequired:true"}) String propCode,
+            @KLServiceParameter(code = "dataJson", name = "数据", description = "数据", dataType = "JSON_ARRAY", extraInfos = {"isRequired:true"}) List<JSONObject> list
+    ) throws Exception {
+        BaseAspectModel dataTableModel = propName2AspectCollection.get(propCode);
+        if(dataTableModel == null){
+            throw CommonException.error(String.format("Twin[twinCode=%s] not found DataTableModel[propCode=%s]", getCode(), propCode));
+        }
+        if (!dataTableModel.getModelType().equals(ModelType.DataTable)) {
+            throw CommonException.error(String.format("Twin[twinCode=%s] this Model[propCode=%s] not DataTableModel", getCode(), propCode));
+        }
+        return ((DataTableModel)dataTableModel).addOrUpdateData(list);
+    }
+
+    @KLServiceDefinition(code = "dataTableDelete", name = "删除数据", description = "删除数据")
+    @KLServiceResult(code = "result", name = "返回结果", description = "true: 成功，false: 失败", dataType = "Boolean")
+    public Boolean dataTableDelete(
+            @KLServiceParameter(code = "propCode", name = "孪生体属性code", description = "孪生体属性code", dataType = "String", extraInfos = {"isRequired:true"}) String propCode,
+            @KLServiceParameter(code = "id", name = "数据表id", description = "数据表id", dataType = "String", extraInfos = {"isRequired:true"}) String id
+    ) throws Exception {
+        BaseAspectModel dataTableModel = propName2AspectCollection.get(propCode);
+        if(dataTableModel == null){
+            throw CommonException.error(String.format("Twin[twinCode=%s] not found DataTableModel[propCode=%s]", getCode(), propCode));
+        }
+        if (!dataTableModel.getModelType().equals(ModelType.DataTable)) {
+            throw CommonException.error(String.format("Twin[twinCode=%s] this Model[propCode=%s] not DataTableModel", getCode(), propCode));
+        }
+        return ((DataTableModel)dataTableModel).dataTableDelete(id);
+    }
+
+    @KLServiceDefinition(code = "dataDetails", name = "数据详情", description = "数据详情")
+    @KLServiceResult(code = "result", name = "返回结果", description = "key:value", dataType = "JSON")
+    public JSONObject dataDetails(
+            @KLServiceParameter(code = "propCode", name = "孪生体属性code", description = "孪生体属性code", dataType = "String", extraInfos = {"isRequired:true"}) String propCode,
+            @KLServiceParameter(code = "id", name = "数据表id", description = "数据表id", dataType = "String", extraInfos = {"isRequired:true"}) String id
+    ) throws Exception {
+        BaseAspectModel dataTableModel = propName2AspectCollection.get(propCode);
+        if(dataTableModel == null){
+            throw CommonException.error(String.format("Twin[twinCode=%s] not found DataTableModel[propCode=%s]", getCode(), propCode));
+        }
+        if (!dataTableModel.getModelType().equals(ModelType.DataTable)) {
+            throw CommonException.error(String.format("Twin[twinCode=%s] this Model[propCode=%s] not DataTableModel", getCode(), propCode));
+        }
+        return ((DataTableModel)dataTableModel).dataDetails(id);
+    }
+
     //================================================Property values operation END=========================================//
 
     //================================================Event operation START=========================================//

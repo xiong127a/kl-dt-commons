@@ -1,7 +1,6 @@
 package com.zb.kl.kldtskeleton.utils;
 
 import cn.hutool.core.util.StrUtil;
-import org.json.JSONObject;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.Data;
@@ -64,13 +63,6 @@ public class QueryConverter {
 
         List<Object> values = convertToSqlWhereValue(json);
         values.forEach(System.out::println);
-
-        List<String> list = new ArrayList<>();
-        list.add("a1");
-        list.add("b1");
-        list.add("c1");
-        list.add("d1");
-        System.out.println(String.join(",", list));
     }
 
     @Data

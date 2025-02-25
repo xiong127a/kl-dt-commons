@@ -108,6 +108,10 @@ public class FieldDefinition extends BaseObject implements Cloneable {
         return getExtraInfoCollection().get(ExtraInfos.EXTRA_INFO_DEFAULTVALUE);
     }
 
+    public IBasicType getMaxLength() {
+        return getExtraInfoCollection().get(ExtraInfos.EXTRA_INFO_MAXLENGTH);
+    }
+
     @JsonIgnore
     @JSONField(serialize = false, deserialize = false)
     public ExtraInfoCollection getExtraInfoCollection() {
