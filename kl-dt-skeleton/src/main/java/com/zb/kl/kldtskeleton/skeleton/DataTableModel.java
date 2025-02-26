@@ -629,6 +629,8 @@ public class DataTableModel extends BaseAspectModel {
         }
         if(pageNumber == null){
             pageNumber = 0;
+        }else{
+            pageNumber = pageNumber - 1;
         }
         if(pageSize == null){
             pageSize = 20;
