@@ -545,6 +545,29 @@ public class DataTableModel extends BaseAspectModel {
         return KLJdbc.update(sql, value) > 0;
     }
 
+    /**
+     * var params = {
+     * 	whereData: {
+     *         "filters": [
+     *             {
+     *                 "fieldName": "attr_name",
+     *                 "type": "EQ",
+     *                 "value": "小资"
+     *             },
+     *             {
+     *                 "fieldName": "attr_age",
+     *                 "type": "EQ",
+     *                 "value": 20
+     *             }
+     *         ],
+     *         "type": "AND"
+     *     },
+     * 	updateData: {
+     *         "attr_age": 18
+     *     }
+     * };
+     *
+     */
     @KLServiceDefinition(code = "dataUpdate", name = "数据更新", description = "数据更新")
     @KLServiceResult(code = "result", name = "返回结果", description = "true: 成功，false: 失败", dataType = "BOOLEAN")
     public boolean dataUpdate(
@@ -623,6 +646,23 @@ public class DataTableModel extends BaseAspectModel {
         private List<Map<String, Object>> result;
     }
 
+    /**
+     *      {
+     *         "filters": [
+     *             {
+     *                 "fieldName": "attr_name",
+     *                 "type": "EQ",
+     *                 "value": "小小"
+     *             },
+     *             {
+     *                 "fieldName": "attr_age",
+     *                 "type": "EQ",
+     *                 "value": 27
+     *             }
+     *         ],
+     *         "type": "AND"
+     *     }
+     */
     public DataTable pDataQuery(Integer pageNumber, Integer pageSize, String fields, JSONObject whereData) throws StatusCodeException {
         LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
         if(storeInfo == null){
