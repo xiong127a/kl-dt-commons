@@ -485,10 +485,11 @@ public class DataTableModel extends BaseAspectModel {
             columns.append("INSERT INTO ").append(tableName).append(" (ID, ABILITY_CODE, TWIN_CODE, ENTITY_CODE, CODE, NAME, DESCRIPTION, CREATE_TIME, UPDATE_Time, ");
             // 列名
             for(Map.Entry<String, IBasicType> entry : row.entrySet()){
-                if(propertyMap.get(entry.getKey()) == null){
+                String code = entry.getKey().toUpperCase();
+                if(propertyMap.get(code) == null){
                     continue;
                 }
-                columns.append(entry.getKey()).append(",");
+                columns.append(code).append(",");
                 values.add(entry.getValue().getValue());
             }
             addSql(columns, values.size());
@@ -629,7 +630,7 @@ public class DataTableModel extends BaseAspectModel {
         }
         if(pageNumber == null){
             pageNumber = 0;
-        }else{
+        }else if(pageNumber > 0){
             pageNumber = pageNumber - 1;
         }
         if(pageSize == null){
