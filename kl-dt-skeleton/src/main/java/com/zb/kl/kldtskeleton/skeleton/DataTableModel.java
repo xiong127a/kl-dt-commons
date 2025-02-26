@@ -595,8 +595,8 @@ public class DataTableModel extends BaseAspectModel {
      */
     public JSONObject dataQueryList(Integer pageNumber, Integer pageSize, JSONObject whereData, String fields) throws StatusCodeException {
         DataTable dataTable = pDataQuery(pageNumber, pageSize, fields, whereData);
-        if(dataTable == null){
-            return new JSONObject();
+        if(dataTable == null || dataTable.getTotal() == 0){
+            return null;
         }
         long totalPage = BigDecimal.valueOf(dataTable.getTotal()).divide(BigDecimal.valueOf(pageSize), RoundingMode.UP).longValue();
         JSONArray jsonArray = new JSONArray();

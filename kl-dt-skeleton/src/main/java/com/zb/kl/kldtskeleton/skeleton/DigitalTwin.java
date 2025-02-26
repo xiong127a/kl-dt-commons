@@ -3163,7 +3163,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 throw CommonException.error(String.format("Twin[twinCode=%s] not found DataTableModel[propCode=%s]", getCode(), propCode));
             }
             JSONObject jsonObject = ((DataTableModel)baseAspectModel).dataQuery(pageNumber, pageSize, whereData);
-            array.put(jsonObject);
+            if(jsonObject != null){
+                array.put(jsonObject);
+            }
         }else {
             for (Map.Entry<String, BaseAspectModel> aspectModelEntry : propName2AspectCollection.entrySet()) {
                 BaseAspectModel baseAspectModel = aspectModelEntry.getValue();
@@ -3172,6 +3174,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 }
                 DataTableModel aspectModel = (DataTableModel) baseAspectModel;
                 JSONObject jsonObject = aspectModel.dataQuery(pageNumber, pageSize, whereData);
+                if(jsonObject == null){
+                    continue;
+                }
                 array.put(jsonObject);
             }
         }
