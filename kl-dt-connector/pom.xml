@@ -16,6 +16,7 @@
         <module>kl-dt-connector-mysql</module>
         <module>kl-dt-connector-kafka</module>
         <module>kl-dt-connector-dameng</module>
+        <module>kl-dt-connector-llm</module>
     </modules>
 
     <properties>

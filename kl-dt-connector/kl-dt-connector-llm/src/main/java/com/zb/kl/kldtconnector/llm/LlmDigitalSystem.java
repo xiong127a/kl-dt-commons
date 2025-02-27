@@ -1,0 +1,71 @@
+package com.zb.kl.kldtconnector.llm;
+
+import com.alibaba.fastjson.JSONObject;
+import com.zb.kl.kldtcommons.utils.HttpClient;
+import com.zb.kl.kldtmetadata.metadata.annotations.*;
+import com.zb.kl.kldtmetadata.types.*;
+import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+import org.springframework.util.StringUtils;
+
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
+
+/**
+ * @description: LLM digital system
+ */
+@KLEventDefinitions(events = {
+        @KLEventDefinition(code = "EVENT_LlmMessageReceivedEvent", name = "EVENT_LlmMessageReceivedEvent",
+                category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.SERVICE,
+                fields = {
+                        @KLFieldDefinition(code = "kafkaMessage", name = "kafkaMessage", dataType = "STRING", ordinal = 0)
+                })
+})
+@KLDigitalSystem(name = "LLM")
+public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam> {
+
+    private static final Log logger = LogFactory.getLog(LlmDigitalSystem.class);
+
+    private final Executor executor = Executors.newSingleThreadExecutor();
+
+    private LlmServer llmServer;
+
+    @Override
+    public void init(LlmDigitalSystemConnParam connParam) {
+
+        //设置LLM连接信息：//大模型连接信息：{\"other\":{\"aa\":\"aa222\"},\"model\":\"deepseek-r1-distill-qwen\",\"host\":\"192.168.20.67\",\"path\":\"v1\",\"port\":3000,\"secretKey\":\"Bearer sk-f11Yuhk0kymwzVBy15Ba991b77A343B684744c4d775e0d95\",\"temperature\":\"0.6\",\"topP\":\"0.95\",\"maxTokens\":\"8000\"}
+        this.setConnParam(connParam);
+
+        //将LLM连接信息转为实体数据
+        connParam.init();
+
+        //创建LLM连接实例
+        llmServer = new LlmServer(this.getId(), this.getDbType().getName(), connParam.getLlmCustomParam());
+
+    }
+
+    @Override
+    public boolean checkConnected() {
+        return true;
+    }
+
+    @KLServiceDefinition(code = "chat", name = "chat", description = "会话")
+    public JSONObject chat(@KLServiceParameter(code = "content", name = "content", dataType = "STRING", extraInfos = {"isRequired: true"}) String content) throws Exception {
+        if (!this.checkParams(content)) {
+            throw new RuntimeException("Parameter content cannot be empty!,e.g. :你写一个关于春天的诗歌 ");
+        }
+
+        return llmServer.chat(content);
+    }
+
+    @KLServiceDefinition(code = "llm", name = "llm", description = "LLM")
+    public JSONObject llm(@KLServiceParameter(code = "content", name = "content", dataType = "STRING", extraInfos = {"isRequired: true"}) String content) throws Exception {
+        if (!this.checkParams(content)) {
+            throw new RuntimeException("Parameter content cannot be empty!,e.g. :你写一个2000字的关于vLLM的文章 ");
+        }
+
+        return llmServer.llm(content);
+    }
+
+}
