@@ -776,4 +776,23 @@ public class DataTableModel extends BaseAspectModel {
         return new JSONObject(result.get(0));
     }
 
+    public void deleteTable(){
+        // 表名
+        String tableName = getTableName();
+        // 删除表数据
+        String deleteSql = "DELETE FROM " + TABLE_SCHEMA + "." + tableName;
+        KLJdbc.update(deleteSql);
+
+        // 删除表结构
+        String dropSql = "DROP TABLE IF EXISTS " + TABLE_SCHEMA + "." + tableName;
+        KLJdbc.update(dropSql);
+    }
+
+    public void deleteTableByEntityCode(String abilityCode, String twinCode, String entityCode){
+        // 表名
+        String tableName = getTableName();
+        // 删除表数据
+        String deleteSql = "DELETE FROM " + TABLE_SCHEMA + "." + tableName + " where ABILITY_CODE = ? and TWIN_CODE = ? and ENTITY_CODE = ? ";
+        KLJdbc.update(KLJdbc.currentUse(), deleteSql, Arrays.asList(abilityCode, twinCode, entityCode));
+    }
 }

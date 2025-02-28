@@ -3215,6 +3215,35 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return ((DataTableModel) dataTableModel).dataDetails(id);
     }
 
+    public void deleteTableByEntityCode(String abilityCode, String entityCode){
+        for (Map.Entry<String, BaseAspectModel> aspectModelEntry : propName2AspectCollection.entrySet()) {
+            BaseAspectModel baseAspectModel = aspectModelEntry.getValue();
+            if (!baseAspectModel.getModelType().equals(ModelType.DataTable)) {
+                continue;
+            }
+            DataTableModel aspectModel = (DataTableModel) baseAspectModel;
+            aspectModel.deleteTableByEntityCode(abilityCode, getCode(), entityCode);
+        }
+    }
+
+    public void deleteDataTable(String propCodes){
+        if(StrUtil.isEmpty(propCodes)){
+            return;
+        }
+        String[] array = propCodes.split(",");
+        for(String propCode : array){
+            BaseAspectModel baseAspectModel = propName2AspectCollection.get(propCode);
+            if (baseAspectModel == null) {
+                throw CommonException.error(String.format("Twin[twinCode=%s] not found DataTableModel[propCode=%s]", getCode(), propCode));
+            }
+            DataTableModel aspectModel = (DataTableModel) baseAspectModel;
+            aspectModel.deleteTable();
+            propName2AspectCollection.remove(propCode);
+            propertyCollection.remove(propCode);
+            propertyBindingDefinitionMap.remove(propCode);
+        }
+    }
+
     //================================================Property values operation END=========================================//
 
     //================================================Event operation START=========================================//
