@@ -17,8 +17,11 @@ import com.zb.kl.kldtmetadata.types.*;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.EntityUtilities;
+import com.zb.kl.kldtskeleton.entity.DynamicCreationTableInfo;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
+import com.zb.kl.kldtskeleton.mapper.DynamicCreationTableInfoMapper;
 import com.zb.kl.kldtskeleton.utils.QueryConverter;
+import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.AccessLevel;
 import lombok.Data;
@@ -48,6 +51,8 @@ import java.util.stream.Collectors;
 public class DataTableModel extends BaseAspectModel {
 
     private static final String TABLE_SCHEMA = "BUILDER";
+
+    private DynamicCreationTableInfoMapper tableInfoMapper = SpringContextUtil.getBean(DynamicCreationTableInfoMapper.class);
 
     private final SnowflakeIdWorker idWorker = new SnowflakeIdWorker(1, 2);
 
@@ -228,6 +233,11 @@ public class DataTableModel extends BaseAspectModel {
         sql.append(");");
         log.info("Create table sql: {}", sql);
         KLJdbc.update(sql.toString());
+
+        DateTime dateTime = DateTime.now();
+        // 表名入库
+        DynamicCreationTableInfo tableInfo = DynamicCreationTableInfo.builder().id(String.valueOf(idWorker.nextId())).tableName(tableName).createTime(dateTime).updateTime(dateTime).build();
+        tableInfoMapper.insert(tableInfo);
     }
 
     public String getTableName(){
