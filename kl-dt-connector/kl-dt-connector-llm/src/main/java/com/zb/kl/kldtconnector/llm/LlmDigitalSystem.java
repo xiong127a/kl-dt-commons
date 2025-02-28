@@ -1,13 +1,12 @@
 package com.zb.kl.kldtconnector.llm;
 
 import com.alibaba.fastjson.JSONObject;
-import com.zb.kl.kldtcommons.utils.HttpClient;
+import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.*;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
-import org.springframework.util.StringUtils;
 
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
@@ -34,7 +33,7 @@ public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam> {
     @Override
     public void init(LlmDigitalSystemConnParam connParam) {
 
-        //设置LLM连接信息：//大模型连接信息：{\"other\":{\"aa\":\"aa222\"},\"model\":\"deepseek-r1-distill-qwen\",\"host\":\"192.168.20.67\",\"path\":\"v1\",\"port\":3000,\"secretKey\":\"Bearer sk-f11Yuhk0kymwzVBy15Ba991b77A343B684744c4d775e0d95\",\"temperature\":\"0.6\",\"topP\":\"0.95\",\"maxTokens\":\"8000\"}
+        //设置LLM连接信息：//大模型连接信息：{\"model\":\"deepseek-r1-distill-qwen\",\"host\":\"192.168.20.67\",\"path\":\"v1\",\"port\":3000,\"secretKey\":\"Bearer sk-f11Yuhk0kymwzVBy15Ba991b77A343B684744c4d775e0d95\",\"temperature\":\"0.6\",\"topP\":\"0.95\",\"maxTokens\":\"8000\"}
         this.setConnParam(connParam);
 
         //将LLM连接信息转为实体数据
@@ -50,22 +49,29 @@ public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam> {
         return true;
     }
 
-    @KLServiceDefinition(code = "chat", name = "chat", description = "会话")
-    public JSONObject chat(@KLServiceParameter(code = "content", name = "content", dataType = "STRING", extraInfos = {"isRequired: true"}) String content) throws Exception {
+    /**
+     *
+     * 大模型会话-非流式
+     * @param content
+     * @return {"code":100000,"data":"<think>\n你好。","message":"大模型调用成功"}
+     * @throws Exception
+     */
+    @KLServiceDefinition(code = "chatNoStream", name = "chatNoStream", description = "大模型会话-非流式")
+    public Response chatNoStream(@KLServiceParameter(code = "content", name = "content", dataType = "STRING", extraInfos = {"isRequired: true"}) String content) throws Exception {
         if (!this.checkParams(content)) {
             throw new RuntimeException("Parameter content cannot be empty!,e.g. :你写一个关于春天的诗歌 ");
         }
 
-        return llmServer.chat(content);
+        return llmServer.chatNoStream(content);
     }
 
-    @KLServiceDefinition(code = "llm", name = "llm", description = "LLM")
-    public JSONObject llm(@KLServiceParameter(code = "content", name = "content", dataType = "STRING", extraInfos = {"isRequired: true"}) String content) throws Exception {
+    @KLServiceDefinition(code = "llmNoStream", name = "llmNoStream", description = "LLM-非流式")
+    public JSONObject llmNoStream(@KLServiceParameter(code = "content", name = "content", dataType = "STRING", extraInfos = {"isRequired: true"}) String content) throws Exception {
         if (!this.checkParams(content)) {
             throw new RuntimeException("Parameter content cannot be empty!,e.g. :你写一个2000字的关于vLLM的文章 ");
         }
 
-        return llmServer.llm(content);
+        return llmServer.llmNoStream(content);
     }
 
 }

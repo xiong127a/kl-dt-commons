@@ -1,0 +1,34 @@
+package com.zb.kl.kldtconnector.llm;
+
+import com.alibaba.fastjson.JSON;
+import com.zb.kl.kldtcommons.enums.DbType;
+import com.zb.kl.kldtcommons.utils.response.Response;
+import org.junit.Test;
+
+/**
+ * LLM数据源连接器测试
+ */
+public class LlmDigitalSystemTest {
+
+    /**
+     * 非流式会话
+     * @throws Exception
+     */
+    @Test
+    public void chatNoStream() throws Exception {
+        LlmDigitalSystem digitalSystem = new LlmDigitalSystem();
+
+        LlmDigitalSystemConnParam connParam = new LlmDigitalSystemConnParam();
+        connParam.setName("LLM link");
+        connParam.setDbType(DbType.LLM);
+
+        connParam.setConnectionParams("{\"model\":\"deepseek-r1-distill-qwen\",\"host\":\"192.168.20.67\",\"path\":\"v1/chat/completions\",\"port\":3000,\"secretKey\":\"Bearer sk-f11Yuhk0kymwzVBy15Ba991b77A343B684744c4d775e0d95\",\"temperature\":\"0.6\",\"topP\":\"0.95\",\"maxTokens\":\"8000\"}");
+
+        digitalSystem.init(connParam);
+
+        String content = "你好，生成一个python测试类";
+        Response chatResponse = digitalSystem.chatNoStream(content);
+        System.out.println(JSON.toJSON(chatResponse));
+    }
+
+}

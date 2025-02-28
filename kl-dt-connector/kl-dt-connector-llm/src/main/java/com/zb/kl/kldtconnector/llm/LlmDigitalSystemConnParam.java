@@ -25,7 +25,7 @@ public class LlmDigitalSystemConnParam extends DigitalSystemConnParam {
     public void init() {
         logger.info("init LLM digital-system-connection-param");
 
-        //大模型连接信息：{\"other\":{\"aa\":\"aa222\"},\"model\":\"deepseek-r1-distill-qwen\",\"host\":\"192.168.20.67\",\"path\":\"v1\",\"port\":3000,\"secretKey\":\"Bearer sk-f11Yuhk0kymwzVBy15Ba991b77A343B684744c4d775e0d95\",\"temperature\":\"0.6\",\"topP\":\"0.95\",\"maxTokens\":\"8000\"}
+        //大模型连接信息：{\"model\":\"deepseek-r1-distill-qwen\",\"host\":\"192.168.20.67\",\"path\":\"v1\",\"port\":3000,\"secretKey\":\"Bearer sk-f11Yuhk0kymwzVBy15Ba991b77A343B684744c4d775e0d95\",\"temperature\":\"0.6\",\"topP\":\"0.95\",\"maxTokens\":\"8000\"}
         String connectionParams;
         if (StringUtils.hasText(connectionParams = this.getConnectionParams())) {
             ObjectMapper mapper = new ObjectMapper();
