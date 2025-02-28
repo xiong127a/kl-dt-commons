@@ -434,13 +434,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             log.info("Add twin cache [twinCodeCacheKey={}] [ip={}] [twinStatus={}].",
                     twinCodeCacheKey, hostAddress, DigitalTwinStatus.START.getStatus());
+
+            // 上线事件
+            String status = "ONLINE";
+            goOnlineAndGoOffline(status);
         } else {
             this.setStatus(twinStatus);
         }
-
-        // 上线事件
-        String status = "ONLINE";
-        goOnlineAndGoOffline(status);
     }
 
     public void stopDigitalTwin() {
@@ -492,25 +492,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     @Override
     public void cleanupEntity() throws Exception {
-        /*String url = HTTP_PREFIX + hostAddress + ":" + SpringContextUtil.getBean(NebulaUrlConfig.class).getDeleteTwinEntityUrl();
-        Map<String, Object> responseMap;
-        try {
-            TwinEntityCreateDto entityCreateDto = TwinEntityCreateDto.builder().abilityCode(ymlPropConfig.getNebulaAbilityCenterCode()).twinCode(getCode()).build();
-
-            String responseStr = HttpUtil.post(url, objectMapper.writeValueAsString(entityCreateDto));
-            responseMap = objectMapper.readValue(responseStr, new TypeReference<>() {
-            });
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-
-        String code = "code";
-        if (Response.COMMON_FAILED == Convert.toInt(responseMap.get(code))) {
-            log.error("Delete entity structure from nebula graph error [errorMsg={}].", responseMap.get("message"));
-
-            throw CommonException.error(String.format("Delete entity structure from nebula graph error [errorMsg=%s].", responseMap.get("message")));
-        }*/
-
         for (BaseAspectModel aspectModel : propName2AspectCollection.values()) {
             aspectModel.cleanupEntity();
         }
@@ -537,8 +518,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         this.propertyCollection = null;
         this.serviceHandlerCollection = null;
         this.scriptable = null;
-
-        boolean removedTwinCodeCacheResult = igniteCacheAble.delKey(getTwinCodeCacheKey());
+        if (DigitalTwinStatus.DISABLE.getCode().equals(this.getStatus())){
+            // 销毁孪生体时，设置孪生体状态为DISABLE，这时要删除孪生体ip缓存;
+            // 热更新激活孪生体时，不删除孪生体ip缓存
+            igniteCacheAble.delKey(getTwinCodeCacheKey());
+        }
         log.warn("Removed twin service cache [twinCode={}] completed.", getCode());
     }
 
@@ -1305,7 +1289,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 log.error("The property [{}] is a data table, can not get aspect model.", propertyName);
                 return null;
             }
-            return (AspectModel)twinProperty.getAspectModel();
+            return (AspectModel) twinProperty.getAspectModel();
         }
 
         return null;
@@ -2068,7 +2052,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 for (Map.Entry<String, DigitalTwinProperty> entry : entries) {
                     DigitalTwinProperty twinProperty = entry.getValue();
                     if (!AspectType.DATA_TABLE.getName().equals(twinProperty.getAspectModel().getCategory())) {
-                        ((AspectModel)twinProperty.getAspectModel()).initBuildInProperties();
+                        ((AspectModel) twinProperty.getAspectModel()).initBuildInProperties();
                     }
                 }
             }
@@ -2882,7 +2866,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             return null;
         }
 
-        return ((AspectModel)twinProperty.getAspectModel()).getMultiPropertyValue(aspectPropertyNames);
+        return ((AspectModel) twinProperty.getAspectModel()).getMultiPropertyValue(aspectPropertyNames);
     }
 
     @KLServiceDefinition(code = "getAllValues", name = "获取实体所有非时序属性上,数字模型所有字段值", description = "获取实体所有非时序属性上,数字模型所有字段值")
@@ -3157,16 +3141,16 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "propCode", name = "孪生体属性code", description = "孪生体属性code", dataType = "String", extraInfos = {"isRequired:false"}) String propCode
     ) throws Exception {
         JSONArray array = new JSONArray();
-        if(propCode != null && !propCode.isEmpty()){
+        if (propCode != null && !propCode.isEmpty()) {
             BaseAspectModel baseAspectModel = propName2AspectCollection.get(propCode);
-            if(baseAspectModel == null){
+            if (baseAspectModel == null) {
                 throw CommonException.error(String.format("Twin[twinCode=%s] not found DataTableModel[propCode=%s]", getCode(), propCode));
             }
-            JSONObject jsonObject = ((DataTableModel)baseAspectModel).dataQuery(pageNumber, pageSize, whereData);
-            if(jsonObject != null){
+            JSONObject jsonObject = ((DataTableModel) baseAspectModel).dataQuery(pageNumber, pageSize, whereData);
+            if (jsonObject != null) {
                 array.put(jsonObject);
             }
-        }else {
+        } else {
             for (Map.Entry<String, BaseAspectModel> aspectModelEntry : propName2AspectCollection.entrySet()) {
                 BaseAspectModel baseAspectModel = aspectModelEntry.getValue();
                 if (!baseAspectModel.getModelType().equals(ModelType.DataTable)) {
@@ -3174,7 +3158,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 }
                 DataTableModel aspectModel = (DataTableModel) baseAspectModel;
                 JSONObject jsonObject = aspectModel.dataQuery(pageNumber, pageSize, whereData);
-                if(jsonObject == null){
+                if (jsonObject == null) {
                     continue;
                 }
                 array.put(jsonObject);
@@ -3190,13 +3174,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "dataJson", name = "数据", description = "数据", dataType = "JSON_ARRAY", extraInfos = {"isRequired:true"}) List<JSONObject> dataJson
     ) throws Exception {
         BaseAspectModel dataTableModel = propName2AspectCollection.get(propCode);
-        if(dataTableModel == null){
+        if (dataTableModel == null) {
             throw CommonException.error(String.format("Twin[twinCode=%s] not found DataTableModel[propCode=%s]", getCode(), propCode));
         }
         if (!dataTableModel.getModelType().equals(ModelType.DataTable)) {
             throw CommonException.error(String.format("Twin[twinCode=%s] this Model[propCode=%s] not DataTableModel", getCode(), propCode));
         }
-        return ((DataTableModel)dataTableModel).addOrUpdateData(dataJson);
+        return ((DataTableModel) dataTableModel).addOrUpdateData(dataJson);
     }
 
     @KLServiceDefinition(code = "dataTableDelete", name = "删除数据", description = "删除数据")
@@ -3206,13 +3190,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "id", name = "数据表id", description = "数据表id", dataType = "String", extraInfos = {"isRequired:true"}) String id
     ) throws Exception {
         BaseAspectModel dataTableModel = propName2AspectCollection.get(propCode);
-        if(dataTableModel == null){
+        if (dataTableModel == null) {
             throw CommonException.error(String.format("Twin[twinCode=%s] not found DataTableModel[propCode=%s]", getCode(), propCode));
         }
         if (!dataTableModel.getModelType().equals(ModelType.DataTable)) {
             throw CommonException.error(String.format("Twin[twinCode=%s] this Model[propCode=%s] not DataTableModel", getCode(), propCode));
         }
-        return ((DataTableModel)dataTableModel).dataTableDelete(id);
+        return ((DataTableModel) dataTableModel).dataTableDelete(id);
     }
 
     @KLServiceDefinition(code = "dataDetails", name = "数据详情", description = "数据详情")
@@ -3222,13 +3206,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "id", name = "数据表id", description = "数据表id", dataType = "String", extraInfos = {"isRequired:true"}) String id
     ) throws Exception {
         BaseAspectModel dataTableModel = propName2AspectCollection.get(propCode);
-        if(dataTableModel == null){
+        if (dataTableModel == null) {
             throw CommonException.error(String.format("Twin[twinCode=%s] not found DataTableModel[propCode=%s]", getCode(), propCode));
         }
         if (!dataTableModel.getModelType().equals(ModelType.DataTable)) {
             throw CommonException.error(String.format("Twin[twinCode=%s] this Model[propCode=%s] not DataTableModel", getCode(), propCode));
         }
-        return ((DataTableModel)dataTableModel).dataDetails(id);
+        return ((DataTableModel) dataTableModel).dataDetails(id);
     }
 
     //================================================Property values operation END=========================================//
