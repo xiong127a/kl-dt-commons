@@ -72,4 +72,6 @@ public interface DigitalTwinEntityRelationMapper extends BaseMapper<DigitalTwinE
     void deleteByEntityId(@Param("abilityCode") String abilityCode, @Param("entityId") String entityId);
 
     Long isManageCenterEntity(@Param("abilityCode")String abilityCode, @Param("entityIdList") List<String> entityIdList, @Param("entityType") Integer entityType);
+
+    List<DigitalTwinEntityRelation> getTwinByAbilityCode(@Param("abilityCode") String abilityCode);
 }
