@@ -4,6 +4,8 @@ import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.*;
 import com.alibaba.fastjson.JSONObject;
+import reactor.core.publisher.Flux;
+
 import java.io.IOException;
 import java.util.concurrent.TimeUnit;
 
@@ -92,6 +94,51 @@ public class LlmServer {
             log.error("okHttpClient请求大模型异常,e={}", e);
             return com.zb.kl.kldtcommons.utils.response.Response.failure("请求处理异常");
         }
+    }
+
+    /**
+     * 会话-流式
+     * @param content
+     * @return
+     */
+    public Flux<String> chatStream(String content) {
+        //e.g. http://192.168.20.67:3000/v1/chat/completions
+        String chatUrlString = String.format("http://%s:%d/%s", customParam.getHost(), customParam.getPort(), customParam.getPath());
+        Request request = createLlmRequest(chatUrlString, true, content);
+        if (request == null) {
+            return Flux.error(new RuntimeException("创建llm请求失败"));
+        }
+        //创建流式响应
+        return Flux.create(sink -> {
+            try (Response response = okHttpClient.newCall(request).execute()) {
+                if (response.isSuccessful()) {
+                    ResponseBody responseBody = response.body();
+                    if (responseBody != null) {
+                        okio.BufferedSource source = responseBody.source();
+                        while (!source.exhausted()) {
+                            String line = source.readUtf8Line();
+                            if (line != null && line.startsWith("data: ")) {
+                                String jsonData = line.substring("data: ".length());
+                                //大模型回答以[DONE]结束
+                                if (!jsonData.equals("[DONE]")) {
+                                    JSONObject jsonObject = JSONObject.parseObject(jsonData);
+                                    String deltaContent = jsonObject.getJSONArray("choices").getJSONObject(0).getJSONObject("delta").getString("content");
+                                    if (deltaContent != null) {
+                                        sink.next(deltaContent);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    sink.complete();
+                } else {
+                    sink.error(new RuntimeException(String.format("请求失败,状态码为%d,错误信息为%s", response.code(), response.body().string())));
+                }
+            } catch (Exception e) {
+                log.error("okHttpClient请求大模型异常,e={}", e);
+                sink.error(e);
+            }
+        });
     }
 
     /**

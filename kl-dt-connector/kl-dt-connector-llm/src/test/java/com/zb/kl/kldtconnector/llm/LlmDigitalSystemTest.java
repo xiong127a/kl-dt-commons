@@ -11,7 +11,7 @@ import org.junit.Test;
 public class LlmDigitalSystemTest {
 
     /**
-     * 非流式会话
+     * 会话-非流式
      * @throws Exception
      */
     @Test
@@ -26,9 +26,31 @@ public class LlmDigitalSystemTest {
 
         digitalSystem.init(connParam);
 
-        String content = "你好，生成一个python测试类";
+        String content = "你好，你怎么认识大模型的能力";
         Response chatResponse = digitalSystem.chatNoStream(content);
         System.out.println(JSON.toJSON(chatResponse));
+    }
+
+    /**
+     * 会话-流式
+     * @throws Exception
+     */
+    @Test
+    public void chatStream() throws Exception {
+        LlmDigitalSystem digitalSystem = new LlmDigitalSystem();
+
+        LlmDigitalSystemConnParam connParam = new LlmDigitalSystemConnParam();
+        connParam.setName("LLM link");
+        connParam.setDbType(DbType.LLM);
+
+        connParam.setConnectionParams("{\"model\":\"deepseek-r1-distill-qwen\",\"host\":\"192.168.20.67\",\"path\":\"v1/chat/completions\",\"port\":3000,\"secretKey\":\"Bearer sk-f11Yuhk0kymwzVBy15Ba991b77A343B684744c4d775e0d95\",\"temperature\":\"0.6\",\"topP\":\"0.95\",\"maxTokens\":\"8000\"}");
+
+        digitalSystem.init(connParam);
+
+        //String content = "写一个赞美春天的文章";
+        String content = "对大模型和人类的关系展开阐述";
+        //订阅webflux流式响应输出
+        digitalSystem.chatStream(content).subscribe(System.out::print);
     }
 
 }

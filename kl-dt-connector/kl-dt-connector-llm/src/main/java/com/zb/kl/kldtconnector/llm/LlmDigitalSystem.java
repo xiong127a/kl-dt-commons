@@ -7,6 +7,7 @@ import com.zb.kl.kldtmetadata.types.*;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import reactor.core.publisher.Flux;
 
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
@@ -18,7 +19,7 @@ import java.util.concurrent.Executors;
         @KLEventDefinition(code = "EVENT_LlmMessageReceivedEvent", name = "EVENT_LlmMessageReceivedEvent",
                 category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.SERVICE,
                 fields = {
-                        @KLFieldDefinition(code = "kafkaMessage", name = "kafkaMessage", dataType = "STRING", ordinal = 0)
+                        @KLFieldDefinition(code = "llmMessage", name = "llmMessage", dataType = "STRING", ordinal = 0)
                 })
 })
 @KLDigitalSystem(name = "LLM")
@@ -59,10 +60,24 @@ public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam> {
     @KLServiceDefinition(code = "chatNoStream", name = "chatNoStream", description = "大模型会话-非流式")
     public Response chatNoStream(@KLServiceParameter(code = "content", name = "content", dataType = "STRING", extraInfos = {"isRequired: true"}) String content) throws Exception {
         if (!this.checkParams(content)) {
-            throw new RuntimeException("Parameter content cannot be empty!,e.g. :你写一个关于春天的诗歌 ");
+            throw new RuntimeException("Parameter content cannot be empty!,e.g. :你好，介绍下你自己 ");
         }
 
         return llmServer.chatNoStream(content);
+    }
+
+    /**
+     *
+     * 大模型会话-流式
+     * @param content
+     * @return
+     *   data: {"id":"18638","object":"chat.completion.chunk","created":1740713578,"model":"deepseek-r1-distill-qwen","choices":[{"index":0,"delta":{"role":"assistant","content":"很高兴"},"logprobs":null,"finish_reason":null}],"usage":null}
+     *   data: {"id":"18638","object":"chat.completion.chunk","created":1740713578,"model":"deepseek-r1-distill-qwen","choices":[{"index":0,"delta":{"role":"assistant","content":"见到"},"logprobs":null,"finish_reason":null}],"usage":null}
+     * @throws Exception
+     */
+    @KLServiceDefinition(code = "chatStream", name = "chatStream", description = "大模型会话-流式")
+    public Flux<String> chatStream(String content) {
+        return llmServer.chatStream(content);
     }
 
     @KLServiceDefinition(code = "llmNoStream", name = "llmNoStream", description = "LLM-非流式")
