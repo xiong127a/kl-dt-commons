@@ -17,16 +17,23 @@ import com.zb.kl.kldtmetadata.types.*;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.EntityUtilities;
+import com.zb.kl.kldtskeleton.entity.DynamicCreationTableInfo;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
+import com.zb.kl.kldtskeleton.mapper.DynamicCreationTableInfoMapper;
 import com.zb.kl.kldtskeleton.utils.QueryConverter;
+import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.AccessLevel;
+import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import lombok.extern.slf4j.Slf4j;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -44,6 +51,8 @@ import java.util.stream.Collectors;
 public class DataTableModel extends BaseAspectModel {
 
     private static final String TABLE_SCHEMA = "BUILDER";
+
+    private DynamicCreationTableInfoMapper tableInfoMapper = SpringContextUtil.getBean(DynamicCreationTableInfoMapper.class);
 
     private final SnowflakeIdWorker idWorker = new SnowflakeIdWorker(1, 2);
 
@@ -128,16 +137,20 @@ public class DataTableModel extends BaseAspectModel {
                     log.error("JdbcType is null, propertyName: {}", columnName);
                     continue;
                 }
-                String length = "";
-                if("VARCHAR".equals(JdbcType)){
-                    length = "(255)";
-                }
-                addColumnSql += " " + JdbcType + " "+ length;
+                addColumnSql += " " + JdbcType;
+                // 默认值
+                IBasicType defaultValue = proDef.getDefaultValue() ;
+                // 最大长度
+                IBasicType maxLength = proDef.getMaxLength();
+                addColumnSql = dataTypeToJdbcType(defaultValue, maxLength, JdbcType, addColumnSql);
+                log.info("addColumnSql: {}", addColumnSql);
                 KLJdbc.update(addColumnSql);
             }
             // 属性与表列名相同，但数据类型不同 ---> 修改
             for(String propertyCode : propertySet){
+                // 属性定义
                 PropertyDefinition proDef = propertyMap.get(propertyCode);
+                // 表字段/长度
                 DataBaseTableInfo dbTableInfo = tableInfoMap.get(propertyCode);
                 if(dbTableInfo == null){
                     continue;
@@ -145,24 +158,34 @@ public class DataTableModel extends BaseAspectModel {
                 int dbType = DataType.getType(dbTableInfo.getColumnType());
                 DataType dataType = DataType.lookup(proDef.getDataType());
                 if(dataType == null){
-                    log.error("DataType：{} is null, propertyName: {}", proDef.getDataType(), propertyCode);
+                    log.error("DataType update：{} is null, propertyName: {}", proDef.getDataType(), propertyCode);
                     continue;
                 }
-                if(DataType.toJdbcType(dataType) == dbType){
+                String jdbcType = DataType.toJdbcTypeName(dataType);
+                if(jdbcType == null){
+                    log.error("JdbcType update is null, propertyName: {}", propertyCode);
                     continue;
+                }
+
+                // 默认值
+                IBasicType defaultValue = proDef.getDefaultValue() ;
+                // 最大长度
+                IBasicType maxLength = proDef.getMaxLength();
+
+                if(DataType.toJdbcType(dataType) == dbType){
+                    // 获取数据库中的列长度
+                    Integer dbColumnLength = dbTableInfo.getColumnLength();
+                    // 获取定义中的列长度
+                    Integer definedLength = (maxLength != null && maxLength.getValue() != null) ? (int) maxLength.getValue() : null;
+
+                    // 如果类型相同且长度相同，或者类型相同且没有长度定义，则跳过
+                    if ((dbColumnLength != null && dbColumnLength.equals(definedLength)) ||
+                            (dbColumnLength != null && definedLength == null)) {
+                        continue;
+                    }
                 }
                 // 添加新列
-                String updateSql = "ALTER TABLE " + tableName + " ADD COLUMN "+ proDef.getCode().toUpperCase() +"_copy "+DataType.toJdbcTypeName(dataType);
-                String JdbcType = DataType.toJdbcTypeName(dataType);
-                if(JdbcType == null){
-                    log.error("JdbcType is null, propertyName: {}", propertyCode);
-                    continue;
-                }
-                String length = "";
-                if("VARCHAR".equals(JdbcType)){
-                    length = "(255)";
-                }
-                updateSql += length;
+                String updateSql = "ALTER TABLE " + tableName + " ADD COLUMN "+ proDef.getCode().toUpperCase() +"_copy "+dbTableInfo.getColumnType();
                 KLJdbc.update(updateSql);
                 // 把数据复制到新列  CAST(AGE AS BIGINT)
                 updateSql = "UPDATE " + tableName + " SET " + proDef.getCode().toUpperCase() + "_copy = " + proDef.getCode().toUpperCase();
@@ -172,8 +195,10 @@ public class DataTableModel extends BaseAspectModel {
                 KLJdbc.update(updateSql);
 
                 // 添加原来新列
-                updateSql = "ALTER TABLE " + tableName + " ADD COLUMN "+ proDef.getCode().toUpperCase() +" "+DataType.toJdbcTypeName(dataType) + length;
+                updateSql = "ALTER TABLE " + tableName + " ADD COLUMN "+ proDef.getCode().toUpperCase()+" "+jdbcType;
+                updateSql = dataTypeToJdbcType(defaultValue, maxLength, jdbcType, updateSql);
                 KLJdbc.update(updateSql);
+
                 // 把数据复制到新列
                 updateSql = "UPDATE " + tableName + " SET " + proDef.getCode().toUpperCase() + " = " + proDef.getCode().toUpperCase() + "_copy";
                 KLJdbc.update(updateSql);
@@ -199,10 +224,26 @@ public class DataTableModel extends BaseAspectModel {
                 log.warn("DataType is not support, propertyName: {}", property.getName());
                 continue;
             }
-            sql.append(property.getCode()).append(" ").append(DataType.toJdbcTypeName(dy)).append(" ");
+            // 默认值
+            IBasicType defaultValue = property.getDefaultValue() ;
+            // 最大长度
+            IBasicType maxLength = property.getMaxLength();
+
+            sql.append(property.getCode()).append(" ").append(jdbcType).append(" ");
             String defaultBlank = " , \n";
-            if("VARCHAR".equals(jdbcType)){
-                sql.append("(").append(255).append(") DEFAULT '' ");
+
+            if(maxLength != null && maxLength.getValue() != null && (int)maxLength.getValue() > 0){
+                if("VARCHAR".equalsIgnoreCase(jdbcType) || "TEXT".equalsIgnoreCase(jdbcType)){
+                    sql.append("(").append(maxLength.getValue()).append(") ");
+                }
+            }
+            if(defaultValue != null){
+                Object defValue = defaultValue.getValue();
+                if("VARCHAR".equalsIgnoreCase(jdbcType) || "CHAR".equalsIgnoreCase(jdbcType) || "TEXT".equalsIgnoreCase(jdbcType)) {
+                    String defaultValueStr = defaultValue.getValue().toString();
+                    defValue = "'" + defaultValueStr + "'";
+                }
+                sql.append(" DEFAULT ").append(defValue).append(" ");
             }
             sql.append(defaultBlank);
         }
@@ -211,6 +252,28 @@ public class DataTableModel extends BaseAspectModel {
         sql.append(");");
         log.info("Create table sql: {}", sql);
         KLJdbc.update(sql.toString());
+
+        DateTime dateTime = DateTime.now();
+        // 表名入库
+        DynamicCreationTableInfo tableInfo = DynamicCreationTableInfo.builder().id(String.valueOf(idWorker.nextId())).tableName(tableName).createTime(dateTime).updateTime(dateTime).build();
+        tableInfoMapper.insert(tableInfo);
+    }
+
+    public String dataTypeToJdbcType(IBasicType defaultValue, IBasicType maxLength, String jdbcType, String updateSql){
+        if(maxLength != null && maxLength.getValue() != null && (int)maxLength.getValue() > 0){
+            if("VARCHAR".equalsIgnoreCase(jdbcType) || "TEXT".equalsIgnoreCase(jdbcType)){
+                updateSql += "("+maxLength.getValue()+")";
+            }
+        }
+//        if(defaultValue != null){
+//            Object defValue = defaultValue.getValue();
+//            if("VARCHAR".equalsIgnoreCase(jdbcType) || "CHAR".equalsIgnoreCase(jdbcType) || "TEXT".equalsIgnoreCase(jdbcType)) {
+//                String defaultValueStr = defaultValue.getValue().toString();
+//                defValue = "'" + defaultValueStr + "'";
+//            }
+//            updateSql += " DEFAULT "+defValue+" ";
+//        }
+        return updateSql;
     }
 
     public String getTableName(){
@@ -312,6 +375,148 @@ public class DataTableModel extends BaseAspectModel {
         return getSkeletonClass((AspectDefinition) baseModelDefinition);
     }
 
+    /**
+     * 组装数据
+     * @param dateTime
+     * @param storeInfo
+     * @return
+     */
+    public List<Object> setDataValue(DateTime dateTime, LocalStoreInfo storeInfo){
+        List<Object> value = new ArrayList<>();
+        value.add(idWorker.nextId()+"");
+        value.add(storeInfo.getAbilityCode());
+        value.add(storeInfo.getTwinCode());
+        value.add(storeInfo.getEntityCode());
+        value.add(this.getCode());
+        value.add(this.getName());
+        value.add(this.getDescription());
+        value.add(dateTime);
+        value.add(dateTime);
+        return value;
+    }
+
+    /**
+     * 组装添加sql
+     * @param columns
+     * @param valueSize
+     */
+    public void addSql(StringBuilder columns, int valueSize){
+        columns.deleteCharAt(columns.length() - 1);
+        columns.append(" ) VALUES ( ");
+        // 占位符
+        columns.append("?,".repeat(valueSize));
+        columns.deleteCharAt(columns.length() - 1);
+        columns.append(" )");
+    }
+
+    /**
+     * 获取孪生体属性
+     * @return
+     */
+    public Map<String, PropertyDefinition> getProperties(){
+        AspectDefinition def = getDataTableDefinition();
+        if(def == null){
+            throw new RuntimeException("DataTableDefinition is null");
+        }
+        List<PropertyDefinition> properties = def.getProperties();
+        if(properties == null || properties.isEmpty()){
+            throw new RuntimeException("DataTableDefinition properties is null");
+        }
+        return properties.stream().collect(Collectors.toMap(k -> k.getCode().toUpperCase(), Function.identity()));
+    }
+
+    /**
+     * obj转IBasicType
+     * @param propertyMap
+     * @param code
+     * @param value
+     * @return
+     * @throws Exception
+     */
+    public IBasicType getPropertyValue(Map<String, PropertyDefinition> propertyMap, String code, Object value) throws Exception {
+        // 属性定义
+        PropertyDefinition aspectPropDef = propertyMap.get(code.toUpperCase());
+        DataType dataType = DataType.lookup(aspectPropDef.getDataType());
+        if(dataType == null){
+            return null;
+        }
+        if(dataType.equals(DataType.FILE) || dataType.equals(DataType.IMAGE) || dataType.equals(DataType.AUDIO) || dataType.equals(DataType.VIDEO)){
+            dataType = DataType.STRING;
+        }
+        return DataType.convertToPrimitive(value, dataType);
+    }
+
+    /**
+     * 添加数据
+     * @param list
+     * @throws Exception
+     */
+    public Boolean addOrUpdateData(List<JSONObject> list) throws Exception{
+        LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
+        if(storeInfo == null){
+            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "addOrUpdateData LocalStoreInfo is null");
+        }
+        Map<String, PropertyDefinition> propertyMap = getProperties();
+        if(propertyMap == null){
+            return false;
+        }
+        // 表名 孪生体code+面code+属性code
+        String tableName = getTableName();
+        DateTime dateTime = new DateTime();
+        StringBuilder columns = new StringBuilder();
+        try {
+            for(int size = list.size(), i = 0; i < size; i++){
+                JSONObject jsonObject = list.get(i);
+
+                String id = null;
+                if(jsonObject.has("id") && !jsonObject.isNull("id")){
+                    id = jsonObject.getString("id");
+                }
+                // 列表值
+                List<Object> values = new ArrayList<>();
+                if(id != null && !id.isEmpty()){
+                    columns.append("UPDATE ").append(tableName).append(" SET ");
+                }else{
+                    columns.append("INSERT INTO ").append(tableName).append(" (ID, ABILITY_CODE, TWIN_CODE, ENTITY_CODE, CODE, NAME, DESCRIPTION, CREATE_TIME, UPDATE_Time, ");
+                    values = setDataValue(dateTime, storeInfo);
+                }
+                Iterator<String> propValues = jsonObject.keys();
+                while(propValues.hasNext()){
+                    String code = propValues.next();
+                    if("id".equals(code)){
+                        continue;
+                    }
+                    IBasicType value = getPropertyValue(propertyMap, code, jsonObject.get(code));
+                    if(value == null){
+                        continue;
+                    }
+                    columns.append(code);
+                    if(id != null && !id.isEmpty()){
+                        columns.append(" = ?,");
+                    }else {
+                        // 字段列名
+                        columns.append(",");
+                    }
+                    values.add(value.getValue());
+                }
+                if(id != null && !id.isEmpty()){
+                    columns.append(" UPDATE_Time = ? WHERE ID = ? ");
+                    values.add(dateTime);
+                    values.add(id);
+                }else {
+                    addSql(columns, values.size());
+                }
+                log.info("addData: {}", columns);
+                // 添加数据
+                KLJdbc.update(columns.toString(), values);
+                columns.delete(0, columns.length());
+            }
+        }catch (Exception e){
+            log.error("addData: {}", e.getMessage());
+            return false;
+        }
+        return true;
+    }
 
     @KLServiceDefinition(code = "dataAdd", name = "添加数据", description = "模型数据添加")
     @KLServiceResult(code = "result", name = "返回结果", description = "true: 成功，false: 失败", dataType = "BOOLEAN")
@@ -322,39 +527,41 @@ public class DataTableModel extends BaseAspectModel {
         if(storeInfo == null){
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "dataAdd LocalStoreInfo is null");
         }
-
+        Map<String, PropertyDefinition> propertyMap = getProperties();
         String tableName = getTableName();
         StringBuilder columns = new StringBuilder();
         DateTime dateTime = new DateTime();
         for(KVCollection row : dataJson.getData()){
-            List<Object> value = new ArrayList<>(row.size());
-            value.add(idWorker.nextId()+"");
-            value.add(storeInfo.getAbilityCode());
-            value.add(storeInfo.getTwinCode());
-            value.add(storeInfo.getEntityCode());
-            value.add(this.getCode());
-            value.add(this.getName());
-            value.add(this.getDescription());
-            value.add(dateTime);
-            value.add(dateTime);
+            List<Object> values = setDataValue(dateTime, storeInfo);
             columns.append("INSERT INTO ").append(tableName).append(" (ID, ABILITY_CODE, TWIN_CODE, ENTITY_CODE, CODE, NAME, DESCRIPTION, CREATE_TIME, UPDATE_Time, ");
             // 列名
             for(Map.Entry<String, IBasicType> entry : row.entrySet()){
-                columns.append(entry.getKey()).append(",");
-                value.add(entry.getValue().getValue());
+                String code = entry.getKey().toUpperCase();
+                if(propertyMap.get(code) == null){
+                    continue;
+                }
+                columns.append(code).append(",");
+                values.add(entry.getValue().getValue());
             }
-            columns.deleteCharAt(columns.length() - 1);
-            columns.append(" ) VALUES ( ");
-            // 占位符
-            columns.append("?,".repeat(value.size()));
-            columns.deleteCharAt(columns.length() - 1);
-            columns.append(" )");
-            System.out.println(columns);
+            addSql(columns, values.size());
+            log.info("dataAdd: {}", columns);
             // 添加数据
-            KLJdbc.update(columns.toString(), value);
+            KLJdbc.update(columns.toString(), values);
             columns.delete(0, columns.length());
         }
         return true;
+    }
+
+    public boolean dataTableDelete(String id) throws Exception {
+        LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
+        if(storeInfo == null){
+            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "dataTableDelete LocalStoreInfo is null");
+        }
+        // 表名
+        String tableName = getTableName();
+        // 构建查询语句
+        String sql = "delete from "+ tableName + " where id = ?";
+        return KLJdbc.update(KLJdbc.currentUse(), sql, id) > 0;
     }
 
     @KLServiceDefinition(code = "dataDelete", name = "数据删除", description = "数据删除")
@@ -364,7 +571,7 @@ public class DataTableModel extends BaseAspectModel {
     ) throws Exception {
         LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
         if(storeInfo == null){
-            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "dataAdd LocalStoreInfo is null");
+            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "dataDelete LocalStoreInfo is null");
         }
         // 表名
         String tableName = getTableName();
@@ -385,10 +592,33 @@ public class DataTableModel extends BaseAspectModel {
             value.addAll(whereValue);
         }
         String resultStr = value.stream().map(Object::toString).collect(Collectors.joining(", "));
-        System.out.println("dataQuery value: " + resultStr);
+        log.info("dataQuery value: {}", resultStr);
         return KLJdbc.update(sql, value) > 0;
     }
 
+    /**
+     * var params = {
+     * 	whereData: {
+     *         "filters": [
+     *             {
+     *                 "fieldName": "attr_name",
+     *                 "type": "EQ",
+     *                 "value": "小资"
+     *             },
+     *             {
+     *                 "fieldName": "attr_age",
+     *                 "type": "EQ",
+     *                 "value": 20
+     *             }
+     *         ],
+     *         "type": "AND"
+     *     },
+     * 	updateData: {
+     *         "attr_age": 18
+     *     }
+     * };
+     *
+     */
     @KLServiceDefinition(code = "dataUpdate", name = "数据更新", description = "数据更新")
     @KLServiceResult(code = "result", name = "返回结果", description = "true: 成功，false: 失败", dataType = "BOOLEAN")
     public boolean dataUpdate(
@@ -397,7 +627,7 @@ public class DataTableModel extends BaseAspectModel {
     ) throws Exception{
         LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
         if(storeInfo == null){
-            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "dataAdd LocalStoreInfo is null");
+            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "dataUpdate LocalStoreInfo is null");
         }
 
         String tableName = getTableName();
@@ -422,23 +652,77 @@ public class DataTableModel extends BaseAspectModel {
         if(whereValue != null && !whereValue.isEmpty()){
             value.addAll(whereValue);
         }
+        log.info("dataUpdate sql: {}", updateSql);
         return KLJdbc.update(updateSql.toString(), value) > 0;
     }
 
-    @KLServiceDefinition(code = "dataQuery", name = "数据查询", description = "数据查询")
-    @KLServiceResult(code = "result", name = "返回结果", description = "List<Map<列名, 值>>", dataType = "DataSet")
-    public DataSet dataQuery(
-            @KLServiceParameter(code = "pageNumber", name = "页数", description = "table page number，default 1.", dataType = "INT", extraInfos = {"defaultValue:0", "isRequired:true"}) Integer pageNumber,
-            @KLServiceParameter(code = "pageSize", name = "当前多少页", description = "pagination size，default 500. max size is 10000.", dataType = "INT", extraInfos = {"defaultValue:500", "isRequired:true"}) Integer pageSize,
-            @KLServiceParameter(code = "columns", name = "查询列名", description = "select columns ; All columns default null", dataType = "STRING") String fields,
-            @KLServiceParameter(code = "whereData", name = "查询条件", description = "查询条件", dataType = "JSON", extraInfos = {"isRequired:true"}) JSONObject whereData
-    ) throws Exception {
+    public JSONObject dataQuery(Integer pageNumber, Integer pageSize, JSONObject whereData) throws StatusCodeException {
+        return dataQueryList(pageNumber, pageSize, whereData, null);
+    }
+
+    /**
+     * 数据查询
+     * @param pageNumber
+     * @param pageSize
+     * @param whereData
+     * @return
+     * @throws StatusCodeException
+     */
+    public JSONObject dataQueryList(Integer pageNumber, Integer pageSize, JSONObject whereData, String fields) throws StatusCodeException {
+        DataTable dataTable = pDataQuery(pageNumber, pageSize, fields, whereData);
+        if(dataTable == null || dataTable.getTotal() == 0){
+            return null;
+        }
+        long totalPage = BigDecimal.valueOf(dataTable.getTotal()).divide(BigDecimal.valueOf(pageSize), RoundingMode.UP).longValue();
+        JSONArray jsonArray = new JSONArray();
+        for (Map<String, Object> dataMap : dataTable.getResult()) {
+            JSONObject jsonObject = new JSONObject(dataMap);
+            jsonArray.put(jsonObject);
+        }
+        JSONObject result = new JSONObject();
+        result.put("pageNumber", pageNumber);
+        result.put("pageSize", pageSize);
+        result.put("totalPage", totalPage);
+        result.put("total", dataTable.getTotal());
+        result.put("result", jsonArray);
+        result.put("digitalTwinPropertyName", getDigitalTwinPropertyName());
+        result.put("digitalTwinPropertyId", getDigitalTwinPropertyId());
+        result.put("code", getCode());
+        return result;
+    }
+
+    @Data
+    public static class DataTable{
+        private int total = 0;
+        private List<Map<String, Object>> result;
+    }
+
+    /**
+     *      {
+     *         "filters": [
+     *             {
+     *                 "fieldName": "attr_name",
+     *                 "type": "EQ",
+     *                 "value": "小小"
+     *             },
+     *             {
+     *                 "fieldName": "attr_age",
+     *                 "type": "EQ",
+     *                 "value": 27
+     *             }
+     *         ],
+     *         "type": "AND"
+     *     }
+     */
+    public DataTable pDataQuery(Integer pageNumber, Integer pageSize, String fields, JSONObject whereData) throws StatusCodeException {
         LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
         if(storeInfo == null){
-            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "dataAdd LocalStoreInfo is null");
+            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "pDataQuery LocalStoreInfo is null");
         }
         if(pageNumber == null){
             pageNumber = 0;
+        }else if(pageNumber > 0){
+            pageNumber = pageNumber - 1;
         }
         if(pageSize == null){
             pageSize = 20;
@@ -451,85 +735,100 @@ public class DataTableModel extends BaseAspectModel {
             field = fields;
         }
         // 构建查询语句
+        String whereStr = null;
+        List<Object> whereValue = null;
         String sql = "select "+field+" from "+ tableName + " where ABILITY_CODE = ? and TWIN_CODE = ? and ENTITY_CODE = ? ";
-        String whereStr = QueryConverter.convertToSqlWhereClause(whereData.toString(), false);
-        if(StrUtil.isNotEmpty(whereStr)){
-            sql += " and "+ whereStr;
+        if(whereData != null){
+            whereStr = QueryConverter.convertToSqlWhereClause(whereData.toString(), false);
+            if(StrUtil.isNotEmpty(whereStr)){
+                sql += " and "+ whereStr;
+            }
+            whereValue = QueryConverter.convertToSqlWhereValue(whereData.toString());
         }
-        sql += " limit ?,?";
+        sql += " order by CREATE_TIME desc limit ? , ? ";
         log.info("dataQuery sql: {}", sql);
         // 构建查询参数
-        List<Object> value = new ArrayList<>();
-        value.add(storeInfo.getAbilityCode());
-        value.add(storeInfo.getTwinCode());
-        value.add(storeInfo.getEntityCode());
-        List<Object> whereValue = QueryConverter.convertToSqlWhereValue(whereData.toString());
+        List<Object> values = new ArrayList<>();
+        values.add(storeInfo.getAbilityCode());
+        values.add(storeInfo.getTwinCode());
+        values.add(storeInfo.getEntityCode());
         if(whereValue != null && !whereValue.isEmpty()){
-            value.addAll(whereValue);
+            values.addAll(whereValue);
         }
-        value.add(pageNumber);value.add(pageSize);
+        values.add(pageNumber);values.add(pageSize);
 
-        String resultStr = value.stream().map(Object::toString).collect(Collectors.joining(", "));
-        System.out.println("dataQuery value: " + resultStr);
+        String resultStr = values.stream().map(Object::toString).collect(Collectors.joining(", "));
+        log.info("dataQuery value: {}", resultStr);
 
-        List<Map<String, Object>> result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), value);
+        List<Map<String, Object>> result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), values);
         if(result.isEmpty()){
-            return new DataSet();
+            return null;
         }
 
-        Map<String, Object> map1 = result.get(0);
-        map1.keySet().forEach(key -> {
-            System.out.println(key + ":" + map1.get(key));
-        });
+        DataTable dataTable = new DataTable();
+        dataTable.setResult(result);
 
-        Map<String, DataBaseTableInfo> tableInfoMap = null;
-        String tableSql = "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?";
-        Map<String, Object> map = KLJdbc.queryForMap(KLJdbc.currentUse(), tableSql, TABLE_SCHEMA, tableName);
+        String countSql = "select count(*) as count from "+ tableName + " where ABILITY_CODE = ? and TWIN_CODE = ? and ENTITY_CODE = ? ";
+        if(StrUtil.isNotEmpty(whereStr)){
+            countSql += " and "+ whereStr;
+        }
+        log.info("dataQuery countSql: {}", countSql);
+        // 查询总数，需要删除分页参数
+        values.remove(values.size() - 1);values.remove(values.size() - 1);
 
-        // 判断表是否存在，如果存在，判断列是否相同
-        if(!map.isEmpty() && Integer.parseInt(map.get("COUNT(*)").toString()) > 0) {
-            // 如果表已存在，判断列是否相同
-            tableSql = "SELECT COLUMN_NAME, COLUMN_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?";
-            // 获取表列名
-            List<Object[]> array = KLJdbc.query(KLJdbc.currentUse(), tableSql, ResultSetHandler.arrayListHandler(), TABLE_SCHEMA, tableName);
-            // 获取表列名 obj -> string
-            tableInfoMap = array.stream()
-                    .collect(Collectors.toMap(
-                            column -> column[0].toString(),
-                            column -> new DataBaseTableInfo(column[0].toString(), column[1].toString())
-                    ));
-            tableInfoMap.remove(_KEY);
-            tableInfoMap.remove(_VAL);
+        resultStr = values.stream().map(Object::toString).collect(Collectors.joining(", "));
+        log.info("dataQuery countValue: {}", resultStr);
+        Map<String, Object> countMap = KLJdbc.queryForMap(KLJdbc.currentUse(), countSql, values);
+        if(!countMap.isEmpty() && Integer.parseInt(countMap.get("COUNT").toString()) > 0) {
+            dataTable.setTotal(Integer.parseInt(countMap.get("COUNT").toString()));
         }
-
-        Map<String, Object> fieldMap = result.get(0);
-        Map<String, DataType> fieldType = new HashMap<>();
-        // 列名
-        DataSchemaDefinition dsd = new DataSchemaDefinition();
-        for(String key : fieldMap.keySet()){
-            DataType dataType = DataType.STRING;
-            // jdbc 转 dataType
-            if(tableInfoMap != null && tableInfoMap.containsKey(key)){
-                DataBaseTableInfo dbTableInfo = tableInfoMap.get(key);
-                int dbType = DataType.getType(dbTableInfo.getColumnType());
-                dataType = DataType.fromJdbcType(dbType, DataType.getStrType(dbTableInfo.getColumnType()));
-                fieldType.put(key, dataType);
-            }
-            dsd.addFieldDefinition(new FieldDefinition(key, dataType));
-        }
-        DataSet ResultDataSet = new DataSet(dsd);
-        for(Map<String, Object> dataMap : result){
-            KVCollection kvCollection = new KVCollection();
-            for(String key : dataMap.keySet()){
-                IBasicType basicType;
-                DataType dataType = fieldType.get(key);
-                basicType = DataType.convertToPrimitive(dataMap.get(key), Objects.requireNonNullElse(dataType, DataType.STRING));
-                kvCollection.put(key, basicType);
-            }
-            ResultDataSet.addRow(kvCollection);
-        }
-        System.out.println(ResultDataSet.toJSON().toString());
-        return ResultDataSet;
+        return dataTable;
     }
 
+    @KLServiceDefinition(code = "dataQuery", name = "数据查询", description = "数据查询")
+    @KLServiceResult(code = "result", name = "返回结果", description = "List<Map<列名, 值>>", dataType = "JSON")
+    public JSONObject dataQuery(
+            @KLServiceParameter(code = "pageNumber", name = "页数", description = "table page number，default 1.", dataType = "INT", extraInfos = {"defaultValue:0", "isRequired:true"}) Integer pageNumber,
+            @KLServiceParameter(code = "pageSize", name = "当前多少页", description = "pagination size，default 500. max size is 10000.", dataType = "INT", extraInfos = {"defaultValue:500", "isRequired:true"}) Integer pageSize,
+            @KLServiceParameter(code = "columns", name = "查询列名", description = "select columns ; All columns default null", dataType = "STRING") String fields,
+            @KLServiceParameter(code = "whereData", name = "查询条件", description = "查询条件", dataType = "JSON", extraInfos = {"isRequired:true"}) JSONObject whereData
+    ) throws Exception {
+        return dataQueryList(pageNumber, pageSize, whereData, fields);
+    }
+
+    public JSONObject dataDetails(String id) throws Exception {
+        LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
+        if(storeInfo == null){
+            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "dataDetails LocalStoreInfo is null");
+        }
+        // 表名
+        String tableName = getTableName();
+        // 构建查询语句
+        String sql = "select * from "+ tableName + " where id = ?";
+        List<Map<String, Object>> result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), id);
+        if(result.isEmpty()){
+            return null;
+        }
+        return new JSONObject(result.get(0));
+    }
+
+    public void deleteTable(){
+        // 表名
+        String tableName = getTableName();
+        // 删除表数据
+        String deleteSql = "DELETE FROM " + TABLE_SCHEMA + "." + tableName;
+        KLJdbc.update(deleteSql);
+
+        // 删除表结构
+        String dropSql = "DROP TABLE IF EXISTS " + TABLE_SCHEMA + "." + tableName;
+        KLJdbc.update(dropSql);
+    }
+
+    public void deleteTableByEntityCode(String abilityCode, String twinCode, String entityCode){
+        // 表名
+        String tableName = getTableName();
+        // 删除表数据
+        String deleteSql = "DELETE FROM " + TABLE_SCHEMA + "." + tableName + " where ABILITY_CODE = ? and TWIN_CODE = ? and ENTITY_CODE = ? ";
+        KLJdbc.update(KLJdbc.currentUse(), deleteSql, Arrays.asList(abilityCode, twinCode, entityCode));
+    }
 }

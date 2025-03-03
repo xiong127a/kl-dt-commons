@@ -142,6 +142,12 @@ public class DigitalTwinEntity {
     private String organizationCode;
 
     /**
+     * 血缘完整路径 例如（/DigitalTwin/DT_CSSW/DT_CSXW/）
+     */
+    @TableField("lineages_path")
+    private String lineagesPath;
+
+    /**
      * 删除标识: 0-未删除;1-删除;
      */
     @TableField("DELETE_FLAG")
