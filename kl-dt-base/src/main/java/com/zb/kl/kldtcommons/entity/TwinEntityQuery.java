@@ -51,6 +51,9 @@ public class TwinEntityQuery implements Serializable {
     @ApiModelProperty("排序字段")
     private String sortField;
 
+    @ApiModelProperty("血缘完整路径")
+    private String lineagesPath;
+
     @ApiModelProperty(value = "当前页数", example = "1")
     private Long pageNo;
 

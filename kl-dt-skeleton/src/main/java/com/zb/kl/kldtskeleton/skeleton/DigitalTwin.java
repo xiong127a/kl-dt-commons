@@ -1653,6 +1653,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return getTemplateName();
     }
 
+    @KLServiceDefinition(code = "getEntityCode", name = "获取实体编码", description = "获取实体编码")
+    @KLServiceResult(code = "result", name = "实体编码", description = "获取实体编码", dataType = "STRING")
+    public String getEntityCode() {
+        return ThreadLocalUtil.getEntityCode();
+    }
+
     //================================================Entity relation operation START=========================================//
     @KLServiceDefinition(code = "setRelationEntityCode", name = "给当前孪生体实体设置关联的孪生体实体", description = "给当前孪生体实体设置关联的孪生体实体")
     @KLServiceResult(code = "result", name = "设置结果", description = "设置成功时返回true", dataType = "BOOLEAN")
@@ -2078,6 +2084,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             if (StrUtil.isNotEmpty(organizationId)) {
                 organizationEntity = digitalTwinEntityMapper.getById(organizationId);
             }
+            StringBuilder lineagesPathBuilder = new StringBuilder();
+            getTwinningDefinition().getEntityReferences().getLineages().forEach(lineage -> {
+                lineagesPathBuilder.append("/").append(lineage).append("/");
+            });
+
             DateTime dateTime = DateUtil.date();
             DigitalTwinEntity digitalTwinEntity = DigitalTwinEntity.builder()
                     .id(entityId)
@@ -2097,6 +2108,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     .entityType(entityType)
                     .relationCode(relationCode)
                     .relationName(relationName)
+                    .lineagesPath(lineagesPathBuilder.toString())
                     .build();
             digitalTwinEntityMapper.save(digitalTwinEntity);
 
@@ -2332,7 +2344,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     private DigitalTwin.Result getResult(String abilityCode, String organizationCode, String filter) {
         TwinEntityQuery twinEntityQuery = new TwinEntityQuery();
         twinEntityQuery.setAbilityCode(abilityCode);
-        twinEntityQuery.setTwinCode(this.getCode());
+        twinEntityQuery.setLineagesPath(this.getCode());
         twinEntityQuery.setOrganizationCode(organizationCode);
 
         List<DigitalTwinEntity> entityList = digitalTwinEntityMapper.getDigitalTwinEntityList(twinEntityQuery);
