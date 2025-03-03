@@ -137,16 +137,20 @@ public class DataTableModel extends BaseAspectModel {
                     log.error("JdbcType is null, propertyName: {}", columnName);
                     continue;
                 }
-                String length = "";
-                if("VARCHAR".equals(JdbcType)){
-                    length = "(255)";
-                }
-                addColumnSql += " " + JdbcType + " "+ length;
+                addColumnSql += " " + JdbcType;
+                // 默认值
+                IBasicType defaultValue = proDef.getDefaultValue() ;
+                // 最大长度
+                IBasicType maxLength = proDef.getMaxLength();
+                addColumnSql = dataTypeToJdbcType(defaultValue, maxLength, JdbcType, addColumnSql);
+                log.info("addColumnSql: {}", addColumnSql);
                 KLJdbc.update(addColumnSql);
             }
             // 属性与表列名相同，但数据类型不同 ---> 修改
             for(String propertyCode : propertySet){
+                // 属性定义
                 PropertyDefinition proDef = propertyMap.get(propertyCode);
+                // 表字段/长度
                 DataBaseTableInfo dbTableInfo = tableInfoMap.get(propertyCode);
                 if(dbTableInfo == null){
                     continue;
@@ -154,24 +158,34 @@ public class DataTableModel extends BaseAspectModel {
                 int dbType = DataType.getType(dbTableInfo.getColumnType());
                 DataType dataType = DataType.lookup(proDef.getDataType());
                 if(dataType == null){
-                    log.error("DataType：{} is null, propertyName: {}", proDef.getDataType(), propertyCode);
+                    log.error("DataType update：{} is null, propertyName: {}", proDef.getDataType(), propertyCode);
                     continue;
                 }
-                if(DataType.toJdbcType(dataType) == dbType){
+                String jdbcType = DataType.toJdbcTypeName(dataType);
+                if(jdbcType == null){
+                    log.error("JdbcType update is null, propertyName: {}", propertyCode);
                     continue;
+                }
+
+                // 默认值
+                IBasicType defaultValue = proDef.getDefaultValue() ;
+                // 最大长度
+                IBasicType maxLength = proDef.getMaxLength();
+
+                if(DataType.toJdbcType(dataType) == dbType){
+                    // 获取数据库中的列长度
+                    Integer dbColumnLength = dbTableInfo.getColumnLength();
+                    // 获取定义中的列长度
+                    Integer definedLength = (maxLength != null && maxLength.getValue() != null) ? (int) maxLength.getValue() : null;
+
+                    // 如果类型相同且长度相同，或者类型相同且没有长度定义，则跳过
+                    if ((dbColumnLength != null && dbColumnLength.equals(definedLength)) ||
+                            (dbColumnLength != null && definedLength == null)) {
+                        continue;
+                    }
                 }
                 // 添加新列
-                String updateSql = "ALTER TABLE " + tableName + " ADD COLUMN "+ proDef.getCode().toUpperCase() +"_copy "+DataType.toJdbcTypeName(dataType);
-                String JdbcType = DataType.toJdbcTypeName(dataType);
-                if(JdbcType == null){
-                    log.error("JdbcType is null, propertyName: {}", propertyCode);
-                    continue;
-                }
-                String length = "";
-                if("VARCHAR".equals(JdbcType)){
-                    length = "(255)";
-                }
-                updateSql += length;
+                String updateSql = "ALTER TABLE " + tableName + " ADD COLUMN "+ proDef.getCode().toUpperCase() +"_copy "+dbTableInfo.getColumnType();
                 KLJdbc.update(updateSql);
                 // 把数据复制到新列  CAST(AGE AS BIGINT)
                 updateSql = "UPDATE " + tableName + " SET " + proDef.getCode().toUpperCase() + "_copy = " + proDef.getCode().toUpperCase();
@@ -181,8 +195,10 @@ public class DataTableModel extends BaseAspectModel {
                 KLJdbc.update(updateSql);
 
                 // 添加原来新列
-                updateSql = "ALTER TABLE " + tableName + " ADD COLUMN "+ proDef.getCode().toUpperCase() +" "+DataType.toJdbcTypeName(dataType) + length;
+                updateSql = "ALTER TABLE " + tableName + " ADD COLUMN "+ proDef.getCode().toUpperCase()+" "+jdbcType;
+                updateSql = dataTypeToJdbcType(defaultValue, maxLength, jdbcType, updateSql);
                 KLJdbc.update(updateSql);
+
                 // 把数据复制到新列
                 updateSql = "UPDATE " + tableName + " SET " + proDef.getCode().toUpperCase() + " = " + proDef.getCode().toUpperCase() + "_copy";
                 KLJdbc.update(updateSql);
@@ -217,7 +233,7 @@ public class DataTableModel extends BaseAspectModel {
             String defaultBlank = " , \n";
 
             if(maxLength != null && maxLength.getValue() != null && (int)maxLength.getValue() > 0){
-                if("VARCHAR".equals(jdbcType) || "TEXT".equalsIgnoreCase(jdbcType)){
+                if("VARCHAR".equalsIgnoreCase(jdbcType) || "TEXT".equalsIgnoreCase(jdbcType)){
                     sql.append("(").append(maxLength.getValue()).append(") ");
                 }
             }
@@ -241,6 +257,23 @@ public class DataTableModel extends BaseAspectModel {
         // 表名入库
         DynamicCreationTableInfo tableInfo = DynamicCreationTableInfo.builder().id(String.valueOf(idWorker.nextId())).tableName(tableName).createTime(dateTime).updateTime(dateTime).build();
         tableInfoMapper.insert(tableInfo);
+    }
+
+    public String dataTypeToJdbcType(IBasicType defaultValue, IBasicType maxLength, String jdbcType, String updateSql){
+        if(maxLength != null && maxLength.getValue() != null && (int)maxLength.getValue() > 0){
+            if("VARCHAR".equalsIgnoreCase(jdbcType) || "TEXT".equalsIgnoreCase(jdbcType)){
+                updateSql += "("+maxLength.getValue()+")";
+            }
+        }
+        if(defaultValue != null){
+            Object defValue = defaultValue.getValue();
+            if("VARCHAR".equalsIgnoreCase(jdbcType) || "CHAR".equalsIgnoreCase(jdbcType) || "TEXT".equalsIgnoreCase(jdbcType)) {
+                String defaultValueStr = defaultValue.getValue().toString();
+                defValue = "'" + defaultValueStr + "'";
+            }
+            updateSql += " DEFAULT "+defValue+" ";
+        }
+        return updateSql;
     }
 
     public String getTableName(){
