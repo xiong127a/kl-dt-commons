@@ -1,11 +1,15 @@
 package com.zb.kl.kldtconnector.llm;
 
+import cn.hutool.core.util.StrUtil;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.*;
 import com.alibaba.fastjson.JSONObject;
+import okio.BufferedSource;
 import reactor.core.publisher.Flux;
 
+import javax.annotation.Resource;
 import java.io.IOException;
 import java.util.concurrent.TimeUnit;
 
@@ -21,8 +25,9 @@ public class LlmServer {
     private final String dbType;
     //LLM连接信息
     private final LlmCustomParam customParam;
-
     private OkHttpClient okHttpClient;
+    @Resource
+    private IgniteCacheAble igniteCacheAble;
 
     public LlmServer(String id, String dbType, LlmCustomParam customParam) {
         this.id = id;
@@ -35,6 +40,7 @@ public class LlmServer {
                 .readTimeout(60, TimeUnit.SECONDS) // 读取超时时间
                 .writeTimeout(60, TimeUnit.SECONDS) // 写入超时时间
                 .build();
+
     }
 
     /**
@@ -68,24 +74,46 @@ public class LlmServer {
 
     /**
      * 会话-非流式
+     * @param sessionid 会话ID
      * @param content
      * @return
      */
-    public com.zb.kl.kldtcommons.utils.response.Response chatNoStream(String content) {
+    public com.zb.kl.kldtcommons.utils.response.Response chatNoStream(String sessionid, String content) {
         JSONObject jsonObject = new JSONObject();
+        // 从Ignite缓存中获取会话历史
+        String chatHistoryKey = "llm_chatHistory_" + sessionid;
+        String chatHistoryJson = "";
+        if(igniteCacheAble != null){
+            chatHistoryJson = igniteCacheAble.getString(chatHistoryKey);
+        }
+        StringBuilder historyBuilder = new StringBuilder();
+        if (StrUtil.isNotEmpty(chatHistoryJson)) {
+            historyBuilder.append(chatHistoryJson).append(",");
+        }
+        historyBuilder.append("{\"user\":\"").append(content).append("\"}");
+
         //e.g. http://192.168.20.67:3000/v1/chat/completions
         String chatUrlString = String.format("http://%s:%d/%s", customParam.getHost(), customParam.getPort(), customParam.getPath());
+        //Request request = createLlmRequest(chatUrlString, false, historyBuilder.toString());
         Request request = createLlmRequest(chatUrlString, false, content);
         if (request == null) {
             return com.zb.kl.kldtcommons.utils.response.Response.failure("创建llm请求失败");
         }
         try (Response response = okHttpClient.newCall(request).execute()) {
             if (response.isSuccessful()) {
-                //{"id":"18593","object":"chat.completion","created":1740712756,"model":"deepseek-r1-distill-qwen","choices":[{"index":0,"message":{"role":"assistant","content":"<think>\n\n</think>\n\n你好！很高兴见到你，有什么我可以帮忙的吗？无论是学习、工作还是生活中的问题，都可以告诉我哦！😊","tool_calls":null},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":4,"total_tokens":34,"completion_tokens":30}}
                 String responseBody = response.body().string();
                 jsonObject = JSONObject.parseObject(responseBody);
                 // 提取choices中的message的content字段
                 String contentResponse = jsonObject.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content");
+                // 更新会话历史
+                if (chatHistoryJson != null) {
+                    historyBuilder.append(",");
+                }
+                historyBuilder.append("{\"model\":\"").append(contentResponse).append("\"}");
+                //将本次问答数据放入会话历史
+                if (igniteCacheAble != null){
+                    igniteCacheAble.addValue(chatHistoryKey, historyBuilder.toString());
+                }
                 return com.zb.kl.kldtcommons.utils.response.Response.success("大模型调用成功", contentResponse);
             } else {
                 return com.zb.kl.kldtcommons.utils.response.Response.failure(String.format("请求失败,状态码为%d,错误信息为%s", response.code(), response.body().string()));
@@ -114,7 +142,7 @@ public class LlmServer {
                 if (response.isSuccessful()) {
                     ResponseBody responseBody = response.body();
                     if (responseBody != null) {
-                        okio.BufferedSource source = responseBody.source();
+                        BufferedSource source = responseBody.source();
                         while (!source.exhausted()) {
                             String line = source.readUtf8Line();
                             if (line != null && line.startsWith("data: ")) {

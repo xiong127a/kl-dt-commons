@@ -53,17 +53,19 @@ public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam> {
     /**
      *
      * 大模型会话-非流式
-     * @param content
+     * @param sessionid 会话ID
+     * @param content 用户提问
      * @return {"code":100000,"data":"<think>\n你好。","message":"大模型调用成功"}
      * @throws Exception
      */
     @KLServiceDefinition(code = "chatNoStream", name = "chatNoStream", description = "大模型会话-非流式")
-    public Response chatNoStream(@KLServiceParameter(code = "content", name = "content", dataType = "STRING", extraInfos = {"isRequired: true"}) String content) throws Exception {
+    public Response chatNoStream(@KLServiceParameter(code = "sessionid", name = "sessionid", dataType = "STRING", extraInfos = {"isRequired: true"}) String sessionid,
+                                @KLServiceParameter(code = "content", name = "content", dataType = "STRING", extraInfos = {"isRequired: true"}) String content) throws Exception {
         if (!this.checkParams(content)) {
             throw new RuntimeException("Parameter content cannot be empty!,e.g. :你好，介绍下你自己 ");
         }
 
-        return llmServer.chatNoStream(content);
+        return llmServer.chatNoStream(sessionid, content);
     }
 
     /**
