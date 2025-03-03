@@ -420,7 +420,7 @@ public enum DataType implements Serializable {
             case TIMESTAMP -> "TIMESTAMP";
             case DATETIME -> "DATE";
             //return Types.TIMESTAMP;
-            case JSON, STRING, DATASCHEMANAME -> "VARCHAR";
+            case FILE, IMAGE, AUDIO, VIDEO, JSON, STRING, DATASCHEMANAME -> "VARCHAR";
             case STRING_ARRAY, BOOLEAN_ARRAY, CHAR_ARRAY, BYTE_ARRAY, SHORT_ARRAY, INT_ARRAY, LONG_ARRAY, FLOAT_ARRAY, DOUBLE_ARRAY, BIGINTEGER_ARRAY, TIMESTAMP_ARRAY, JSON_ARRAY, ARRAY ->
                     "ARRAY";
 //            case DATASET:
