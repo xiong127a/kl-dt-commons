@@ -265,14 +265,14 @@ public class DataTableModel extends BaseAspectModel {
                 updateSql += "("+maxLength.getValue()+")";
             }
         }
-        if(defaultValue != null){
-            Object defValue = defaultValue.getValue();
-            if("VARCHAR".equalsIgnoreCase(jdbcType) || "CHAR".equalsIgnoreCase(jdbcType) || "TEXT".equalsIgnoreCase(jdbcType)) {
-                String defaultValueStr = defaultValue.getValue().toString();
-                defValue = "'" + defaultValueStr + "'";
-            }
-            updateSql += " DEFAULT "+defValue+" ";
-        }
+//        if(defaultValue != null){
+//            Object defValue = defaultValue.getValue();
+//            if("VARCHAR".equalsIgnoreCase(jdbcType) || "CHAR".equalsIgnoreCase(jdbcType) || "TEXT".equalsIgnoreCase(jdbcType)) {
+//                String defaultValueStr = defaultValue.getValue().toString();
+//                defValue = "'" + defaultValueStr + "'";
+//            }
+//            updateSql += " DEFAULT "+defValue+" ";
+//        }
         return updateSql;
     }
 
