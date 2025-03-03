@@ -215,8 +215,11 @@ public class DataTableModel extends BaseAspectModel {
 
             sql.append(property.getCode()).append(" ").append(jdbcType).append(" ");
             String defaultBlank = " , \n";
-            if("VARCHAR".equals(jdbcType)){
-                sql.append("(").append(maxLength == null ? 255 : maxLength.getValue()).append(") ");
+
+            if(maxLength != null && maxLength.getValue() != null && (int)maxLength.getValue() > 0){
+                if("VARCHAR".equals(jdbcType) || "TEXT".equalsIgnoreCase(jdbcType)){
+                    sql.append("(").append(maxLength.getValue()).append(") ");
+                }
             }
             if(defaultValue != null){
                 Object defValue = defaultValue.getValue();
