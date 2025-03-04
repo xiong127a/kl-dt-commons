@@ -2086,7 +2086,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
             StringBuilder lineagesPathBuilder = new StringBuilder();
             getTwinningDefinition().getEntityReferences().getLineages().forEach(lineage -> {
-                lineagesPathBuilder.append("/").append(lineage).append("/");
+                lineagesPathBuilder.append("/").append(lineage);
             });
 
             DateTime dateTime = DateUtil.date();
