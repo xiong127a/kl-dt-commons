@@ -1,9 +1,10 @@
 package com.zb.kl.kldtconnector.llm;
 
-import com.alibaba.fastjson.JSONObject;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
-import com.zb.kl.kldtmetadata.types.*;
+import com.zb.kl.kldtmetadata.types.EventCategory;
+import com.zb.kl.kldtmetadata.types.EventType;
+import com.zb.kl.kldtmetadata.types.OriginType;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -26,8 +27,6 @@ import java.util.concurrent.Executors;
 public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam> {
 
     private static final Log logger = LogFactory.getLog(LlmDigitalSystem.class);
-
-    private final Executor executor = Executors.newSingleThreadExecutor();
 
     private LlmServer llmServer;
 
@@ -52,43 +51,32 @@ public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam> {
 
     /**
      *
-     * 大模型会话-非流式
-     * @param sessionid 会话ID
+     * 非流式
      * @param content 用户提问
      * @return {"code":100000,"data":"<think>\n你好。","message":"大模型调用成功"}
      * @throws Exception
      */
-    @KLServiceDefinition(code = "chatNoStream", name = "chatNoStream", description = "大模型会话-非流式")
-    public Response chatNoStream(@KLServiceParameter(code = "sessionid", name = "sessionid", dataType = "STRING", extraInfos = {"isRequired: true"}) String sessionid,
-                                @KLServiceParameter(code = "content", name = "content", dataType = "STRING", extraInfos = {"isRequired: true"}) String content) throws Exception {
+    @KLServiceDefinition(code = "chatNoStream", name = "chatNoStream", description = "非流式交互")
+    public Response chatNoStream(@KLServiceParameter(code = "content", name = "content", dataType = "STRING", extraInfos = {"isRequired: true"}) String content) throws Exception {
         if (!this.checkParams(content)) {
             throw new RuntimeException("Parameter content cannot be empty!,e.g. :你好，介绍下你自己 ");
         }
 
-        return llmServer.chatNoStream(sessionid, content);
+        return llmServer.chatNoStream(content);
     }
 
     /**
      *
-     * 大模型会话-流式
+     * 流式
      * @param content
      * @return
      *   data: {"id":"18638","object":"chat.completion.chunk","created":1740713578,"model":"deepseek-r1-distill-qwen","choices":[{"index":0,"delta":{"role":"assistant","content":"很高兴"},"logprobs":null,"finish_reason":null}],"usage":null}
      *   data: {"id":"18638","object":"chat.completion.chunk","created":1740713578,"model":"deepseek-r1-distill-qwen","choices":[{"index":0,"delta":{"role":"assistant","content":"见到"},"logprobs":null,"finish_reason":null}],"usage":null}
      * @throws Exception
      */
-    @KLServiceDefinition(code = "chatStream", name = "chatStream", description = "大模型会话-流式")
+    @KLServiceDefinition(code = "chatStream", name = "chatStream", description = "流式交互")
     public Flux<String> chatStream(String content) {
         return llmServer.chatStream(content);
-    }
-
-    @KLServiceDefinition(code = "llmNoStream", name = "llmNoStream", description = "LLM-非流式")
-    public JSONObject llmNoStream(@KLServiceParameter(code = "content", name = "content", dataType = "STRING", extraInfos = {"isRequired: true"}) String content) throws Exception {
-        if (!this.checkParams(content)) {
-            throw new RuntimeException("Parameter content cannot be empty!,e.g. :你写一个2000字的关于vLLM的文章 ");
-        }
-
-        return llmServer.llmNoStream(content);
     }
 
 }
