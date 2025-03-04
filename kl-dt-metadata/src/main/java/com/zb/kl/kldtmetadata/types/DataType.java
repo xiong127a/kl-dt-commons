@@ -59,7 +59,7 @@ public enum DataType implements Serializable {
     VIDEO(37, "Video"),
     ;
 
-    private static final Map<String, Integer> typeMapping = new HashMap<>();
+    public static final Map<String, Integer> typeMapping = new HashMap<>();
 
 
     private static final String CONVERSION_EXCEPTION = "Unable To Convert From ";
@@ -624,7 +624,55 @@ public enum DataType implements Serializable {
         }
     }
 
+    /**
+     * 根据传入的值和JDBC类型生成SQL语句中的默认值
+     * @param value 传入的值
+     * @param jdbcType JDBC类型
+     * @return SQL语句中的默认值，如果值为null，则返回null
+     */
+    public static String getSqlDefaultValue(Object value, int jdbcType) {
+        if (value == null) {
+            return null;
+        }
+        // 根据JDBC类型处理值
+        return switch (jdbcType) {
+            case Types.BOOLEAN, Types.BIT -> Boolean.parseBoolean(value.toString()) ? "TRUE" : "FALSE";
+            case Types.CHAR, Types.VARCHAR, Types.NCHAR, Types.NVARCHAR, Types.LONGNVARCHAR ->
+                    "'" + value.toString().replace("'", "''") + "'";
+            case Types.INTEGER, Types.SMALLINT, Types.TINYINT -> Integer.parseInt(value.toString()) + "";
+            case Types.BIGINT -> Long.parseLong(value.toString()) + "";
+            case Types.FLOAT, Types.REAL -> Float.parseFloat(value.toString()) + "";
+            case Types.DOUBLE -> Double.parseDouble(value.toString()) + "";
+            case Types.DATE, Types.TIME, Types.TIME_WITH_TIMEZONE, Types.TIMESTAMP, Types.TIMESTAMP_WITH_TIMEZONE ->
+                    "'" + value.toString() + "'";
+            default -> null;
+        };
+    }
 
+    /**
+     * 根据字段类型和长度生成SQL片段
+     *
+     * @param maxLength 字段的最大长度
+     * @param jdbcType  JDBC类型
+     * @return 包含长度信息的SQL片段
+     */
+    public static String getSqlLength(IBasicType maxLength, int jdbcType) {
+        return switch (jdbcType) {
+            case Types.VARCHAR, Types.CHAR, Types.NVARCHAR, Types.NCHAR, Types.BINARY, Types.VARBINARY -> {
+                int defaultLength = 255;
+                if(maxLength != null && maxLength.getValue() != null){
+                    int maxLengthInt = (int) maxLength.getValue();
+                    if(maxLengthInt > 0){
+                        defaultLength = maxLengthInt;
+                    }
+                }
+                yield "(" + defaultLength + ")";
+            }
+            default ->
+                // 其他类型不需要长度信息
+                    null;
+        };
+    }
 
 }
 
