@@ -1,7 +1,9 @@
 package com.zb.kl.kldtskeleton.resource.utils;
 
-import com.zb.kl.kldtmetadata.utils.JSONUtilities;
+import cn.hutool.http.HttpRequest;
+import cn.hutool.http.HttpResponse;
 import com.zb.kl.kldtcommons.common.RESTAPIConstants;
+import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.http.HttpEntity;
 import org.apache.http.HttpHost;
@@ -25,6 +27,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.util.CollectionUtils;
 
 import javax.net.ssl.HostnameVerifier;
@@ -60,6 +63,7 @@ public final class HttpUtilities {
     public static final String HEADERS = "headers";
     public static final String ACCEPT_HEADER = "Accept";
     public static final String APPLICATION_JSON = "application/json";
+    public static final String TRACE_ID = "X-Trace-Id";
     private static final Logger LOG = LoggerFactory.getLogger(HttpUtilities.class);
 
 
@@ -235,6 +239,7 @@ public final class HttpUtilities {
                     get.addHeader(headerName, headerValue);
                 }
             }
+            get.addHeader(TRACE_ID, MDC.get("traceId"));
             HttpClientContext context = createClientContext();
             enablePremptiveAuthentication(context, url);
             context.setCookieStore(new BasicCookieStore());
@@ -268,6 +273,7 @@ public final class HttpUtilities {
                     delete.addHeader(headerName, headerValue);
                 }
             }
+            delete.addHeader(TRACE_ID, MDC.get("traceId"));
             HttpClientContext context = createClientContext();
             enablePremptiveAuthentication(context, url);
             CloseableHttpResponse response = client.execute(delete, context);
@@ -296,6 +302,7 @@ public final class HttpUtilities {
                     get.addHeader(headerName, headerValue);
                 }
             }
+            get.addHeader(TRACE_ID, MDC.get("traceId"));
             HttpClientContext context = createClientContext();
             enablePremptiveAuthentication(context, url);
             CloseableHttpResponse response = client.execute(get, context);
@@ -347,6 +354,7 @@ public final class HttpUtilities {
                 }
             }
             get.addHeader(ACCEPT_HEADER, APPLICATION_JSON);
+            get.addHeader(TRACE_ID, MDC.get("traceId"));
             HttpClientContext context = createClientContext();
             enablePremptiveAuthentication(context, url);
             CloseableHttpResponse response = client.execute(get, context);
@@ -398,6 +406,7 @@ public final class HttpUtilities {
                     post.addHeader(headerName, headerValue);
                 }
             }
+            post.addHeader(TRACE_ID, MDC.get("traceId"));
             if (content != null) {
                 post.setEntity(new StringEntity(content, ContentType.create(contentType, RESTAPIConstants.getUTF8Charset())));
             }
@@ -443,6 +452,7 @@ public final class HttpUtilities {
                     post.addHeader(headerName, headerValue);
                 }
             }
+            post.addHeader(TRACE_ID, MDC.get("traceId"));
             post.setEntity(httpEntity);
             CloseableHttpResponse response = client.execute(post);
             Throwable throwable = null;
@@ -499,6 +509,7 @@ public final class HttpUtilities {
                 }
             }
             post.addHeader(ACCEPT_HEADER, APPLICATION_JSON);
+            post.addHeader(TRACE_ID, MDC.get("traceId"));
             if (content != null) {
                 post.setEntity(new StringEntity(JSONUtilities.writeJSON(content), ContentType.create(APPLICATION_JSON, RESTAPIConstants.getUTF8Charset())));
             }
@@ -568,6 +579,7 @@ public final class HttpUtilities {
                 }
             }
             put.addHeader(ACCEPT_HEADER, APPLICATION_JSON);
+            put.addHeader(TRACE_ID, MDC.get("traceId"));
             if (content != null) {
                 put.setEntity(new StringEntity(JSONUtilities.writeJSON(content), ContentType.create(APPLICATION_JSON, RESTAPIConstants.getUTF8Charset())));
             }
@@ -621,6 +633,7 @@ public final class HttpUtilities {
                     put.addHeader(headerName, headerValue);
                 }
             }
+            put.addHeader(TRACE_ID, MDC.get("traceId"));
             if (content != null) {
                 put.setEntity(new StringEntity(content, ContentType.create(contentType, RESTAPIConstants.getUTF8Charset())));
             }
@@ -724,6 +737,18 @@ public final class HttpUtilities {
             }
         }
         return buffer.toString();
+    }
+
+    public static String postWithTrace(String url, String body) {
+        String traceId = MDC.get("traceId");  // 从MDC获取
+
+        try (HttpResponse execute = HttpRequest.post(url)
+                .header(TRACE_ID, traceId)
+                .header("Content-Type", APPLICATION_JSON) // 按需添加其他头
+                .body(body)
+                .execute()) {
+            return execute.body();
+        }
     }
 }
 

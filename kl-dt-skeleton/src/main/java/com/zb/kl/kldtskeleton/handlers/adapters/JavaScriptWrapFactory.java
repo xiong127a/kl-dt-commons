@@ -96,6 +96,7 @@ public final class JavaScriptWrapFactory extends WrapFactory {
             return new AssociationEntityAdapter(scope, javaObject, staticType);
         }
 
+        // 对象为数字线程时，包装程数字线程适配器
         if (javaObject instanceof DigitalThreadEntity2) {
 
             return new DigitalThreadEntityAdapter(scope, javaObject, staticType);

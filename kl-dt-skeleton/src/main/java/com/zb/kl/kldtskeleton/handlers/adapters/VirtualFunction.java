@@ -156,7 +156,7 @@ public final class VirtualFunction implements Function {
             DataSet serviceResult;
             if (target instanceof DigitalTwin digitalTwin) {
 
-                // 支持在js服务中调用同一领域下其他实体服务（两个实体间没有关联关系）
+                // 支持在js服务中调用不同领域下其他实体服务（两个实体间没有关联关系）
                 if (null == relationCode && null != abilityCode && null != entityCode) {
 
                     LocalStoreInfo localStoreInfo = LocalStoreInfo.builder()
@@ -170,7 +170,7 @@ public final class VirtualFunction implements Function {
                         serviceResult = target.executeService(name, values);
                     }
                 } else {
-                    // 支持在js服务中调用同一领域下其他实体服务（两个实体间有关联关系）
+                    // 支持在js服务中调用其他实体服务（两个实体间有关联关系）
                     try (DigitalEntityReserver ignore = new DigitalEntityReserver(digitalTwin, relationCode, name, values)) {
 
                         serviceResult = target.executeService(name, values);
