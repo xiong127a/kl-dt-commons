@@ -17,7 +17,6 @@ import com.zb.kl.kldtskeleton.handlers.ValueConverter;
 import com.zb.kl.kldtskeleton.managers.RemoteDigitalTwin;
 import com.zb.kl.kldtskeleton.resource.utils.HttpUtilities;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
-import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.Setter;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -156,15 +155,11 @@ public final class RemoteFunction implements Function {
             String responseStr;
             Map<String, Object> requestParams = Maps.newHashMap();
             values.forEach((requestName,ibasicType) -> requestParams.put(requestName,ibasicType.getValue()));
-            try (DigitalEntityReserver ignore = new DigitalEntityReserver(target, relationCode, name, values)) {
+            try (DigitalEntityReserver entityReserver = new DigitalEntityReserver(target, relationCode, name, values)) {
 
-                String entityCode = "entityCode";
-                if (!requestParams.containsKey(entityCode)){
-                    //It's check whether it has Entity code.
-                    requestParams.put("entityCode", ThreadLocalUtil.getEntityCode());
-                }
-
-                requestParams.put("abilityCode", ThreadLocalUtil.getAbilityCode());
+                // 设置关联实体，关联实体对应的能力中心
+                requestParams.put("entityCode", entityReserver.getCurrent().getEntityCode());
+                requestParams.put("abilityCode", entityReserver.getCurrent().getAbilityCode());
 
                 /*2. execute service*/
                 String url = String.format("%s:7667/kunlun/dt/api/entity/%s/Services/%s", target.getHostAddress(), target.getCode(), name);

@@ -10,6 +10,7 @@ import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.entity.AssociationEntity;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
+import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
@@ -24,25 +25,29 @@ import java.util.List;
  * @description
  **/
 
+@Data
 @Slf4j
 public class DigitalEntityReserver implements Closeable {
     private final LocalStoreInfo origin;
+    private LocalStoreInfo current;
 
     public DigitalEntityReserver(LocalStoreInfo newStoreInfo) {
         this.origin = ThreadLocalUtil.getLocalStoreInfo();
         ThreadLocalUtil.setLocalStoreInfo(newStoreInfo);
+        this.current = newStoreInfo;
     }
 
     public DigitalEntityReserver(DigitalTwin digitalTwin, String relationCode, String serviceCode, KVCollection values) {
 
         this.origin = ThreadLocalUtil.getLocalStoreInfo();
+        // 实体跨能力中心可以调用
 //        assert (StringUtils.equals(origin.getAbilityCode(), digitalTwin.getAbilityCode())) : "Ability center code lose control.";
 
         String originTwinCode = origin.getTwinCode();
 
         String newTwinCode = digitalTwin.getCode();
 
-        //TODO: can reference self???
+        //TODO: can reference self??? 孪生体能跟自己建立关系吗
         if (!StringUtils.equals(newTwinCode, originTwinCode)) {
 
             try {
@@ -77,6 +82,7 @@ public class DigitalEntityReserver implements Closeable {
                             storeInfoBuilder.entityDataId(entityDataId);
 
                             ThreadLocalUtil.setLocalStoreInfo(storeInfoBuilder.build());
+                            this.current = storeInfoBuilder.build();
 
                             return;
                         } else {
@@ -89,6 +95,7 @@ public class DigitalEntityReserver implements Closeable {
                                     storeInfoBuilder.entityDataId(entityDataId);
 
                                     ThreadLocalUtil.setLocalStoreInfo(storeInfoBuilder.build());
+                                    this.current = storeInfoBuilder.build();
 
                                     return;
                                 } else {

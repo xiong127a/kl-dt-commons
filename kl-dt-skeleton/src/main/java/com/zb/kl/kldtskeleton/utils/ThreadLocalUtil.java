@@ -1,6 +1,7 @@
 package com.zb.kl.kldtskeleton.utils;
 
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
+import org.slf4j.MDC;
 
 /**
  * @date 2024/3/11 17:18
@@ -17,6 +18,20 @@ public class ThreadLocalUtil {
 
     public static void setLocalStoreInfo(LocalStoreInfo localStoreInfo) {
         THREAD_LOCAL.set(localStoreInfo);
+
+        // MDC中设置参数
+        if (null != localStoreInfo.getAbilityCode() && !localStoreInfo.getAbilityCode().isEmpty()){
+            MDC.put("abilityCode", localStoreInfo.getAbilityCode());
+        }
+        if (null != localStoreInfo.getTwinCode() && !localStoreInfo.getTwinCode().isEmpty()){
+            MDC.put("twinCode", localStoreInfo.getTwinCode());
+        }
+        if (null != localStoreInfo.getEntityCode() && !localStoreInfo.getEntityCode().isEmpty()){
+            MDC.put("entityCode", localStoreInfo.getEntityCode());
+        }
+        if (null != localStoreInfo.getServiceCode() && !localStoreInfo.getServiceCode().isEmpty()){
+            MDC.put("serviceCode", localStoreInfo.getServiceCode());
+        }
     }
 
     public static boolean isIntact() {
@@ -43,14 +58,13 @@ public class ThreadLocalUtil {
 
     public static void setEntityCode(String entityCode) {
         getLocalStoreInfo().setEntityCode(entityCode);
+        if (null != entityCode && !entityCode.isEmpty()){
+            MDC.put("entityCode", entityCode);
+        }
     }
 
     public static String getEntityDataId() {
         return THREAD_LOCAL.get().getEntityDataId();
-    }
-
-    public static void setEntityDataId(String entityDataId) {
-        getLocalStoreInfo().setEntityDataId(entityDataId);
     }
 
     public static String getTwinCode() {
@@ -59,6 +73,10 @@ public class ThreadLocalUtil {
 
     public static void setTwinCode(String twinCode) {
         getLocalStoreInfo().setTwinCode(twinCode);
+
+        if (null != twinCode && !twinCode.isEmpty()){
+            MDC.put("twinCode", twinCode);
+        }
     }
 
     public static String getAbilityCode() {
@@ -67,6 +85,10 @@ public class ThreadLocalUtil {
 
     public static void setAbilityCode(String abilityCode) {
         getLocalStoreInfo().setAbilityCode(abilityCode);
+
+        if (null != abilityCode && !abilityCode.isEmpty()){
+            MDC.put("abilityCode", abilityCode);
+        }
     }
 
     public static void clear() {
