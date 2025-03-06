@@ -9,7 +9,7 @@ package com.zb.kl.kldtmetadata.types;
 public enum LLMType {
 
     NOTHING,
-    LLM,
+    TEXT,
 
     CHAT
 }
