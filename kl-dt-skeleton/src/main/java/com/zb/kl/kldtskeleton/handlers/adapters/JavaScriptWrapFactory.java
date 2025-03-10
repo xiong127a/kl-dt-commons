@@ -11,10 +11,7 @@ import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import org.joda.time.DateTime;
 import org.json.JSONArray;
 import org.json.JSONObject;
-import org.mozilla.javascript.Context;
-import org.mozilla.javascript.NativeJavaObject;
-import org.mozilla.javascript.Scriptable;
-import org.mozilla.javascript.WrapFactory;
+import org.mozilla.javascript.*;
 import org.w3c.dom.Document;
 
 import java.util.List;
@@ -42,13 +39,19 @@ public final class JavaScriptWrapFactory extends WrapFactory {
 
         if (javaObject instanceof JSONObject) {
 
+            // TODO 转NativeJSON对象 可以成功，但是感觉没必要
+//            return (Scriptable) NativeJSON.parse(cx, scope, javaObject.toString(), (context, scriptable, scriptable1, objects) -> objects[1]);
 //            return (Scriptable) NativeJSON.parse(cx, scope, ((JSONObject) javaObject).toString(), null);
+
             return new DtJSONObjectAdapter(scope, javaObject, staticType);
         }
 
         if (javaObject instanceof JSONArray) {
 
+            // TODO 转NativeJSON对象 没走到过这一步
+//            return (Scriptable)NativeJSON.parse(cx, scope, javaObject.toString(), (context, scriptable, scriptable1, objects) -> objects);
 //            return (Scriptable) NativeJSON.parse(cx, scope, ((JSONArray) javaObject).toString(), null);
+
             return new DtJSONArrayAdapter(scope, javaObject, staticType);
         }
 
@@ -73,6 +76,9 @@ public final class JavaScriptWrapFactory extends WrapFactory {
         }
 
         if (javaObject instanceof List) {
+
+            //TODO 转换为NativeArray时，[{a:"a",b:"b"}] 处理失败
+//            return new NativeArray(((List)javaObject).toArray());
 
             return new ListAdapter(scope, javaObject, staticType);
         }

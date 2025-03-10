@@ -16,6 +16,8 @@ import org.mozilla.javascript.Scriptable;
 import org.mozilla.javascript.ScriptableObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.Marker;
+import org.slf4j.MarkerFactory;
 
 import java.util.List;
 import java.util.Map;
@@ -28,6 +30,7 @@ import java.util.Map;
  */
 public abstract class AbstractServiceHandler implements IServiceHandler {
     private static final Logger LOG = LoggerFactory.getLogger(AbstractServiceHandler.class);
+    public static final Marker SCRIPT_LOG_EXCEPTION_MARKER = MarkerFactory.getMarker("DT-SCRIPT-EXCEPTION");
 
     private ServiceDefinition serviceDef;
 
@@ -61,6 +64,7 @@ public abstract class AbstractServiceHandler implements IServiceHandler {
             LOG.info("ServiceProvider:[{}], params[{}]", serviceProvider, params);
             return internalProcessService(serviceProvider, params);
         } catch (Exception e) {
+            LOG.error(SCRIPT_LOG_EXCEPTION_MARKER, "ServiceProvider:[{}], params[{}], e[{}]", serviceProvider, params, e);
             LOG.warn("ServiceProvider:[{}], params[{}], e[{}]", serviceProvider, params, e);
 
             throw e;
