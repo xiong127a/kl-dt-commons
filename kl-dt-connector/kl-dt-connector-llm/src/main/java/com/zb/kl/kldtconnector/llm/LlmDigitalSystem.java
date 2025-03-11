@@ -1,6 +1,5 @@
 package com.zb.kl.kldtconnector.llm;
 
-import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.EventCategory;
 import com.zb.kl.kldtmetadata.types.EventType;
@@ -9,9 +8,6 @@ import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import reactor.core.publisher.Flux;
-
-import java.util.concurrent.Executor;
-import java.util.concurrent.Executors;
 
 /**
  * @description: LLM digital system
@@ -57,7 +53,8 @@ public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam> {
      * @throws Exception
      */
     @KLServiceDefinition(code = "chatNoStream", name = "chatNoStream", description = "非流式交互")
-    public Response chatNoStream(@KLServiceParameter(code = "content", name = "content", dataType = "STRING", extraInfos = {"isRequired: true"}) String content) throws Exception {
+    @KLServiceResult(code = "result", name = "result", dataType = "STRING", description = "LLM返回结果")
+    public String chatNoStream(@KLServiceParameter(code = "content", name = "content", dataType = "STRING", extraInfos = {"isRequired: true"}) String content) throws Exception {
         if (!this.checkParams(content)) {
             throw new RuntimeException("Parameter content cannot be empty!,e.g. :你好，介绍下你自己 ");
         }

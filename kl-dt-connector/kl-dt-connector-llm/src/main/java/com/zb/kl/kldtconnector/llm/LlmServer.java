@@ -51,7 +51,7 @@ public class LlmServer {
     private Request createLlmRequest(String urlString, Boolean streamFlag, String content) {
         try {
             //默认为非流式
-            if (streamFlag == null){
+            if (streamFlag == null) {
                 streamFlag = false;
             }
             String requestBody = String.format("{\"stream\": %b,\"temperature\": %s, \"top_p\": %s, \"max_tokens\": %s, \"model\": \"%s\", \"messages\": [%s]}",
@@ -75,8 +75,8 @@ public class LlmServer {
      * @param content
      * @return
      */
-    public com.zb.kl.kldtcommons.utils.response.Response chatNoStream(String content) {
-        JSONObject jsonObject = new JSONObject();
+    public String chatNoStream(String content) {
+        JSONObject jsonObject;
 
         //e.g. http://192.168.20.67:3000/v1/chat/completions
         String chatUrlString = String.format("http://%s:%d/%s", customParam.getHost(), customParam.getPort(), customParam.getPath());
@@ -84,21 +84,21 @@ public class LlmServer {
         String currentUserContent = "{\"role\":\"user\",\"content\":\"" + content + "\"}";
         Request request = createLlmRequest(chatUrlString, false, currentUserContent);
         if (request == null) {
-            return com.zb.kl.kldtcommons.utils.response.Response.failure("创建llm请求失败");
+            log.error("创建llm请求失败");
+            return null;
         }
         try (Response response = okHttpClient.newCall(request).execute()) {
             if (response.isSuccessful()) {
                 String responseBody = response.body().string();
                 jsonObject = JSONObject.parseObject(responseBody);
                 // 提取choices中的message的content字段
-                String contentResponse = jsonObject.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content");
-                return com.zb.kl.kldtcommons.utils.response.Response.success("大模型调用成功", contentResponse);
+                return jsonObject.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content");
             } else {
-                return com.zb.kl.kldtcommons.utils.response.Response.failure(String.format("请求失败,状态码为%d,错误信息为%s", response.code(), response.body().string()));
+                return String.format("请求失败,状态码为%d,错误信息为%s", response.code(), response.body());
             }
         } catch (Exception e) {
-            log.error("okHttpClient请求大模型异常,e={}", e);
-            return com.zb.kl.kldtcommons.utils.response.Response.failure("请求处理异常");
+            log.error("okHttpClient请求大模型异常,", e);
+            return "请求处理异常";
         }
     }
 

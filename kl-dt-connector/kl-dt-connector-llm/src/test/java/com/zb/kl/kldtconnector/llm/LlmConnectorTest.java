@@ -1,7 +1,6 @@
 package com.zb.kl.kldtconnector.llm;
 
 import com.zb.kl.kldtcommons.enums.DbType;
-import com.zb.kl.kldtcommons.utils.response.Response;
 import org.junit.Test;
 
 /**
@@ -24,8 +23,8 @@ public class LlmConnectorTest {
         digitalSystem.init(connParam);
 
         String content = "你好,我叫A";
-        Response response = digitalSystem.chatNoStream(content);
-        System.out.println(response.getData());
+        String result = digitalSystem.chatNoStream(content);
+        System.out.println(result);
     }
 
     /**
