@@ -9,7 +9,7 @@ public interface IServiceProvider {
 
     String getCode();
 
-    DataSet executeService(String serviceCode, KVCollection params) throws Exception;
+    Object executeService(String serviceCode, KVCollection params) throws Exception;
 
     ServiceDefinition getServiceDefinition(String name);
 }

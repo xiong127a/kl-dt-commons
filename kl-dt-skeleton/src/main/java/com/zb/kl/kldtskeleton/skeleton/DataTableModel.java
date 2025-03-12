@@ -277,7 +277,7 @@ public class DataTableModel extends BaseAspectModel {
         if(length != null){
             updateSql += length;
         }
-        // ALTER TABLE ADD COLUMN不支持默认值
+        // ============================= ALTER TABLE ADD COLUMN不支持默认值================================
 //        if(defaultValue != null && defaultValue.getValue() != null){
 //            String defaultValueStr = DataType.getSqlDefaultValue(defaultValue.getValue(), type);
 //            if(defaultValueStr != null){
@@ -308,7 +308,6 @@ public class DataTableModel extends BaseAspectModel {
         return ModelType.DataTable;
     }
 
-    @Override
     public boolean hasProperty(String propertyName) {
         if (null == getPropertyDefinitions() || getPropertyDefinitions().isEmpty()) {
             return false;

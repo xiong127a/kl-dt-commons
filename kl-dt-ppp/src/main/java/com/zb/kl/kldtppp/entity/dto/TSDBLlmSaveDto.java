@@ -24,7 +24,7 @@ public class TSDBLlmSaveDto implements Serializable {
      * 会话id
      */
     @NotBlank
-    private String sessionid;
+    private String sessionId;
 
     /**
      * 会话内容
@@ -32,5 +32,8 @@ public class TSDBLlmSaveDto implements Serializable {
      */
     @NotBlank
     private String content;
+
+    @NotBlank
+    private String abilityCode;
 
 }

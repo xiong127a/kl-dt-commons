@@ -167,18 +167,18 @@ public final class VirtualFunction implements Function {
                             .build();
 
                     try (DigitalEntityReserver ignore = new DigitalEntityReserver(localStoreInfo)) {
-                        serviceResult = target.executeService(name, values);
+                        serviceResult = (DataSet) target.executeService(name, values);
                     }
                 } else {
                     // 支持在js服务中调用同一领域下其他实体服务（两个实体间有关联关系）
                     try (DigitalEntityReserver ignore = new DigitalEntityReserver(digitalTwin, relationCode, name, values)) {
 
-                        serviceResult = target.executeService(name, values);
+                        serviceResult = (DataSet) target.executeService(name, values);
                     }
                 }
             } else {
 
-                serviceResult = target.executeService(name, values);
+                serviceResult = (DataSet) target.executeService(name, values);
             }
 
             /*3. process the result*/

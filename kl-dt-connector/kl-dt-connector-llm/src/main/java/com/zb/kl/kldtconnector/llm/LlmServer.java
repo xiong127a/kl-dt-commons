@@ -54,7 +54,7 @@ public class LlmServer {
             if (streamFlag == null){
                 streamFlag = false;
             }
-            String requestBody = String.format("{\"stream\": %b,\"temperature\": %s, \"top_p\": %s, \"max_tokens\": %s, \"model\": \"%s\", \"messages\": [%s]}",
+            String requestBody = String.format("{\"stream\": %b,\"temperature\": %s, \"top_p\": %s, \"max_tokens\": %s, \"model\": \"%s\", \"messages\": %s}",
                     streamFlag, customParam.getTemperature(), customParam.getTopP(), customParam.getMaxTokens(), customParam.getModel(), content);
             MediaType mediaType = MediaType.parse("application/json");
             RequestBody body = RequestBody.create(requestBody, mediaType);
@@ -75,14 +75,14 @@ public class LlmServer {
      * @param content
      * @return
      */
-    public com.zb.kl.kldtcommons.utils.response.Response chatNoStream(String content) {
+    public com.zb.kl.kldtcommons.utils.response.Response<Object> chatNoStream(String content) {
         JSONObject jsonObject = new JSONObject();
 
         //e.g. http://192.168.20.67:3000/v1/chat/completions
         String chatUrlString = String.format("http://%s:%d/%s", customParam.getHost(), customParam.getPort(), customParam.getPath());
         //当前用户提问
-        String currentUserContent = "{\"role\":\"user\",\"content\":\"" + content + "\"}";
-        Request request = createLlmRequest(chatUrlString, false, currentUserContent);
+//        String currentUserContent = "{\"role\":\"user\",\"content\":\"" + content + "\"}";
+        Request request = createLlmRequest(chatUrlString, false, content);
         if (request == null) {
             return com.zb.kl.kldtcommons.utils.response.Response.failure("创建llm请求失败");
         }
@@ -94,10 +94,10 @@ public class LlmServer {
                 String contentResponse = jsonObject.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content");
                 return com.zb.kl.kldtcommons.utils.response.Response.success("大模型调用成功", contentResponse);
             } else {
-                return com.zb.kl.kldtcommons.utils.response.Response.failure(String.format("请求失败,状态码为%d,错误信息为%s", response.code(), response.body().string()));
+                return com.zb.kl.kldtcommons.utils.response.Response.failure(response.body().string());
             }
         } catch (Exception e) {
-            log.error("okHttpClient请求大模型异常,e={}", e);
+            log.error("okHttpClient请求大模型异常,e={}", e.getMessage());
             return com.zb.kl.kldtcommons.utils.response.Response.failure("请求处理异常");
         }
     }
@@ -112,8 +112,8 @@ public class LlmServer {
         String chatUrlString = String.format("http://%s:%d/%s", customParam.getHost(), customParam.getPort(), customParam.getPath());
 
         //当前用户提问
-        String currentUserContent = "{\"role\":\"user\",\"content\":\"" + content + "\"}";
-        Request request = createLlmRequest(chatUrlString, true, currentUserContent);
+//        String currentUserContent = "{\"role\":\"user\",\"content\":\"" + content + "\"}";
+        Request request = createLlmRequest(chatUrlString, true, content);
         if (request == null) {
             return Flux.error(new RuntimeException("创建llm请求失败"));
         }

@@ -108,7 +108,7 @@ public class ResourceModel extends BaseSkeleton implements IServiceProvider {
     }
 
     @Override
-    public DataSet executeService(String serviceCode, KVCollection params) throws Exception {
+    public Object executeService(String serviceCode, KVCollection params) throws Exception {
 
         ServiceDefinition serviceDefinition = getServiceDefinition(serviceCode);
 

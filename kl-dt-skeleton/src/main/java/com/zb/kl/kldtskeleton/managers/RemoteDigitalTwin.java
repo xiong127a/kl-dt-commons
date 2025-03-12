@@ -33,7 +33,7 @@ public class RemoteDigitalTwin extends DigitalTwin {
     }
 
     @Override
-    public DataSet executeService(String serviceCode, KVCollection params) throws Exception {
+    public Object executeService(String serviceCode, KVCollection params) throws Exception {
 
         //check environment
         /*boolean isAddEntityReq = StringUtils.equals(ADD_TWIN_ENTITY_SERVICE, serviceCode);

@@ -38,7 +38,7 @@ import java.util.stream.Collectors;
         @KLPropertyDefinition(code = "name", name = "showName", description = "AspectModel show name", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(code = "description", name = "description", description = "AspectModel description", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"})
 })
-public abstract class BaseAspectModel extends BaseSkeleton implements IPropertyProvider, IServiceProvider {
+public abstract class BaseAspectModel extends BaseSkeleton implements IServiceProvider {
 
     private String category;
     protected static final String DESCRIPTION = "description";
@@ -76,7 +76,7 @@ public abstract class BaseAspectModel extends BaseSkeleton implements IPropertyP
      * @throws Exception the given service name not exist or thing is not in start status.
      */
     @Override
-    public DataSet executeService(String serviceCode, KVCollection params) throws Exception {
+    public Object executeService(String serviceCode, KVCollection params) throws Exception {
         ServiceDefinition serviceDefinition = getServiceDefinition(serviceCode);
 
         if (log.isDebugEnabled()) {

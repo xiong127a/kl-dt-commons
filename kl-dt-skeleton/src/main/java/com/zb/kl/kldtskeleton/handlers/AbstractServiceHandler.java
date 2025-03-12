@@ -52,7 +52,7 @@ public abstract class AbstractServiceHandler implements IServiceHandler {
     }
 
     @Override
-    public final DataSet processService(IServiceProvider serviceProvider, KVCollection params) throws Exception {
+    public final Object processService(IServiceProvider serviceProvider, KVCollection params) throws Exception {
         if (params == null) {
             params = new KVCollection();
         }
@@ -75,7 +75,7 @@ public abstract class AbstractServiceHandler implements IServiceHandler {
      * @return
      * @throws Exception
      */
-    protected abstract DataSet internalProcessService(IServiceProvider serviceProvider, KVCollection params) throws Exception;
+    protected abstract Object internalProcessService(IServiceProvider serviceProvider, KVCollection params) throws Exception;
 
     @Override
     public void setServiceImplementation(final ServiceImplementationDefinition serviceImpl) {

@@ -18,10 +18,13 @@ import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
 import com.zb.kl.kldtskeleton.eventrouting.EventRouter;
 import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
+import com.zb.kl.kldtskeleton.llm.ILLMService;
 import com.zb.kl.kldtskeleton.service.IEventProvider;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.BaseSkeleton;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
 import org.springframework.util.CollectionUtils;
@@ -39,6 +42,8 @@ import java.util.stream.Collectors;
  * @description: digital system
  */
 @Slf4j
+@Getter
+@Setter
 public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends BaseSkeleton implements IEventProvider, IServiceProvider {
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private final Map<String, EventDefinition> eventDefinitionMap = Maps.newHashMap();
@@ -51,6 +56,9 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
      */
     private String digitalSystemCode;
     private DigitalSystemDefinition definition;
+
+    private ILLMService llmService;
+
     /**
      * 连接参数
      */
@@ -76,10 +84,30 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
         return Class.forName(document.getSkeleton(), true, classLoader).asSubclass(DigitalSystem.class);
     }
 
+    private static Class<? extends ILLMService> getLLMService(DigitalSystemDefinition document) throws ClassNotFoundException {
+        if (null == document || null == document.getSkeleton()) {
+            return null;
+        }
+
+        ClassLoader classLoader = document.getClassLoader();
+        if (null == classLoader) {
+            classLoader = DigitalTwin.class.getClassLoader();
+        }
+
+        return Class.forName(document.getSkeleton(), true, classLoader).asSubclass(ILLMService.class);
+    }
+
+
     public static DigitalSystem<DigitalSystemConnParam> fromDocument(DigitalSystemDefinition definition) {
         try {
-            DigitalSystem digitalSystem = getSkeletonClass(definition).asSubclass(DigitalSystem.class).getDeclaredConstructor().newInstance();
-
+            DigitalSystem digitalSystem = null;
+            if("LLM".equals(definition.getDigitalSystemConnParam().get("dbType"))){
+                ILLMService service = getLLMService(definition).asSubclass(ILLMService.class).getDeclaredConstructor().newInstance();
+                service.getDigitalSystem().llmService = service;
+                digitalSystem = service.getDigitalSystem();
+            }else{
+                digitalSystem = getSkeletonClass(definition).asSubclass(DigitalSystem.class).getDeclaredConstructor().newInstance();
+            }
             digitalSystem.setDigitalSystemCode(definition.getCode());
             digitalSystem.setDefinition(definition);
             digitalSystem.setServiceDefinitionMap(definition.getServices());
@@ -220,7 +248,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
     }
 
     @Override
-    public DataSet executeService(String serviceCode, KVCollection params) throws Exception {
+    public Object executeService(String serviceCode, KVCollection params) throws Exception {
         params = getKvCollection(serviceCode, params);
 
         IServiceHandler handler = serviceHandlerCollection.get(serviceCode);

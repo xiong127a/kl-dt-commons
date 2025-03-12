@@ -991,7 +991,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         targetTwin.setCode(relationTwinCode);
 
         try (DigitalEntityReserver reserver = new DigitalEntityReserver(targetTwin, relationCode, serviceCode, params)) {
-            return digitalTwinManager.getEntity(getCode()).executeService(serviceCode, params);
+            return (DataSet) digitalTwinManager.getEntity(getCode()).executeService(serviceCode, params);
         }
     }
 
@@ -1037,7 +1037,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      * @throws Exception the given name not exist or thing is not in start status.
      */
     @Override
-    public DataSet executeService(String serviceCode, KVCollection params) throws Exception {
+    public Object executeService(String serviceCode, KVCollection params) throws Exception {
 
         //check environment
         boolean isAddEntityReq = StringUtils.equals(ADD_TWIN_ENTITY_SERVICE, serviceCode);
@@ -1233,6 +1233,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     BaseAspectModel baseAspectModel;
                     if (AspectType.DATA_TABLE.getName().equals(aspectDefinition.getCategory())) {
                         baseAspectModel = DataTableModel.fromDocument((AspectDefinition) aspectDefinition);
+                    }else if (AspectType.LLM.getName().equals(aspectDefinition.getCategory())) {
+                        if(aspectDefinition.getLlmType().equals(LLMType.CHAT)){
+                            baseAspectModel = ChatModel.fromDocument((AspectDefinition) aspectDefinition);
+                        }else{
+                            baseAspectModel = LLMModel.fromDocument((AspectDefinition) aspectDefinition);
+                        }
                     } else {
                         baseAspectModel = AspectModel.fromDocument((AspectDefinition) aspectDefinition);
                     }
@@ -1240,7 +1246,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     baseAspectModel.setDigitalTwin(this);
                     baseAspectModel.setDigitalTwinPropertyId(bindingDocument.getId());
                     baseAspectModel.setDigitalTwinPropertyName(propertyCode);
-                    baseAspectModel.initializeEntity();
+
+                    if (AspectType.LLM.getName().equals(aspectDefinition.getCategory()) &&
+                            baseAspectModel instanceof ChatModel chatModel &&
+                            aspectDefinition.getLlmType().equals(LLMType.CHAT)) {
+                        chatModel.initialize();
+                    }else{
+                        baseAspectModel.initializeEntity();
+                    }
 
                     DigitalTwinProperty prop = new DigitalTwinProperty(getCode(), propertyDefinitions.get(propertyCode), bindingDocument, baseAspectModel);
                     propertyCollection.put(propertyCode, prop);
@@ -1251,6 +1264,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     throw CommonException.error("Failed to initialize twin properties.");
                 }
             });
+
+
         }
     }
 
@@ -1419,7 +1434,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
                         try {
                             //TODO 获取入参
-                            DataSet resultDataSet = this.executeService(ruleCode, new KVCollection());
+                            DataSet resultDataSet = (DataSet) this.executeService(ruleCode, new KVCollection());
 
                             //TODO 获取执行结果
                             if ((boolean) resultDataSet.getFirstRow().getValue("result")) {
@@ -1504,7 +1519,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
                         try {
                             //TODO 获取入参
-                            DataSet resultDataSet = triggerTwin.executeService(ruleCode, new KVCollection());
+                            DataSet resultDataSet = (DataSet) triggerTwin.executeService(ruleCode, new KVCollection());
 
                             //TODO 获取执行结果
                             if ((boolean) resultDataSet.getFirstRow().getValue("result")) {
@@ -1614,7 +1629,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             IServiceHandler eventHandler = eventHandlerCollection.get(subDef.getCode());
             try {
-                DataSet resultDataSet = eventHandler.processService(this, dtEvent.getPayload());
+                DataSet resultDataSet = (DataSet) eventHandler.processService(this, dtEvent.getPayload());
             } catch (Exception e) {
                 log.error("DigitalTwin[" + getCode() + "] handler Event[" + dtEvent.getEventCode() + "] failed!", e);
             } finally {

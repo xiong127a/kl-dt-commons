@@ -479,7 +479,7 @@ public class DigitalTwinEntityService extends ResourceModel {
             kvCollection.put("sortCondition", new BasicJSONArray(jsonArray));
         }
 
-        return digitalTwin.executeService("filter", kvCollection);
+        return (DataSet) digitalTwin.executeService("filter", kvCollection);
     }
 
     @KLServiceDefinition(code = "pageFilter", name = "根据孪生体各属性面字段当前值，分页筛选过滤实体")
@@ -518,7 +518,7 @@ public class DigitalTwinEntityService extends ResourceModel {
         params.put("limitCount", new BasicBoolean(Boolean.FALSE));
         params.put("fillExtraInfo", new BasicBoolean(Boolean.TRUE));
 
-        DataSet filterResult = digitalTwin.executeService("filter", params);
+        DataSet filterResult = (DataSet) digitalTwin.executeService("filter", params);
 
         JSONObject result = new JSONObject();
         result.put("pageNum", pageNum);
@@ -601,7 +601,7 @@ public class DigitalTwinEntityService extends ResourceModel {
         kvCollection.put("organizationCode", new BasicString(organizationCode));
         kvCollection.put("filter", new BasicString(filter));
 
-        DataSet dataSet = digitalTwin.executeService("count", kvCollection);
+        DataSet dataSet = (DataSet) digitalTwin.executeService("count", kvCollection);
         if (dataSet.getData().isEmpty()) {
             return 0;
         }
