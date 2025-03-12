@@ -12,4 +12,8 @@ import com.zb.kl.kldtskeleton.entity.DynamicCreationTableInfo;
  **/
 @DS("igniteBuilder")
 public interface DynamicCreationTableInfoMapper extends BaseMapper<DynamicCreationTableInfo> {
+
+    Long selectCountByTableName(String tableName);
+
+    void deleteByTableName(String tableName);
 }

@@ -3269,7 +3269,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     public void deleteDataTable(String propCodes){
-        if(StrUtil.isEmpty(propCodes)){
+        if(StrUtil.isEmpty(propCodes) || propName2AspectCollection == null){
+            if(propName2AspectCollection == null){
+                log.error("==========================孪生体属性为空！========================");
+            }
             return;
         }
         String[] array = propCodes.split(",");
@@ -3280,9 +3283,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
             DataTableModel aspectModel = (DataTableModel) baseAspectModel;
             aspectModel.deleteTable();
-            propName2AspectCollection.remove(propCode);
-            propertyCollection.remove(propCode);
-            propertyBindingDefinitionMap.remove(propCode);
+//            propName2AspectCollection.remove(propCode);
+//            propertyCollection.remove(propCode);
+//            propertyBindingDefinitionMap.remove(propCode);
         }
     }
 

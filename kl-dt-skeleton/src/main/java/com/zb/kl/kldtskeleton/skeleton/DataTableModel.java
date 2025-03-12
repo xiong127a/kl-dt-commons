@@ -2,6 +2,7 @@ package com.zb.kl.kldtskeleton.skeleton;
 
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.dto.DataBaseTableInfo;
@@ -267,8 +268,11 @@ public class DataTableModel extends BaseAspectModel {
 
         DateTime dateTime = DateTime.now();
         // 表名入库
-        DynamicCreationTableInfo tableInfo = DynamicCreationTableInfo.builder().id(String.valueOf(idWorker.nextId())).tableName(tableName).createTime(dateTime).updateTime(dateTime).build();
-        tableInfoMapper.insert(tableInfo);
+        if(tableInfoMapper.selectCountByTableName(tableName) <= 0){
+            DynamicCreationTableInfo tableInfo = DynamicCreationTableInfo.builder().id(String.valueOf(idWorker.nextId())).tableName(tableName).createTime(dateTime).updateTime(dateTime).build();
+            tableInfoMapper.insert(tableInfo);
+        }
+
     }
 
     public String dataTypeToJdbcType(IBasicType defaultValue, IBasicType maxLength, String jdbcType, String updateSql){
@@ -832,6 +836,8 @@ public class DataTableModel extends BaseAspectModel {
         // 删除表结构
         String dropSql = "DROP TABLE IF EXISTS " + TABLE_SCHEMA + "." + tableName;
         KLJdbc.update(dropSql);
+
+        tableInfoMapper.deleteByTableName(tableName);
     }
 
     public void deleteTableByEntityCode(String abilityCode, String twinCode, String entityCode){
