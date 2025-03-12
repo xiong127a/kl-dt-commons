@@ -81,8 +81,8 @@ public class ChatModel extends LLMModel {
     }
 
     @KLServiceDefinition(code = "sendMessage", name = "发送消息", description = "对话")
-    @KLServiceResult(code = "result", name = "返回结果", description = "Map<列名, 值>", dataType = "JSON")
-    public JSONObject sendMessage(@KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId,
+    @KLServiceResult(code = "result", name = "返回结果", description = "返回结果", dataType = "String")
+    public String sendMessage(@KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId,
                                   @KLServiceParameter(code = "message", name = "提问消息", description = "消息提问", dataType = "STRING", extraInfos = {"isRequired:true"}) String message,
                                   @KLServiceParameter(code = "dataSourceId", name = "数据源id", description = "数据源id", dataType = "STRING", extraInfos = {"isRequired:true"}) String dataSourceId,
                                   @KLServiceParameter(code = "isAddHistory", name = "是否附带历史记录提问", description = "是否附带历史记录提问", dataType = "Boolean", extraInfos = {"isRequired:false"}) Boolean isAddHistory){
@@ -100,22 +100,14 @@ public class ChatModel extends LLMModel {
         message = getMessage(isAddHistory, conversation, mes);
         log.info("sendMessage sessionId={}, dataSourceId={}, message={}", sessionId, dataSourceId, message);
         // 调用大模型
-        Response<Object> response = sNoStreamLLM(message, dataSourceId);
+        String response = sNoStreamLLM(message, dataSourceId);
         log.info("调用，耗时：{}ms", s.elapsed(TimeUnit.MILLISECONDS));
         if(response == null){
-            return new JSONObject(new Response<>(300, "大模型请求失败"));
+            return "大模型调用失败";
         }
-        String content;
-        if(response.getCode() == Response.COMMON_FAILED){
-            // 将异常对话记录持久化
-            content = response.getMessage();
-        }else{
-            Object data = response.getData();
-            content = data.toString();
-        }
-        saveMessageToOpenTSDB(sessionId, mes, conversation, storeInfo, content);
+        saveMessageToOpenTSDB(sessionId, mes, conversation, storeInfo, response);
         log.info("save to openTSDB，耗时：{}ms", s.elapsed(TimeUnit.MILLISECONDS));
-        return new JSONObject(response);
+        return response;
     }
 
     /**

@@ -2,6 +2,7 @@ package com.zb.kl.kldtskeleton.managers;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.convert.Convert;
+import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.common.Constant;
@@ -65,7 +66,8 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
             // DIGITAL:SYSTEM:[abilityCode]:[digitalSystemId]
             if (digitalSystemInstanceId.equals(digitalSystemKey.split(":")[3])) {
                 digitalSystemConnParamObj = igniteCacheAble.getObjValue(digitalSystemKey);
-                abilityCode = digitalSystemKey.replace(Constant.DIGITAL_SYSTEM, "");
+                String[] parts = digitalSystemKey.split(":");;
+                abilityCode = parts[2];
                 break;
             }
         }
@@ -74,6 +76,7 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
             log.warn("缺少数据源定义[id={}]信息", digitalSystemInstanceId);
             return null;
         }
+        digitalSystemConnParamObj = JSON.parseObject(digitalSystemConnParamObj.toString());
         DigitalSystem<?> digitalSystem = initDigitalSystem(abilityCode, digitalSystemConnParamObj, digitalSystemInstanceId);
         put(digitalSystemInstanceId, digitalSystem);
 

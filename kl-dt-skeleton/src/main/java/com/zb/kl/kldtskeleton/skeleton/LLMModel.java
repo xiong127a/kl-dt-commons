@@ -91,7 +91,7 @@ public class LLMModel extends AspectModel {
     }
 
 
-    public Response<Object> sNoStreamLLM(String message, String dataSourceId){
+    public String sNoStreamLLM(String message, String dataSourceId){
         ILLMService illmService = getLlmService(dataSourceId);
         if(illmService == null){
             log.error("VLLMModel-chatNoStream Unknown ILLMService, digitalSystemId:" + dataSourceId);
@@ -101,20 +101,20 @@ public class LLMModel extends AspectModel {
     }
 
     @KLServiceDefinition(code = "noStreamLLM", name = "非流式", description = "对话")
-    @KLServiceResult(code = "result", name = "返回结果", description = "Map<列名, 值>", dataType = "JSON")
-    public JSONObject noStreamLLM(
+    @KLServiceResult(code = "result", name = "返回结果", description = "返回结果", dataType = "String")
+    public String noStreamLLM(
             @KLServiceParameter(code = "message", name = "提问消息", description = "消息提问", dataType = "STRING", extraInfos = {"isRequired:true"}) String message,
             @KLServiceParameter(code = "dataSourceId", name = "数据源id", description = "数据源id", dataType = "STRING", extraInfos = {"isRequired:true"}) String dataSourceId){
         if(message == null || message.isEmpty()){
-            return new JSONObject(new Response<>(300, "提问消息不能为空"));
+            return "提问消息不能为空";
         }
         if(dataSourceId == null || dataSourceId.isEmpty()){
-            return new JSONObject(new Response<>(300, "数据源id不能为空"));
+            return "数据源id不能为空";
         }
         message = packageMessage(message);
         log.info("noStreamLLM , dataSourceId={}, message={}", dataSourceId, message);
-        Response<Object> response = sNoStreamLLM(message, dataSourceId);
-        return new JSONObject(Objects.requireNonNullElseGet(response, () -> new Response<>(300, "大模型请求失败")));
+        String response = sNoStreamLLM(message, dataSourceId);
+        return Objects.requireNonNullElse(response, "大模型请求失败");
     }
 
     public String packageMessage(String message){

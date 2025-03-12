@@ -1,12 +1,10 @@
 package com.zb.kl.kldtconnector.llm;
 
-import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.EventCategory;
 import com.zb.kl.kldtmetadata.types.EventType;
 import com.zb.kl.kldtmetadata.types.OriginType;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
-import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystemConnParam;
 import com.zb.kl.kldtskeleton.llm.ILLMService;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -53,12 +51,10 @@ public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam> i
      * 非流式
      * @param content 用户提问
      * @return {"code":100000,"data":"<think>\n你好。","message":"大模型调用成功"}
-     * @throws Exception
      */
     @KLServiceDefinition(code = "chatNoStream", name = "chatNoStream", description = "非流式交互")
     @KLServiceResult(code = "result", name = "result", dataType = "STRING", description = "LLM返回结果")
-    public String chatNoStream(@KLServiceParameter(code = "content", name = "content", dataType = "STRING", extraInfos = {"isRequired: true"}) String content) throws Exception {
-//    public Response<Object> chatNoStream(@KLServiceParameter(code = "content", name = "content", dataType = "STRING", extraInfos = {"isRequired: true"}) String content) {
+    public String chatNoStream(@KLServiceParameter(code = "content", name = "content", dataType = "STRING", extraInfos = {"isRequired: true"}) String content) {
         if (!this.checkParams(content)) {
             throw new RuntimeException("Parameter content cannot be empty!,e.g. :你好，介绍下你自己 ");
         }

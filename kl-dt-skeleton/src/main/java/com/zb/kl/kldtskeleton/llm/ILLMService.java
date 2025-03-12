@@ -10,7 +10,7 @@ public interface ILLMService {
      * 非流式
      * @param content 请求内容
      */
-    Response<Object> chatNoStream(String content);
+    String chatNoStream(String content);
 
     /**
      * 流式
