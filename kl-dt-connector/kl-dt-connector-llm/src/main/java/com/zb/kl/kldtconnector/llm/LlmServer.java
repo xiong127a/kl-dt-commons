@@ -1,16 +1,14 @@
 package com.zb.kl.kldtconnector.llm;
 
-import cn.hutool.core.util.StrUtil;
+import com.alibaba.fastjson.JSONObject;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.*;
-import com.alibaba.fastjson.JSONObject;
 import okio.BufferedSource;
 import reactor.core.publisher.Flux;
 
 import javax.annotation.Resource;
-import java.io.IOException;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -47,16 +45,16 @@ public class LlmServer {
      * 创建大模型数据源连接http请求
      * @param urlString
      * @param streamFlag 是否流式
-     * @param content
+     * @param content {\"role\":\"user\",\"content\":\"" + content + "\"}
      * @return
      */
     private Request createLlmRequest(String urlString, Boolean streamFlag, String content) {
         try {
             //默认为非流式
-            if (streamFlag == null){
+            if (streamFlag == null) {
                 streamFlag = false;
             }
-            String requestBody = String.format("{\"stream\": %b,\"temperature\": %s, \"top_p\": %s, \"max_tokens\": %s, \"model\": \"%s\", \"messages\": [{\"content\": \"%s\", \"role\": \"user\"}]}",
+            String requestBody = String.format("{\"stream\": %b,\"temperature\": %s, \"top_p\": %s, \"max_tokens\": %s, \"model\": \"%s\", \"messages\": [%s]}",
                     streamFlag, customParam.getTemperature(), customParam.getTopP(), customParam.getMaxTokens(), customParam.getModel(), content);
             MediaType mediaType = MediaType.parse("application/json");
             RequestBody body = RequestBody.create(requestBody, mediaType);
@@ -74,53 +72,33 @@ public class LlmServer {
 
     /**
      * 会话-非流式
-     * @param sessionid 会话ID
      * @param content
      * @return
      */
-    public com.zb.kl.kldtcommons.utils.response.Response chatNoStream(String sessionid, String content) {
-        JSONObject jsonObject = new JSONObject();
-        // 从Ignite缓存中获取会话历史
-        String chatHistoryKey = "llm_chatHistory_" + sessionid;
-        String chatHistoryJson = "";
-        if(igniteCacheAble != null){
-            chatHistoryJson = igniteCacheAble.getString(chatHistoryKey);
-        }
-        StringBuilder historyBuilder = new StringBuilder();
-        if (StrUtil.isNotEmpty(chatHistoryJson)) {
-            historyBuilder.append(chatHistoryJson).append(",");
-        }
-        historyBuilder.append("{\"user\":\"").append(content).append("\"}");
+    public String chatNoStream(String content) {
+        JSONObject jsonObject;
 
         //e.g. http://192.168.20.67:3000/v1/chat/completions
         String chatUrlString = String.format("http://%s:%d/%s", customParam.getHost(), customParam.getPort(), customParam.getPath());
-        //Request request = createLlmRequest(chatUrlString, false, historyBuilder.toString());
-        Request request = createLlmRequest(chatUrlString, false, content);
+        //当前用户提问
+        String currentUserContent = "{\"role\":\"user\",\"content\":\"" + content + "\"}";
+        Request request = createLlmRequest(chatUrlString, false, currentUserContent);
         if (request == null) {
-            return com.zb.kl.kldtcommons.utils.response.Response.failure("创建llm请求失败");
+            log.error("创建llm请求失败");
+            return null;
         }
         try (Response response = okHttpClient.newCall(request).execute()) {
             if (response.isSuccessful()) {
                 String responseBody = response.body().string();
                 jsonObject = JSONObject.parseObject(responseBody);
                 // 提取choices中的message的content字段
-                String contentResponse = jsonObject.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content");
-                // 更新会话历史
-                if (chatHistoryJson != null) {
-                    historyBuilder.append(",");
-                }
-                historyBuilder.append("{\"model\":\"").append(contentResponse).append("\"}");
-                //将本次问答数据放入会话历史
-                if (igniteCacheAble != null){
-                    igniteCacheAble.addValue(chatHistoryKey, historyBuilder.toString());
-                }
-                return com.zb.kl.kldtcommons.utils.response.Response.success("大模型调用成功", contentResponse);
+                return jsonObject.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content");
             } else {
-                return com.zb.kl.kldtcommons.utils.response.Response.failure(String.format("请求失败,状态码为%d,错误信息为%s", response.code(), response.body().string()));
+                return String.format("请求失败,状态码为%d,错误信息为%s", response.code(), response.body());
             }
         } catch (Exception e) {
-            log.error("okHttpClient请求大模型异常,e={}", e);
-            return com.zb.kl.kldtcommons.utils.response.Response.failure("请求处理异常");
+            log.error("okHttpClient请求大模型异常,", e);
+            return "请求处理异常";
         }
     }
 
@@ -132,7 +110,10 @@ public class LlmServer {
     public Flux<String> chatStream(String content) {
         //e.g. http://192.168.20.67:3000/v1/chat/completions
         String chatUrlString = String.format("http://%s:%d/%s", customParam.getHost(), customParam.getPort(), customParam.getPath());
-        Request request = createLlmRequest(chatUrlString, true, content);
+
+        //当前用户提问
+        String currentUserContent = "{\"role\":\"user\",\"content\":\"" + content + "\"}";
+        Request request = createLlmRequest(chatUrlString, true, currentUserContent);
         if (request == null) {
             return Flux.error(new RuntimeException("创建llm请求失败"));
         }
@@ -169,32 +150,4 @@ public class LlmServer {
         });
     }
 
-    /**
-     * llm
-     * @param content
-     * @return
-     */
-    public JSONObject llmNoStream(String content) {
-        JSONObject jsonObject = new JSONObject();
-        String llmUrlString = String.format("http://%s:%d/%s", customParam.getHost(), customParam.getPort(), customParam.getPath());
-        Request request = createLlmRequest(llmUrlString, false, content);
-        if (request == null) {
-            return jsonObject;
-        }
-        try (Response response = okHttpClient.newCall(request).execute()) {
-            if (response.isSuccessful()) {
-                String responseBody = response.body().string();
-                jsonObject = JSONObject.parseObject(responseBody);
-                // 提取choices中的message的content字段
-                String contentResponse = jsonObject.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content");
-                jsonObject.clear();
-                jsonObject.put("content", contentResponse);
-            } else {
-                System.out.println("POST request not worked");
-            }
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-        return jsonObject;
-    }
 }

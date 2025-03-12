@@ -34,6 +34,7 @@ import org.json.JSONObject;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.sql.Types;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -70,7 +71,11 @@ public class DataTableModel extends BaseAspectModel {
     public void initializeEntity() {
         initializeProperties();
         initializeServiceHandlers();
-        createTable();
+        try{
+            createTable();
+        }catch (Exception e){
+            log.error("createTable error", e);
+        }
     }
 
     public void createTable(){
@@ -125,6 +130,9 @@ public class DataTableModel extends BaseAspectModel {
             List<String> add = new ArrayList<>(propertySet);
             add.removeAll(columnSet);
             for(String columnName : add){
+                if("CODE".equals(columnName) || "NAME".equals(columnName) || "DESCRIPTION".equals(columnName)){
+                    continue;
+                }
                 String addColumnSql = "ALTER TABLE " + tableName + " ADD COLUMN " + columnName; // " VARCHAR(255) DEFAULT '' NOT NULL
                 PropertyDefinition proDef = propertyMap.get(columnName);
                 DataType dataType = DataType.lookup(proDef.getDataType());
@@ -148,6 +156,9 @@ public class DataTableModel extends BaseAspectModel {
             }
             // 属性与表列名相同，但数据类型不同 ---> 修改
             for(String propertyCode : propertySet){
+                if("CODE".equals(propertyCode) || "NAME".equals(propertyCode) || "DESCRIPTION".equals(propertyCode)){
+                    continue;
+                }
                 // 属性定义
                 PropertyDefinition proDef = propertyMap.get(propertyCode);
                 // 表字段/长度
@@ -171,16 +182,18 @@ public class DataTableModel extends BaseAspectModel {
                 IBasicType defaultValue = proDef.getDefaultValue() ;
                 // 最大长度
                 IBasicType maxLength = proDef.getMaxLength();
-
-                if(DataType.toJdbcType(dataType) == dbType){
+                int jdbcTypeI = DataType.toJdbcType(dataType);
+                if(jdbcTypeI == dbType){
+                    if(Types.VARCHAR != jdbcTypeI && Types.CHAR != jdbcTypeI && Types.NVARCHAR != jdbcTypeI && Types.NCHAR != jdbcTypeI && Types.BINARY != jdbcTypeI && Types.VARBINARY != jdbcTypeI){
+                        continue;
+                    }
                     // 获取数据库中的列长度
                     Integer dbColumnLength = dbTableInfo.getColumnLength();
                     // 获取定义中的列长度
                     Integer definedLength = (maxLength != null && maxLength.getValue() != null) ? (int) maxLength.getValue() : null;
 
                     // 如果类型相同且长度相同，或者类型相同且没有长度定义，则跳过
-                    if ((dbColumnLength != null && dbColumnLength.equals(definedLength)) ||
-                            (dbColumnLength != null && definedLength == null)) {
+                    if ((dbColumnLength != null && dbColumnLength > 0) && (definedLength != null && definedLength > 0) && dbColumnLength.equals(definedLength)) {
                         continue;
                     }
                 }
@@ -229,21 +242,20 @@ public class DataTableModel extends BaseAspectModel {
             // 最大长度
             IBasicType maxLength = property.getMaxLength();
 
-            sql.append(property.getCode()).append(" ").append(jdbcType).append(" ");
             String defaultBlank = " , \n";
-
-            if(maxLength != null && maxLength.getValue() != null && (int)maxLength.getValue() > 0){
-                if("VARCHAR".equalsIgnoreCase(jdbcType) || "TEXT".equalsIgnoreCase(jdbcType)){
-                    sql.append("(").append(maxLength.getValue()).append(") ");
-                }
+            sql.append(property.getCode()).append(" ").append(jdbcType).append(" ");
+            Integer type = DataType.typeMapping.get(jdbcType.toUpperCase());
+            // 长度
+            String length = DataType.getSqlLength(maxLength, type);
+            if(length != null){
+                sql.append(length);
             }
-            if(defaultValue != null){
-                Object defValue = defaultValue.getValue();
-                if("VARCHAR".equalsIgnoreCase(jdbcType) || "CHAR".equalsIgnoreCase(jdbcType) || "TEXT".equalsIgnoreCase(jdbcType)) {
-                    String defaultValueStr = defaultValue.getValue().toString();
-                    defValue = "'" + defaultValueStr + "'";
+            // 默认值
+            if(defaultValue != null && defaultValue.getValue() != null){
+                String defaultValueStr = DataType.getSqlDefaultValue(defaultValue.getValue(), type);
+                if(defaultValueStr != null){
+                    sql.append(" DEFAULT ").append(defaultValueStr).append(" ");
                 }
-                sql.append(" DEFAULT ").append(defValue).append(" ");
             }
             sql.append(defaultBlank);
         }
@@ -260,18 +272,17 @@ public class DataTableModel extends BaseAspectModel {
     }
 
     public String dataTypeToJdbcType(IBasicType defaultValue, IBasicType maxLength, String jdbcType, String updateSql){
-        if(maxLength != null && maxLength.getValue() != null && (int)maxLength.getValue() > 0){
-            if("VARCHAR".equalsIgnoreCase(jdbcType) || "TEXT".equalsIgnoreCase(jdbcType)){
-                updateSql += "("+maxLength.getValue()+")";
-            }
+        Integer type = DataType.typeMapping.get(jdbcType.toUpperCase());
+        String length = DataType.getSqlLength(maxLength, type);
+        if(length != null){
+            updateSql += length;
         }
-//        if(defaultValue != null){
-//            Object defValue = defaultValue.getValue();
-//            if("VARCHAR".equalsIgnoreCase(jdbcType) || "CHAR".equalsIgnoreCase(jdbcType) || "TEXT".equalsIgnoreCase(jdbcType)) {
-//                String defaultValueStr = defaultValue.getValue().toString();
-//                defValue = "'" + defaultValueStr + "'";
+        // ALTER TABLE ADD COLUMN不支持默认值
+//        if(defaultValue != null && defaultValue.getValue() != null){
+//            String defaultValueStr = DataType.getSqlDefaultValue(defaultValue.getValue(), type);
+//            if(defaultValueStr != null){
+//                updateSql += " DEFAULT " + defaultValueStr + " ";
 //            }
-//            updateSql += " DEFAULT "+defValue+" ";
 //        }
         return updateSql;
     }

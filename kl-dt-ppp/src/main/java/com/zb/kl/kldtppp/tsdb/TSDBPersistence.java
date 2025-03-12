@@ -1,9 +1,13 @@
 package com.zb.kl.kldtppp.tsdb;
 
 import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtppp.entity.dto.TSDBLlmSaveDto;
 import com.zb.kl.kldtppp.entity.dto.TSDBMultiAspectQueryDto;
 import com.zb.kl.kldtppp.entity.dto.TSDBSaveDto;
 import com.zb.kl.kldtppp.entity.dto.TSDBSingleAspectQueryDto;
+
+import java.util.List;
+import java.util.Map;
 
 /**
  * @date 2024/8/23 14:57
@@ -31,4 +35,25 @@ public interface TSDBPersistence {
     DataSet get(TSDBSingleAspectQueryDto tsdbSingleAspectQueryDto);
 
     DataSet get(TSDBMultiAspectQueryDto tsdbMultiAspectQueryDto);
+
+
+    /**
+     * 保存LLM会话历史
+     *  {
+     *     "metric": "llmChatHistory_12", // 会话唯一标志:llmChatHistory_【sessionid】
+     *     "timestamp": 1346846405,
+     *     "value": "[{\"role\":\"system\",\"content\":\"你是一个医生\"},{\"role\":\"user\",\"content\":\"感冒发烧吃什么药副作用小\"},{\"role\":\"assistant\",\"content\":\"连花清瘟\",\"tool_calls\":null}]"
+     *  }
+     *
+     * @param tsdbLlmSaveDto
+     * @return
+     */
+    boolean saveLlmChatHistory(TSDBLlmSaveDto tsdbLlmSaveDto);
+
+    /**
+     * 通过sessionid查询大模型会话历史数据
+     * @param sessionid
+     * @return
+     */
+    List<Map<String, Object>> getLlmChatHistory(String sessionid);
 }

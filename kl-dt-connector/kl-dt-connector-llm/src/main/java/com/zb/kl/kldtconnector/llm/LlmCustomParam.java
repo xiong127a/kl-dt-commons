@@ -36,4 +36,6 @@ public class LlmCustomParam implements Serializable {
     //最大token数:8000
     protected String maxTokens;
 
+    private Object other; // 新增other字段
+
 }

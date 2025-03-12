@@ -2,6 +2,7 @@ package com.zb.kl.kldtmetadata.metadata;
 
 import com.alibaba.fastjson.JSON;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLUnvalid;
+import com.zb.kl.kldtmetadata.types.LLMType;
 import com.zb.kl.kldtmetadata.types.ModelType;
 import com.zb.kl.kldtmetadata.types.OriginType;
 import lombok.Data;
@@ -60,6 +61,7 @@ public class AspectDefinition extends BaseModelDefinition {
         AspectDefinition model = new AspectDefinition();
         buildBase(model);
 
+        model.setLlmType(this.getLlmType());
         model.setCategory(category);
         if (StringUtils.isBlank(this.getSkeleton())) {
             model.setSkeleton(base.getSkeleton());

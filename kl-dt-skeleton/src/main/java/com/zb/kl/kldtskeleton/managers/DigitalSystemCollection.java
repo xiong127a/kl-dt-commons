@@ -2,7 +2,6 @@ package com.zb.kl.kldtskeleton.managers;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.convert.Convert;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.common.Constant;
@@ -62,20 +61,19 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
         Object digitalSystemConnParamObj = null;
         String abilityCode = null;
         for (String digitalSystemKey : digitalSystemKeys) {
-            digitalSystemConnParamObj = igniteCacheAble.getHashValue(digitalSystemKey, digitalSystemInstanceId);
 
-            if (null != digitalSystemConnParamObj) {
+            // DIGITAL:SYSTEM:[abilityCode]:[digitalSystemId]
+            if (digitalSystemInstanceId.equals(digitalSystemKey.split(":")[3])) {
+                digitalSystemConnParamObj = igniteCacheAble.getObjValue(digitalSystemKey);
                 abilityCode = digitalSystemKey.replace(Constant.DIGITAL_SYSTEM, "");
                 break;
             }
         }
 
-        if (null == digitalSystemConnParamObj) {
-            log.warn("Digital system [{}] connection params doesn't existed.", key);
-
+        if (null == digitalSystemConnParamObj){
+            log.warn("缺少数据源定义[id={}]信息", digitalSystemInstanceId);
             return null;
         }
-
         DigitalSystem<?> digitalSystem = initDigitalSystem(abilityCode, digitalSystemConnParamObj, digitalSystemInstanceId);
         put(digitalSystemInstanceId, digitalSystem);
 
@@ -86,14 +84,12 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
 
     @NotNull
     public DigitalSystem<?> initDigitalSystem(String abilityCode, Object digitalSystemConnParamObj, String digitalSystemInstanceId) {
-        Map<String, Object> digitalSystemConnParam;
-        try {
-            digitalSystemConnParam = objectMapper.readValue(Convert.toStr(digitalSystemConnParamObj), new TypeReference<>() {
-            });
-        } catch (JsonProcessingException e) {
-            log.error("Deserialize digitalSystemConnParam error", e);
+        Map<String, Object> digitalSystemConnParam = objectMapper.convertValue(digitalSystemConnParamObj, new TypeReference<>() {
+        });
 
-            throw new RuntimeException(e);
+        // vllm -> LLM (数据源类型 -> 数字系统服务)
+        if ("VLLM".equals(digitalSystemConnParam.get("dbType"))) {
+            digitalSystemConnParam.put("dbType", "LLM");
         }
         DigitalSystemDefinition digitalSystemDefinition = digitalSystemParser.get(Convert.toStr(digitalSystemConnParam.get("dbType")));
         DigitalSystemDefinition newDefinition = BeanUtil.copyProperties(digitalSystemDefinition, DigitalSystemDefinition.class);
@@ -109,9 +105,9 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
         digitalSystem.initializeEntity();
         digitalSystem.setAbilityCode(abilityCode);
 
-        if (null != digitalSystemInstanceId) {
-            cacheInstanceHost(digitalSystemInstanceId);
-        }
+//        if (null != digitalSystemInstanceId) {
+//            cacheInstanceHost(digitalSystemInstanceId);
+//        }
 
         return digitalSystem;
     }
