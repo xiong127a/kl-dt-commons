@@ -67,6 +67,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.mozilla.javascript.Scriptable;
+import org.slf4j.MDC;
 
 import javax.validation.constraints.NotNull;
 import java.time.Instant;
@@ -333,6 +334,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             dataSet.setSchema(new DataSchemaDefinition(Lists.newArrayList(
                     new FieldDefinition("relationCode", "relationCode", "relationCode", DataType.STRING),
                     new FieldDefinition("relationName", "relationName", "relationName", DataType.STRING),
+                    new FieldDefinition("abilityCode", "abilityCode", "abilityCode", DataType.STRING),
                     new FieldDefinition("twinCode", "twinCode", "twinCode", DataType.STRING),
                     new FieldDefinition("twinId", "twinId", "twinId", DataType.STRING),
                     new FieldDefinition("entityCode", "entityCode", "entityCode", DataType.STRING),
@@ -367,9 +369,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         KVCollection kvCollection = new KVCollection();
         kvCollection.put("relationCode", new BasicString(associationEntity.getRelationCode()));
         kvCollection.put("relationName", new BasicString(associationEntity.getRelationName()));
+        kvCollection.put("abilityCode", new BasicString(associationEntity.getAbilityCode()));
         kvCollection.put("twinCode", new BasicString(associationEntity.getTwinCode()));
         kvCollection.put("twinId", new BasicString(associationEntity.getTwinId()));
         kvCollection.put("entityCode", new BasicString(associationEntity.getEntityCode()));
+        kvCollection.put("relationAbilityCode", new BasicString(associationEntity.getRelationAbilityCode()));
         kvCollection.put("relationTwinCode", new BasicString(associationEntity.getRelationTwinCode()));
         kvCollection.put("linkType", new BasicString(associationEntity.getLinkType().name()));
 
@@ -1430,7 +1434,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                                 .entityCode(twinEntity.getEntityCode())
                                 .entityDataId(twinEntity.getEntityDataId())
                                 .abilityCode(twinEntity.getAbilityCode())
-                                .twinCode(twinEntity.getTwinCode()).build());
+                                .twinCode(twinEntity.getTwinCode())
+                                .serviceCode(ruleCode)
+                                .build());
+
+                        MDC.put("traceId",UUID.randomUUID().toString());
 
                         try {
                             //TODO 获取入参
@@ -1444,6 +1452,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                             log.error("DigitalTwin[" + getCode() + "] handler service[" + ruleCode + "] failed!", e);
                         } finally {
                             ThreadLocalUtil.clear();
+                            MDC.clear();
                         }
                     }
                 }
@@ -1625,15 +1634,19 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     .entityCode(twinEntity.getEntityCode())
                     .entityDataId(twinEntity.getEntityDataId())
                     .abilityCode(twinEntity.getAbilityCode())
-                    .twinCode(getCode()).build());
+                    .twinCode(getCode())
+                    .serviceCode(subDef.getCode())
+                    .build());
 
             IServiceHandler eventHandler = eventHandlerCollection.get(subDef.getCode());
             try {
+                MDC.put("traceId",UUID.randomUUID().toString());
                 DataSet resultDataSet = (DataSet) eventHandler.processService(this, dtEvent.getPayload());
             } catch (Exception e) {
                 log.error("DigitalTwin[" + getCode() + "] handler Event[" + dtEvent.getEventCode() + "] failed!", e);
             } finally {
                 ThreadLocalUtil.clear();
+                MDC.clear();
             }
         }
     }
@@ -1761,8 +1774,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             AssociationEntity newAssociationEntity = AssociationEntity.builder()
                     .relationCode(relationCode)
                     .relationName(relationshipDefinition.getName())
+                    .abilityCode(getAbilityCode())
                     .twinCode(getCode())
                     .twinId(getId())
+                    .relationAbilityCode(dbRelationTwinEntity.getAbilityCode())
                     .relationTwinCode(dbRelationTwinEntity.getTwinCode())
                     .entityCode(ThreadLocalUtil.getEntityCode())
                     .entityName(dbRelationTwinEntity.getEntityName())

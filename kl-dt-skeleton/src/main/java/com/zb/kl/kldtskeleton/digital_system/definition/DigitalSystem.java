@@ -45,7 +45,7 @@ import java.util.stream.Collectors;
 @Getter
 @Setter
 public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends BaseSkeleton implements IEventProvider, IServiceProvider {
-    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final ObjectMapper objectMapper = new ObjectMapper();
     private final Map<String, EventDefinition> eventDefinitionMap = Maps.newHashMap();
     /**
      * 能力中心 code
@@ -180,7 +180,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
     public void initializeEntity() {
         try {
             Class<? extends DigitalSystemConnParam> connectionClazz = Class.forName(getTypeClass().getName()).asSubclass(DigitalSystemConnParam.class);
-            DigitalSystemConnParam digitalSystemConnection = OBJECT_MAPPER.convertValue(definition.getDigitalSystemConnParam(), connectionClazz);
+            DigitalSystemConnParam digitalSystemConnection = objectMapper.convertValue(definition.getDigitalSystemConnParam(), connectionClazz);
 
             //todo 数字系统管理器中使用code作为键,定义中也使用code作为键
             setConnParam((T) digitalSystemConnection);

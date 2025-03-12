@@ -1,7 +1,6 @@
 package com.zb.kl.kldtskeleton.handlers.adapters;
 
 import cn.hutool.core.convert.Convert;
-import cn.hutool.http.HttpUtil;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Maps;
@@ -16,8 +15,8 @@ import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.handlers.DSLConverter;
 import com.zb.kl.kldtskeleton.handlers.ValueConverter;
 import com.zb.kl.kldtskeleton.managers.RemoteDigitalTwin;
+import com.zb.kl.kldtskeleton.resource.utils.HttpUtilities;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
-import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.Setter;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -156,18 +155,15 @@ public final class RemoteFunction implements Function {
             String responseStr;
             Map<String, Object> requestParams = Maps.newHashMap();
             values.forEach((requestName,ibasicType) -> requestParams.put(requestName,ibasicType.getValue()));
-            try (DigitalEntityReserver reserver = new DigitalEntityReserver(target, relationCode, name, values)) {
+            try (DigitalEntityReserver entityReserver = new DigitalEntityReserver(target, relationCode, name, values)) {
 
-                String entityCode = "entityCode";
-                if (!requestParams.containsKey(entityCode)){
-                    //It's check whether it has Entity code.
-                    requestParams.put("entityCode", ThreadLocalUtil.getEntityCode());
-                }
-
-                requestParams.put("abilityCode", ThreadLocalUtil.getAbilityCode());
+                // 设置关联实体，关联实体对应的能力中心
+                requestParams.put("entityCode", entityReserver.getCurrent().getEntityCode());
+                requestParams.put("abilityCode", entityReserver.getCurrent().getAbilityCode());
 
                 /*2. execute service*/
-                responseStr = HttpUtil.post(target.getHostAddress() + ":7667/kunlun/dt/api/entity/" + target.getCode() + "/Services/" + name, objectMapper.writeValueAsString(requestParams));
+                String url = String.format("%s:7667/kunlun/dt/api/entity/%s/Services/%s", target.getHostAddress(), target.getCode(), name);
+                responseStr = HttpUtilities.postWithTrace(url, objectMapper.writeValueAsString(requestParams));
             }
 
             Map<String, Object> responseMap = objectMapper.readValue(responseStr, new TypeReference<>() {

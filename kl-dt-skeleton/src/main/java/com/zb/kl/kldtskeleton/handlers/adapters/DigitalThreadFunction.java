@@ -1,7 +1,6 @@
 package com.zb.kl.kldtskeleton.handlers.adapters;
 
 import cn.hutool.core.convert.Convert;
-import cn.hutool.http.HttpUtil;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -10,6 +9,7 @@ import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import com.zb.kl.kldtskeleton.handlers.ValueConverter;
+import com.zb.kl.kldtskeleton.resource.utils.HttpUtilities;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -66,7 +66,7 @@ public class DigitalThreadFunction implements Function {
                 requestMap.put("digitalThreadCode", digitalThreadCode);
                 requestMap.put("startParams", paramValue);
 
-                String responseStr = HttpUtil.post(SpringContextUtil.getBean(YmlPropConfig.class).getGatewayUrl()
+                String responseStr = HttpUtilities.postWithTrace(SpringContextUtil.getBean(YmlPropConfig.class).getGatewayUrl()
                         + "/twin/startDigitalThreadByCode", objectMapper.writeValueAsString(requestMap));
                 Map<String, Object> responseMap = objectMapper.readValue(responseStr, new TypeReference<>() {
                 });

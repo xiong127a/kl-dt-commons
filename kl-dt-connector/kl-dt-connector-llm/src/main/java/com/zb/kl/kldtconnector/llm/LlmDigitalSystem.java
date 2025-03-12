@@ -12,9 +12,6 @@ import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import reactor.core.publisher.Flux;
 
-import java.util.concurrent.Executor;
-import java.util.concurrent.Executors;
-
 /**
  * @description: LLM digital system
  */
@@ -59,7 +56,9 @@ public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam> i
      * @throws Exception
      */
     @KLServiceDefinition(code = "chatNoStream", name = "chatNoStream", description = "非流式交互")
-    public Response<Object> chatNoStream(@KLServiceParameter(code = "content", name = "content", dataType = "STRING", extraInfos = {"isRequired: true"}) String content) {
+    @KLServiceResult(code = "result", name = "result", dataType = "STRING", description = "LLM返回结果")
+    public String chatNoStream(@KLServiceParameter(code = "content", name = "content", dataType = "STRING", extraInfos = {"isRequired: true"}) String content) throws Exception {
+//    public Response<Object> chatNoStream(@KLServiceParameter(code = "content", name = "content", dataType = "STRING", extraInfos = {"isRequired: true"}) String content) {
         if (!this.checkParams(content)) {
             throw new RuntimeException("Parameter content cannot be empty!,e.g. :你好，介绍下你自己 ");
         }

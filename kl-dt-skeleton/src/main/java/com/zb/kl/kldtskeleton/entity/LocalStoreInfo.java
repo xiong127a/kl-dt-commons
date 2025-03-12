@@ -19,6 +19,7 @@ import java.util.Objects;
 @Builder
 @Data
 public class LocalStoreInfo implements Cloneable {
+    private String serviceCode;
 
     private String entityCode;
 
