@@ -76,7 +76,6 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
             log.warn("缺少数据源定义[id={}]信息", digitalSystemInstanceId);
             return null;
         }
-        digitalSystemConnParamObj = JSON.parseObject(digitalSystemConnParamObj.toString());
         DigitalSystem<?> digitalSystem = initDigitalSystem(abilityCode, digitalSystemConnParamObj, digitalSystemInstanceId);
         put(digitalSystemInstanceId, digitalSystem);
 

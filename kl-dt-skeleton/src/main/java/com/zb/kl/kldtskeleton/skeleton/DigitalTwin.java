@@ -2812,7 +2812,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         TSDBSingleAspectQueryDto tsdbSingleAspectQueryDto = BeanUtil.copyProperties(tsdbCommonQueryDto, TSDBSingleAspectQueryDto.class);
         tsdbSingleAspectQueryDto.setTwinPropCode(twinPropCode);
         BaseAspectModel baseAspectModel = propName2AspectCollection.get(twinPropCode);
-        if (baseAspectModel.getModelType().equals(ModelType.DataTable)) {
+        if ("数据表".equals(baseAspectModel.getBaseModelDef().getCategory())) {
             throw new RuntimeException("数据表模型暂不支持");
         }
         AspectModel aspectModel = (AspectModel) baseAspectModel;
@@ -2868,7 +2868,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         for (Map.Entry<String, BaseAspectModel> aspectModelEntry : propName2AspectCollection.entrySet()) {
             String propCode = aspectModelEntry.getKey();
             BaseAspectModel aspectModel = aspectModelEntry.getValue();
-            if (aspectModel.getModelType().equals(ModelType.DataTable)) {
+            if ("数据表".equals(aspectModel.getBaseModelDef().getCategory())) {
                 continue;
             }
             propCodesAapectFieldsMap.put(propCode, aspectModel.getPropertyDefinitions());
@@ -2949,7 +2949,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
                 String propertyCode = aspectModelEntry.getKey();
                 BaseAspectModel baseAspectModel = aspectModelEntry.getValue();
-                if (baseAspectModel.getModelType().equals(ModelType.DataTable)) {
+                if ("数据表".equals(baseAspectModel.getBaseModelDef().getCategory())) {
                     continue;
                 }
                 AspectModel aspectModel = (AspectModel) baseAspectModel;
@@ -3195,7 +3195,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         } else {
             for (Map.Entry<String, BaseAspectModel> aspectModelEntry : propName2AspectCollection.entrySet()) {
                 BaseAspectModel baseAspectModel = aspectModelEntry.getValue();
-                if (!baseAspectModel.getModelType().equals(ModelType.DataTable)) {
+                if (!"数据表".equals(baseAspectModel.getBaseModelDef().getCategory())){
                     continue;
                 }
                 DataTableModel aspectModel = (DataTableModel) baseAspectModel;
@@ -3219,7 +3219,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         if (dataTableModel == null) {
             throw CommonException.error(String.format("Twin[twinCode=%s] not found DataTableModel[propCode=%s]", getCode(), propCode));
         }
-        if (!dataTableModel.getModelType().equals(ModelType.DataTable)) {
+        if (!"数据表".equals(dataTableModel.getBaseModelDef().getCategory())) {
             throw CommonException.error(String.format("Twin[twinCode=%s] this Model[propCode=%s] not DataTableModel", getCode(), propCode));
         }
         return ((DataTableModel) dataTableModel).addOrUpdateData(dataJson);
@@ -3235,7 +3235,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         if (dataTableModel == null) {
             throw CommonException.error(String.format("Twin[twinCode=%s] not found DataTableModel[propCode=%s]", getCode(), propCode));
         }
-        if (!dataTableModel.getModelType().equals(ModelType.DataTable)) {
+        if (!"数据表".equals(dataTableModel.getBaseModelDef().getCategory())) {
             throw CommonException.error(String.format("Twin[twinCode=%s] this Model[propCode=%s] not DataTableModel", getCode(), propCode));
         }
         return ((DataTableModel) dataTableModel).dataTableDelete(id);
@@ -3251,7 +3251,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         if (dataTableModel == null) {
             throw CommonException.error(String.format("Twin[twinCode=%s] not found DataTableModel[propCode=%s]", getCode(), propCode));
         }
-        if (!dataTableModel.getModelType().equals(ModelType.DataTable)) {
+        if (!"数据表".equals(dataTableModel.getBaseModelDef().getCategory())) {
             throw CommonException.error(String.format("Twin[twinCode=%s] this Model[propCode=%s] not DataTableModel", getCode(), propCode));
         }
         return ((DataTableModel) dataTableModel).dataDetails(id);
@@ -3260,7 +3260,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public void deleteTableByEntityCode(String abilityCode, String entityCode){
         for (Map.Entry<String, BaseAspectModel> aspectModelEntry : propName2AspectCollection.entrySet()) {
             BaseAspectModel baseAspectModel = aspectModelEntry.getValue();
-            if (!baseAspectModel.getModelType().equals(ModelType.DataTable)) {
+            if (!"数据表".equals(baseAspectModel.getBaseModelDef().getCategory())){
                 continue;
             }
             DataTableModel aspectModel = (DataTableModel) baseAspectModel;

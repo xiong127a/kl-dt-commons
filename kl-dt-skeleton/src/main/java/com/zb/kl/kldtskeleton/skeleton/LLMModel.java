@@ -3,7 +3,6 @@ package com.zb.kl.kldtskeleton.skeleton;
 import com.alibaba.fastjson.JSONArray;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
-import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.AspectDefinition;
 import com.zb.kl.kldtmetadata.metadata.BaseModelDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLAspectModel;
@@ -11,7 +10,6 @@ import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
 import com.zb.kl.kldtmetadata.types.AspectType;
-import com.zb.kl.kldtmetadata.types.ModelType;
 import com.zb.kl.kldtmetadata.utils.EntityUtilities;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.llm.ILLMService;
@@ -22,7 +20,6 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import lombok.extern.slf4j.Slf4j;
-import org.json.JSONObject;
 import reactor.core.publisher.Flux;
 
 import java.util.Objects;
@@ -58,12 +55,6 @@ public class LLMModel extends AspectModel {
     @Override
     protected Class<? extends BaseAspectModel> getModelSkeletonClass(BaseModelDefinition baseModelDefinition) {
         return LLMModel.class;
-    }
-
-
-    @Override
-    public ModelType getModelType() {
-        return ModelType.LLM;
     }
 
 

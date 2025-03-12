@@ -230,4 +230,11 @@ public class ChatModel extends LLMModel {
         return flux;
     }
 
+    @KLServiceDefinition(code = "conversationRecord", name = "获取对话记录", description = "获取大模型历史对话记录")
+    @KLServiceResult(code = "result", name = "返回结果", description = "返回结果", dataType = "JSON")
+    public JSONObject conversationRecord(@KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId){
+        Conversation conversation = getConversation(sessionId);
+        return conversation.toJson();
+    }
+
 }

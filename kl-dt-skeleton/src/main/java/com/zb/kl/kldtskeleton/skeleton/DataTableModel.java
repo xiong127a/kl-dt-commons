@@ -305,7 +305,7 @@ public class DataTableModel extends BaseAspectModel {
 
     @Override
     public ModelType getModelType() {
-        return ModelType.DataTable;
+        return ModelType.AspectModel;
     }
 
     public boolean hasProperty(String propertyName) {

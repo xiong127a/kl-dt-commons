@@ -2,14 +2,13 @@ package com.zb.kl.kldtskeleton.llm;
 
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
+import org.json.JSONObject;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -42,7 +41,7 @@ public class Conversation {
         return history.substring(0, Math.min(history.length(), 100)) + "...";
     }
 
-    public String toJson(){
+    public JSONObject toJson(){
         JSONObject json = new JSONObject();
         if(qaUnits != null && !qaUnits.isEmpty()){
             json.put("qaUnits", JSON.toJSON(qaUnits));
@@ -51,7 +50,7 @@ public class Conversation {
             json.put("sessionName", sessionName);
         }
         json.put("sessionId", sessionId);
-        return json.toJSONString();
+        return json;
     }
 
     /**
@@ -94,15 +93,15 @@ public class Conversation {
     }
 
     public void fromJson(String json){
-        JSONObject jsonObject = JSON.parseObject(json);
-        if(jsonObject.containsKey("qaUnits")){
+        JSONObject jsonObject = new JSONObject(json);
+        if(jsonObject.has("qaUnits")){
             List<QAUnit> qaUnits = JSON.parseArray(jsonObject.getString("qaUnits"), QAUnit.class);
             this.qaUnits.addAll(qaUnits);
         }
-        if(jsonObject.containsKey("sessionName")){
+        if(jsonObject.has("sessionName")){
             this.sessionName = jsonObject.getString("sessionName");
         }
-        if(jsonObject.containsKey("sessionId")){
+        if(jsonObject.has("sessionId")){
             this.sessionId = jsonObject.getString("sessionId");
         }
     }
@@ -115,11 +114,11 @@ public class Conversation {
                 .setAnswer(new Message().setRole("assistant").setContent("我是机器人")));
         conversation.addQAUnit(new QAUnit().setQuestion(new Message().setRole("user").setContent("你都会做什么"))
                 .setAnswer(new Message().setRole("assistant").setContent("什么都会")));
-        String json = conversation.toJson();
+        JSONObject json = conversation.toJson();
         System.out.println(json);
 
         Conversation c1 = new Conversation();
-        c1.fromJson(json);
+        c1.fromJson(json.toString());
         System.out.println(JSON.toJSONString(c1));
 
         System.out.println(c1.qAUnitToJSON());
