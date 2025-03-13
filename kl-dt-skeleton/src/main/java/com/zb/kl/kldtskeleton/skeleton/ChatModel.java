@@ -4,7 +4,6 @@ import com.alibaba.fastjson.JSONArray;
 import com.google.common.base.Stopwatch;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
-import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.AspectDefinition;
 import com.zb.kl.kldtmetadata.metadata.BaseModelDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLAspectModel;
@@ -194,7 +193,7 @@ public class ChatModel extends LLMModel {
     }
 
     @KLServiceDefinition(code = "sendMessageStream", name = "发送消息-流", description = "对话")
-    @KLServiceResult(code = "result", name = "返回结果", description = "以流的形式返回", dataType = "Flux")
+    @KLServiceResult(code = "result", name = "返回结果", description = "以流的形式返回", dataType = "Stream")
     public Flux<String> sendMessageStream(@KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId,
                                           @KLServiceParameter(code = "message", name = "提问消息", description = "消息提问", dataType = "STRING", extraInfos = {"isRequired:true"}) String message,
                                           @KLServiceParameter(code = "dataSourceId", name = "数据源id", description = "数据源id", dataType = "STRING", extraInfos = {"isRequired:true"}) String dataSourceId,

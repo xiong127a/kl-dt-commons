@@ -57,7 +57,7 @@ public enum DataType implements Serializable {
     IMAGE(35, "Image"),
     AUDIO(36, "Audio"),
     VIDEO(37, "Video"),
-    FLUX(38, "Flux")
+    STREAM(38, "Stream")
     ;
 
     public static final Map<String, Integer> typeMapping = new HashMap<>();
@@ -267,7 +267,7 @@ public enum DataType implements Serializable {
                     return BasicJSON.convertFromObject(data);
                 case ENUM:
                     return BasicEnum.convertFromObject(data);
-                case FLUX:
+                case STREAM:
                     return BasicFlux.convertFromObject(data);
                 default:
                     return BasicString.convertFromObject(data);

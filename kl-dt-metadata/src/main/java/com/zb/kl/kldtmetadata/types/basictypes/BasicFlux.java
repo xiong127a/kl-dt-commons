@@ -77,7 +77,7 @@ public class BasicFlux implements IBasicType<BasicFlux, Object>, Cloneable{
 
     @Override
     public DataType getDataType() {
-        return DataType.FLUX;
+        return DataType.STREAM;
     }
 
     @Override
