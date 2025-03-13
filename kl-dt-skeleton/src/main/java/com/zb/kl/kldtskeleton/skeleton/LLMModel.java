@@ -126,7 +126,7 @@ public class LLMModel extends AspectModel {
     }
 
     @KLServiceDefinition(code = "streamLLM", name = "流式", description = "对话")
-    @KLServiceResult(code = "result", name = "返回结果", description = "以流的形式返回", dataType = "Flux")
+    @KLServiceResult(code = "result", name = "返回结果", description = "以流的形式返回", dataType = "Stream")
     public Flux<String> streamLLM(
             @KLServiceParameter(code = "message", name = "提问消息", description = "消息提问", dataType = "STRING", extraInfos = {"isRequired:true"}) String message,
             @KLServiceParameter(code = "dataSourceId", name = "数据源id", description = "数据源id", dataType = "STRING", extraInfos = {"isRequired:true"}) String dataSourceId){

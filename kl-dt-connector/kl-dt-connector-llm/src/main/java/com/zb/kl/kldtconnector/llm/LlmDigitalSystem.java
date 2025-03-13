@@ -72,6 +72,7 @@ public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam> i
      * @throws Exception
      */
     @KLServiceDefinition(code = "chatStream", name = "chatStream", description = "流式交互")
+    @KLServiceResult(code = "result", name = "result", dataType = "STREAM", description = "LLM返回结果")
     public Flux<String> chatStream(@KLServiceParameter(code = "content", name = "content", dataType = "STRING", extraInfos = {"isRequired: true"}) String content) {
         return llmServer.chatStream(content);
     }
