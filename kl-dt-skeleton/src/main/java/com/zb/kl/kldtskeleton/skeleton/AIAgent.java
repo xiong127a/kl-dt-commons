@@ -33,6 +33,11 @@ import java.util.*;
  * @description
  **/
 
+@Slf4j
+@Getter
+@Setter
+@Accessors(chain = true)
+@FieldDefaults(level = AccessLevel.PRIVATE)
 @KLConfigurationTables(definitions = {
         @KLConfigurationTable(code = "prompt", name = "提示词", description = "提示词", hidden = false, multiRow = false, order = 0, items = {
                 @KLFieldDefinition(code = "systemPrompt", name = "系统提示词", dataType = "STRING", description = "系统提示词", ordinal = 1),
@@ -45,11 +50,6 @@ import java.util.*;
                 @KLFieldDefinition(code = "toolCodeArray", name = "工具编码集合", dataType = "STRING_ARRAY", description = "当前智能体可用的工具编码集合", ordinal = 1)
         })
 })
-@Slf4j
-@Getter
-@Setter
-@Accessors(chain = true)
-@FieldDefaults(level = AccessLevel.PRIVATE)
 @KLDigitalTwin(code = "AIAgent", name = "通用智能体", description = "通用智能体")
 public class AIAgent extends DigitalTwin {
 
@@ -130,6 +130,7 @@ public class AIAgent extends DigitalTwin {
             t.setContent(message);
             tsdbPersistence.saveLlmChatHistory(t);
 
+            // 会话列表
             LLMChat llmChat = llmChatMapper.getLLMChatByUserAndSessionId(userId, sessionId);
             if(llmChat == null){
                 llmChat = new LLMChat();
