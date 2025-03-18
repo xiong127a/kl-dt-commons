@@ -1,9 +1,6 @@
 package com.zb.kl.kldtskeleton.parser.configurations;
 
-import com.zb.kl.kldtskeleton.parser.InternalAspectParser;
-import com.zb.kl.kldtskeleton.parser.InternalDigitalSystemParser;
-import com.zb.kl.kldtskeleton.parser.InternalResourceParser;
-import com.zb.kl.kldtskeleton.parser.InternalTwinningParser;
+import com.zb.kl.kldtskeleton.parser.*;
 import com.zb.kl.kldtskeleton.parser.managers.*;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
@@ -68,6 +65,21 @@ public class InternalModelConfiguration {
     @ConditionalOnMissingBean
     public InternalResourceParser internalResourceParser() {
         return new InternalResourceParser();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public InternalAiToolsManager internalAiToolManager(InternalAiToolsParser internalAiToolsParser) {
+        System.out.println("InternalAiToolsManager bean init ~~~");
+        InternalAiToolsManager internalAiToolManager = new InternalAiToolsManager(internalAiToolsParser);
+        internalAiToolManager.init();
+        return internalAiToolManager;
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public InternalAiToolsParser internalAiToolsParser() {
+        return new InternalAiToolsParser();
     }
 
     @Bean
