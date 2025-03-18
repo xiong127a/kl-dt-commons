@@ -35,6 +35,7 @@ public class TwinningDefinition extends BaseModelDefinition {
     private String lineages;
 
     private List<PropertyBindingDefinition> propertyBindings = new ArrayList<>();
+    private List<ConfigurationTableDefinition> configurationTables = new ArrayList<>();
 
     public static TwinningDefinition from(String text) {
         return JSON.parseObject(text, TwinningDefinition.class);

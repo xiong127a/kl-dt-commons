@@ -1,8 +1,6 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
-import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
+import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtskeleton.entity.AgentState;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
@@ -14,7 +12,20 @@ import reactor.core.publisher.Flux;
  * @description
  **/
 
+@KLConfigurationTables(definitions = {
+        @KLConfigurationTable(code = "prompt", name = "提示词", description = "提示词", hidden = false, multiRow = false, order = 0, items = {
+                @KLFieldDefinition(code = "systemPrompt", name = "系统提示词", dataType = "STRING", description = "系统提示词", ordinal = 1),
+                @KLFieldDefinition(code = "userPrompt", name = "用户提示词", dataType = "STRING", description = "用户提示词", ordinal = 2)
+        }),
+        @KLConfigurationTable(code = "datasource", name = "数据源", description = "数据源", hidden = false, multiRow = false, order = 1, items = {
+                @KLFieldDefinition(code = "vllmDatasource", name = "VLLM数据源", dataType = "STRING", description = "VLLM数据源", ordinal = 1)
+        }),
+        @KLConfigurationTable(code = "toolList", name = "工具集合", description = "当前智能体可用的工具集合", hidden = false, multiRow = false, order = 2, items = {
+                @KLFieldDefinition(code = "toolCodeArray", name = "工具编码集合", dataType = "STRING_ARRAY", description = "当前智能体可用的工具编码集合", ordinal = 1)
+        })
+})
 @Slf4j
+@KLDigitalTwin(code = "AIAgent", name = "通用智能体", description = "通用智能体")
 public class AIAgent extends DigitalTwin {
 
     private String systemPrompt;
