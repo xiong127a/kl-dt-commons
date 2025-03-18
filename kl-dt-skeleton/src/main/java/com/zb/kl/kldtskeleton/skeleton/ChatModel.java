@@ -185,7 +185,7 @@ public class ChatModel extends LLMModel {
         conversation.addQAUnit(qaUnit);
         // openTSDB查询对象
         TSDBLlmSaveDto t = new TSDBLlmSaveDto();
-        t.setSessionId(sessionId);
+        t.setSessionId("llmChatHistory_" + sessionId);
         t.setAbilityCode(storeInfo.getAbilityCode());
         qaUnit.setAnswer(new Message().setRole("assistant").setContent(content));
         t.setContent(qaUnit.toJson(sessionId));

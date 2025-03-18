@@ -1,14 +1,13 @@
 package com.zb.kl.kldtskeleton.llm.tool;
 
+import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
+import java.util.*;
 
 /**
  * @Author: wyt
@@ -21,7 +20,6 @@ import java.util.List;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class Memory {
     String userId;
-    String sessionName;
     // 存储会话的记忆 key : sessionId,  value : 会话的记忆,   QASingle : 一次问答记录
     HashMap<String, List<QASingle>> memory = new HashMap<>();
 
@@ -31,9 +29,32 @@ public class Memory {
         return this;
     }
 
-    // 获取特定会话的记忆
-    public List<QASingle> getMemory(String sessionId) {
-        return memory.getOrDefault(sessionId, new ArrayList<>());
+    // 获取openTSDB中的记忆
+    public List<QASingle> getQASingles(String sessionId, String metric, TSDBPersistence tsdbPersistence) {
+        List<QASingle> memoryList = memory.get(sessionId);
+        if(memoryList == null){
+            memoryList = new ArrayList<>();
+            List<Map<String, Object>> list = tsdbPersistence.getLlmChatHistory(metric);
+            if(list != null && !list.isEmpty()){
+                Object object = list.get(0).get("dps");
+                if(object != null){
+                    // 填充会话记录
+                    LinkedHashMap<String, Object> map = (LinkedHashMap<String, Object>) object;
+                    for(Map.Entry<String, Object> entry : map.entrySet()){
+                        String json = entry.getValue().toString();
+                        QASingle qaSingle = new QASingle();
+                        qaSingle.fromJson(json);
+                        memoryList.add(qaSingle);
+                    }
+                }
+            }
+            memory.put(sessionId, memoryList);
+        }
+        return memoryList;
+    }
+
+    public List<QASingle> getQASingles(String sessionId){
+        return memory.get(sessionId);
     }
 
     // 清除特定会话的记忆
@@ -47,4 +68,5 @@ public class Memory {
         memory.clear();
         return this;
     }
+
 }

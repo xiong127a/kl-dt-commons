@@ -1,11 +1,29 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
+import cn.hutool.core.date.DateTime;
+import cn.hutool.core.date.DateUtil;
+import com.zb.kl.kldtcommons.entity.LLMChat;
+import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
+import com.zb.kl.kldtppp.entity.dto.TSDBLlmSaveDto;
+import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
 import com.zb.kl.kldtskeleton.entity.AgentState;
+import com.zb.kl.kldtskeleton.llm.Message;
+import com.zb.kl.kldtskeleton.llm.tool.Memory;
+import com.zb.kl.kldtskeleton.llm.tool.QASingle;
+import com.zb.kl.kldtskeleton.mapper.LLMChatMapper;
+import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.experimental.Accessors;
+import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
+
+import java.util.*;
 
 /**
  * @date 2025/3/18 10:35
@@ -15,11 +33,20 @@ import reactor.core.publisher.Flux;
  **/
 
 @Slf4j
+@Getter
+@Setter
+@Accessors(chain = true)
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class AIAgent extends DigitalTwin {
 
-    private String systemPrompt;
-    private String nextStepPrompt;
+    String systemPrompt;
+    String nextStepPrompt;
 
+    // key: userId value: 对话记忆
+    HashMap<String, Memory> memoryMap = new HashMap<>();
+    private static final TSDBPersistence tsdbPersistence = SpringContextUtil.getBean(TSDBPersistence.class);
+    private static final LLMChatMapper llmChatMapper = SpringContextUtil.getBean(LLMChatMapper.class);
+    private final SnowflakeIdWorker idWorker = new SnowflakeIdWorker(1, 3);
 
     private boolean think() {
         return false;
@@ -38,7 +65,10 @@ public class AIAgent extends DigitalTwin {
 
     @KLServiceDefinition(code = "executeTask", name = "回复用户提问", description = "回复用户提问")
     @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STREAM")
-    public Flux<String> executeTask(@KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task) {
+    public Flux<String> executeTask(
+            @KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
+            @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
+            @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
         log.info("执行任务:{}", task);
 
         try {
@@ -47,6 +77,23 @@ public class AIAgent extends DigitalTwin {
 //            }
 
             // 将用户提问保存至记忆（user）
+            String metric = "AIAgent_"+userId+"_"+sessionId;
+            Memory memory = memoryMap.computeIfAbsent(userId, k -> new Memory());
+            // 获取缓存中的记忆
+            List<QASingle> memoryList = memory.getQASingles(sessionId, metric, tsdbPersistence);
+            // 组建提问
+            QASingle qaSingle = new QASingle();
+            qaSingle.addMessage(new Message().setRole("user").setContent(task));
+
+            String message = qaSingle.toJson();
+            // 请求LLM提问
+            String response = "";
+            // 提取LLM的回复 qaSingle.addMessage(new Message().setRole("assistant").setFunctionCall(response));
+            message = qaSingle.toJson();
+            // 继续提问LLM
+            response = "";
+            // 封装回复 qaSingle.addMessage(new Message().setRole("function").setName("get_current_weather").setContent(response));
+            message = qaSingle.toJson();
 
             Integer currentStep = 0;
 
@@ -59,6 +106,24 @@ public class AIAgent extends DigitalTwin {
                     act();
                 }
 
+            }
+
+            // 一直提问，直到结束
+            memoryList.add(qaSingle);
+            // openTSDB 存储
+            TSDBLlmSaveDto t = new TSDBLlmSaveDto();
+            t.setSessionId(metric);
+            t.setContent(message);
+            tsdbPersistence.saveLlmChatHistory(t);
+
+            LLMChat llmChat = llmChatMapper.getLLMChatByUserAndSessionId(userId, sessionId);
+            if(llmChat == null){
+                llmChat = new LLMChat();
+                DateTime dateTime = DateUtil.date();
+                llmChat.setId(idWorker.nextId()+"").setUserId(userId).setSessionId(sessionId)
+                        .setChatName(task.substring(0, Math.min(task.length(), 50))).setChatContent(qaSingle.generateSummary())
+                        .setCreateTime(dateTime).setUpdateTime(dateTime);
+                llmChatMapper.insert(llmChat);
             }
 
         } catch (Exception e) {
