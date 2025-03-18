@@ -76,6 +76,37 @@ public class InternalTwinningParser extends AnnotationParser<DigitalTwin, Twinni
     }
 
     @Override
+    public void fillConfigurationTableDefinition(TwinningDefinition baseModelDocument, Class<? extends DigitalTwin> clazz) {
+        KLConfigurationTables configurationTables = clazz.getAnnotation(KLConfigurationTables.class);
+        if (Objects.isNull(configurationTables)) {
+            return;
+        }
+        for (KLConfigurationTable configurationTable : configurationTables.definitions()) {
+
+            ConfigurationTableDefinition document = new ConfigurationTableDefinition();
+            document.setName(configurationTable.name());
+            document.setCode(configurationTable.code());
+            document.setDescription(configurationTable.description());
+            document.setOrder(configurationTable.order());
+            document.setHidden(configurationTable.hidden());
+            document.setMultiRow(configurationTable.multiRow());
+            List<FieldDefinition> fields = new ArrayList<>();
+            for (KLFieldDefinition item : configurationTable.items()) {
+                FieldDefinition fieldDefinition = new FieldDefinition();
+                fieldDefinition.setName(item.name());
+                fieldDefinition.setCode(item.code());
+                fieldDefinition.setDescription(item.description());
+                fieldDefinition.setDataType(item.dataType());
+                fieldDefinition.setOrder(item.ordinal());
+                fields.add(fieldDefinition);
+            }
+            document.setItems(fields);
+
+            baseModelDocument.getConfigurationTables().add(document);
+        }
+    }
+
+    @Override
     public TwinningDefinition getDefinition() {
         return new TwinningDefinition();
     }

@@ -1,0 +1,134 @@
+package com.zb.kl.kldtskeleton.skeleton;
+
+import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
+import com.zb.kl.kldtmetadata.metadata.AiToolsDefinition;
+import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
+import com.zb.kl.kldtmetadata.metadata.ServiceImplementationDefinition;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLAspectModel;
+import com.zb.kl.kldtmetadata.types.AspectType;
+import com.zb.kl.kldtmetadata.types.ModelType;
+import com.zb.kl.kldtmetadata.types.collections.KVCollection;
+import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
+import com.zb.kl.kldtskeleton.service.IServiceProvider;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.experimental.Accessors;
+import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/**
+ * AI工具类
+ */
+@Slf4j
+@Getter
+@Setter(AccessLevel.PACKAGE)
+@Accessors(chain = true)
+@KLAspectModel(name = "aiTools", category = AspectType.AI)
+public class AiToolsModel extends BaseSkeleton implements IServiceProvider {
+
+    private static final Logger LOG = LoggerFactory.getLogger(AiToolsModel.class);
+
+    private AiToolsDefinition definition;
+    private Map<String, ServiceDefinition> serviceDefinitionMap;
+    private Map<String, ServiceImplementationDefinition> serviceImplementationDefinitionMap;
+
+    /*Handler collection*/
+    private Map<String, IServiceHandler> serviceHandlerCollection;
+
+    private boolean handlerInitialized = false;
+
+    public static AiToolsModel fromDocument(final AiToolsDefinition define) throws Exception {
+
+        if (null == define) {
+
+            return null;
+        }
+
+        Class<? extends AiToolsModel> clazz = getSkeletonClass(define);
+        if (null == clazz) {
+
+            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Cannot create ResourceModel due to skeleton [" + define.getSkeleton() + "] load failed.");
+        }
+
+        AiToolsModel model = clazz.newInstance();
+        model.setId(define.getCode());
+        model.setCode(define.getCode());
+        model.setDescription(define.getDescription());
+        model.setServiceDefinitionsMap(define.getServices());
+        model.setServiceImplementationDefinitionMap(define.getServiceImplementations());
+        model.setDefintion(define);
+
+        return model;
+    }
+
+    private void setServiceDefinitionsMap(List<ServiceDefinition> serviceDefinitions) {
+
+        if (null == serviceDefinitions || serviceDefinitions.isEmpty()) {
+            serviceDefinitionMap = null;
+            return;
+        }
+
+        serviceDefinitionMap = serviceDefinitions.stream().collect(Collectors.toMap(ServiceDefinition::getCode, p -> p));
+    }
+
+    private static Class<? extends AiToolsModel> getSkeletonClass(AiToolsDefinition document) throws ClassNotFoundException {
+
+        if (null == document || null == document.getSkeleton()) {
+            return null;
+        }
+
+        ClassLoader classLoader = document.getClassLoader();
+        if (null == classLoader) {
+
+            classLoader = ResourceModel.class.getClassLoader();
+        }
+
+        return Class.forName(document.getSkeleton(), true, classLoader).asSubclass(AiToolsModel.class);
+    }
+
+    public void setDefintion(AiToolsDefinition define) {
+        this.definition = define;
+    }
+
+    @Override
+    public Object executeService(String serviceCode, KVCollection params) throws Exception {
+        return null;
+    }
+
+    @Override
+    public ServiceDefinition getServiceDefinition(String name) {
+        return null;
+    }
+
+    @Override
+    public void initializeEntity() {
+
+    }
+
+    @Override
+    public void cleanupEntity() throws Exception {
+
+    }
+
+    @Override
+    public ModelType getModelType() {
+        return null;
+    }
+
+    private void setServiceImplementationDefinitionMap(List<ServiceImplementationDefinition> serviceImplementationDefinitions) {
+
+        if (null == serviceImplementationDefinitions || serviceImplementationDefinitions.isEmpty()) {
+            serviceImplementationDefinitionMap = null;
+            return;
+        }
+
+        serviceImplementationDefinitionMap = serviceImplementationDefinitions.stream().collect(Collectors.toMap(ServiceImplementationDefinition::getCode, p -> p));
+    }
+}

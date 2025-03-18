@@ -96,6 +96,8 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             fillEventDefinition(baseModelDefinition, clazz);
             // 添加订阅
             fillSubscriptionDefinition(baseModelDefinition, clazz);
+            // 添加配置
+            fillConfigurationTableDefinition(baseModelDefinition, clazz);
 
             //TODO:
             if (includeSuperClasses) {
@@ -106,6 +108,9 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
         }
 
         return baseModelDefinition;
+    }
+
+    public void fillConfigurationTableDefinition(D baseModelDocument, Class<? extends T> clazz) {
     }
 
     public void fillParentId(D baseModelDocument, Class<? extends T> clazz) {
