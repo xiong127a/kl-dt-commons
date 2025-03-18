@@ -24,7 +24,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public class Conversation {
     String sessionId;
     String sessionName;
-    CopyOnWriteArrayList<QAUnit> qaUnits = new CopyOnWriteArrayList<>();
+    // 问答
+    List<QAUnit> qaUnits = new CopyOnWriteArrayList<>();
 
     public void addQAUnit(QAUnit qaUnit) {
         qaUnits.add(qaUnit);
