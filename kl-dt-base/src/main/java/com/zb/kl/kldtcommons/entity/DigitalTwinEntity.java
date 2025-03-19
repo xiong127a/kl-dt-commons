@@ -147,6 +147,9 @@ public class DigitalTwinEntity {
     @TableField("lineages_path")
     private String lineagesPath;
 
+    @TableField("USER_ID")
+    private String userId;
+
     /**
      * 删除标识: 0-未删除;1-删除;
      */
