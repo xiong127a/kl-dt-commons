@@ -199,7 +199,7 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
     public void fillAiToolsDefinition(D baseModelDocument, Class<? extends T> clazz) {
         for (Method m : clazz.getMethods()) {
             if (m.getDeclaringClass().getName().equals(clazz.getName())) {
-                fillServiceDefinition(baseModelDocument, m);
+                fillAiToolsDefinition(baseModelDocument, m);
             }
         }
     }
