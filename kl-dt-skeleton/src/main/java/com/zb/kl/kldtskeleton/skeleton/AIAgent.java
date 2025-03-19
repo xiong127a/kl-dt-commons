@@ -1,5 +1,7 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
+import com.alibaba.fastjson.JSON;
+import com.zb.kl.kldtconnector.llm.LlmDigitalSystem;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
@@ -10,18 +12,23 @@ import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
 import com.zb.kl.kldtppp.entity.dto.TSDBLlmSaveDto;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
+import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.entity.AgentState;
 import com.zb.kl.kldtskeleton.llm.Message;
 import com.zb.kl.kldtskeleton.llm.tool.Memory;
 import com.zb.kl.kldtskeleton.llm.tool.QASingle;
+import com.zb.kl.kldtskeleton.managers.AspectModelManager;
+import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.mapper.LLMChatMapper;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
+import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.ignite.internal.util.typedef.internal.S;
 import reactor.core.publisher.Flux;
 
 import java.util.*;
@@ -62,8 +69,24 @@ public class AIAgent extends DigitalTwin {
     private static final LLMChatMapper llmChatMapper = SpringContextUtil.getBean(LLMChatMapper.class);
     private final SnowflakeIdWorker idWorker = new SnowflakeIdWorker(1, 3);
 
-    private boolean think() {
-        return false;
+    private boolean think(String sessionId, Memory memory) {
+        String entityCode = ThreadLocalUtil.getEntityCode();
+        // 调用实体数据接口
+        String entityData = "";
+        String llmCode = "";
+        DigitalSystem<?> llm = DigitalSystemManager.getInstance().getEntity(llmCode);
+        if (llm == null) {
+            return false;
+        }
+        List<QASingle> qaSingles = memory.getQASingles(sessionId);
+        String content = JSON.toJSONString(qaSingles);
+        LlmDigitalSystem llmDigitalSystem = (LlmDigitalSystem) llm;
+        String llmResponse = llmDigitalSystem.chatNoStream(content);
+
+        QASingle qaSingle = new QASingle();
+        qaSingle.addMessage(new Message().setRole("assistant").setContent(llmResponse));
+        memory.addQA(sessionId, qaSingle);
+        return true;
     }
 
     private String act() {
@@ -116,7 +139,7 @@ public class AIAgent extends DigitalTwin {
 
                 currentStep++;
 
-                if (think()){
+                if (think(memory)){
                     act();
                 }
 
