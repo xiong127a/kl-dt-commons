@@ -10,12 +10,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * browser use 工具服务
+ * AI 工具类
  */
-@KLAiTools(name = "BrowserUseServices", description = "browser use services")
-public class BrowserUseServices extends AiToolsModel {
+@KLAiTools(name = "aiTools", description = "AI 工具类")
+public class AiToolsServices extends AiToolsModel {
 
-    private static final Logger LOG = LoggerFactory.getLogger(BrowserUseServices.class);
+    private static final Logger LOG = LoggerFactory.getLogger(AiToolsServices.class);
 
     /**
      * magic agent录屏回放工具（阿山智能体）执行接口
