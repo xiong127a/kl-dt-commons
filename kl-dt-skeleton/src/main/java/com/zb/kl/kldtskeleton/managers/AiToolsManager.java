@@ -50,17 +50,17 @@ public final class AiToolsManager extends BaseManager<AiToolsModel, AiToolsDefin
         List<AiToolsDefinition> builtinAiToolsDefs = InternalAiToolsParser.getInstance().createInternalShapes(KLAiTools.class);
         if (null == builtinAiToolsDefs || builtinAiToolsDefs.isEmpty()) {
 
-            LOG.warn("None built-in resource loaded.");
+            LOG.warn("None built-in aiTool loaded.");
             return;
         }
 
         for (AiToolsDefinition aiTolsDef : builtinAiToolsDefs) {
 
             try {
-                AiToolsModel resource = fromDocument(aiTolsDef);
+                AiToolsModel aiToolsModel = fromDocument(aiTolsDef);
                 //resource.initializeEntity();
 
-                createEntity(resource);
+                createEntity(aiToolsModel);
             } catch (Exception e) {
 
                 LOG.error("Built-in aiTools[" + aiTolsDef.getName() + "] init failed.", e);
