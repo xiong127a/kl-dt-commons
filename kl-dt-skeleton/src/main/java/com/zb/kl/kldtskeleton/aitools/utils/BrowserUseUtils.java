@@ -16,8 +16,9 @@ public final class BrowserUseUtils {
     /**
      * 调用browser-use工具
      */
-    public static void invokeBrowserUse(){
-
+    public static Boolean invokeBrowserUse(String apiKey, String baseUrl, String model, String task) {
+        LOG.info("invokeBrowserUse apiKey={}, baseUrl={}, model={}, task={}", apiKey, baseUrl, model, task);
+        return true;
     }
 
 }

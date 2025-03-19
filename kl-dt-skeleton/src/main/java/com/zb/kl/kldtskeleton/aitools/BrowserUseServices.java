@@ -2,6 +2,7 @@ package com.zb.kl.kldtskeleton.aitools;
 
 
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
+import com.zb.kl.kldtskeleton.aitools.utils.BrowserUseUtils;
 import com.zb.kl.kldtskeleton.skeleton.AiToolsModel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,19 +16,23 @@ public class BrowserUseServices extends AiToolsModel {
     private static final Logger LOG = LoggerFactory.getLogger(BrowserUseServices.class);
 
     /**
-     * 调用webbrowser use工具
-     * @param type 参数类型
-     * @param properties 参数描述
-     * @returnp j
+     * 调用browser use工具
+     * @param apiKey
+     * @param baseUrl
+     * @param model
+     * @param task
+     * @return
      * @throws Exception
      */
-    @KLAiToolDefinition(code = "webBrowserUse", name = "webBrowserUse", description = "Browser-use is a tool that enables AI agents to interact with and control web browsers, facilitating automated tasks and enhancing accessibility for AI-driven applications.")
-    @KLServiceResult(code = "result", name = "result", description = "Cookies", dataType = "STRING")
-    public String invokeWebBrowserUse(
-            @KLServiceParameter(code = "type", name = "type", description = "data type", dataType = "STRING") final String type,
-            @KLServiceParameter(code = "properties", name = "properties", description = "parameter desc", dataType = "STRING") final String properties
+    @KLAiToolDefinition(code = "browserUse", name = "browserUse工具", serviceType = "1", description = "Browser-use is a tool that enables AI agents to interact with and control web browsers, facilitating automated tasks and enhancing accessibility for AI-driven applications.")
+    @KLServiceResult(code = "result", name = "执行结果:true or false", description = "true", dataType = "BOOLEAN")
+    public Boolean invokeBrowserUse(
+            @KLServiceParameter(code = "apiKey", name = "大模型密钥", description = "大模型密钥,如：sk-f11Yuhk0kymwzVBy15Ba991b77A343B684744c4d775e0d95", dataType = "STRING") final String apiKey,
+            @KLServiceParameter(code = "baseUrl", name = "大模型地址", description = "大模型地址,如：http://192.168.20.67:3000/v1", dataType = "STRING") final String baseUrl,
+            @KLServiceParameter(code = "model", name = "模型名称", description = "模型名称,如：deepseek-r1-distill-qwen", dataType = "STRING") final String model,
+            @KLServiceParameter(code = "task", name = "任务", description = "任务：去12306官网，帮我订一张今天北京到天津的车票", dataType = "STRING") final String task
     ) throws Exception {
-        return "执行webbrowser use异常";
+        return BrowserUseUtils.invokeBrowserUse(apiKey, baseUrl, model, task);
     }
 
 }

@@ -16,6 +16,9 @@ public @interface KLAiToolDefinition {
 
     String name();
 
+    //服务类型：1-本地服务/边缘服务，2-远程服务，3-通用服务
+    String serviceType();
+
     String description() default "";
 
     boolean isLocalOnly() default false;
