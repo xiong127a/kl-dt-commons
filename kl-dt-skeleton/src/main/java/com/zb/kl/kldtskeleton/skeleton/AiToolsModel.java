@@ -104,7 +104,7 @@ public class AiToolsModel extends BaseSkeleton implements IServiceProvider {
 
     @Override
     public ServiceDefinition getServiceDefinition(String name) {
-        return null;
+        return serviceDefinitionMap.get(name);
     }
 
     @Override
