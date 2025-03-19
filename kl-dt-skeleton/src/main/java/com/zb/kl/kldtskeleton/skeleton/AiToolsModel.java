@@ -3,11 +3,13 @@ package com.zb.kl.kldtskeleton.skeleton;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtmetadata.metadata.AiToolsDefinition;
+import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceImplementationDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLAspectModel;
 import com.zb.kl.kldtmetadata.types.AspectType;
 import com.zb.kl.kldtmetadata.types.ModelType;
+import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
@@ -99,7 +101,37 @@ public class AiToolsModel extends BaseSkeleton implements IServiceProvider {
 
     @Override
     public Object executeService(String serviceCode, KVCollection params) throws Exception {
-        return null;
+
+        ServiceDefinition serviceDefinition = getServiceDefinition(serviceCode);
+
+        if (null == serviceDefinition) {
+            throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED,
+                    "AiToosModel [" + getCode() + "] does not implement service[" + serviceCode + "]");
+        }
+
+        if (params == null) {
+            params = new KVCollection();
+        }
+
+        for (FieldDefinition parameter : serviceDefinition.getParameters()) {
+            if (!params.containsKey(parameter.getCode())) {
+                IBasicType<?, ?> defaultValue = parameter.getDefaultValue();
+
+                if (defaultValue != null) {
+                    params.put(parameter.getCode(), defaultValue);
+                }
+            }
+        }
+
+        IServiceHandler handler = serviceHandlerCollection.get(serviceCode);
+
+        if (handler == null) {
+
+            throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED, "No service handler defined for service["
+                    + serviceCode + "] on aiTools[" + getCode() + "]");
+        }
+
+        return handler.processService(this, params);
     }
 
     @Override
