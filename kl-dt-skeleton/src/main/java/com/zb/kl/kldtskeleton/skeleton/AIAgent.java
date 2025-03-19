@@ -139,7 +139,7 @@ public class AIAgent extends DigitalTwin {
 
                 currentStep++;
 
-                if (think(memory)){
+                if (think(sessionId, memory)){
                     act();
                 }
 
