@@ -17,6 +17,7 @@ public final class TerminateUtils {
      * 调用browser-use工具
      */
     public static String invokeTerminate(String status) {
+        LOG.info("invokeTerminate status={}", status);
         String result = String.format("The interaction has been completed with status:%S", status);
         return result;
     }

@@ -3,6 +3,7 @@ package com.zb.kl.kldtskeleton.aitools;
 
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtskeleton.aitools.utils.BrowserUseUtils;
+import com.zb.kl.kldtskeleton.aitools.utils.MagicAgentToolUtils;
 import com.zb.kl.kldtskeleton.aitools.utils.TerminateUtils;
 import com.zb.kl.kldtskeleton.skeleton.AiToolsModel;
 import org.slf4j.Logger;
@@ -15,6 +16,21 @@ import org.slf4j.LoggerFactory;
 public class BrowserUseServices extends AiToolsModel {
 
     private static final Logger LOG = LoggerFactory.getLogger(BrowserUseServices.class);
+
+    /**
+     * magic agent录屏回放工具（阿山智能体）执行接口
+     * @param id 录屏文件id
+     * @return
+     * @throws Exception
+     */
+    @KLAiToolDefinition(code = "magicAgentTool", name = "magicAgentTool执行接口", serviceType = "1", description = "录屏回放执行工具")
+    @KLServiceResult(code = "result", name = "执行结果:true or false", description = "true", dataType = "BOOLEAN")
+    public Boolean magicAgentTool(
+            @KLServiceParameter(code = "url", name = "调用地址,如：http://localhost:5000/api/execute", description = "调用录屏回放url地址", dataType = "STRING") final String url,
+            @KLServiceParameter(code = "id", name = "录屏文件id", description = "17", dataType = "STRING") final String id
+    ) throws Exception {
+        return MagicAgentToolUtils.invokeMagicAgentTool(url, id);
+    }
 
     /**
      * 调用browser use工具
