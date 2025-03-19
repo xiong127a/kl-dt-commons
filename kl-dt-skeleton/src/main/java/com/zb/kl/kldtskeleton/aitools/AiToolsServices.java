@@ -23,7 +23,7 @@ public class AiToolsServices extends AiToolsModel {
      * @return
      * @throws Exception
      */
-    @KLAiToolDefinition(code = "magicAgentTool", name = "录屏回放执行工具", serviceType = "1", description = "在本地电脑上执行录制的鼠标和键盘操作")
+    @KLAiToolDefinition(code = "magicAgentTool", name = "录屏回放执行工具", serviceType = "1", visibleFlag = false, description = "在本地电脑上执行录制的鼠标和键盘操作")
     @KLServiceResult(code = "result", name = "执行结果:true or false", description = "true", dataType = "BOOLEAN")
     public Boolean magicAgentTool(
             @KLServiceParameter(code = "url", name = "调用地址,如：http://localhost:5000/api/execute",  description = "调用录屏回放url地址", dataType = "STRING", extraInfos = {"isRequired: false"}) final String url,

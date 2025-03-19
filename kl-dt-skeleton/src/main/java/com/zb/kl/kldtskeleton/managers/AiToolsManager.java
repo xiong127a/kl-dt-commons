@@ -1,10 +1,10 @@
 package com.zb.kl.kldtskeleton.managers;
 
-import com.zb.kl.kldtmetadata.metadata.ResourceDefinition;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLResources;
+import com.zb.kl.kldtmetadata.metadata.AiToolsDefinition;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLAiTools;
 import com.zb.kl.kldtmetadata.types.ModelType;
-import com.zb.kl.kldtskeleton.parser.InternalResourceParser;
-import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
+import com.zb.kl.kldtskeleton.parser.InternalAiToolsParser;
+import com.zb.kl.kldtskeleton.skeleton.AiToolsModel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * AI工具管理类
  */
-public final class AiToolsManager extends BaseManager<ResourceModel, ResourceDefinition> {
+public final class AiToolsManager extends BaseManager<AiToolsModel, AiToolsDefinition> {
 
     private static final Logger LOG = LoggerFactory.getLogger(AiToolsManager.class);
 
@@ -30,40 +30,40 @@ public final class AiToolsManager extends BaseManager<ResourceModel, ResourceDef
     }
 
     @Override
-    protected ResourceModel checkExists(String resourceCode) throws Exception {
+    protected AiToolsModel checkExists(String resourceCode) throws Exception {
         return getEntity(resourceCode);
     }
 
     @Override
-    public ResourceModel fromDocument(ResourceDefinition definition) throws Exception {
+    public AiToolsModel fromDocument(AiToolsDefinition definition) throws Exception {
 
         if (null == definition) {
 
             throw new Exception("Invalid document for create ResourceModel. document can't be null.");
         }
 
-        return ResourceModel.fromDocument(definition);
+        return AiToolsModel.fromDocument(definition);
     }
 
     private void lookupAndInitAllBuiltinResources() {
 
-        List<ResourceDefinition> builtinResourceDefs = InternalResourceParser.getInstance().createInternalShapes(KLResources.class);
+        List<AiToolsDefinition> builtinResourceDefs = InternalAiToolsParser.getInstance().createInternalShapes(KLAiTools.class);
         if (null == builtinResourceDefs || builtinResourceDefs.isEmpty()) {
 
             LOG.warn("None built-in resource loaded.");
             return;
         }
 
-        for (ResourceDefinition resourceDef : builtinResourceDefs) {
+        for (AiToolsDefinition resourceDef : builtinResourceDefs) {
 
             try {
-                ResourceModel resource = fromDocument(resourceDef);
+                AiToolsModel resource = fromDocument(resourceDef);
                 //resource.initializeEntity();
 
                 createEntity(resource);
             } catch (Exception e) {
 
-                LOG.error("Built-in resource[" + resourceDef.getName() + "] init failed.", e);
+                LOG.error("Built-in aiTools[" + resourceDef.getName() + "] init failed.", e);
             }
         }
     }
