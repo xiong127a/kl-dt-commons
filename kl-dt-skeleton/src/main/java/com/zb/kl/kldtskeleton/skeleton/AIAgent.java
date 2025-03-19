@@ -1,7 +1,6 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
 import com.alibaba.fastjson.JSON;
-import com.zb.kl.kldtconnector.llm.LlmDigitalSystem;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
@@ -10,6 +9,7 @@ import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
+import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtppp.entity.dto.TSDBLlmSaveDto;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
@@ -74,17 +74,23 @@ public class AIAgent extends DigitalTwin {
         // 调用实体数据接口
         String entityData = "";
         String llmCode = "";
-        DigitalSystem<?> llm = DigitalSystemManager.getInstance().getEntity(llmCode);
-        if (llm == null) {
+        DigitalSystem<?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
+        if (llmDigitalSystem == null) {
             return false;
         }
         List<QASingle> qaSingles = memory.getQASingles(sessionId);
         String content = JSON.toJSONString(qaSingles);
-        LlmDigitalSystem llmDigitalSystem = (LlmDigitalSystem) llm;
-        String llmResponse = llmDigitalSystem.chatNoStream(content);
+        Object llmResponse = null;
+        try {
+            KVCollection params = new KVCollection();
+            params.setStringValue("content", content);
+            llmResponse = llmDigitalSystem.executeService("chatNoStream", params);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
 
         QASingle qaSingle = new QASingle();
-        qaSingle.addMessage(new Message().setRole("assistant").setContent(llmResponse));
+        qaSingle.addMessage(new Message().setRole("assistant").setContent(llmResponse.toString()));
         memory.addQA(sessionId, qaSingle);
         return true;
     }
