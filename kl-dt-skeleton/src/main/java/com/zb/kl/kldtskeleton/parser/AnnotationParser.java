@@ -92,6 +92,9 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             //添加服务
             fillServiceDefinition(baseModelDefinition, clazz);
 
+            //添加工具aiTools
+            fillAiToolsDefinition(baseModelDefinition, clazz);
+
             // 添加事件
             fillEventDefinition(baseModelDefinition, clazz);
             // 添加订阅
@@ -189,6 +192,19 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
     }
 
     /**
+     *
+     * @param baseModelDocument
+     * @param clazz
+     */
+    public void fillAiToolsDefinition(D baseModelDocument, Class<? extends T> clazz) {
+        for (Method m : clazz.getMethods()) {
+            if (m.getDeclaringClass().getName().equals(clazz.getName())) {
+                fillServiceDefinition(baseModelDocument, m);
+            }
+        }
+    }
+
+    /**
      * 获取服务相关信息
      *
      * @param baseModelDocument document
@@ -204,6 +220,74 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             serviceDocument.setName(internalServiceDefinition.name());
             serviceDocument.setCode(internalServiceDefinition.code());
             serviceDocument.setDescription(internalServiceDefinition.description());
+            LocalDateTime installTime = InstallationUtil.getLastModified();
+            serviceDocument.setCreateTime(installTime);
+            serviceDocument.setUpdateTime(installTime);
+            serviceDocument.setSourceType(OriginType.Builtin.name());
+            serviceDocument.setSourceCode(baseModelDocument.getCode());
+            Annotation[][] parameterAnnotations = m.getParameterAnnotations();
+
+            int ordinal = 0;
+            for (Annotation[] annotations : parameterAnnotations) {
+                for (Annotation annotation : annotations) {
+                    if (annotation instanceof KLServiceParameter paramAnnotation) {
+
+                        FieldDefinition field = new FieldDefinition(paramAnnotation.code(), paramAnnotation.name(), paramAnnotation.description(), DataType.lookup(paramAnnotation.dataType()));
+                        try {
+                            ExtraInfoCollection extraInfoCollection = ExtraInfoCollection.fromArray(paramAnnotation.extraInfos(), DataType.lookup(field.getDataType()));
+                            Map<String, Object> extraInfos = new HashMap<>();
+                            for (String key : extraInfoCollection.keySet()) {
+                                IBasicType iBasicType = extraInfoCollection.get(key);
+                                extraInfos.put(key, iBasicType.getValue());
+                            }
+                            field.setExtraInfos(extraInfos);
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
+                        field.setOrder(Integer.valueOf(ordinal));
+
+                        serviceDocument.getParameters().add(field);
+                        ordinal++;
+                    }
+                }
+            }
+
+            KLServiceResult internalResultDefinition = m.getAnnotation(KLServiceResult.class);
+            if (internalResultDefinition != null) {
+
+                FieldDefinition result = new FieldDefinition(internalResultDefinition.code(), internalResultDefinition.name(), internalResultDefinition.description(), DataType.lookup(internalResultDefinition.dataType()));
+
+                serviceDocument.setResult(result);
+            }
+
+            baseModelDocument.getServices().add(serviceDocument);
+
+            ServiceImplementationDefinition serviceImplementation = new ServiceImplementationDefinition();
+            serviceImplementation.setCode(serviceDocument.getCode());
+            serviceImplementation.setName(serviceDocument.getName());
+            serviceImplementation.setDescription(serviceDocument.getDescription());
+            serviceImplementation.setProcessType("java");
+
+            baseModelDocument.getServiceImplementations().add(serviceImplementation);
+
+        }
+    }
+
+    /**
+     * 添加AI工具信息
+     * @param baseModelDocument
+     * @param m
+     */
+    public void fillAiToolsDefinition(D baseModelDocument, Method m) {
+
+        KLAiToolDefinition internalAiToolDefinition = m.getAnnotation(KLAiToolDefinition.class);
+        if (internalAiToolDefinition != null) {
+
+            ServiceDefinition serviceDocument = new ServiceDefinition();
+
+            serviceDocument.setName(internalAiToolDefinition.name());
+            serviceDocument.setCode(internalAiToolDefinition.code());
+            serviceDocument.setDescription(internalAiToolDefinition.description());
             LocalDateTime installTime = InstallationUtil.getLastModified();
             serviceDocument.setCreateTime(installTime);
             serviceDocument.setUpdateTime(installTime);
