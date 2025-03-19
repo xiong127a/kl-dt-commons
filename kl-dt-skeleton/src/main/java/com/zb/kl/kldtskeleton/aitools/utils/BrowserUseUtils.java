@@ -1,7 +1,13 @@
 package com.zb.kl.kldtskeleton.aitools.utils;
 
+import cn.hutool.http.HttpRequest;
+import cn.hutool.http.HttpResponse;
+import cn.hutool.json.JSONUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 
 /**
  * AI工具类
@@ -16,9 +22,55 @@ public final class BrowserUseUtils {
     /**
      * 调用browser-use工具
      */
-    public static Boolean invokeBrowserUse(String apiKey, String baseUrl, String model, String task) {
+    public static Boolean invokeBrowserUse(String browserUseUrl, String browserUseMethod,String apiKey, String baseUrl, String model, String task) {
         LOG.info("invokeBrowserUse apiKey={}, baseUrl={}, model={}, task={}", apiKey, baseUrl, model, task);
-        return true;
+        //调用browserUse的接口地址
+        String invokeBrowserUseUrl = browserUseUrl + "/" + browserUseMethod;
+
+        // 使用 JSON 库构造请求体
+        String requestBody = JSONUtil.createObj()
+                .put("api_key", apiKey)
+                .put("base_url", baseUrl)
+                .put("model", model)
+                .put("task", task)
+                .toString();
+
+        try {
+            // 创建 POST 请求
+            HttpResponse response = HttpRequest.post(invokeBrowserUseUrl)
+                    .body(requestBody)
+                    .header("Accept", "text/event-stream") // 设置接收 SSE 数据的头部
+                    .execute();
+
+            // 检查响应状态
+            if (response.isOk()) {
+                // 读取流式数据
+                BufferedReader reader = new BufferedReader(new InputStreamReader(response.bodyStream()));
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    LOG.info("接收到的 SSE 数据: {}", line); // 打印接收到的 SSE 数据
+                }
+                return true;
+            } else {
+                String errorMessage = response.body();
+                LOG.error("请求失败: {}", errorMessage);
+                return false;
+            }
+        } catch (Exception e) {
+            LOG.error("请求发生异常: ", e);
+            return false;
+        }
+    }
+
+
+    public static void main(String[] args) {
+        String browserUseUrl = "http://localhost:5001/browserUse";
+        String browserUseMehod = "run";
+        String apiKey = "sk-f11Yuhk0kymwzVBy15Ba991b77A343B684744c4d775e0d95";
+        String baseUrl = "http://192.168.20.67:3000/v1";
+        String model = "deepseek-r1-distill-qwen";
+        String task = "去百度查一下北京今天的天气，返回气温";
+        invokeBrowserUse(browserUseUrl, browserUseMehod, apiKey, baseUrl, model, task);
     }
 
 }
