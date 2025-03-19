@@ -1,0 +1,72 @@
+package com.zb.kl.kldtskeleton.llm.tool;
+
+import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.experimental.Accessors;
+import lombok.experimental.FieldDefaults;
+
+import java.util.*;
+
+/**
+ * @Author: wyt
+ * @CreateTime: 2025-03-17  14:49
+ * @Description: TODO
+ */
+@Getter
+@Setter
+@Accessors(chain = true)
+@FieldDefaults(level = AccessLevel.PRIVATE)
+public class Memory {
+    String userId;
+    // 存储会话的记忆 key : sessionId,  value : 会话的记忆,   QASingle : 一次问答记录
+    HashMap<String, List<QASingle>> memory = new HashMap<>();
+
+    // 添加问答记录
+    public Memory addQA(String sessionId, QASingle qaSingle) {
+        memory.computeIfAbsent(sessionId, k -> new ArrayList<>()).add(qaSingle);
+        return this;
+    }
+
+    // 获取openTSDB中的记忆
+    public List<QASingle> getQASingles(String sessionId, String metric, TSDBPersistence tsdbPersistence) {
+        List<QASingle> memoryList = memory.get(sessionId);
+        if(memoryList == null){
+            memoryList = new ArrayList<>();
+            List<Map<String, Object>> list = tsdbPersistence.getLlmChatHistory(metric);
+            if(list != null && !list.isEmpty()){
+                Object object = list.get(0).get("dps");
+                if(object != null){
+                    // 填充会话记录
+                    LinkedHashMap<String, Object> map = (LinkedHashMap<String, Object>) object;
+                    for(Map.Entry<String, Object> entry : map.entrySet()){
+                        String json = entry.getValue().toString();
+                        QASingle qaSingle = new QASingle();
+                        qaSingle.fromJson(json);
+                        memoryList.add(qaSingle);
+                    }
+                }
+            }
+            memory.put(sessionId, memoryList);
+        }
+        return memoryList;
+    }
+
+    public List<QASingle> getQASingles(String sessionId){
+        return memory.get(sessionId);
+    }
+
+    // 清除特定会话的记忆
+    public Memory clearMemory(String sessionId) {
+        memory.remove(sessionId);
+        return this;
+    }
+
+    // 清除所有记忆
+    public Memory clearAllMemory() {
+        memory.clear();
+        return this;
+    }
+
+}
