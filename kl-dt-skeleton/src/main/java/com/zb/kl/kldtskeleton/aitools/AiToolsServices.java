@@ -41,11 +41,11 @@ public class AiToolsServices extends AiToolsModel {
      * @return
      * @throws Exception
      */
-    @KLAiToolDefinition(code = "browserUse", name = "browserUse工具", serviceType = "1", description = "Open, browse, and use web browsers.If you open a local HTML file, you must provide the absolute path to the file", parameters = "{\"properties\":{\"apiKey\":{\"type\":\"string\",\"description\":\"大模型密钥,如：sk-f11Yuhk0kymwzVBy15Ba991b77A343B684744c4d775e0d95\"},\"baseUrl\":{\"type\":\"string\",\"description\":\"大模型地址,如：http://192.168.20.67:3000/v1\"},\"model\":{\"type\":\"string\",\"description\":\"模型名称,如：deepseek-r1-distill-qwen\"},\"task\":{\"type\":\"string\",\"description\":\"任务：去12306官网，帮我订一张今天北京到天津的车票\"}},\"required\":[\"apiKey\",\"baseUrl\",\"model\",\"task\"]}")
+    @KLAiToolDefinition(code = "browserUse", name = "browserUse工具", serviceType = "1", description = "Open, browse, and use web browsers.If you open a local HTML file, you must provide the absolute path to the file", parameters = "{\"properties\":{\"browserUseUrl\":{\"type\":\"string\",\"description\":\"browserUseUrl服务地址如:http://localhost:5001/browserUse\"},\"apiKey\":{\"type\":\"string\",\"description\":\"browserUseUrl服务方法,启动:run;停止:stop\"\"enum\":\"run\",\"stop\"]},\"baseUrl\":{\"type\":\"string\",\"description\":\"大模型地址,如：http://192.168.20.67:3000/v1\"},\"model\":{\"type\":\"string\",\"description\":\"模型名称,如：deepseek-r1-distill-qwen\"},\"task\":{\"type\":\"string\",\"description\":\"任务：去12306官网，帮我订一张今天北京到天津的车票\"}},\"required\":[\"baseUrl\",\"model\",\"task\"]}")
     @KLServiceResult(code = "result", name = "执行结果:true or false", description = "true", dataType = "BOOLEAN")
     public Boolean browserUse(
-            @KLServiceParameter(code = "browserUseUrl", name = "browserUseUrl服务地址", description = "http://localhost:5001/browserUse", dataType = "STRING") final String browserUseUrl,
-            @KLServiceParameter(code = "browserUseMethod", name = "browserUseUrl服务方法,如:stop", description = "执行-run;停止-stop", dataType = "STRING") final String browserUseMethod,
+            @KLServiceParameter(code = "browserUseUrl", name = "browserUseUrl服务地址", description = "如:http://localhost:5001/browserUse", dataType = "STRING") final String browserUseUrl,
+            @KLServiceParameter(code = "browserUseMethod", name = "browserUseUrl服务方法,如:run", description = "执行-run;停止-stop", dataType = "STRING") final String browserUseMethod,
             @KLServiceParameter(code = "apiKey", name = "大模型密钥", description = "大模型密钥,如:sk-f11Yuhk0kymwzVBy15Ba991b77A343B684744c4d775e0d95", dataType = "STRING") final String apiKey,
             @KLServiceParameter(code = "baseUrl", name = "大模型地址", description = "大模型地址,如:http://192.168.20.67:3000/v1", dataType = "STRING") final String baseUrl,
             @KLServiceParameter(code = "model", name = "模型名称", description = "模型名称,如：deepseek-r1-distill-qwen", dataType = "STRING") final String model,
