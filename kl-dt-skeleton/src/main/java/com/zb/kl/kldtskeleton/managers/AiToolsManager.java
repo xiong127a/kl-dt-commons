@@ -19,9 +19,9 @@ public final class AiToolsManager extends BaseManager<AiToolsModel, AiToolsDefin
 
     private AiToolsManager() {
 
-        entityType = ModelType.Resource;
+        entityType = ModelType.AiTools;
 
-        lookupAndInitAllBuiltinResources();
+        lookupAndInitAllBuiltinAiTools();
     }
 
     public static AiToolsManager getInstance() {
@@ -45,25 +45,25 @@ public final class AiToolsManager extends BaseManager<AiToolsModel, AiToolsDefin
         return AiToolsModel.fromDocument(definition);
     }
 
-    private void lookupAndInitAllBuiltinResources() {
+    private void lookupAndInitAllBuiltinAiTools() {
 
-        List<AiToolsDefinition> builtinResourceDefs = InternalAiToolsParser.getInstance().createInternalShapes(KLAiTools.class);
-        if (null == builtinResourceDefs || builtinResourceDefs.isEmpty()) {
+        List<AiToolsDefinition> builtinAiToolsDefs = InternalAiToolsParser.getInstance().createInternalShapes(KLAiTools.class);
+        if (null == builtinAiToolsDefs || builtinAiToolsDefs.isEmpty()) {
 
             LOG.warn("None built-in resource loaded.");
             return;
         }
 
-        for (AiToolsDefinition resourceDef : builtinResourceDefs) {
+        for (AiToolsDefinition aiTolsDef : builtinAiToolsDefs) {
 
             try {
-                AiToolsModel resource = fromDocument(resourceDef);
+                AiToolsModel resource = fromDocument(aiTolsDef);
                 //resource.initializeEntity();
 
                 createEntity(resource);
             } catch (Exception e) {
 
-                LOG.error("Built-in aiTools[" + resourceDef.getName() + "] init failed.", e);
+                LOG.error("Built-in aiTools[" + aiTolsDef.getName() + "] init failed.", e);
             }
         }
     }
