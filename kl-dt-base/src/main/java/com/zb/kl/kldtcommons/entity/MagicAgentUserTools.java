@@ -2,6 +2,7 @@ package com.zb.kl.kldtcommons.entity;
 
 import cn.hutool.core.date.DatePattern;
 import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.annotations.ApiModel;
@@ -32,7 +33,7 @@ public class MagicAgentUserTools implements Serializable {
      * 主键id
      */
     @ApiModelProperty("主键id")
-    @TableField("ID")
+    @TableId("ID")
     private String id;
 
     /**

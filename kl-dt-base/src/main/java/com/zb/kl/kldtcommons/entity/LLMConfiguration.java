@@ -1,6 +1,7 @@
 package com.zb.kl.kldtcommons.entity;
 
 import cn.hutool.core.date.DatePattern;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.annotation.JsonFormat;
@@ -22,16 +23,16 @@ import java.util.Date;
 public class LLMConfiguration {
     @TableId("ID")
     String id;
-    @TableId("ENTITY_ID")
+    @TableField("ENTITY_ID")
     String entityId;
-    @TableId("ENTITY_CODE")
+    @TableField("ENTITY_CODE")
     String entityCode;
-    @TableId("SETTING_INFO")
+    @TableField("SETTING_INFO")
     String settingInfo;
-    @TableId("CREATE_TIME")
+    @TableField("CREATE_TIME")
     @JsonFormat(pattern = DatePattern.NORM_DATETIME_PATTERN, timezone = "Asia/Shanghai")
     Date createTime;
-    @TableId("UPDATE_TIME")
+    @TableField("UPDATE_TIME")
     @JsonFormat(pattern = DatePattern.NORM_DATETIME_PATTERN, timezone = "Asia/Shanghai")
     Date updateTime;
 }
