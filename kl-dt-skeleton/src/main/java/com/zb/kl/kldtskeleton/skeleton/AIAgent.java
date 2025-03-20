@@ -251,10 +251,10 @@ public class AIAgent extends DigitalTwin {
         //所有工具定义,包括自定义和内置的
         List<Map<String, Object>> toolsList = new ArrayList<>();
 
+        Map<String, Map<String, Object>> internalToolsDefineMap = AiToolsManager.aiToolDefinitions;
         //===================1.组装内置工具的tools定义==========================
         if (CollUtil.isNotEmpty(toolCodesMap) && toolCodesMap.containsKey("internalTools")){
             List<String> internalToolsCodes = toolCodesMap.get("internalTools");
-            Map<String, Map<String, Object>> internalToolsDefineMap = AiToolsManager.aiToolDefinitions;
             for (String toolCode : internalToolsCodes) {
                 if (internalToolsDefineMap.containsKey(toolCode)) {
                     toolsList.add(internalToolsDefineMap.get(toolCode));
@@ -290,8 +290,11 @@ public class AIAgent extends DigitalTwin {
 
                 toolsList.add(toolDefinition);
             }
-
         }
+
+        //terminate终止任务工具所有场景下都要加上
+        toolsList.add(internalToolsDefineMap.get("terminate"));
+
         return toolsList;
     }
 
