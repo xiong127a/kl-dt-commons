@@ -21,7 +21,7 @@ public final class MagicAgentToolUtils {
      */
     public static Boolean invokeMagicAgentTool(String url, String id) {
         LOG.info("invokeMagicAgentTool url={}, id={}", url, id);
-        if (StrUtil.isEmpty(url)){
+        if (StrUtil.isEmpty(url)) {
             url = "http://localhost:5000/api/execute";
         }
         HttpResponse response = HttpUtil.createPost(url).execute();

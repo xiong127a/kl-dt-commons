@@ -186,6 +186,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @Getter
     protected Map<String, PropertyBindingDefinition> propertyBindingDefinitionMap;
     @Getter
+    protected Map<String, ConfigurationTableDefinition> configurationTableDefinitionMap;
+    @Getter
     @Setter
     private Map<String, DigitalTwinProperty> propertyCollection;
     @Getter
@@ -297,6 +299,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         entity.setTwinningDefinition(document);
         entity.setTemplateName(document.getParentId());
         entity.setSubscriptionDefinitionMap(document.getSubscriptions());
+        entity.setConfigurationTableDefinitionMap(document.getConfigurationTables());
         // 事件定义
         entity.option(DigitalTwinOption.EVENT_DEFINITION_MAP, entity.setEventDefinitionMap(document.getEvents()));
 
@@ -304,6 +307,18 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         entity.setHostAddress(hostAddress);
 
         return entity;
+    }
+
+    private void setConfigurationTableDefinitionMap(List<ConfigurationTableDefinition> configurationTables) {
+        if (null == configurationTables || configurationTables.isEmpty()) {
+            return;
+        }
+
+        this.configurationTableDefinitionMap = configurationTables.stream().collect(Collectors.toMap(ConfigurationTableDefinition::getCode, p -> p));
+    }
+
+    private void setConfigurationTableDefinitionMap(Map<String, ConfigurationTableDefinition> configurationTableDefinitionMap){
+        this.configurationTableDefinitionMap = configurationTableDefinitionMap;
     }
 
     /**
