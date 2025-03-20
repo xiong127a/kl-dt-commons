@@ -1,10 +1,15 @@
 package com.zb.kl.kldtskeleton.parser;
 
-import com.alibaba.fastjson.JSON;
+import com.zb.kl.kldtcommons.utils.InstallationUtil;
 import com.zb.kl.kldtmetadata.metadata.AiToolsDefinition;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLAiToolDefinition;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLAiTools;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
+import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
+import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
+import com.zb.kl.kldtmetadata.metadata.ServiceImplementationDefinition;
+import com.zb.kl.kldtmetadata.metadata.annotations.*;
+import com.zb.kl.kldtmetadata.types.DataType;
+import com.zb.kl.kldtmetadata.types.OriginType;
+import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
+import com.zb.kl.kldtmetadata.types.collections.ExtraInfoCollection;
 import com.zb.kl.kldtskeleton.managers.AiToolsManager;
 import com.zb.kl.kldtskeleton.skeleton.AiToolsModel;
 import lombok.extern.slf4j.Slf4j;
@@ -12,6 +17,7 @@ import org.reflections.Reflections;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
+import java.time.LocalDateTime;
 import java.util.*;
 
 /**
@@ -27,6 +33,69 @@ public class InternalAiToolsParser extends AnnotationParser<AiToolsModel, AiTool
             singleton = new InternalAiToolsParser();
         }
         return singleton;
+    }
+
+    @Override
+    public void fillServiceDefinition(AiToolsDefinition baseModelDocument, Method m) {
+        KLAiToolDefinition internalServiceDefinition = m.getAnnotation(KLAiToolDefinition.class);
+        if (internalServiceDefinition != null) {
+
+            ServiceDefinition serviceDocument = new ServiceDefinition();
+
+            serviceDocument.setName(internalServiceDefinition.name());
+            serviceDocument.setCode(internalServiceDefinition.code());
+            serviceDocument.setDescription(internalServiceDefinition.description());
+            LocalDateTime installTime = InstallationUtil.getLastModified();
+            serviceDocument.setCreateTime(installTime);
+            serviceDocument.setUpdateTime(installTime);
+            serviceDocument.setSourceType(OriginType.Builtin.name());
+            serviceDocument.setSourceCode(baseModelDocument.getCode());
+            Annotation[][] parameterAnnotations = m.getParameterAnnotations();
+
+            int ordinal = 0;
+            for (Annotation[] annotations : parameterAnnotations) {
+                for (Annotation annotation : annotations) {
+                    if (annotation instanceof KLServiceParameter paramAnnotation) {
+
+                        FieldDefinition field = new FieldDefinition(paramAnnotation.code(), paramAnnotation.name(), paramAnnotation.description(), DataType.lookup(paramAnnotation.dataType()));
+                        try {
+                            ExtraInfoCollection extraInfoCollection = ExtraInfoCollection.fromArray(paramAnnotation.extraInfos(), DataType.lookup(field.getDataType()));
+                            Map<String, Object> extraInfos = new HashMap<>();
+                            for (String key : extraInfoCollection.keySet()) {
+                                IBasicType iBasicType = extraInfoCollection.get(key);
+                                extraInfos.put(key, iBasicType.getValue());
+                            }
+                            field.setExtraInfos(extraInfos);
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
+                        field.setOrder(Integer.valueOf(ordinal));
+
+                        serviceDocument.getParameters().add(field);
+                        ordinal++;
+                    }
+                }
+            }
+
+            KLServiceResult internalResultDefinition = m.getAnnotation(KLServiceResult.class);
+            if (internalResultDefinition != null) {
+
+                FieldDefinition result = new FieldDefinition(internalResultDefinition.code(), internalResultDefinition.name(), internalResultDefinition.description(), DataType.lookup(internalResultDefinition.dataType()));
+
+                serviceDocument.setResult(result);
+            }
+
+            baseModelDocument.getServices().add(serviceDocument);
+
+            ServiceImplementationDefinition serviceImplementation = new ServiceImplementationDefinition();
+            serviceImplementation.setCode(serviceDocument.getCode());
+            serviceImplementation.setName(serviceDocument.getName());
+            serviceImplementation.setDescription(serviceDocument.getDescription());
+            serviceImplementation.setProcessType("java");
+
+            baseModelDocument.getServiceImplementations().add(serviceImplementation);
+
+        }
     }
 
     @Override

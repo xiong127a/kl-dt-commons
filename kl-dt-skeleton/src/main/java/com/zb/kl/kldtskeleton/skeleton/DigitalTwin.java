@@ -186,6 +186,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @Getter
     protected Map<String, PropertyBindingDefinition> propertyBindingDefinitionMap;
     @Getter
+    protected Map<String, ConfigurationTableDefinition> configurationTableDefinitionMap;
+    @Getter
     @Setter
     private Map<String, DigitalTwinProperty> propertyCollection;
     @Getter
@@ -297,6 +299,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         entity.setTwinningDefinition(document);
         entity.setTemplateName(document.getParentId());
         entity.setSubscriptionDefinitionMap(document.getSubscriptions());
+        entity.setConfigurationTableDefinitionMap(document.getConfigurationTables());
         // 事件定义
         entity.option(DigitalTwinOption.EVENT_DEFINITION_MAP, entity.setEventDefinitionMap(document.getEvents()));
 
@@ -304,6 +307,18 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         entity.setHostAddress(hostAddress);
 
         return entity;
+    }
+
+    private void setConfigurationTableDefinitionMap(List<ConfigurationTableDefinition> configurationTables) {
+        if (null == configurationTables || configurationTables.isEmpty()) {
+            return;
+        }
+
+        this.configurationTableDefinitionMap = configurationTables.stream().collect(Collectors.toMap(ConfigurationTableDefinition::getCode, p -> p));
+    }
+
+    private void setConfigurationTableDefinitionMap(Map<String, ConfigurationTableDefinition> configurationTableDefinitionMap){
+        this.configurationTableDefinitionMap = configurationTableDefinitionMap;
     }
 
     /**
@@ -2054,7 +2069,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "generateType", name = "生成方式: 1-数据驱动生成; 2-用户页面添加;", description = "生成方式: 1-数据驱动生成; 2-用户页面添加; ",
                     dataType = "INT", extraInfos = {"isRequired:false", "defaultValue:1"}) Integer generateType,
             @KLServiceParameter(code = "primaryEntityCode", name = "主实体code", description = "主实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String primaryEntityCode,
-            @KLServiceParameter(code = "secondaryEntityCode", name = "副实体code", description = "副实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String secondaryEntityCode
+            @KLServiceParameter(code = "secondaryEntityCode", name = "副实体code", description = "副实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String secondaryEntityCode,
+            @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:false"}) String userId
     ) throws Exception {
         if (!ThreadLocalUtil.isDigitalTwinInfoIntact()) {
 
@@ -2140,6 +2156,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     .relationName(relationName)
                     .lineagesPath(lineagesPathBuilder.toString())
                     .build();
+            if(StrUtil.isNotEmpty(userId)){
+                digitalTwinEntity.setUserId(userId);
+            }
             digitalTwinEntityMapper.save(digitalTwinEntity);
 
             // 融合实体入库
@@ -2159,11 +2178,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 if (StrUtil.isNotEmpty(organizationId)) {
                     String[] organizationIds = organizationId.split(",");
                     for (String id : organizationIds) {
-                        saveEntityRelation(entityId, entityCode, entityName, entityType, id, abilityCode, dateTime, relationCode, relationName);
+                        saveEntityRelation(entityId, entityCode, entityName, entityType, id, abilityCode, dateTime, relationCode, relationName, userId);
                     }
                 } else {
                     // organizationId为null 说明该实体为根节点组织实体
-                    saveEntityRelation(entityId, entityCode, entityName, entityType, organizationId, abilityCode, dateTime, relationCode, relationName);
+                    saveEntityRelation(entityId, entityCode, entityName, entityType, organizationId, abilityCode, dateTime, relationCode, relationName, userId);
                 }
             }
             // 实体创建事件
@@ -2190,7 +2209,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     public void saveEntityRelation(String entityId, String entityCode, String entityName, Integer entityType, String organizationId,
-                                   String abilityCode, Date dateTime, String relationCode, String relationName) {
+                                   String abilityCode, Date dateTime, String relationCode, String relationName, String userId) {
         DigitalTwinEntityRelation entityRelation = entityRelationMapper.getEntityRelation(entityCode, abilityCode, organizationId);
         if (entityRelation == null) {
             entityRelation = new DigitalTwinEntityRelation();
@@ -2209,6 +2228,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     .setRelationName(relationName)
                     .setCreateTime(dateTime)
                     .setUpdateTime(dateTime);
+            if(StrUtil.isNotEmpty(userId)){
+                entityRelation.setUserId(userId);
+            }
             entityRelationMapper.save(entityRelation);
         } else {
             log.warn("实体关系数据已存在 entityRelation = " + entityRelation);

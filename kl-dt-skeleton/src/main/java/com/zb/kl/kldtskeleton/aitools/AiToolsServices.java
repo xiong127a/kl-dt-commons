@@ -1,7 +1,10 @@
 package com.zb.kl.kldtskeleton.aitools;
 
 
-import com.zb.kl.kldtmetadata.metadata.annotations.*;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLAiToolDefinition;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLAiTools;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
 import com.zb.kl.kldtskeleton.aitools.utils.BrowserUseUtils;
 import com.zb.kl.kldtskeleton.aitools.utils.MagicAgentToolUtils;
 import com.zb.kl.kldtskeleton.aitools.utils.TerminateUtils;
@@ -26,7 +29,7 @@ public class AiToolsServices extends AiToolsModel {
     @KLAiToolDefinition(code = "magicAgentTool", name = "鼠标、键盘操作录屏回放执行工具", serviceType = "1", visibleFlag = false, description = "将本地电脑上录制的鼠标和键盘的操作进行回放执行")
     @KLServiceResult(code = "result", name = "执行结果:true or false", description = "true", dataType = "BOOLEAN")
     public Boolean magicAgentTool(
-            @KLServiceParameter(code = "url", name = "调用地址,如：http://localhost:5000/api/execute",  description = "调用录屏回放url地址", dataType = "STRING", extraInfos = {"isRequired: false"}) final String url,
+            @KLServiceParameter(code = "url", name = "调用地址,如：http://localhost:5000/api/execute", description = "调用录屏回放url地址", dataType = "STRING", extraInfos = {"isRequired: false"}) final String url,
             @KLServiceParameter(code = "toolId", name = "录屏文件工具id", description = "17", dataType = "STRING") final String id
     ) throws Exception {
         return MagicAgentToolUtils.invokeMagicAgentTool(url, id);

@@ -56,7 +56,7 @@ public class AiToolsModel extends BaseSkeleton implements IServiceProvider {
         Class<? extends AiToolsModel> clazz = getSkeletonClass(define);
         if (null == clazz) {
 
-            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Cannot create ResourceModel due to skeleton [" + define.getSkeleton() + "] load failed.");
+            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Cannot create AiToolsModel due to skeleton [" + define.getSkeleton() + "] load failed.");
         }
 
         AiToolsModel model = clazz.newInstance();
@@ -70,6 +70,48 @@ public class AiToolsModel extends BaseSkeleton implements IServiceProvider {
         return model;
     }
 
+    private static Class<? extends AiToolsModel> getSkeletonClass(AiToolsDefinition document) throws ClassNotFoundException {
+
+        if (null == document || null == document.getSkeleton()) {
+            return null;
+        }
+
+        ClassLoader classLoader = document.getClassLoader();
+        if (null == classLoader) {
+
+            classLoader = AiToolsModel.class.getClassLoader();
+        }
+
+        return Class.forName(document.getSkeleton(), true, classLoader).asSubclass(AiToolsModel.class);
+    }
+
+    @Override
+    public void initializeEntity() {
+
+        if (!handlerInitialized) {
+
+            initializeHandlers();
+            handlerInitialized = true;
+        }
+    }
+
+    private void initializeHandlers() {
+        try {
+            Class<? extends AiToolsModel> clazz = getSkeletonClass(definition);
+
+            if (null != serviceHandlerCollection) {
+                LOG.warn("AiToolsModel[{}] [{}] service handler already initialized.", getCode(), serviceHandlerCollection.size());
+            } else {
+                serviceHandlerCollection = initializeHandlers(this, clazz, serviceImplementationDefinitionMap);
+            }
+
+        } catch (Exception ex) {
+            LOG.error("DigitalTwin [{}] initialize failed.", getCode());
+
+            throw new RuntimeException(ex);
+        }
+    }
+
     private void setServiceDefinitionsMap(List<ServiceDefinition> serviceDefinitions) {
 
         if (null == serviceDefinitions || serviceDefinitions.isEmpty()) {
@@ -80,28 +122,12 @@ public class AiToolsModel extends BaseSkeleton implements IServiceProvider {
         serviceDefinitionMap = serviceDefinitions.stream().collect(Collectors.toMap(ServiceDefinition::getCode, p -> p));
     }
 
-    private static Class<? extends AiToolsModel> getSkeletonClass(AiToolsDefinition document) throws ClassNotFoundException {
-
-        if (null == document || null == document.getSkeleton()) {
-            return null;
-        }
-
-        ClassLoader classLoader = document.getClassLoader();
-        if (null == classLoader) {
-
-            classLoader = ResourceModel.class.getClassLoader();
-        }
-
-        return Class.forName(document.getSkeleton(), true, classLoader).asSubclass(AiToolsModel.class);
-    }
-
     public void setDefintion(AiToolsDefinition define) {
         this.definition = define;
     }
 
     @Override
     public Object executeService(String serviceCode, KVCollection params) throws Exception {
-
         ServiceDefinition serviceDefinition = getServiceDefinition(serviceCode);
 
         if (null == serviceDefinition) {
@@ -140,18 +166,23 @@ public class AiToolsModel extends BaseSkeleton implements IServiceProvider {
     }
 
     @Override
-    public void initializeEntity() {
-
-    }
-
-    @Override
     public void cleanupEntity() throws Exception {
 
+        serviceDefinitionMap.clear();
+        serviceImplementationDefinitionMap.clear();
+        if (null != serviceHandlerCollection) {
+
+            serviceHandlerCollection.clear();
+        }
+
+        serviceDefinitionMap = null;
+        serviceImplementationDefinitionMap = null;
+        serviceHandlerCollection = null;
     }
 
     @Override
     public ModelType getModelType() {
-        return null;
+        return ModelType.AiTools;
     }
 
     private void setServiceImplementationDefinitionMap(List<ServiceImplementationDefinition> serviceImplementationDefinitions) {

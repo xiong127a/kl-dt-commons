@@ -67,6 +67,8 @@ public final class AiToolsManager extends BaseManager<AiToolsModel, AiToolsDefin
             try {
                 AiToolsModel aiToolsModel = fromDocument(aiTolsDef);
 
+                aiToolsModel.initializeEntity();
+
                 createEntity(aiToolsModel);
             } catch (Exception e) {
 
