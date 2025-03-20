@@ -56,6 +56,7 @@ import reactor.core.scheduler.Schedulers;
 
 import java.util.*;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
  * @date 2025/3/18 10:35
@@ -195,7 +196,20 @@ public class AIAgent extends DigitalTwin {
             // 工具编码集合
             IBasicType toolCodeArray = settingInfo.getData().getRowValue("toolCodeArray");
 
-
+            Map<String, List<String>> toolCodesMap = new HashMap<>();
+            JSONObject toolCodeArrayValue = (JSONObject) toolCodeArray.getValue();
+            if(toolCodeArrayValue.has("internalTools")){
+                List<String> list = toolCodeArrayValue.getJSONArray("internalTools").toList().stream()
+                        .map(Object::toString)
+                        .collect(Collectors.toList());
+                toolCodesMap.put("internalTools", list);
+            }
+            if(toolCodeArrayValue.has("customTools")){
+                List<String> list = toolCodeArrayValue.getJSONArray("customTools").toList().stream()
+                        .map(Object::toString)
+                        .collect(Collectors.toList());
+                toolCodesMap.put("customTools", list);
+            }
             /**
              * 生成大模型function call的tools定义
              */
@@ -208,7 +222,6 @@ public class AIAgent extends DigitalTwin {
              * 	"customTools":["gfdsgger5435", "5435435435bfggsg"]//自定义工具code集合
              * 	}
              */
-            Map<String, List<String>> toolCodesMap = new HashMap<>();
             List<Map<String, Object>> toolsList = generateFunctionCallTools(toolCodesMap, userId);
 
             // 将用户提问保存至记忆（user）
