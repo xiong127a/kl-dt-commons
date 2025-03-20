@@ -8,7 +8,9 @@ import com.zb.kl.kldtskeleton.skeleton.AiToolsModel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * AI工具管理类
@@ -16,6 +18,12 @@ import java.util.List;
 public final class AiToolsManager extends BaseManager<AiToolsModel, AiToolsDefinition> {
 
     private static final Logger LOG = LoggerFactory.getLogger(AiToolsManager.class);
+
+    /**
+     * 用于存储解析后的@KLAiToolDefinition注解信息,生成调用大模型的tools内容
+     *
+     */
+    public static final Map<String, Map<String, Object>> aiToolDefinitions = new HashMap<>();
 
     private AiToolsManager() {
 
@@ -58,7 +66,6 @@ public final class AiToolsManager extends BaseManager<AiToolsModel, AiToolsDefin
 
             try {
                 AiToolsModel aiToolsModel = fromDocument(aiTolsDef);
-                //resource.initializeEntity();
 
                 createEntity(aiToolsModel);
             } catch (Exception e) {

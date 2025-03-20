@@ -1,6 +1,5 @@
 package com.zb.kl.kldtskeleton.parser;
 
-import cn.hutool.core.date.DateUtil;
 import com.zb.kl.kldtcommons.utils.InstallationUtil;
 import com.zb.kl.kldtmetadata.metadata.*;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
@@ -9,7 +8,6 @@ import com.zb.kl.kldtmetadata.types.OriginType;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.ExtraInfoCollection;
 import com.zb.kl.kldtskeleton.skeleton.BaseSkeleton;
-import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
 
@@ -91,9 +89,6 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
 
             //添加服务
             fillServiceDefinition(baseModelDefinition, clazz);
-
-            //添加工具aiTools
-            fillAiToolsDefinition(baseModelDefinition, clazz);
 
             // 添加事件
             fillEventDefinition(baseModelDefinition, clazz);
@@ -192,19 +187,6 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
     }
 
     /**
-     *
-     * @param baseModelDocument
-     * @param clazz
-     */
-    public void fillAiToolsDefinition(D baseModelDocument, Class<? extends T> clazz) {
-        for (Method m : clazz.getMethods()) {
-            if (m.getDeclaringClass().getName().equals(clazz.getName())) {
-                fillAiToolsDefinition(baseModelDocument, m);
-            }
-        }
-    }
-
-    /**
      * 获取服务相关信息
      *
      * @param baseModelDocument document
@@ -288,6 +270,7 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             serviceDocument.setName(internalAiToolDefinition.name());
             serviceDocument.setCode(internalAiToolDefinition.code());
             serviceDocument.setDescription(internalAiToolDefinition.description());
+            //serviceDocument.setParameters(internalAiToolDefinition.parameters());
             LocalDateTime installTime = InstallationUtil.getLastModified();
             serviceDocument.setCreateTime(installTime);
             serviceDocument.setUpdateTime(installTime);

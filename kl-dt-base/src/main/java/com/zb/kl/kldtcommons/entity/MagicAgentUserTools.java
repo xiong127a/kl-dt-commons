@@ -52,6 +52,13 @@ public class MagicAgentUserTools implements Serializable {
     private Date createTime;
 
     /**
+     * 工具code
+     */
+    @ApiModelProperty("工具code,自定义只,唯一")
+    @TableField("CODE")
+    private String CODE;
+
+    /**
      * 工具id
      */
     @ApiModelProperty("工具id")
