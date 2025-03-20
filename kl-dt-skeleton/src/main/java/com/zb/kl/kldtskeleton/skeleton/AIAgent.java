@@ -198,7 +198,7 @@ public class AIAgent extends DigitalTwin {
             // 系统提示词
             IBasicType systemPrompt = settingInfo.getData().getRowValue("systemPrompt");
             // 用户提示词
-            IBasicType userPrompt = settingInfo.getData().getRowValue("userPrompt");
+            IBasicType userPrompt = settingInfo.getData().getRowValue("nextStepPrompt");
             // VLLM数据源
             IBasicType vllmDatasource = settingInfo.getData().getRowValue("vllmDatasource");
             // 工具编码集合
