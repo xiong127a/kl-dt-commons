@@ -12,6 +12,7 @@ public interface LLMChatMapper extends BaseMapper<LLMChat> {
 
     LLMChat getLLMChatByUserAndSessionId(@Param("userId") String userId, @Param("sessionId") String sessionId);
 
-    List<LLMChat> getLLMChatList(@Param("userId")String userId);
+    List<LLMChat> getLLMChatList(@Param("userId")String userId, @Param("pageNo")Long pageNo, @Param("pageSize")Long pageSize);
 
+    Long countPageByUserId(@Param("userId")String userId);
 }

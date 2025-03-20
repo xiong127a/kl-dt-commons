@@ -2123,7 +2123,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     dataType = "INT", extraInfos = {"isRequired:false", "defaultValue:1"}) Integer generateType,
             @KLServiceParameter(code = "primaryEntityCode", name = "主实体code", description = "主实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String primaryEntityCode,
             @KLServiceParameter(code = "secondaryEntityCode", name = "副实体code", description = "副实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String secondaryEntityCode,
-            @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:false"}) String userId
+            @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:false"}) String userId,
+            @KLServiceParameter(code = "userName", name = "用户名称", description = "用户名称", dataType = "STRING", extraInfos = {"isRequired:false"}) String userName
     ) throws Exception {
         if (!ThreadLocalUtil.isDigitalTwinInfoIntact()) {
 
@@ -2211,6 +2212,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     .build();
             if(StrUtil.isNotEmpty(userId)){
                 digitalTwinEntity.setUserId(userId);
+            }
+            if(StrUtil.isNotEmpty(userName)){
+                digitalTwinEntity.setUserName(userName);
             }
             digitalTwinEntityMapper.save(digitalTwinEntity);
 
