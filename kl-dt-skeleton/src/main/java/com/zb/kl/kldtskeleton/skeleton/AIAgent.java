@@ -172,7 +172,15 @@ public class AIAgent extends DigitalTwin {
              * 生成大模型function call的tools定义
              */
             //List<String> toolCodes = (List<String>) toolCodeArray.getValue();
-            Map<String, Object> tools = generateFunctionCallTools(userId);
+            //TODO 测试，上面toolCodes要改成下面结构，改完后再改成动太取的，测试先new HashMap
+            /**
+             * toolCodesMap:工具code,结构为：
+             * {
+             * 	"internalTools":["123", "6456"],//内置工具code集合
+             * 	"customTools":["gfdsgger5435", "5435435435bfggsg"]//自定义工具code集合
+             */
+            Map<String, List<String>> toolCodesMap = new HashMap<>();
+            Map<String, Object> tools = generateFunctionCallTools(toolCodesMap, userId);
 
             // 将用户提问保存至记忆（user）
             String metric = "AIAgent_"+userId+"_"+sessionId;
@@ -238,15 +246,7 @@ public class AIAgent extends DigitalTwin {
      * @param userId
      * @return
      */
-    private Map<String, Object> generateFunctionCallTools(String userId) {
-        //TODO 测试，上面toolCodes要改成下面结构，改完后再改成动太取的，测试先new HashMap
-        /**
-         * toolCodesMap:工具code,结构为：
-         * {
-         * 	"internalTools":["123", "6456"],//内置工具code集合
-         * 	"customTools":["gfdsgger5435", "5435435435bfggsg"]//自定义工具code集合
-         */
-        Map<String, List<String>> toolCodesMap = new HashMap<>();
+    private Map<String, Object> generateFunctionCallTools(Map<String, List<String>> toolCodesMap, String userId) {
         //所有工具定义,包括自定义和内置的
         Map<String, Object> tools = new HashMap<>();
 
