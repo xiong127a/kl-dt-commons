@@ -1712,32 +1712,85 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     ) {
         log.info("setRelationEntityCode twinCode={}, relationCode={}, relationTwinCode={}, relationEntityCode={}", getCode(), relationCode, relationTwinCode, relationEntityCode);
         try {
-            //校验当前孪生体是否有这个关系
-            Optional<RelationshipDefinition> any = getTwinningDefinition().getEntityReferences().getReferences()
-                    .stream()
-                    .filter(relationshipDefinition -> {
-                        if (null != relationTwinCode && !relationTwinCode.isEmpty()) {
-                            return relationTwinCode.equals(relationshipDefinition.getModelCode()) && relationCode.equals(relationshipDefinition.getCode());
-                        }
+            //校验要设置的关联实体是否存在
+          DigitalTwinEntity dbRelationTwinEntity = digitalTwinEntityMapper.queryEntityByCode(relationEntityCode);
+          if (null == dbRelationTwinEntity) {
+            //                log.error("Relation twin entity [{}] not existed. Please check it.", relationEntityCode);
 
-                        return relationCode.equals(relationshipDefinition.getCode());
-                    }).findAny();
-            if (any.isEmpty()) {
-//                log.error("Digital twin doesn't have twinCode={}, [relationCode={}] relationship. Please set this relationship first.", getCode(), relationCode);
+            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Relation twin entity [%s] not existed. Please check it.", relationEntityCode));
+          }
 
-                throw CommonException.error(String.format("Digital twin doesn't have twinCode=%s, [relationCode=%s] relationship. " +
-                        "Please set this relationship first.", getCode(), relationCode));
+          //获取目标实体血缘
+          List<String> targetEntityLineages = null;
+          String targetEntityLineagePath = dbRelationTwinEntity.getLineagesPath();
+          String realTargetTwinCode = dbRelationTwinEntity.getTwinCode();
+          if (null == targetEntityLineagePath || targetEntityLineagePath.isEmpty()) {
+
+            String targetTwinDoc = igniteCacheAble.getString(realTargetTwinCode);
+            if (null == targetTwinDoc || targetTwinDoc.isEmpty()) {
+
+              throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Relation twin[%s] definition not existed. Please check it.", realTargetTwinCode));
             }
+
+            Map<String, Object> targetTwinDocMap = objectMapper.readValue(targetTwinDoc, new TypeReference<>() {});
+            TwinningDefinition targetTwinDef = objectMapper.convertValue(targetTwinDocMap.get("twin"), TwinningDefinition.class);
+
+            targetEntityLineages = targetTwinDef.getEntityReferences().getLineages();
+          }
+
+          if (StringUtils.isBlank(targetEntityLineagePath) && (null == targetEntityLineages || targetEntityLineages.isEmpty())) {
+
+              throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Er.....! Relation twin[%s]'s lineage not existed. check it please.", realTargetTwinCode));
+          }
+
+          //校验参数中目标孪生体和目标实体的血缘关系
+          if (null != relationTwinCode && !StringUtils.equals(relationTwinCode, realTargetTwinCode)) {
+
+            if (StringUtils.isNotBlank(targetEntityLineagePath)) {
+
+              if (!StringUtils.contains(targetEntityLineagePath, "/" + relationTwinCode)) {
+
+                throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Relation entity[%s]'s lineage[%s] not contains twin code[%s]. check it please.", relationEntityCode, targetEntityLineagePath, relationTwinCode));
+              }
+            } else if (!targetEntityLineages.contains(relationTwinCode)) {
+
+               throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Relation entity[%s]'s lineage %s not contains twin code[%s]. check it please.", relationEntityCode, targetEntityLineages, relationTwinCode));
+            }
+          }
+
+            //校验当前孪生体是否有这个关系
+          final List<String> telas = targetEntityLineages;
+          Optional<RelationshipDefinition> any = getTwinningDefinition().getEntityReferences().getReferences()
+            .stream()
+            .filter(relationshipDefinition -> {
+
+              if (!StringUtils.equals(relationCode, relationshipDefinition.getCode())) {
+
+                return false;
+              }
+
+              String targetTwinCode = relationshipDefinition.getModelCode();
+              if (StringUtils.contains(targetEntityLineagePath, "/" + targetTwinCode)) {
+                
+                return true;
+              }
+              
+              if (null != telas && telas.contains(targetTwinCode)) {
+
+                return true;
+              }
+
+              return false;
+            }).findAny();
+          if (any.isEmpty()) {
+            //                log.error("Digital twin doesn't have twinCode={}, [relationCode={}] relationship. Please set this relationship first.", getCode(), relationCode);
+
+            throw CommonException.error(String.format("Digital twin doesn't have twinCode=%s, [relationCode=%s] relationship. " +
+                  "Please set this relationship first.", getCode(), relationCode));
+          }
 
             RelationshipDefinition relationshipDefinition = any.get();
 
-            //校验要设置的关联实体是否存在
-            DigitalTwinEntity dbRelationTwinEntity = digitalTwinEntityMapper.queryEntityByCode(relationEntityCode);
-            if (null == dbRelationTwinEntity) {
-//                log.error("Relation twin entity [{}] not existed. Please check it.", relationEntityCode);
-
-                throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Relation twin entity [%s] not existed. Please check it.", relationEntityCode));
-            }
 
             String relationCacheKey = Constant.RELATION_ENTITY_PRE + getCode();
 
