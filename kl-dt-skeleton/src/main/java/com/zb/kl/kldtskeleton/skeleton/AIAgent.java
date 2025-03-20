@@ -445,7 +445,8 @@ public class AIAgent extends DigitalTwin {
             @KLServiceParameter(code = "relationName", name = "关系名称", description = "关系名称", dataType = "STRING") String relationName,
             @KLServiceParameter(code = "primaryEntityCode", name = "主实体code", description = "主实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String primaryEntityCode,
             @KLServiceParameter(code = "secondaryEntityCode", name = "副实体code", description = "副实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String secondaryEntityCode,
-            @KLServiceParameter(code = "settingInfo", name = "LLM设置信息", description = "LLM设置信息", dataType = "DataSet") DataSet settingInfo) throws Exception {
+            @KLServiceParameter(code = "settingInfo", name = "LLM设置信息", description = "LLM设置信息", dataType = "DataSet") DataSet settingInfo,
+            @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING") String userId) throws Exception {
         if (StringUtils.isEmpty(entityName)) {
             throw new RuntimeException("addOrganizationEntity entityName 参数不能为null");
         }
@@ -463,9 +464,19 @@ public class AIAgent extends DigitalTwin {
 
         String id = idWorker.nextId()+"";
         try {
+            if(StrUtil.isNotEmpty(organizationId)){
+                DigitalTwinEntity organizationEntity = digitalTwinEntityMapper.getById(organizationId);
+                if(organizationEntity == null){
+                    organizationEntity = digitalTwinEntityMapper.queryEntityByCode(organizationId);
+                    if(organizationEntity != null){
+                        organizationId = organizationEntity.getId();
+                    }
+                }
+            }
+
             // 初始化实体属性值，并持久化实体对象
             this.addTwinEntity(entityCode, description, null, entityName, organizationId, abilityCode, entityType, relationCode, relationName, id, twinName, 2,
-                    primaryEntityCode, secondaryEntityCode);
+                    primaryEntityCode, secondaryEntityCode, userId);
 
             if(settingInfo != null && settingInfo.getLength() > 0){
                 DateTime dateTime = DateUtil.date();

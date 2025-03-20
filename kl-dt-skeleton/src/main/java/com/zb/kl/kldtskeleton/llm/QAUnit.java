@@ -54,5 +54,4 @@ public class QAUnit {
             this.answer = JSON.parseObject(jsonObject.getString("answer"), Message.class);
         }
     }
-
 }
