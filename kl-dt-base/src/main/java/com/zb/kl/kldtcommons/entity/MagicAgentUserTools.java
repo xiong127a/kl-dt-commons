@@ -54,9 +54,9 @@ public class MagicAgentUserTools implements Serializable {
     /**
      * 工具code
      */
-    @ApiModelProperty("工具code,自定义只,唯一")
-    @TableField("CODE")
-    private String CODE;
+    @ApiModelProperty("工具code,自定义,唯一")
+    @TableField("TOOL_CODE")
+    private String toolCode;
 
     /**
      * 工具id
