@@ -166,9 +166,17 @@ public class AIAgent extends DigitalTwin {
             // 工具编码集合
             IBasicType toolCodeArray = settingInfo.getData().getRowValue("toolCodeArray");
 
-            List<String> toolCodes = (List<String>) toolCodeArray.getValue();
-
-            List<MagicAgentUserTools> tools = magicAgentUserToolsMapper.selectBatchIds(toolCodes);
+            List<String> toolsList = null;
+            JSONObject toolCodes = (JSONObject) toolCodeArray.getValue();
+            // 内置工具
+            if(toolCodes.has("internalTools")){
+                toolsList = JSON.parseArray(toolCodes.getJSONArray("internalTools").toString(), String.class);
+            }
+            // 用户自定义
+            if(toolCodes.has("customTools")){
+                toolsList = JSON.parseArray(toolCodes.getJSONArray("customTools").toString(), String.class);
+            }
+            List<MagicAgentUserTools> tools = magicAgentUserToolsMapper.selectBatchIds(toolsList);
 
 
             // 将用户提问保存至记忆（user）
