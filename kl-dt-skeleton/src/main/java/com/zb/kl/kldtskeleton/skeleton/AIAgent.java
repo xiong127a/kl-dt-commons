@@ -30,6 +30,7 @@ import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.llm.Message;
 import com.zb.kl.kldtskeleton.llm.tool.Memory;
 import com.zb.kl.kldtskeleton.llm.tool.QASingle;
+import com.zb.kl.kldtskeleton.managers.AiToolsManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.*;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
@@ -166,10 +167,12 @@ public class AIAgent extends DigitalTwin {
             // 工具编码集合
             IBasicType toolCodeArray = settingInfo.getData().getRowValue("toolCodeArray");
 
-            List<String> toolCodes = (List<String>) toolCodeArray.getValue();
 
-            List<MagicAgentUserTools> tools = magicAgentUserToolsMapper.selectBatchIds(toolCodes);
-
+            /**
+             * 生成大模型function call的tools定义
+             */
+            //List<String> toolCodes = (List<String>) toolCodeArray.getValue();
+            Map<String, Object> tools = generateFunctionCallTools(userId);
 
             // 将用户提问保存至记忆（user）
             String metric = "AIAgent_"+userId+"_"+sessionId;
@@ -228,6 +231,67 @@ public class AIAgent extends DigitalTwin {
 
 
         return null;
+    }
+
+    /**
+     * 生成大模型function call的tools定义
+     * @param userId
+     * @return
+     */
+    private Map<String, Object> generateFunctionCallTools(String userId) {
+        //TODO 测试，上面toolCodes要改成下面结构，改完后再改成动太取的，测试先new HashMap
+        /**
+         * toolCodesMap:工具code,结构为：
+         * {
+         * 	"internalTools":["123", "6456"],//内置工具code集合
+         * 	"customTools":["gfdsgger5435", "5435435435bfggsg"]//自定义工具code集合
+         */
+        Map<String, List<String>> toolCodesMap = new HashMap<>();
+        //所有工具定义,包括自定义和内置的
+        Map<String, Object> tools = new HashMap<>();
+
+        //===================1.组装内置工具的tools定义==========================
+        if (CollUtil.isNotEmpty(toolCodesMap) && toolCodesMap.containsKey("internalTools")){
+            List<String> internalToolsCodes = toolCodesMap.get("internalTools");
+            Map<String, Map<String, Object>> internalToolsDefineMap = AiToolsManager.aiToolDefinitions;
+            for (String toolCode : internalToolsCodes) {
+                if (internalToolsDefineMap.containsKey(toolCode)) {
+                    tools.put(toolCode, internalToolsDefineMap.get(toolCode));
+                }
+            }
+        }
+
+        //=========================2.组装自定义工具的tools定义===========================
+        if (CollUtil.isNotEmpty(toolCodesMap)  && toolCodesMap.containsKey("customTools")){
+            List<String> customToolsCode = toolCodesMap.get("customTools");
+            //查询工具信息,组装大模型tools中内容
+            List<MagicAgentUserTools> magicAgentUserToolsList = magicAgentUserToolsMapper.selectByToolCodesAndUserId(customToolsCode, userId);
+            for (MagicAgentUserTools magicAgentUserTools : magicAgentUserToolsList) {
+                String toolCode = magicAgentUserTools.getToolCode();
+                String toolName = magicAgentUserTools.getToolName();
+                String toolDescription = magicAgentUserTools.getToolDesc();
+
+                Map<String, Object> toolDefinition = new HashMap<>();
+                Map<String, Object> function = new HashMap<>();
+                Map<String, Object> parameters = new HashMap<>();
+                Map<String, Object> properties = new HashMap<>();
+
+                properties.put("toolId", Map.of("type", "string", "description", "工具id"));
+                parameters.put("properties", properties);
+                parameters.put("required", List.of("toolId"));
+
+                function.put("name", toolName);
+                function.put("description", toolDescription);
+                function.put("parameters", parameters);
+
+                toolDefinition.put("type", "function");
+                toolDefinition.put("function", function);
+
+                tools.put("magicAgentTool_" + toolCode, toolDefinition);
+            }
+
+        }
+        return tools;
     }
 
     private KVCollection buildResult(final boolean status, final String msg) {

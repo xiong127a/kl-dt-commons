@@ -69,36 +69,36 @@ public class MagicAgentUserTools implements Serializable {
      * 工具id
      */
     @ApiModelProperty("工具id")
-    @TableField("TOOLS_ID")
-    private String toolsId;
+    @TableField("TOOL_ID")
+    private String toolId;
 
     /**
      * 工具名称
      */
     @ApiModelProperty("工具名称")
-    @TableField("TOOLS_NAME")
-    private String toolsName;
+    @TableField("TOOL_NAME")
+    private String toolName;
 
     /**
      * 工具描述
      */
     @ApiModelProperty("工具描述")
-    @TableField("TOOLS_DESC")
-    private String toolsDesc;
+    @TableField("TOOL_DESC")
+    private String toolDesc;
 
     /**
      * 状态
      */
     @ApiModelProperty("工具状态:0-禁用;1-启用")
     @TableField("TOOL_STATE")
-    private String toolState;
+    private String tooltate;
 
     /**
      * 工具类别
      */
     @ApiModelProperty("工具类别,Word,Excel,Ppt")
-    @TableField("TOOLS_CATEGORY")
-    private String toolsCategory;
+    @TableField("TOOL_CATEGORY")
+    private String toolCategory;
 
 }
 
