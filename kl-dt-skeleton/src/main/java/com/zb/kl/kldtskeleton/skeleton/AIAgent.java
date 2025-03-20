@@ -49,6 +49,7 @@ import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.json.JSONArray;
 import org.json.JSONObject;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -105,21 +106,28 @@ public class AIAgent extends DigitalTwin {
     private final AiToolsManager aiToolsManager = AiToolsManager.getInstance();
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    private boolean think(String sessionId, Memory memory) {
-        String entityCode = ThreadLocalUtil.getEntityCode();
-        // 调用实体数据接口
-        String entityData = "";
-        String llmCode = "";
+    private boolean think(String sessionId, Memory memory, String llmCode, Message sysMessage, Message userMessage, List<Map<String, Object>> funcList) {
         DigitalSystem<?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
         if (llmDigitalSystem == null) {
             return false;
         }
         List<QASingle> qaSingles = memory.getQASingles(sessionId);
-        String content = JSON.toJSONString(qaSingles);
+        List<Message> allMessages = new ArrayList<>();
+        for (QASingle qa : qaSingles) {
+            List<Message> messages = qa.getMessages();
+            if (messages != null && !messages.isEmpty()) {
+                allMessages.addAll(messages);
+            }
+        }
+        allMessages.add(sysMessage);
+        allMessages.add(userMessage);
+        LLMReq llmReq = new LLMReq();
+        llmReq.setMessages(allMessages);
+        llmReq.setTools(funcList);
         Object llmResponse = null;
         try {
             KVCollection params = new KVCollection();
-            params.setStringValue("content", content);
+            params.setStringValue("content", JSON.toJSONString(llmReq));
             llmResponse = llmDigitalSystem.executeService("chatNoStream", params);
         } catch (Exception e) {
             throw new RuntimeException(e);
@@ -248,7 +256,12 @@ public class AIAgent extends DigitalTwin {
             while (currentStep < 20 && !Objects.equals(getStatus(), AgentState.FINISHED.getCode())) {
 
                 currentStep++;
-                if (!think(sessionId, memory)) {
+
+                Message systemMessage = new Message().setRole("user").setContent(systemPrompt != null ? systemPrompt.getStringValue() : "");
+                Message userMessage = new Message().setRole("system").setContent(userPrompt != null ? userPrompt.getStringValue() : "");
+//                qaSingle.addMessage(systemMessage).addMessage(userMessage);
+//                Message functionMessage = new Message().setRole("function").setContent(JSON.toJSONString(toolsList));
+                if (think(sessionId, memory, vllmDatasource.getStringValue(), systemMessage, userMessage, toolsList)){
                     return Flux.just("思考完成，无需采取行动");
                 }
 
@@ -639,4 +652,11 @@ public class AIAgent extends DigitalTwin {
         return dataSet;
     }
 
+    @Setter
+    @Getter
+    static class LLMReq {
+        private String model = "qwen2.5-7b-instruct";
+        private List<Message> messages = new ArrayList<>();
+        private List<Map<String, Object>> tools = new ArrayList<>();
+    }
 }
