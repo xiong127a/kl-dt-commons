@@ -178,9 +178,10 @@ public class AIAgent extends DigitalTwin {
              * {
              * 	"internalTools":["123", "6456"],//内置工具code集合
              * 	"customTools":["gfdsgger5435", "5435435435bfggsg"]//自定义工具code集合
+             * 	}
              */
             Map<String, List<String>> toolCodesMap = new HashMap<>();
-            Map<String, Object> tools = generateFunctionCallTools(toolCodesMap, userId);
+            List<Map<String, Object>> toolsList = generateFunctionCallTools(toolCodesMap, userId);
 
             // 将用户提问保存至记忆（user）
             String metric = "AIAgent_"+userId+"_"+sessionId;
@@ -246,9 +247,9 @@ public class AIAgent extends DigitalTwin {
      * @param userId
      * @return
      */
-    private Map<String, Object> generateFunctionCallTools(Map<String, List<String>> toolCodesMap, String userId) {
+    private List<Map<String, Object>> generateFunctionCallTools(Map<String, List<String>> toolCodesMap, String userId) {
         //所有工具定义,包括自定义和内置的
-        Map<String, Object> tools = new HashMap<>();
+        List<Map<String, Object>> toolsList = new ArrayList<>();
 
         //===================1.组装内置工具的tools定义==========================
         if (CollUtil.isNotEmpty(toolCodesMap) && toolCodesMap.containsKey("internalTools")){
@@ -256,7 +257,7 @@ public class AIAgent extends DigitalTwin {
             Map<String, Map<String, Object>> internalToolsDefineMap = AiToolsManager.aiToolDefinitions;
             for (String toolCode : internalToolsCodes) {
                 if (internalToolsDefineMap.containsKey(toolCode)) {
-                    tools.put(toolCode, internalToolsDefineMap.get(toolCode));
+                    toolsList.add(internalToolsDefineMap.get(toolCode));
                 }
             }
         }
@@ -287,11 +288,11 @@ public class AIAgent extends DigitalTwin {
                 toolDefinition.put("type", "function");
                 toolDefinition.put("function", function);
 
-                tools.put("magicAgentTool_" + toolCode, toolDefinition);
+                toolsList.add(toolDefinition);
             }
 
         }
-        return tools;
+        return toolsList;
     }
 
     private KVCollection buildResult(final boolean status, final String msg) {
