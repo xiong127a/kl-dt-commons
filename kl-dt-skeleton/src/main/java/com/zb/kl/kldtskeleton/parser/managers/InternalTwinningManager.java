@@ -57,7 +57,7 @@ public class InternalTwinningManager extends InternalModelManager<String, Twinni
 //        }
         List<TwinningDefinition> internalShapes = internalTwinningParser.createInternalShapes(KLDigitalTwin.class);
         for (TwinningDefinition def : internalShapes) {
-            this.put(def.getName(), def);
+            this.put(def.getCode(), def);
         }
         // 内置孪生体模型全部构建并缓存
         Map<String, TwinningDefinition> postBuildMap = new HashMap<>();
@@ -73,7 +73,7 @@ public class InternalTwinningManager extends InternalModelManager<String, Twinni
     }
 
     public void initBuild(Map<String, TwinningDefinition> notBuildMap, Map<String, TwinningDefinition> postBuildMap) {
-        if (notBuildMap.size() == 0) {
+        if (notBuildMap.isEmpty()) {
             return;
         }
         Map<String, TwinningDefinition> notBuildMapTemp = new HashMap<>();
