@@ -69,9 +69,21 @@ public final class BrowserUseUtils {
         String apiKey = "sk-f11Yuhk0kymwzVBy15Ba991b77A343B684744c4d775e0d95";
         String baseUrl = "http://192.168.20.67:3000/v1";
         String model = "deepseek-r1-distill-qwen";
-        String task = "去百度查一下北京今天的天气，返回气温";
+        //String task = "去百度查一下北京今天的天气，返回气温";
+        //String task = "去中国相关财经网站查一下小米集团2024年的财报，生成一个报告总结";
+        String task = "查一下明天北京到新加坡的机票价格，找出最便宜的直飞航班";
         invokeBrowserUse(browserUseUrl, browserUseMehod, apiKey, baseUrl, model, task);
     }
+
+    /*public static void main(String[] args) {
+        String browserUseUrl = "http://localhost:5001/browserUse";
+        String browserUseMehod = "run";
+        String apiKey = "";
+        String baseUrl = "http://192.168.20.67:3000/v1";
+        String model = "QwQ-32B";
+        String task = "去百度查一下北京今天的天气，返回气温";
+        invokeBrowserUse(browserUseUrl, browserUseMehod, apiKey, baseUrl, model, task);
+    }*/
 
 }
 

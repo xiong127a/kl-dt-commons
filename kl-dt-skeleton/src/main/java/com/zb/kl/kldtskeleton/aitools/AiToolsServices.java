@@ -1,11 +1,13 @@
 package com.zb.kl.kldtskeleton.aitools;
 
 
+import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLAiToolDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLAiTools;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
 import com.zb.kl.kldtskeleton.aitools.utils.BrowserUseUtils;
+import com.zb.kl.kldtskeleton.aitools.utils.FileSaverUtils;
 import com.zb.kl.kldtskeleton.aitools.utils.MagicAgentToolUtils;
 import com.zb.kl.kldtskeleton.aitools.utils.TerminateUtils;
 import com.zb.kl.kldtskeleton.skeleton.AiToolsModel;
@@ -55,6 +57,27 @@ public class AiToolsServices extends AiToolsModel {
             @KLServiceParameter(code = "task", name = "任务", description = "去12306官网，帮我订一张今天北京到天津的车票", dataType = "STRING", extraInfos = {"isRequired: true"}) final String task
     ) throws Exception {
         return BrowserUseUtils.invokeBrowserUse(browserUseUrl, browserUseMethod, apiKey, baseUrl, model, task);
+    }
+
+    /**
+     * 调用browser use工具
+     * @param content
+     * @param filePath
+     * @param mode
+     * @return
+     * @throws Exception
+     */
+    @KLAiToolDefinition(code = "fileSaver", name = "文件内容保存工具", serviceType = "1", description = "Save content to a local file at a specified path.\n" +
+            "Use this tool when you need to save text, code, or generated content to a file on the local filesystem.\n" +
+            "The tool accepts content and a file path, and saves the content to that location.",
+            parameters = "{\"type\":\"object\",\"properties\":{\"content\":{\"type\":\"string\",\"description\":\"(required) The content to save to the file.\",},\"file_path\":{\"type\":\"string\",\"description\":\"(required) The path where the file should be saved, including filename and extension.\",},\"mode\":{\"type\":\"string\",\"description\":\"(optional) The file opening mode. Default is 'w' for write. Use 'a' for append.\",\"enum\":[\"w\",\"a\"],\"default\":\"w\",},}")
+    @KLServiceResult(code = "Response", name = "状态和消息", description = "{\"code\":100000,\"message\":\"成功\"}", dataType = "JSON")
+    public Response fileSaver(
+            @KLServiceParameter(code = "content", name = "文件内容", description = "如：这是为您生成的一份旅游指南", dataType = "STRING", extraInfos = {"isRequired: true"}) final String content,
+            @KLServiceParameter(code = "filePath", name = "文件路径", description = "如：D:\\files\\summary.txt", dataType = "STRING", extraInfos = {"isRequired: true"}) final String filePath,
+            @KLServiceParameter(code = "mode", name = "写入模式:w-从文件开头写入;a-数据将追加到文件末尾", description = "如：w", dataType = "STRING", extraInfos = {"isRequired: true"}) final String mode
+    ) throws Exception {
+        return FileSaverUtils.executeFileSaverUtils(content, filePath, mode);
     }
 
     /**
