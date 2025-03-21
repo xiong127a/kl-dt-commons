@@ -15,4 +15,5 @@ public @interface KLDigitalTwin {
     String code() default "";
     String name() default "";
     String description() default "";
+    boolean disable() default false;
 }

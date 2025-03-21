@@ -1,5 +1,6 @@
 package com.zb.kl.kldtskeleton.parser;
 
+import cn.hutool.core.util.StrUtil;
 import com.zb.kl.kldtmetadata.metadata.*;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.ModelType;
@@ -39,7 +40,15 @@ public class InternalTwinningParser extends AnnotationParser<DigitalTwin, Twinni
         if (annotation == null) {
             return null;
         }
-        return super.createInternalShape(entityClass);
+        if (annotation.disable()) {
+            return null;
+        }
+        TwinningDefinition twinningDocument = super.createInternalShape(entityClass);
+        twinningDocument.setId(StrUtil.isEmpty(annotation.code()) ? annotation.name() : annotation.code());
+        twinningDocument.setCode(StrUtil.isEmpty(annotation.code()) ? annotation.name() : annotation.code());
+        twinningDocument.setName(annotation.name());
+        twinningDocument.setDescription(annotation.description());
+        return twinningDocument;
     }
 
     public List<TwinningDefinition> createInternalShapes(Class<KLDigitalTwin> annotationClass, String packagePath) {
@@ -49,7 +58,9 @@ public class InternalTwinningParser extends AnnotationParser<DigitalTwin, Twinni
         for (Class<?> clazz : set) {
             System.out.println("KLDigitalTwin annotation scanner => " + clazz.getName());
             TwinningDefinition internalShape = createInternalShape((Class<DigitalTwin>) clazz);
-            list.add(internalShape);
+            if (internalShape != null) {
+                list.add(internalShape);
+            }
         }
         return list;
     }

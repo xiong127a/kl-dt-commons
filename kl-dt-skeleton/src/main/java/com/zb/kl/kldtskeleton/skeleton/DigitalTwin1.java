@@ -15,7 +15,7 @@ import java.util.List;
         @KLPropertyBinding(name = "aspect1", aspectID = "AspectModel1", description = "数字模型1"),
         @KLPropertyBinding(name = "aspect2", aspectID = "Aspect-2", description = "数字模型2")
 })
-@KLDigitalTwin(name = "DigitalTwin1")
+@KLDigitalTwin(name = "DigitalTwin1", disable = true)
 public class DigitalTwin1 extends DigitalTwin {
 
     private List<DigitalTwin> children;
