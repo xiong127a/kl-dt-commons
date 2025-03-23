@@ -56,7 +56,7 @@ public class AiToolsServices extends AiToolsModel {
         return BrowserUseUtils.invokeBrowserUse(browserUseUrl, browserUseMethod, apiKey, baseUrl, model, task);
     }
 
-    private static final String BORWSER_USE_TOOL_DESCRIPTION = """
+    public static final String BORWSER_USE_TOOL_DESCRIPTION = """
       Interact with a web browser to perform various actions such as navigation, element interaction, content extraction, and tab management. Supported actions include:
 - 'navigate': Go to a specific URL
 - 'click': Click an element by index
@@ -72,7 +72,7 @@ public class AiToolsServices extends AiToolsModel {
 - 'close_tab': Close the current tab
 - 'refresh': Refresh the current page
  """;
-    private static final String BORWSER_USE_TOOL_PARAMETERS = """
+    public static final String BORWSER_USE_TOOL_PARAMETERS = """
       {
         \"type\": \"object\",
         \"properties\": {
@@ -139,7 +139,7 @@ public class AiToolsServices extends AiToolsModel {
      */
     @KLAiToolDefinition(code = "browserUseTool", name = "browserUse工具", serviceType = "1", description = BORWSER_USE_TOOL_DESCRIPTION, parameters = BORWSER_USE_TOOL_PARAMETERS)
     @KLServiceResult(code = "result", name = "执行结果,json字符串", description = "执行结果,json字符串", dataType = "STRING")
-    public String browserUse(
+    public String browserUseTool(
             @KLServiceParameter(code = "action", name = "action", description = "The browser action to perform", dataType = "STRING", extraInfos = {"isRequired: true"}) final String action,
             @KLServiceParameter(code = "url", name = "url", description = "URL for 'navigate' or 'new_tab' actions", dataType = "STRING") final String url,
             @KLServiceParameter(code = "index", name = "index", description = "Element index for 'click' or 'input_text' actions", dataType = "INTEGER") final Integer index,
@@ -148,8 +148,7 @@ public class AiToolsServices extends AiToolsModel {
             @KLServiceParameter(code = "scroll_amount", name = "scroll_amount", description = "Pixels to scroll (positive for down, negative for up) for 'scroll' action", dataType = "INTEGER") final Integer scrollAmount,
             @KLServiceParameter(code = "tab_id", name = "tab_id", description = "Tab ID for 'switch_tab' action", dataType = "INTEGER") final Integer tabId
     ) throws Exception {
-        //return BrowserUseUtils.invokeBrowserUse(browserUseUrl, browserUseMethod, apiKey, baseUrl, model, task);
-        return null;
+        return BrowserUseToolUtils.invokeBrowserUseTool(action, url, index, text, script, scrollAmount, tabId);
     }
 
     /**
