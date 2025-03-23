@@ -145,7 +145,7 @@ public class AiToolsServices extends AiToolsModel {
             @KLServiceParameter(code = "index", name = "index", description = "Element index for 'click' or 'input_text' actions", dataType = "INT") final Integer index,
             @KLServiceParameter(code = "text", name = "text", description = "Text for 'input_text' action", dataType = "STRING") final String text,
             @KLServiceParameter(code = "script", name = "script", description = "JavaScript code for 'execute_js' action", dataType = "STRING") final String script,
-            @KLServiceParameter(code = "scroll_amount", name = "scroll_amount", description = "Pixels to scroll (positive for down, negative for up) for 'scroll' action", dataType = "INTEGER") final Integer scrollAmount,
+            @KLServiceParameter(code = "scroll_amount", name = "scroll_amount", description = "Pixels to scroll (positive for down, negative for up) for 'scroll' action", dataType = "INT") final Integer scrollAmount,
             @KLServiceParameter(code = "tab_id", name = "tab_id", description = "Tab ID for 'switch_tab' action", dataType = "INT") final Integer tabId
     ) throws Exception {
         return BrowserUseToolUtils.invokeBrowserUseTool(action, url, index, text, script, scrollAmount, tabId);
