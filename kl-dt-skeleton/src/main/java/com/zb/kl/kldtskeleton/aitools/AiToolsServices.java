@@ -6,10 +6,7 @@ import com.zb.kl.kldtmetadata.metadata.annotations.KLAiToolDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLAiTools;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
-import com.zb.kl.kldtskeleton.aitools.utils.BrowserUseUtils;
-import com.zb.kl.kldtskeleton.aitools.utils.FileSaverUtils;
-import com.zb.kl.kldtskeleton.aitools.utils.MagicAgentToolUtils;
-import com.zb.kl.kldtskeleton.aitools.utils.TerminateUtils;
+import com.zb.kl.kldtskeleton.aitools.utils.*;
 import com.zb.kl.kldtskeleton.skeleton.AiToolsModel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -78,6 +75,15 @@ public class AiToolsServices extends AiToolsModel {
             @KLServiceParameter(code = "mode", name = "写入模式:w-从文件开头写入;a-数据将追加到文件末尾", description = "如：w", dataType = "STRING", extraInfos = {"isRequired: true"}) final String mode
     ) throws Exception {
         return FileSaverUtils.executeFileSaverUtils(content, filePath, mode);
+    }
+
+    @KLAiToolDefinition(code = "baiduSearch", name = "百度搜索引擎", serviceType = "1", description = "Execute a Web search on wwww.baidu.com and return a list of url、title、abstract",
+            parameters = "{\"code\":100000,\"message\":\"成功\"}{\"type\":\"object\",\"properties\":{\"searchContent\":{\"type\":\"string\",\"description\":\"(required) The search content\",}}}")
+    @KLServiceResult(code = "result", name = "状态和消息", description = "", dataType = "STRING")
+    public Response baiduSearch(
+            @KLServiceParameter(code = "searchContent", name = "搜索内容", description = "查一下小米集团2024年财报分析相关的文章", dataType = "STRING", extraInfos = {"isRequired: true"}) final String searchContent
+    ) throws Exception {
+        return BaiduSearchUtils.executeBaiduSearch(searchContent);
     }
 
     /**

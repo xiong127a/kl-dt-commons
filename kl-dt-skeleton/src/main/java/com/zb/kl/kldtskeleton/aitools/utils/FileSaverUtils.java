@@ -78,11 +78,11 @@ public final class FileSaverUtils {
         String mode2 = "a";
         System.out.println(executeFileSaverUtils(content2, filePath2, mode2));
 
-        String content3 = "my name is xiao ming";
+        /*String content3 = "my name is xiao ming";
         String filePath3 = "D:\\files\\summary.txt";
         String mode3 = "w";
         // 调用 execute 方法并打印结果
-        System.out.println(executeFileSaverUtils(content3, filePath3, mode3));
+        System.out.println(executeFileSaverUtils(content3, filePath3, mode3));*/
     }
 
 }
