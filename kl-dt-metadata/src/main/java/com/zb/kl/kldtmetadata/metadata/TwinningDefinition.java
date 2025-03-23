@@ -62,6 +62,7 @@ public class TwinningDefinition extends BaseModelDefinition {
 
         TwinningDefinition model = new TwinningDefinition();
         buildBase(model);
+        model.setConfigurationTables(this.getConfigurationTables());
 
         // 继承血缘
 //        model.setLineages(base.getLineages() + "->" + this.getName());
