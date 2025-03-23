@@ -172,7 +172,9 @@ public class AiToolsServices extends AiToolsModel {
         return FileSaverUtils.executeFileSaverUtils(content, filePath, mode);
     }
 
-    @KLAiToolDefinition(code = "baiduSearch", name = "百度搜索引擎", serviceType = "1", description = "Execute a Web search on wwww.baidu.com and return a list of url、title、abstract",
+    @KLAiToolDefinition(code = "baiduSearch", name = "百度搜索引擎", serviceType = "1", description = "Perform a baidu search and return a list of relevant links.\n" +
+            "Use this tool when you need to find information on the web, get up-to-date data, or research specific topics.\n" +
+            "The tool returns a list of URLs that match the search query.",
             parameters = "{\"code\":100000,\"message\":\"成功\"}{\"type\":\"object\",\"properties\":{\"searchContent\":{\"type\":\"string\",\"description\":\"(required) The search content\",}}}")
     @KLServiceResult(code = "result", name = "状态和消息", description = "", dataType = "STRING")
     public Response baiduSearch(

@@ -1,5 +1,7 @@
 package com.zb.kl.kldtskeleton.parser;
 
+import cn.hutool.core.util.StrUtil;
+import com.alibaba.fastjson.JSON;
 import com.zb.kl.kldtcommons.utils.InstallationUtil;
 import com.zb.kl.kldtmetadata.metadata.AiToolsDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
@@ -135,34 +137,38 @@ public class InternalAiToolsParser extends AnnotationParser<AiToolsModel, AiTool
 
             functionMap.put("name", aiToolDefinition.name());
             functionMap.put("description", aiToolDefinition.description());
+            String parameters = aiToolDefinition.parameters();
+            if (StrUtil.isEmpty(parameters)){
+                Annotation[][] parameterAnnotations = method.getParameterAnnotations();
+                Class<?>[] parameterTypes = method.getParameterTypes();
+                for (int i = 0; i < parameterAnnotations.length; i++) {
+                    for (Annotation annotation : parameterAnnotations[i]) {
+                        if (annotation instanceof KLServiceParameter paramAnnotation) {
+                            String parameterCode = paramAnnotation.code();
+                            int finalI = i;
+                            propertiesMap.put(parameterCode, new HashMap<String, String>() {{
+                                put("type", parameterTypes[finalI].getSimpleName().toLowerCase());
+                                put("description", paramAnnotation.description());
+                            }});
 
-            Annotation[][] parameterAnnotations = method.getParameterAnnotations();
-            Class<?>[] parameterTypes = method.getParameterTypes();
-
-            for (int i = 0; i < parameterAnnotations.length; i++) {
-                for (Annotation annotation : parameterAnnotations[i]) {
-                    if (annotation instanceof KLServiceParameter paramAnnotation) {
-                        String parameterCode = paramAnnotation.code();
-                        int finalI = i;
-                        propertiesMap.put(parameterCode, new HashMap<String, String>() {{
-                            put("type", parameterTypes[finalI].getSimpleName().toLowerCase());
-                            put("description", paramAnnotation.description());
-                        }});
-
-                        // 检查 extraInfos 中是否包含 isRequired: true
-                        for (String extraInfo : paramAnnotation.extraInfos()) {
-                            if ("isRequired: true".equals(extraInfo)) {
-                                requiredParameters.add(parameterCode);
+                            // 检查 extraInfos 中是否包含 isRequired: true
+                            for (String extraInfo : paramAnnotation.extraInfos()) {
+                                if ("isRequired: true".equals(extraInfo)) {
+                                    requiredParameters.add(parameterCode);
+                                }
                             }
                         }
                     }
                 }
+
+                parametersMap.put("properties", propertiesMap);
+                parametersMap.put("required", requiredParameters);
+
+                functionMap.put("parameters", parametersMap);
+            }else{
+                functionMap.put("parameters", JSON.toJSON(parameters));
             }
 
-            parametersMap.put("properties", propertiesMap);
-            parametersMap.put("required", requiredParameters);
-
-            functionMap.put("parameters", parametersMap);
 
             Map<String, Object> toolDefinitionMap = new HashMap<>();
             toolDefinitionMap.put("type", "function");
