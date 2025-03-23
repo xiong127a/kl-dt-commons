@@ -3,6 +3,7 @@ package com.zb.kl.kldtskeleton.aitools.utils;
 import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpResponse;
 import cn.hutool.json.JSONUtil;
+import org.apache.commons.lang.StringEscapeUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -52,7 +53,9 @@ public final class BrowserUseUtils {
                 String line;
                 while ((line = reader.readLine()) != null) {
                     LOG.info("接收到的 SSE 数据: {}", line); // 打印接收到的 SSE 数据
-                    result.append(line).append("\n");
+                    // 解码 Unicode 字符
+                    String decodedLine = StringEscapeUtils.unescapeJava(line);
+                    result.append(decodedLine).append("\n");
                 }
                 return result.toString();
             } else {
