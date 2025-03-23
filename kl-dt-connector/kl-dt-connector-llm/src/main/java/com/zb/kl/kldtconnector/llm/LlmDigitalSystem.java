@@ -1,5 +1,6 @@
 package com.zb.kl.kldtconnector.llm;
 
+import com.alibaba.fastjson.JSONObject;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.EventCategory;
 import com.zb.kl.kldtmetadata.types.EventType;
@@ -60,6 +61,20 @@ public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam> i
         }
 
         return llmServer.chatNoStream(content);
+    }
+
+    /**
+     * QwQ-32B 调用接口
+     * @param content
+     * @return
+     */
+    @KLServiceDefinition(code = "chatNoStreamOrigin", name = "chatNoStreamOrigin", description = "非流式交互返回完整数据")
+    @KLServiceResult(code = "result", name = "result", dataType = "JSON", description = "LLM返回结果")
+    public JSONObject chatNoStreamOrigin(@KLServiceParameter(code = "content", name = "content", dataType = "STRING", extraInfos = {"isRequired: true"}) String content) {
+        if (!this.checkParams(content)) {
+            throw new RuntimeException("Parameter content cannot be empty!,e.g. :你好，介绍下你自己 ");
+        }
+        return llmServer.chatNoStreamOrigin(content);
     }
 
     /**

@@ -43,18 +43,18 @@ public class AiToolsServices extends AiToolsModel {
      * @return
      * @throws Exception
      */
-    @KLAiToolDefinition(code = "browserUse", name = "browserUse工具", serviceType = "1", description = "Open, browse, and use web browsers.If you open a local HTML file, you must provide the absolute path to the file", parameters = "{\"properties\":{\"browserUseUrl\":{\"type\":\"string\",\"description\":\"browserUseUrl服务地址如:http://localhost:5001/browserUse\"},\"apiKey\":{\"type\":\"string\",\"description\":\"browserUseUrl服务方法,启动:run;停止:stop\"\"enum\":\"run\",\"stop\"]},\"baseUrl\":{\"type\":\"string\",\"description\":\"大模型地址,如：http://192.168.20.67:3000/v1\"},\"model\":{\"type\":\"string\",\"description\":\"模型名称,如：deepseek-r1-distill-qwen\"},\"task\":{\"type\":\"string\",\"description\":\"任务：去12306官网，帮我订一张今天北京到天津的车票\"}},\"required\":[\"baseUrl\",\"model\",\"task\"]}")
-    @KLServiceResult(code = "result", name = "执行结果,json字符串", description = "执行结果,json字符串", dataType = "STRING")
-    public String browserUse(
-            @KLServiceParameter(code = "browserUseUrl", name = "browserUseUrl服务地址", description = "如:http://localhost:5001/browserUse", dataType = "STRING", extraInfos = {"isRequired: true"}) final String browserUseUrl,
-            @KLServiceParameter(code = "browserUseMethod", name = "browserUseUrl服务方法,如:run", description = "执行-run;停止-stop", dataType = "STRING", extraInfos = {"isRequired: true"}) final String browserUseMethod,
-            @KLServiceParameter(code = "apiKey", name = "大模型密钥", description = "大模型密钥,如:sk-f11Yuhk0kymwzVBy15Ba991b77A343B684744c4d775e0d95", dataType = "STRING") final String apiKey,
-            @KLServiceParameter(code = "baseUrl", name = "大模型地址", description = "大模型地址,如:http://192.168.20.67:3000/v1", dataType = "STRING", extraInfos = {"isRequired: true"}) final String baseUrl,
-            @KLServiceParameter(code = "model", name = "模型名称", description = "模型名称,如：deepseek-r1-distill-qwen", dataType = "STRING", extraInfos = {"isRequired: true"}) final String model,
-            @KLServiceParameter(code = "task", name = "任务", description = "去12306官网，帮我订一张今天北京到天津的车票", dataType = "STRING", extraInfos = {"isRequired: true"}) final String task
-    ) throws Exception {
-        return BrowserUseUtils.invokeBrowserUse(browserUseUrl, browserUseMethod, apiKey, baseUrl, model, task);
-    }
+//    @KLAiToolDefinition(code = "browserUse", name = "browserUse工具", serviceType = "1", description = "打开、浏览和使用网络浏览器,并返回执行结果。如果打开本地HTML文件，则必须提供文件的绝对路径", parameters = "{\"properties\":{\"browserUseUrl\":{\"type\":\"string\",\"description\":\"browserUseUrl服务地址如:http://localhost:5001/browserUse\"},\"apiKey\":{\"type\":\"string\",\"description\":\"browserUseUrl服务方法,启动:run;停止:stop\"\"enum\":\"run\",\"stop\"]},\"baseUrl\":{\"type\":\"string\",\"description\":\"大模型地址,如：http://192.168.20.67:3000/v1\"},\"model\":{\"type\":\"string\",\"description\":\"模型名称,如：deepseek-r1-distill-qwen\"},\"task\":{\"type\":\"string\",\"description\":\"任务：去12306官网，帮我订一张今天北京到天津的车票\"}},\"required\":[\"baseUrl\",\"model\",\"task\"]}")
+//    @KLServiceResult(code = "result", name = "执行结果,json字符串", description = "执行结果,json字符串", dataType = "STRING")
+//    public String browserUse(
+//            @KLServiceParameter(code = "browserUseUrl", name = "browserUseUrl服务地址", description = "如:http://localhost:5001/browserUse", dataType = "STRING", extraInfos = {"isRequired: true"}) final String browserUseUrl,
+//            @KLServiceParameter(code = "browserUseMethod", name = "browserUseUrl服务方法,如:run", description = "执行-run;停止-stop", dataType = "STRING", extraInfos = {"isRequired: true"}) final String browserUseMethod,
+//            @KLServiceParameter(code = "apiKey", name = "大模型密钥", description = "大模型密钥,如:sk-f11Yuhk0kymwzVBy15Ba991b77A343B684744c4d775e0d95", dataType = "STRING") final String apiKey,
+//            @KLServiceParameter(code = "baseUrl", name = "大模型地址", description = "大模型地址,如:http://192.168.20.67:3000/v1", dataType = "STRING", extraInfos = {"isRequired: true"}) final String baseUrl,
+//            @KLServiceParameter(code = "model", name = "模型名称", description = "模型名称,如：deepseek-r1-distill-qwen", dataType = "STRING", extraInfos = {"isRequired: true"}) final String model,
+//            @KLServiceParameter(code = "task", name = "任务", description = "去12306官网，帮我订一张今天北京到天津的车票", dataType = "STRING", extraInfos = {"isRequired: true"}) final String task
+//    ) throws Exception {
+//        return BrowserUseUtils.invokeBrowserUse(browserUseUrl, browserUseMethod, apiKey, baseUrl, model, task);
+//    }
 
     public static final String BORWSER_USE_TOOL_DESCRIPTION = """
       Interact with a web browser to perform various actions such as navigation, element interaction, content extraction, and tab management. Supported actions include:
@@ -137,16 +137,16 @@ public class AiToolsServices extends AiToolsModel {
      * @return
      * @throws Exception
      */
-    @KLAiToolDefinition(code = "browserUseTool", name = "browserUse工具", serviceType = "1", description = BORWSER_USE_TOOL_DESCRIPTION, parameters = BORWSER_USE_TOOL_PARAMETERS)
+    @KLAiToolDefinition(code = "browserUse", name = "browserUse工具", serviceType = "1", description = BORWSER_USE_TOOL_DESCRIPTION, parameters = BORWSER_USE_TOOL_PARAMETERS)
     @KLServiceResult(code = "result", name = "执行结果,json字符串", description = "执行结果,json字符串", dataType = "STRING")
     public String browserUseTool(
             @KLServiceParameter(code = "action", name = "action", description = "The browser action to perform", dataType = "STRING", extraInfos = {"isRequired: true"}) final String action,
             @KLServiceParameter(code = "url", name = "url", description = "URL for 'navigate' or 'new_tab' actions", dataType = "STRING") final String url,
-            @KLServiceParameter(code = "index", name = "index", description = "Element index for 'click' or 'input_text' actions", dataType = "INTEGER") final Integer index,
+            @KLServiceParameter(code = "index", name = "index", description = "Element index for 'click' or 'input_text' actions", dataType = "INT") final Integer index,
             @KLServiceParameter(code = "text", name = "text", description = "Text for 'input_text' action", dataType = "STRING") final String text,
             @KLServiceParameter(code = "script", name = "script", description = "JavaScript code for 'execute_js' action", dataType = "STRING") final String script,
             @KLServiceParameter(code = "scroll_amount", name = "scroll_amount", description = "Pixels to scroll (positive for down, negative for up) for 'scroll' action", dataType = "INTEGER") final Integer scrollAmount,
-            @KLServiceParameter(code = "tab_id", name = "tab_id", description = "Tab ID for 'switch_tab' action", dataType = "INTEGER") final Integer tabId
+            @KLServiceParameter(code = "tab_id", name = "tab_id", description = "Tab ID for 'switch_tab' action", dataType = "INT") final Integer tabId
     ) throws Exception {
         return BrowserUseToolUtils.invokeBrowserUseTool(action, url, index, text, script, scrollAmount, tabId);
     }
@@ -159,9 +159,7 @@ public class AiToolsServices extends AiToolsModel {
      * @return
      * @throws Exception
      */
-    @KLAiToolDefinition(code = "fileSaver", name = "文件内容保存工具", serviceType = "1", description = "Save content to a local file at a specified path.\n" +
-            "Use this tool when you need to save text, code, or generated content to a file on the local filesystem.\n" +
-            "The tool accepts content and a file path, and saves the content to that location.",
+    @KLAiToolDefinition(code = "fileSaver", name = "文件内容保存工具", serviceType = "1", description = "FileSaver：在本地保存文件，如txt、py、html等。",
             parameters = "{\"type\":\"object\",\"properties\":{\"content\":{\"type\":\"string\",\"description\":\"(required) The content to save to the file.\",},\"file_path\":{\"type\":\"string\",\"description\":\"(required) The path where the file should be saved, including filename and extension.\",},\"mode\":{\"type\":\"string\",\"description\":\"(optional) The file opening mode. Default is 'w' for write. Use 'a' for append.\",\"enum\":[\"w\",\"a\"],\"default\":\"w\",},}")
     @KLServiceResult(code = "Response", name = "状态和消息", description = "{\"code\":100000,\"message\":\"成功\"}", dataType = "JSON")
     public Response fileSaver(
@@ -189,7 +187,7 @@ public class AiToolsServices extends AiToolsModel {
      * @return
      * @throws Exception
      */
-    @KLAiToolDefinition(code = "terminate", name = "terminate工具", serviceType = "3", description = "End the current interaction when the task is complete or when you need additional information from the user. Use this tool to signal that you've finished addressing the user's request or need clarification before proceeding further.", parameters = "{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"description\":\"Thefinishstatusoftheinteraction.\",\"enum\":[\"success\",\"failure\"]}},\"required\":[\"status\"]}")
+    @KLAiToolDefinition(code = "terminate", name = "terminate工具", serviceType = "3", description = "当任务完成或需要用户提供额外信息时，结束当前交互。使用此工具表明您已经完成了对用户请求的处理，或者需要在进一步进行之前进行澄清。", parameters = "{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"description\":\"Thefinishstatusoftheinteraction.\",\"enum\":[\"success\",\"failure\"]}},\"required\":[\"status\"]}")
     @KLServiceResult(code = "result", name = "执行结果:true or false", description = "true", dataType = "STRING")
     public String terminate(
             @KLServiceParameter(code = "status", name = "状态", description = "状态：成功-success", dataType = "STRING", extraInfos = {"isRequired: true"}) final String status

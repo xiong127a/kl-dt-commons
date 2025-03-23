@@ -1,5 +1,6 @@
 package com.zb.kl.kldtconnector.llm;
 
+import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import lombok.Data;
@@ -70,6 +71,33 @@ public class LlmServer {
         }
     }
 
+    private Request createQWLlmRequest(String urlString, Boolean streamFlag, String content) {
+        try {
+            //默认为非流式
+//            if (streamFlag == null) {
+//                streamFlag = false;
+//            }
+
+            JSONObject jsonObject = JSON.parseObject(content);
+            // 添加上以后一直给函数调用建议
+//            jsonObject.put("stream", streamFlag);
+//            jsonObject.put("temperature", customParam.getTemperature());
+//            jsonObject.put("top_p", customParam.getTopP());
+//            jsonObject.put("max_tokens", customParam.getMaxTokens());
+            MediaType mediaType = MediaType.parse("application/json");
+            RequestBody body = RequestBody.create(jsonObject.toJSONString(), mediaType);
+            return new Request.Builder()
+                    .url(urlString)
+                    .post(body)
+                    .addHeader("Content-Type", "application/json")
+                    .addHeader("Authorization", customParam.getSecretKey())
+                    .build();
+        } catch (Exception e) {
+            log.error("createLlmRequest error,e={}", e);
+            return null;
+        }
+    }
+
     /**
      * 会话-非流式
      * @param content
@@ -99,6 +127,37 @@ public class LlmServer {
         } catch (Exception e) {
             log.error("okHttpClient请求大模型异常,", e);
             return "请求处理异常";
+        }
+    }
+
+    /**
+     * 会话-非流式
+     * @param content
+     * @return
+     */
+    public JSONObject chatNoStreamOrigin(String content) {
+        JSONObject jsonObject;
+
+        //e.g. http://192.168.20.68:3000/v1/chat/completions
+        String chatUrlString = String.format("http://%s:%d/%s", customParam.getHost(), customParam.getPort(), customParam.getPath());
+        //当前用户提问
+//        String currentUserContent = "{\"role\":\"user\",\"content\":\"" + content + "\"}";
+        Request request = createQWLlmRequest(chatUrlString, false, content);
+        if (request == null) {
+            log.error("创建llm请求失败");
+            return null;
+        }
+        try (Response response = okHttpClient.newCall(request).execute()) {
+            if (response.isSuccessful()) {
+                String responseBody = response.body().string();
+                jsonObject = JSONObject.parseObject(responseBody);
+                return jsonObject;
+            } else {
+                return null;
+            }
+        } catch (Exception e) {
+            log.error("okHttpClient请求大模型异常,", e);
+            return null;
         }
     }
 

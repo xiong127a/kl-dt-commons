@@ -2,7 +2,6 @@ package com.zb.kl.kldtskeleton.skeleton;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.convert.Convert;
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.text.CharSequenceUtil;
@@ -26,6 +25,7 @@ import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.DataSchemaDefinitionFactory;
 import com.zb.kl.kldtmetadata.utils.DataSetInstanceFactory;
+import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtppp.entity.dto.TSDBLlmSaveDto;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
@@ -42,6 +42,7 @@ import com.zb.kl.kldtskeleton.mapper.*;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
+import com.zb.kl.kldtskeleton.utils.ThreadPoolUtil;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -52,11 +53,9 @@ import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import reactor.core.publisher.Flux;
-import reactor.core.publisher.Mono;
-import reactor.core.scheduler.Schedulers;
+import reactor.core.publisher.Sinks;
 
 import java.util.*;
-import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -105,37 +104,60 @@ public class AIAgent extends DigitalTwin {
     private static final MagicAgentUserToolsMapper magicAgentUserToolsMapper = SpringContextUtil.getBean(MagicAgentUserToolsMapper.class);
     private final AiToolsManager aiToolsManager = AiToolsManager.getInstance();
     private final ObjectMapper objectMapper = new ObjectMapper();
+    private ThreadPoolUtil threadPoolUtil = SpringContextUtil.getBean(ThreadPoolUtil.class);
 
-    private boolean think(String sessionId, Memory memory, String llmCode, Message sysMessage, Message userMessage, List<Map<String, Object>> funcList) {
+    private boolean think(List<QASingle> copyQASingles, String llmCode, Message sysMessage, List<Map<String, Object>> funcList, QASingle qaSingle) {
         DigitalSystem<?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
         if (llmDigitalSystem == null) {
             return false;
         }
-        List<QASingle> qaSingles = memory.getQASingles(sessionId);
+
         List<Message> allMessages = new ArrayList<>();
-        for (QASingle qa : qaSingles) {
+        allMessages.add(sysMessage);
+        for (QASingle qa : copyQASingles) {
             List<Message> messages = qa.getMessages();
             if (messages != null && !messages.isEmpty()) {
-                allMessages.addAll(messages);
+//                allMessages.addAll(messages);
+                allMessages.addAll(BeanUtil.copyToList(messages, Message.class));
             }
         }
-        allMessages.add(sysMessage);
-        allMessages.add(userMessage);
+        allMessages.addAll(BeanUtil.copyToList(qaSingle.getMessages(), Message.class));
+
         LLMReq llmReq = new LLMReq();
         llmReq.setMessages(allMessages);
         llmReq.setTools(funcList);
-        Object llmResponse = null;
+        DataSet dataSet;
         try {
             KVCollection params = new KVCollection();
             params.setStringValue("content", JSON.toJSONString(llmReq));
-            llmResponse = llmDigitalSystem.executeService("chatNoStream", params);
+
+            dataSet = (DataSet) llmDigitalSystem.executeService("chatNoStreamOrigin", params);
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
 
-        QASingle qaSingle = new QASingle();
-        qaSingle.addMessage(new Message().setRole("assistant").setContent(llmResponse.toString()));
-        memory.addQA(sessionId, qaSingle);
+        if (null == dataSet.getFirstRow() || dataSet.getFirstRow().isEmpty()) {
+            log.error("请求大模型返回数据为空[{}]", dataSet.getFirstRow());
+            return false;
+        }
+        Object value = dataSet.getFirstRow().getValue("result");
+        JSONObject llmResponseJSON = JSONUtilities.readJSON(value.toString());
+
+        JSONObject messageJSONObject = llmResponseJSON.optJSONArray("choices")
+                .optJSONObject(0).optJSONObject("message");
+        JSONArray functionsJsonArray = messageJSONObject.optJSONArray("tool_calls");
+        if (null == functionsJsonArray || functionsJsonArray.isEmpty()) {
+            return false;
+        }
+        for (Object o : functionsJsonArray) {
+            JSONObject functionJson = (JSONObject) o;
+            String name = functionJson.getJSONObject("function").getString("name");
+            String arguments = functionJson.getJSONObject("function").getString("arguments");
+            qaSingle.addMessage(new Message().setRole("assistant")
+                    .setContent(messageJSONObject.optString("content"))
+                    .setFunctionCall(new Function().setName(name).setArguments(arguments)));
+        }
+
         return true;
     }
 
@@ -146,14 +168,7 @@ public class AIAgent extends DigitalTwin {
         Collections.reverse(copyMessages);
 
         // 记忆中消息长度<2
-        int firstUserRole = 1;
-        for (int i = 1; i < copyMessages.size() + 1; i++) {
-            if ("user".equals(copyMessages.get(i).getRole())) {
-                firstUserRole = i;
-                break;
-            }
-        }
-        if (firstUserRole < 2) {
+        if (qaSingle.getMessages().size() < 2) {
             return false;
         }
 
@@ -169,7 +184,6 @@ public class AIAgent extends DigitalTwin {
         return count >= 2;
     }
 
-
     @KLServiceDefinition(code = "executeTask", name = "回复用户提问", description = "回复用户提问")
     @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STREAM")
     public Flux<String> executeTask(
@@ -178,27 +192,39 @@ public class AIAgent extends DigitalTwin {
             @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
         log.info("执行任务:{}", task);
 
-        List<Supplier<String>> methods = new ArrayList<>();
+        // 创建一个 Sink，用于发布实时数据流
+        Sinks.Many<String> eventSink = Sinks.many().replay().latest();
+
+        List<QASingle> memoryList = new ArrayList<>();
+        List<QASingle> requestMemoryList = new ArrayList<>();
+        // openTSDB 存储
+        TSDBLlmSaveDto t = new TSDBLlmSaveDto();
 
         try {
             if (AgentState.IDLE.getCode().equals(getStatus())) {
-                return Flux.just("智能体状态非空闲，请稍后再试");
+                eventSink.tryEmitError(StatusCodeException.error(StatusCode.E_SERVICE_UNAVAILABLE, "智能体状态非空闲，请稍后再试"));
+                eventSink.tryEmitComplete();
+                return eventSink.asFlux();
             }
 
             LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
             if (storeInfo == null) {
-                return Flux.error(new StatusCodeException(StatusCode.E_BAD_REQUEST, "executeTask LocalStoreInfo is null"));
+                eventSink.tryEmitError(new StatusCodeException(StatusCode.E_BAD_REQUEST, "executeTask LocalStoreInfo is null"));
+                eventSink.tryEmitComplete();
+                return eventSink.asFlux();
             }
 
             LLMConfiguration llmConfiguration = llmConfigurationMapper.getConfigurationByEntityCode(storeInfo.getEntityCode());
             if (llmConfiguration == null || StringUtils.isBlank(llmConfiguration.getSettingInfo())) {
-                throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "executeTask llmConfiguration is null");
+                eventSink.tryEmitError(new StatusCodeException(StatusCode.E_BAD_REQUEST, "executeTask llmConfiguration is null"));
+                eventSink.tryEmitComplete();
+                return eventSink.asFlux();
             }
             DataSet settingInfo = DataSet.fromJSON(new JSONObject(llmConfiguration.getSettingInfo()));
             // 系统提示词
             IBasicType systemPrompt = settingInfo.getData().getRowValue("systemPrompt");
-            // 用户提示词
-            IBasicType userPrompt = settingInfo.getData().getRowValue("nextStepPrompt");
+            // 下一步提示词
+            IBasicType nextStepPrompt = settingInfo.getData().getRowValue("nextStepPrompt");
             // VLLM数据源
             IBasicType vllmDatasource = settingInfo.getData().getRowValue("vllmDatasource");
             // 工具编码集合
@@ -206,13 +232,13 @@ public class AIAgent extends DigitalTwin {
 
             Map<String, List<String>> toolCodesMap = new HashMap<>();
             JSONObject toolCodeArrayValue = (JSONObject) toolCodeArray.getValue();
-            if(toolCodeArrayValue.has("internalTools")){
+            if (toolCodeArrayValue.has("internalTools")) {
                 List<String> list = toolCodeArrayValue.getJSONArray("internalTools").toList().stream()
                         .map(Object::toString)
                         .collect(Collectors.toList());
                 toolCodesMap.put("internalTools", list);
             }
-            if(toolCodeArrayValue.has("customTools")){
+            if (toolCodeArrayValue.has("customTools")) {
                 List<String> list = toolCodeArrayValue.getJSONArray("customTools").toList().stream()
                         .map(Object::toString)
                         .collect(Collectors.toList());
@@ -228,91 +254,113 @@ public class AIAgent extends DigitalTwin {
              * {
              * 	"internalTools":["123", "6456"],//内置工具code集合
              * 	"customTools":["gfdsgger5435", "5435435435bfggsg"]//自定义工具code集合
-             * 	}
+             *    }
              */
             List<Map<String, Object>> toolsList = generateFunctionCallTools(toolCodesMap, userId);
 
             // 将用户提问保存至记忆（user）
-            String metric = "AIAgent_"+userId+"_"+sessionId;
+            String metric = "AIAgent_" + userId + "_" + sessionId;
+            t.setSessionId(metric);
             Memory memory = memoryMap.computeIfAbsent(userId, k -> new Memory());
             // 获取缓存中的记忆
-            List<QASingle> memoryList = memory.getQASingles(sessionId, metric, tsdbPersistence);
-            // 组建提问
-            QASingle qaSingle = new QASingle();
-            qaSingle.addMessage(new Message().setRole("user").setContent(task));
+            memoryList = memory.getQASingles(sessionId, metric, tsdbPersistence);
+//
+//            String message = qaSingle.toJson();
+//            // 请求LLM提问
+//            String response = "";
+//            // 提取LLM的回复 qaSingle.addMessage(new Message().setRole("assistant").setFunctionCall(response));
+//            message = qaSingle.toJson();
+//            // 继续提问LLM
+//            response = "";
+//            // 封装回复 qaSingle.addMessage(new Message().setRole("function").setName("get_current_weather").setContent(response));
+//            message = qaSingle.toJson();
 
-            String message = qaSingle.toJson();
-            // 请求LLM提问
-            String response = "";
-            // 提取LLM的回复 qaSingle.addMessage(new Message().setRole("assistant").setFunctionCall(response));
-            message = qaSingle.toJson();
-            // 继续提问LLM
-            response = "";
-            // 封装回复 qaSingle.addMessage(new Message().setRole("function").setName("get_current_weather").setContent(response));
-            message = qaSingle.toJson();
+            threadPoolUtil.myThreadPoll().submit(() -> {
+                reAct(task, systemPrompt, nextStepPrompt, requestMemoryList, vllmDatasource, toolsList, eventSink);
+            });
 
-            int currentStep = 0;
-            setStatus(AgentState.RUNNING.getCode());
-            while (currentStep < 20 && !Objects.equals(getStatus(), AgentState.FINISHED.getCode())) {
-
-                currentStep++;
-
-                Message systemMessage = new Message().setRole("user").setContent(systemPrompt != null ? systemPrompt.getStringValue() : "");
-                Message userMessage = new Message().setRole("system").setContent(userPrompt != null ? userPrompt.getStringValue() : "");
-//                qaSingle.addMessage(systemMessage).addMessage(userMessage);
-//                Message functionMessage = new Message().setRole("function").setContent(JSON.toJSONString(toolsList));
-                if (think(sessionId, memory, vllmDatasource.getStringValue(), systemMessage, userMessage, toolsList)){
-                    return Flux.just("思考完成，无需采取行动");
-                }
-
-                if (!act(qaSingle, methods)) {
-                    // 根据记忆判断规划迭代是否生成了工具调用信息
-                    return Flux.just(qaSingle.getLastMessage().getContent());
-                }
-
-                if (isStuck(qaSingle)) {
-                    // TODO 重新组织提示词处理卡住
-                    String stuck_prompt = "Observed duplicate responses. Consider new strategies and avoid repeating ineffective paths already attempted.";
-                }
-
-                if (currentStep >= 20) {
-                    setStatus(AgentState.IDLE.getCode());
-                    currentStep = 0;
-                    return Flux.just("最多规划20次");
-                }
-            }
-
-            // 一直提问，直到结束
-            memoryList.add(qaSingle);
-            // openTSDB 存储
-            TSDBLlmSaveDto t = new TSDBLlmSaveDto();
-            t.setSessionId(metric);
-            t.setContent(message);
-            tsdbPersistence.saveLlmChatHistory(t);
-
-            // 会话列表
-            LLMChat llmChat = llmChatMapper.getLLMChatByUserAndSessionId(userId, sessionId);
-            if (llmChat == null) {
-                llmChat = new LLMChat();
-                DateTime dateTime = DateUtil.date();
-                llmChat.setId(idWorker.nextId() + "").setUserId(userId).setSessionId(sessionId)
-                        .setChatName(task.substring(0, Math.min(task.length(), 50))).setChatContent(qaSingle.generateSummary())
-                        .setCreateTime(dateTime).setUpdateTime(dateTime);
-                llmChatMapper.insert(llmChat);
-            }
-
-            return Flux.fromIterable(methods)
-                    .concatMap(method -> Mono.fromCallable(method::get)
-                            .subscribeOn(Schedulers.parallel())
-                            .doOnNext(res -> log.info(" 执行完毕: {}", res))
-                    );
+            return eventSink.asFlux();
         } catch (Exception e) {
             log.error("执行任务失败:{}", e.getMessage());
-            return Flux.just("任务执行失败");
+            eventSink.tryEmitError(StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "任务执行失败"));
+            eventSink.tryEmitComplete();
+            return eventSink.asFlux();
+        } finally {
+            try {
+                // 会话列表
+                LLMChat llmChat = llmChatMapper.getLLMChatByUserAndSessionId(userId, sessionId);
+                if (llmChat == null) {
+                    llmChat = new LLMChat();
+                    DateTime dateTime = DateUtil.date();
+                    llmChat.setId(idWorker.nextId() + "").setUserId(userId).setSessionId(sessionId)
+                            .setChatName(task.substring(0, Math.min(task.length(), 50))).setChatContent(requestMemoryList.get(0).generateSummary())
+                            .setCreateTime(dateTime).setUpdateTime(dateTime);
+                    llmChatMapper.insert(llmChat);
+                }
+
+                if (null != t.getSessionId()) {
+                    memoryList.addAll(requestMemoryList);
+                    t.setContent(JSON.toJSONString(memoryList));
+                    tsdbPersistence.saveLlmChatHistory(t);
+                }
+            } catch (Exception e) {
+                log.error("保存会话失败:{}", e.getMessage());
+            }
         }
     }
 
-    private boolean act(QASingle qaSingle, List<Supplier<String>> methods) {
+    private void reAct(String task, IBasicType systemPrompt, IBasicType nextStepPrompt, List<QASingle> requestMemoryList, IBasicType vllmDatasource, List<Map<String, Object>> toolsList, Sinks.Many<String> eventSink) {
+        int currentStep = 0;
+        QASingle qaSingle;
+        setStatus(AgentState.RUNNING.getCode());
+        Message systemMessage = new Message().setRole("system").setContent(systemPrompt != null ? systemPrompt.getStringValue() : "");
+        Message nextStepMessage = new Message().setRole("user").setContent(nextStepPrompt != null ? nextStepPrompt.getStringValue() : "");
+        while (currentStep < 20 && !Objects.equals(getStatus(), AgentState.FINISHED.getCode())) {
+
+            currentStep++;
+            // 组建提问
+            qaSingle = new QASingle();
+            if (currentStep == 1) {
+                qaSingle.addMessage(new Message().setRole("user").setContent(task));
+            }
+
+            qaSingle.addMessage(nextStepMessage);
+            if (!think(requestMemoryList, vllmDatasource.getStringValue(), systemMessage, toolsList, qaSingle)) {
+                requestMemoryList.add(qaSingle);
+                eventSink.tryEmitNext("思考完成，无需采取行动");
+                eventSink.tryEmitComplete();
+                break;
+            }
+
+            if (!act(qaSingle, eventSink)) {
+                requestMemoryList.add(qaSingle);
+                // 根据记忆判断规划迭代是否生成了工具调用信息
+                eventSink.tryEmitNext(qaSingle.getLastMessage().getContent());
+                eventSink.tryEmitComplete();
+                break;
+            }
+
+            if (isStuck(qaSingle)) {
+                String stuckPrompt = "Observed duplicate responses. Consider new strategies and avoid repeating ineffective paths already attempted.\n";
+                nextStepMessage = new Message().setRole("user").setContent(nextStepPrompt != null ? stuckPrompt + nextStepPrompt.getStringValue() : "");
+            }
+
+            if (currentStep >= 20) {
+                requestMemoryList.add(qaSingle);
+                setStatus(AgentState.IDLE.getCode());
+                currentStep = 0;
+                eventSink.tryEmitNext("最多规划20次");
+                eventSink.tryEmitComplete();
+                break;
+            }
+            // 一直提问，直到结束
+            requestMemoryList.add(qaSingle);
+        }
+
+        eventSink.tryEmitComplete();
+    }
+
+    private boolean act(QASingle qaSingle, Sinks.Many<String> eventSink) {
         try {
             // 根据记忆判断规划迭代是否生成了工具调用信息
             Function functionCall = qaSingle.getLastMessage().getFunctionCall();
@@ -322,11 +370,9 @@ public class AIAgent extends DigitalTwin {
 
             // 递归遍历规划结果包含的待执行工具集合
             List<Message> messages = qaSingle.getMessages();
-            List<Message> copyMessages = BeanUtil.copyToList(messages, Message.class);
-            Collections.reverse(copyMessages);
-            for (Message message : copyMessages) {
+            for (Message message : messages) {
                 if ("user".equals(message.getRole())) {
-                    break;
+                    continue;
                 }
 
                 Function function = message.getFunctionCall();
@@ -340,7 +386,7 @@ public class AIAgent extends DigitalTwin {
                     setStatus(AgentState.FINISHED.getCode());
                     // 工具执行结果保存到记忆中
                     qaSingle.addMessage(new Message().setRole("function").setName("terminate"));
-                    return false;
+                    return true;
                 }
 
                 AiToolsModel aiToolEntity = aiToolsManager.getEntity("aiTools");
@@ -368,26 +414,34 @@ public class AIAgent extends DigitalTwin {
                     kvCollection.setValue(param, value, DataType.lookup(fieldDefinition.getDataType()));
                 }
 
-                methods.add(() -> {
-                    try {
-                        Object objectResult = aiToolEntity.executeService(functionName, kvCollection);
-                        if (objectResult instanceof Flux<?> flux) {
-                            List<String> block = Flux.from(flux).map(Object::toString).collectList().block();
-                            if (null == block) {
-                                return "";
-                            }
-                            qaSingle.addMessage(new Message().setRole("function").setName(functionName).setContent(block.toString()));
-                            return block.toString();
+                try {
+                    Object objectResult = aiToolEntity.executeService(functionName, kvCollection);
+                    if (objectResult instanceof Flux<?> flux) {
+                        List<String> block = Flux.from(flux).map(Object::toString).collectList().block();
+                        if (null == block) {
+                            eventSink.tryEmitNext("");
+                            return true;
                         }
-                        qaSingle.addMessage(new Message().setRole("function").setName(functionName).setContent(objectResult.toString()));
-                        return Convert.toStr(objectResult);
-                    } catch (Exception e) {
-                        log.error("执行AI[{}]工具时失败,参数为[{}]", functionName, kvCollection);
-                        return String.format("执行[%s]工具失败", functionName);
+                        qaSingle.addMessage(new Message().setRole("tool").setName(functionName).setContent(block.toString()));
+                        eventSink.tryEmitNext(block.toString());
+                        return true;
                     }
-                });
+                    DataSet dataSet = (DataSet) objectResult;
+                    KVCollection firstRow = dataSet.getFirstRow();
+                    if (null == firstRow || firstRow.isEmpty()) {
+                        eventSink.tryEmitNext("");
+                        return true;
+                    }
+                    String resultStr = firstRow.getStringValue(serviceDefinition.getResult().getCode());
+                    qaSingle.addMessage(new Message().setRole("tool").setName(functionName).setContent(resultStr));
+                    eventSink.tryEmitNext(resultStr);
+                    return true;
+                } catch (Exception e) {
+                    log.error("执行AI[{}]工具时失败,参数为[{}]", functionName, kvCollection);
+                    eventSink.tryEmitError(StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, String.format("执行[%s]工具失败", functionName)));
+                    return false;
+                }
             }
-
             return true;
         } catch (Exception e) {
             log.error("执行任务失败:{}", e.getMessage());
@@ -659,7 +713,7 @@ public class AIAgent extends DigitalTwin {
     @Setter
     @Getter
     static class LLMReq {
-        private String model = "qwen2.5-7b-instruct";
+        private String model = "QwQ-32B";
         private List<Message> messages = new ArrayList<>();
         private List<Map<String, Object>> tools = new ArrayList<>();
     }

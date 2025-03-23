@@ -135,7 +135,7 @@ public class InternalAiToolsParser extends AnnotationParser<AiToolsModel, AiTool
             Map<String, Object> propertiesMap = new HashMap<>();
             List<String> requiredParameters = new ArrayList<>();
 
-            functionMap.put("name", aiToolDefinition.name());
+            functionMap.put("name", aiToolDefinition.code());
             functionMap.put("description", aiToolDefinition.description());
             String parameters = aiToolDefinition.parameters();
             if (StrUtil.isEmpty(parameters)){
