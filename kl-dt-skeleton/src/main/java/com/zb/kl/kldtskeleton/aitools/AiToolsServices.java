@@ -56,6 +56,102 @@ public class AiToolsServices extends AiToolsModel {
         return BrowserUseUtils.invokeBrowserUse(browserUseUrl, browserUseMethod, apiKey, baseUrl, model, task);
     }
 
+    private static final String BORWSER_USE_TOOL_DESCRIPTION = """
+      Interact with a web browser to perform various actions such as navigation, element interaction, content extraction, and tab management. Supported actions include:
+- 'navigate': Go to a specific URL
+- 'click': Click an element by index
+- 'input_text': Input text into an element
+- 'screenshot': Capture a screenshot
+- 'get_html': Get page HTML content
+- 'get_text': Get text content of the page
+- 'read_links': Get all links on the page
+- 'execute_js': Execute JavaScript code
+- 'scroll': Scroll the page
+- 'switch_tab': Switch to a specific tab
+- 'new_tab': Open a new tab
+- 'close_tab': Close the current tab
+- 'refresh': Refresh the current page
+ """;
+    private static final String BORWSER_USE_TOOL_PARAMETERS = """
+      {
+        \"type\": \"object\",
+        \"properties\": {
+            \"action\": {
+              \"type\": \"string\",
+              \"enum\": [
+                \"navigate\",
+                \"click\",
+                \"input_text\",
+                \"screenshot\",
+                \"get_html\",
+                \"get_text\",
+                \"execute_js\",
+                \"scroll\",
+                \"switch_tab\",
+                \"new_tab\",
+                \"close_tab\",
+                \"refresh\",
+              ],
+              \"description\": \"The browser action to perform\",
+            },
+            \"url\": {
+              \"type\": \"string\",
+              \"description\": \"URL for 'navigate' or 'new_tab' actions\",
+            },
+            \"index\": {
+              \"type\": \"integer\",
+              \"description\": \"Element index for 'click' or 'input_text' actions\",
+            },
+            \"text\": {
+              \"type\": \"string\", 
+              \"description\": \"Text for 'input_text' action\"
+            },
+            \"script\": {
+              \"type\": \"string\",
+              \"description\": \"JavaScript code for 'execute_js' action\",
+            },
+            \"scroll_amount\": {
+              \"type\": \"integer\",
+              \"description\": \"Pixels to scroll (positive for down, negative for up) for 'scroll' action\",
+            },
+            \"tab_id\": {
+              \"type\": \"integer\",
+              \"description\": \"Tab ID for 'switch_tab' action\",
+            },
+        },
+        \"required\": [\"action\"],
+        \"dependencies\": {
+          \"navigate\": [\"url\"],
+          \"click\": [\"index\"],
+          \"input_text\": [\"index\", \"text\"],
+          \"execute_js\": [\"script\"],
+          \"switch_tab\": [\"tab_id\"],
+          \"new_tab\": [\"url\"],
+          \"scroll\": [\"scroll_amount\"],
+        },
+      }
+""";
+ 
+    /**
+     * 调用browser use工具
+     * @return
+     * @throws Exception
+     */
+    @KLAiToolDefinition(code = "browserUseTool", name = "browserUse工具", serviceType = "1", description = BORWSER_USE_TOOL_DESCRIPTION, parameters = BORWSER_USE_TOOL_PARAMETERS)
+    @KLServiceResult(code = "result", name = "执行结果,json字符串", description = "执行结果,json字符串", dataType = "STRING")
+    public String browserUse(
+            @KLServiceParameter(code = "action", name = "action", description = "The browser action to perform", dataType = "STRING", extraInfos = {"isRequired: true"}) final String action,
+            @KLServiceParameter(code = "url", name = "url", description = "URL for 'navigate' or 'new_tab' actions", dataType = "STRING") final String url,
+            @KLServiceParameter(code = "index", name = "index", description = "Element index for 'click' or 'input_text' actions", dataType = "INTEGER") final Integer index,
+            @KLServiceParameter(code = "text", name = "text", description = "Text for 'input_text' action", dataType = "STRING") final String text,
+            @KLServiceParameter(code = "script", name = "script", description = "JavaScript code for 'execute_js' action", dataType = "STRING") final String script,
+            @KLServiceParameter(code = "scroll_amount", name = "scroll_amount", description = "Pixels to scroll (positive for down, negative for up) for 'scroll' action", dataType = "INTEGER") final Integer scrollAmount,
+            @KLServiceParameter(code = "tab_id", name = "tab_id", description = "Tab ID for 'switch_tab' action", dataType = "INTEGER") final Integer tabId
+    ) throws Exception {
+        //return BrowserUseUtils.invokeBrowserUse(browserUseUrl, browserUseMethod, apiKey, baseUrl, model, task);
+        return null;
+    }
+
     /**
      * 调用browser use工具
      * @param content
