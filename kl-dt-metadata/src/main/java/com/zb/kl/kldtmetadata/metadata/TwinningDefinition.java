@@ -62,7 +62,6 @@ public class TwinningDefinition extends BaseModelDefinition {
 
         TwinningDefinition model = new TwinningDefinition();
         buildBase(model);
-        model.setConfigurationTables(this.getConfigurationTables());
 
         // 继承血缘
 //        model.setLineages(base.getLineages() + "->" + this.getName());
@@ -214,6 +213,23 @@ public class TwinningDefinition extends BaseModelDefinition {
                     if (!subscriptionCollect.contains(prop.getName())) {
                         prop.setSourceType(OriginType.Builtin.name().equals(prop.getSourceType()) ? OriginType.Builtin.name() : OriginType.Extension.name());
                         model.getSubscriptions().add(prop);
+                    }
+                });
+            }
+        }
+        // 继承配置
+        if(this.getConfigurationTables() != null){
+            Set<String> confCollect = this.getConfigurationTables().stream().map(ConfigurationTableDefinition::getCode).collect(Collectors.toSet());
+            List<ConfigurationTableDefinition> definitions = this.getConfigurationTables();
+            if (null != definitions && !definitions.isEmpty()) {
+                definitions.parallelStream().forEachOrdered(prop -> model.getConfigurationTables().add(prop));
+            }
+            List<ConfigurationTableDefinition> baseDefinitions = base.getConfigurationTables();
+            if (null != baseDefinitions && !baseDefinitions.isEmpty()) {
+                baseDefinitions.parallelStream().forEachOrdered(prop -> {
+                    if (!confCollect.contains(prop.getName())) {
+                        prop.setSourceType(OriginType.Builtin.name().equals(prop.getSourceType()) ? OriginType.Builtin.name() : OriginType.Extension.name());
+                        model.getConfigurationTables().add(prop);
                     }
                 });
             }

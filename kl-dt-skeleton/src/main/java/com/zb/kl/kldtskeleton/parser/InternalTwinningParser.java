@@ -91,7 +91,7 @@ public class InternalTwinningParser extends AnnotationParser<DigitalTwin, Twinni
 
     @Override
     public void fillConfigurationTableDefinition(TwinningDefinition baseModelDocument, Class<? extends DigitalTwin> clazz) {
-        KLConfigurationTables configurationTables = clazz.getAnnotation(KLConfigurationTables.class);
+        KLConfigurationTables configurationTables = clazz.getDeclaredAnnotation(KLConfigurationTables.class);
         if (Objects.isNull(configurationTables)) {
             return;
         }
