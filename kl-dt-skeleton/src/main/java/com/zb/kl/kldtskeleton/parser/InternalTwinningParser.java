@@ -1,14 +1,17 @@
 package com.zb.kl.kldtskeleton.parser;
 
 import cn.hutool.core.util.StrUtil;
+import com.zb.kl.kldtcommons.utils.InstallationUtil;
 import com.zb.kl.kldtmetadata.metadata.*;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.ModelType;
+import com.zb.kl.kldtmetadata.types.OriginType;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import lombok.extern.slf4j.Slf4j;
 import org.reflections.Reflections;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -101,6 +104,11 @@ public class InternalTwinningParser extends AnnotationParser<DigitalTwin, Twinni
             document.setOrder(configurationTable.order());
             document.setHidden(configurationTable.hidden());
             document.setMultiRow(configurationTable.multiRow());
+            LocalDateTime installTime = InstallationUtil.getLastModified();
+            document.setCreateTime(installTime);
+            document.setUpdateTime(installTime);
+            document.setSourceType(OriginType.Builtin.name());
+            document.setSourceCode(baseModelDocument.getCode());
             List<FieldDefinition> fields = new ArrayList<>();
             for (KLFieldDefinition item : configurationTable.items()) {
                 FieldDefinition fieldDefinition = new FieldDefinition();
