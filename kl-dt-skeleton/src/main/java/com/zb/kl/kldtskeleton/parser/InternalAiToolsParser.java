@@ -166,7 +166,8 @@ public class InternalAiToolsParser extends AnnotationParser<AiToolsModel, AiTool
 
                 functionMap.put("parameters", parametersMap);
             }else{
-                functionMap.put("parameters", JSON.toJSON(parameters));
+//                functionMap.put("parameters", JSON.toJSON(parameters));
+                functionMap.put("parameters", JSON.parseObject(parameters));
             }
 
 

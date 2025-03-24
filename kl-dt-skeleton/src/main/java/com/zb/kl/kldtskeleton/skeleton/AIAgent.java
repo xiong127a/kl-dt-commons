@@ -329,14 +329,20 @@ public class AIAgent extends DigitalTwin {
                 requestMemoryList.add(qaSingle);
                 eventSink.tryEmitNext("思考完成，无需采取行动");
                 eventSink.tryEmitComplete();
+                log.warn("think返回false");
                 break;
             }
 
             if (!act(qaSingle, eventSink)) {
                 requestMemoryList.add(qaSingle);
                 // 根据记忆判断规划迭代是否生成了工具调用信息
-                eventSink.tryEmitNext(qaSingle.getLastMessage().getContent());
+                String content = qaSingle.getLastMessage().getContent();
+                if (content != null && content.contains("/n")){
+                    content = content.replace("/n","");
+                }
+                eventSink.tryEmitNext(content);
                 eventSink.tryEmitComplete();
+                log.warn("act返回false {}", content);
                 break;
             }
 
@@ -351,6 +357,7 @@ public class AIAgent extends DigitalTwin {
                 currentStep = 0;
                 eventSink.tryEmitNext("最多规划20次");
                 eventSink.tryEmitComplete();
+                log.warn("最多规划20次");
                 break;
             }
             // 一直提问，直到结束
@@ -358,6 +365,7 @@ public class AIAgent extends DigitalTwin {
         }
 
         eventSink.tryEmitComplete();
+        log.warn("step执行完毕");
     }
 
     private boolean act(QASingle qaSingle, Sinks.Many<String> eventSink) {
@@ -365,17 +373,19 @@ public class AIAgent extends DigitalTwin {
             // 根据记忆判断规划迭代是否生成了工具调用信息
             Function functionCall = qaSingle.getLastMessage().getFunctionCall();
             if (null == functionCall) {
+                log.warn("返回function为空");
                 return false;
             }
 
             // 递归遍历规划结果包含的待执行工具集合
             List<Message> messages = qaSingle.getMessages();
-            for (Message message : messages) {
-                if ("user".equals(message.getRole())) {
+            List<Message> copyMessages = BeanUtil.copyToList(messages, Message.class);
+            for (Message copyMessage : copyMessages) {
+                if ("user".equals(copyMessage.getRole())) {
                     continue;
                 }
 
-                Function function = message.getFunctionCall();
+                Function function = copyMessage.getFunctionCall();
                 if (null == function) {
                     log.error("返回的函数为空[{}]", messages);
                     return false;
@@ -385,7 +395,10 @@ public class AIAgent extends DigitalTwin {
                 if ("terminate".equals(functionName)) {
                     setStatus(AgentState.FINISHED.getCode());
                     // 工具执行结果保存到记忆中
+                    eventSink.tryEmitNext(qaSingle.getLastMessage().getContent());
+                    eventSink.tryEmitComplete();
                     qaSingle.addMessage(new Message().setRole("function").setName("terminate"));
+                    log.warn("执行terminate");
                     return true;
                 }
 
@@ -419,7 +432,7 @@ public class AIAgent extends DigitalTwin {
                     if (objectResult instanceof Flux<?> flux) {
                         List<String> block = Flux.from(flux).map(Object::toString).collectList().block();
                         if (null == block) {
-                            eventSink.tryEmitNext("");
+//                            eventSink.tryEmitNext("");
                             return true;
                         }
                         qaSingle.addMessage(new Message().setRole("tool").setName(functionName).setContent(block.toString()));
@@ -429,13 +442,13 @@ public class AIAgent extends DigitalTwin {
                     DataSet dataSet = (DataSet) objectResult;
                     KVCollection firstRow = dataSet.getFirstRow();
                     if (null == firstRow || firstRow.isEmpty()) {
-                        eventSink.tryEmitNext("");
+//                        eventSink.tryEmitNext("");
                         return true;
                     }
                     String resultStr = firstRow.getStringValue(serviceDefinition.getResult().getCode());
                     qaSingle.addMessage(new Message().setRole("tool").setName(functionName).setContent(resultStr));
-                    eventSink.tryEmitNext(resultStr);
-                    return true;
+                    eventSink.tryEmitNext(resultStr.replaceAll("\n",""));
+                    log.warn("执行结果{}",resultStr);
                 } catch (Exception e) {
                     log.error("执行AI[{}]工具时失败,参数为[{}]", functionName, kvCollection);
                     eventSink.tryEmitError(StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, String.format("执行[%s]工具失败", functionName)));

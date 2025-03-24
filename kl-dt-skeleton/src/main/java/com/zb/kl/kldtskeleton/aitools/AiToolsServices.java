@@ -139,7 +139,7 @@ public class AiToolsServices extends AiToolsModel {
      */
     @KLAiToolDefinition(code = "browserUse", name = "browserUse工具", serviceType = "1", description = BORWSER_USE_TOOL_DESCRIPTION, parameters = BORWSER_USE_TOOL_PARAMETERS)
     @KLServiceResult(code = "result", name = "执行结果,json字符串", description = "执行结果,json字符串", dataType = "STRING")
-    public String browserUseTool(
+    public String browserUse(
             @KLServiceParameter(code = "action", name = "action", description = "The browser action to perform", dataType = "STRING", extraInfos = {"isRequired: true"}) final String action,
             @KLServiceParameter(code = "url", name = "url", description = "URL for 'navigate' or 'new_tab' actions", dataType = "STRING") final String url,
             @KLServiceParameter(code = "index", name = "index", description = "Element index for 'click' or 'input_text' actions", dataType = "INT") final Integer index,
@@ -160,7 +160,7 @@ public class AiToolsServices extends AiToolsModel {
      * @throws Exception
      */
     @KLAiToolDefinition(code = "fileSaver", name = "文件内容保存工具", serviceType = "1", description = "FileSaver：在本地保存文件，如txt、py、html等。",
-            parameters = "{\"type\":\"object\",\"properties\":{\"content\":{\"type\":\"string\",\"description\":\"(required) The content to save to the file.\",},\"file_path\":{\"type\":\"string\",\"description\":\"(required) The path where the file should be saved, including filename and extension.\",},\"mode\":{\"type\":\"string\",\"description\":\"(optional) The file opening mode. Default is 'w' for write. Use 'a' for append.\",\"enum\":[\"w\",\"a\"],\"default\":\"w\",},}")
+            parameters = "{\"type\":\"object\",\"properties\":{\"content\":{\"type\":\"string\",\"description\":\"(required) The content to save to the file.\"},\"file_path\":{\"type\":\"string\",\"description\":\"(required) The path where the file should be saved, including filename and extension.\"},\"mode\":{\"type\":\"string\",\"description\":\"(optional) The file opening mode. Default is 'w' for write. Use 'a' for append.\",\"enum\":[\"w\",\"a\"],\"default\":\"w\"}}}")
     @KLServiceResult(code = "Response", name = "状态和消息", description = "{\"code\":100000,\"message\":\"成功\"}", dataType = "JSON")
     public Response fileSaver(
             @KLServiceParameter(code = "content", name = "文件内容", description = "如：这是为您生成的一份旅游指南", dataType = "STRING", extraInfos = {"isRequired: true"}) final String content,
@@ -173,7 +173,7 @@ public class AiToolsServices extends AiToolsModel {
     @KLAiToolDefinition(code = "baiduSearch", name = "百度搜索引擎", serviceType = "1", description = "Perform a baidu search and return a list of relevant links.\n" +
             "Use this tool when you need to find information on the web, get up-to-date data, or research specific topics.\n" +
             "The tool returns a list of URLs that match the search query.",
-            parameters = "{\"code\":100000,\"message\":\"成功\"}{\"type\":\"object\",\"properties\":{\"searchContent\":{\"type\":\"string\",\"description\":\"(required) The search content\",}}}")
+            parameters = "{\"type\":\"object\",\"properties\":{\"searchContent\":{\"type\":\"string\",\"description\":\"(required) The search content\"}}}")
     @KLServiceResult(code = "result", name = "状态和消息", description = "", dataType = "STRING")
     public Response baiduSearch(
             @KLServiceParameter(code = "searchContent", name = "搜索内容", description = "查一下小米集团2024年财报分析相关的文章", dataType = "STRING", extraInfos = {"isRequired: true"}) final String searchContent
