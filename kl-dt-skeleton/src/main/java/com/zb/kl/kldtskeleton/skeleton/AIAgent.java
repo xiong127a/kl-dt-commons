@@ -337,10 +337,10 @@ public class AIAgent extends DigitalTwin {
                 requestMemoryList.add(qaSingle);
                 // 根据记忆判断规划迭代是否生成了工具调用信息
                 String content = qaSingle.getLastMessage().getContent();
-                if (content != null && content.contains("/n")){
-                    content = content.replaceAll("/n","");
+                if (content != null){
+                    content = content.replaceAll("\n","");
+                    eventSink.tryEmitNext(content);
                 }
-                eventSink.tryEmitNext(content);
                 eventSink.tryEmitComplete();
                 log.warn("act返回false {}", content);
                 break;
