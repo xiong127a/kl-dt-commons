@@ -505,6 +505,7 @@ public class AIAgent extends DigitalTwin {
             List<MagicAgentUserTools> magicAgentUserToolsList = magicAgentUserToolsMapper.selectByToolCodesAndUserId(customToolsCode, userId);
             for (MagicAgentUserTools magicAgentUserTools : magicAgentUserToolsList) {
                 String toolCode = magicAgentUserTools.getToolCode();
+                String toolId = magicAgentUserTools.getToolId();
                 String toolName = magicAgentUserTools.getToolName();
                 String toolDescription = magicAgentUserTools.getToolDesc();
 
@@ -513,13 +514,14 @@ public class AIAgent extends DigitalTwin {
                 Map<String, Object> parameters = new HashMap<>();
                 Map<String, Object> properties = new HashMap<>();
 
-                properties.put("toolId", Map.of("type", "string", "description", "工具id"));
-                parameters.put("properties", properties);
-                parameters.put("required", List.of("toolId"));
+                //properties.put("toolId", Map.of("type", "string", "description", "工具id"));
+                /*parameters.put("properties", properties);
+                parameters.put("required", List.of("toolId"));*/
 
                 function.put("name", toolName);
+                function.put("toolId", toolId);
                 function.put("description", toolDescription);
-                function.put("parameters", parameters);
+                //function.put("parameters", parameters);
 
                 toolDefinition.put("type", "function");
                 toolDefinition.put("function", function);
