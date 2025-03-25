@@ -57,81 +57,81 @@ public class AiToolsServices extends AiToolsModel {
 //    }
 
     public static final String BORWSER_USE_TOOL_DESCRIPTION = """
-      Interact with a web browser to perform various actions such as navigation, element interaction, content extraction, and tab management. Supported actions include:
-- 'navigate': Go to a specific URL
-- 'click': Click an element by index
-- 'input_text': Input text into an element
-- 'screenshot': Capture a screenshot
-- 'get_html': Get page HTML content
-- 'get_text': Get text content of the page
-- 'read_links': Get all links on the page
-- 'execute_js': Execute JavaScript code
-- 'scroll': Scroll the page
-- 'switch_tab': Switch to a specific tab
-- 'new_tab': Open a new tab
-- 'close_tab': Close the current tab
-- 'refresh': Refresh the current page
- """;
+                  Interact with a web browser to perform various actions such as navigation, element interaction, content extraction, and tab management. Supported actions include:
+            - 'navigate': Go to a specific URL
+            - 'click': Click an element by index
+            - 'input_text': Input text into an element
+            - 'screenshot': Capture a screenshot
+            - 'get_html': Get page HTML content
+            - 'get_text': Get text content of the page
+            - 'read_links': Get all links on the page
+            - 'execute_js': Execute JavaScript code
+            - 'scroll': Scroll the page
+            - 'switch_tab': Switch to a specific tab
+            - 'new_tab': Open a new tab
+            - 'close_tab': Close the current tab
+            - 'refresh': Refresh the current page
+             """;
     public static final String BORWSER_USE_TOOL_PARAMETERS = """
-      {
-        \"type\": \"object\",
-        \"properties\": {
-            \"action\": {
-              \"type\": \"string\",
-              \"enum\": [
-                \"navigate\",
-                \"click\",
-                \"input_text\",
-                \"screenshot\",
-                \"get_html\",
-                \"get_text\",
-                \"execute_js\",
-                \"scroll\",
-                \"switch_tab\",
-                \"new_tab\",
-                \"close_tab\",
-                \"refresh\",
-              ],
-              \"description\": \"The browser action to perform\",
-            },
-            \"url\": {
-              \"type\": \"string\",
-              \"description\": \"URL for 'navigate' or 'new_tab' actions\",
-            },
-            \"index\": {
-              \"type\": \"integer\",
-              \"description\": \"Element index for 'click' or 'input_text' actions\",
-            },
-            \"text\": {
-              \"type\": \"string\", 
-              \"description\": \"Text for 'input_text' action\"
-            },
-            \"script\": {
-              \"type\": \"string\",
-              \"description\": \"JavaScript code for 'execute_js' action\",
-            },
-            \"scroll_amount\": {
-              \"type\": \"integer\",
-              \"description\": \"Pixels to scroll (positive for down, negative for up) for 'scroll' action\",
-            },
-            \"tab_id\": {
-              \"type\": \"integer\",
-              \"description\": \"Tab ID for 'switch_tab' action\",
-            },
-        },
-        \"required\": [\"action\"],
-        \"dependencies\": {
-          \"navigate\": [\"url\"],
-          \"click\": [\"index\"],
-          \"input_text\": [\"index\", \"text\"],
-          \"execute_js\": [\"script\"],
-          \"switch_tab\": [\"tab_id\"],
-          \"new_tab\": [\"url\"],
-          \"scroll\": [\"scroll_amount\"],
-        },
-      }
-""";
- 
+                  {
+                    \"type\": \"object\",
+                    \"properties\": {
+                        \"action\": {
+                          \"type\": \"string\",
+                          \"enum\": [
+                            \"navigate\",
+                            \"click\",
+                            \"input_text\",
+                            \"screenshot\",
+                            \"get_html\",
+                            \"get_text\",
+                            \"execute_js\",
+                            \"scroll\",
+                            \"switch_tab\",
+                            \"new_tab\",
+                            \"close_tab\",
+                            \"refresh\",
+                          ],
+                          \"description\": \"The browser action to perform\",
+                        },
+                        \"url\": {
+                          \"type\": \"string\",
+                          \"description\": \"URL for 'navigate' or 'new_tab' actions\",
+                        },
+                        \"index\": {
+                          \"type\": \"integer\",
+                          \"description\": \"Element index for 'click' or 'input_text' actions\",
+                        },
+                        \"text\": {
+                          \"type\": \"string\", 
+                          \"description\": \"Text for 'input_text' action\"
+                        },
+                        \"script\": {
+                          \"type\": \"string\",
+                          \"description\": \"JavaScript code for 'execute_js' action\",
+                        },
+                        \"scroll_amount\": {
+                          \"type\": \"integer\",
+                          \"description\": \"Pixels to scroll (positive for down, negative for up) for 'scroll' action\",
+                        },
+                        \"tab_id\": {
+                          \"type\": \"integer\",
+                          \"description\": \"Tab ID for 'switch_tab' action\",
+                        },
+                    },
+                    \"required\": [\"action\"],
+                    \"dependencies\": {
+                      \"navigate\": [\"url\"],
+                      \"click\": [\"index\"],
+                      \"input_text\": [\"index\", \"text\"],
+                      \"execute_js\": [\"script\"],
+                      \"switch_tab\": [\"tab_id\"],
+                      \"new_tab\": [\"url\"],
+                      \"scroll\": [\"scroll_amount\"],
+                    },
+                  }
+            """;
+
     /**
      * 调用browser use工具
      * @return
@@ -160,8 +160,8 @@ public class AiToolsServices extends AiToolsModel {
      * @throws Exception
      */
     @KLAiToolDefinition(code = "fileSaver", name = "文件内容保存工具", serviceType = "3", description = "FileSaver：在本地保存文件，如txt、py、html等。",
-            parameters = "{\"type\":\"object\",\"properties\":{\"content\":{\"type\":\"string\",\"description\":\"(required) The content to save to the file.\"},\"file_path\":{\"type\":\"string\",\"description\":\"(required) The path where the file should be saved, including filename and extension.\"},\"mode\":{\"type\":\"string\",\"description\":\"(optional) The file opening mode. Default is 'w' for write. Use 'a' for append.\",\"enum\":[\"w\",\"a\"],\"default\":\"w\"}}}")
-    @KLServiceResult(code = "Response", name = "状态和消息", description = "{\"code\":100000,\"message\":\"成功\"}", dataType = "JSON")
+            parameters = "{\"type\":\"object\",\"properties\":{\"content\":{\"type\":\"string\",\"description\":\"(required) The content to save to the file.\"},\"filePath\":{\"type\":\"string\",\"description\":\"(required) The path where the file should be saved, including filename and extension.\"},\"mode\":{\"type\":\"string\",\"description\":\"(optional) The file opening mode. Default is 'w' for write. Use 'a' for append.\",\"enum\":[\"w\",\"a\"],\"default\":\"w\"}}}")
+    @KLServiceResult(code = "Response", name = "状态和消息", description = "{\"code\":100000,\"message\":\"成功\"}", dataType = "STRING")
     public Response fileSaver(
             @KLServiceParameter(code = "content", name = "文件内容", description = "如：这是为您生成的一份旅游指南", dataType = "STRING", extraInfos = {"isRequired: true"}) final String content,
             @KLServiceParameter(code = "filePath", name = "文件路径", description = "如：D:\\files\\summary.txt", dataType = "STRING", extraInfos = {"isRequired: true"}) final String filePath,

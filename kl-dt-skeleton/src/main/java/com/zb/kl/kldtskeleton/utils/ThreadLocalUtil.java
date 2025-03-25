@@ -3,6 +3,9 @@ package com.zb.kl.kldtskeleton.utils;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import org.slf4j.MDC;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * @date 2024/3/11 17:18
  * @author chenghuikang
@@ -20,16 +23,16 @@ public class ThreadLocalUtil {
         THREAD_LOCAL.set(localStoreInfo);
 
         // MDC中设置参数
-        if (null != localStoreInfo.getAbilityCode() && !localStoreInfo.getAbilityCode().isEmpty()){
+        if (null != localStoreInfo.getAbilityCode() && !localStoreInfo.getAbilityCode().isEmpty()) {
             MDC.put("abilityCode", localStoreInfo.getAbilityCode());
         }
-        if (null != localStoreInfo.getTwinCode() && !localStoreInfo.getTwinCode().isEmpty()){
+        if (null != localStoreInfo.getTwinCode() && !localStoreInfo.getTwinCode().isEmpty()) {
             MDC.put("twinCode", localStoreInfo.getTwinCode());
         }
-        if (null != localStoreInfo.getEntityCode() && !localStoreInfo.getEntityCode().isEmpty()){
+        if (null != localStoreInfo.getEntityCode() && !localStoreInfo.getEntityCode().isEmpty()) {
             MDC.put("entityCode", localStoreInfo.getEntityCode());
         }
-        if (null != localStoreInfo.getServiceCode() && !localStoreInfo.getServiceCode().isEmpty()){
+        if (null != localStoreInfo.getServiceCode() && !localStoreInfo.getServiceCode().isEmpty()) {
             MDC.put("serviceCode", localStoreInfo.getServiceCode());
         }
     }
@@ -58,7 +61,7 @@ public class ThreadLocalUtil {
 
     public static void setEntityCode(String entityCode) {
         getLocalStoreInfo().setEntityCode(entityCode);
-        if (null != entityCode && !entityCode.isEmpty()){
+        if (null != entityCode && !entityCode.isEmpty()) {
             MDC.put("entityCode", entityCode);
         }
     }
@@ -74,7 +77,7 @@ public class ThreadLocalUtil {
     public static void setTwinCode(String twinCode) {
         getLocalStoreInfo().setTwinCode(twinCode);
 
-        if (null != twinCode && !twinCode.isEmpty()){
+        if (null != twinCode && !twinCode.isEmpty()) {
             MDC.put("twinCode", twinCode);
         }
     }
@@ -86,9 +89,22 @@ public class ThreadLocalUtil {
     public static void setAbilityCode(String abilityCode) {
         getLocalStoreInfo().setAbilityCode(abilityCode);
 
-        if (null != abilityCode && !abilityCode.isEmpty()){
+        if (null != abilityCode && !abilityCode.isEmpty()) {
             MDC.put("abilityCode", abilityCode);
         }
+    }
+
+    public static void setExtraInfo(String key, Object value) {
+        Map<String, Object> extraInfo = getLocalStoreInfo().getExtraInfo();
+        if (extraInfo == null) {
+            extraInfo = new HashMap<>();
+        }
+        extraInfo.put(key, value);
+        getLocalStoreInfo().setExtraInfo(extraInfo);
+    }
+
+    public static Object getExtraInfo(String key) {
+        return getLocalStoreInfo().getExtraInfo() != null ? getLocalStoreInfo().getExtraInfo().get(key) : null;
     }
 
     public static void clear() {
