@@ -159,7 +159,7 @@ public class AiToolsServices extends AiToolsModel {
      * @return
      * @throws Exception
      */
-    @KLAiToolDefinition(code = "fileSaver", name = "文件内容保存工具", serviceType = "1", description = "FileSaver：在本地保存文件，如txt、py、html等。",
+    @KLAiToolDefinition(code = "fileSaver", name = "文件内容保存工具", serviceType = "3", description = "FileSaver：在本地保存文件，如txt、py、html等。",
             parameters = "{\"type\":\"object\",\"properties\":{\"content\":{\"type\":\"string\",\"description\":\"(required) The content to save to the file.\"},\"file_path\":{\"type\":\"string\",\"description\":\"(required) The path where the file should be saved, including filename and extension.\"},\"mode\":{\"type\":\"string\",\"description\":\"(optional) The file opening mode. Default is 'w' for write. Use 'a' for append.\",\"enum\":[\"w\",\"a\"],\"default\":\"w\"}}}")
     @KLServiceResult(code = "Response", name = "状态和消息", description = "{\"code\":100000,\"message\":\"成功\"}", dataType = "JSON")
     public Response fileSaver(
@@ -170,7 +170,7 @@ public class AiToolsServices extends AiToolsModel {
         return FileSaverUtils.executeFileSaverUtils(content, filePath, mode);
     }
 
-    @KLAiToolDefinition(code = "baiduSearch", name = "百度搜索引擎", serviceType = "1", description = "Perform a baidu search and return a list of relevant links.\n" +
+    @KLAiToolDefinition(code = "baiduSearch", name = "百度搜索引擎", serviceType = "3", description = "Perform a baidu search and return a list of relevant links.\n" +
             "Use this tool when you need to find information on the web, get up-to-date data, or research specific topics.\n" +
             "The tool returns a list of URLs that match the search query.",
             parameters = "{\"type\":\"object\",\"properties\":{\"searchContent\":{\"type\":\"string\",\"description\":\"(required) The search content\"}}}")
@@ -179,6 +179,15 @@ public class AiToolsServices extends AiToolsModel {
             @KLServiceParameter(code = "searchContent", name = "搜索内容", description = "查一下小米集团2024年财报分析相关的文章", dataType = "STRING", extraInfos = {"isRequired: true"}) final String searchContent
     ) throws Exception {
         return BaiduSearchUtils.executeBaiduSearch(searchContent);
+    }
+
+    @KLAiToolDefinition(code = "pythonExecutor", name = "python代码执行器", serviceType = "3", description = "A tool for executing Python code with timeout and safety restrictions. Executes Python code string. Note: Only print outputs are visible, function return values are not captured. Use print statements to see results.",
+            parameters = "{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"description\":\"The Python code to execute.\",},},\"required\":[\"code\"],}")
+    @KLServiceResult(code = "result", name = "状态和消息", description = "", dataType = "STRING")
+    public Response pythonExecutor(
+            @KLServiceParameter(code = "code", name = "python代码", description = "The Python code to execute.", dataType = "STRING", extraInfos = {"isRequired: true"}) final String code
+    ) throws Exception {
+        return PythonExecuteUtils.execute(code);
     }
 
     /**
