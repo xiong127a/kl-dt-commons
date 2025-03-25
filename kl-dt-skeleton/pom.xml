@@ -104,6 +104,12 @@
             <version>3.4.31</version>
             <scope>compile</scope>
         </dependency>
+        <!-- 执行python脚本,只支持2.7版本 -->
+        <dependency>
+            <groupId>org.python</groupId>
+            <artifactId>jython-standalone</artifactId>
+            <version>2.7.2</version>
+        </dependency>
     </dependencies>
 
     <build>
