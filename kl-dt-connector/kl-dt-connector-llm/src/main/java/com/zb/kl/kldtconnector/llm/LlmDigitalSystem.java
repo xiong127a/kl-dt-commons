@@ -50,7 +50,7 @@ public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam> i
     /**
      *
      * 非流式
-     * @param content 用户提问
+     * @param content 用户提问，格式：[{"role":"user","content":"写一个斐波那契数列"}]
      * @return {"code":100000,"data":"<think>\n你好。","message":"大模型调用成功"}
      */
     @KLServiceDefinition(code = "chatNoStream", name = "chatNoStream", description = "非流式交互")
@@ -65,7 +65,7 @@ public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam> i
 
     /**
      * QwQ-32B 调用接口
-     * @param content
+     * @param content，格式：用户提问，格式：[{"role":"user","content":"写一个斐波那契数列"}]
      * @return
      */
     @KLServiceDefinition(code = "chatNoStreamOrigin", name = "chatNoStreamOrigin", description = "非流式交互返回完整数据")

@@ -1,5 +1,6 @@
 package com.zb.kl.kldtconnector.llm;
 
+import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
@@ -46,7 +47,7 @@ public class LlmServer {
      * 创建大模型数据源连接http请求
      * @param urlString
      * @param streamFlag 是否流式
-     * @param content {\"role\":\"user\",\"content\":\"" + content + "\"}
+     * @param content 格式：[{\"role\":\"user\",\"content\":\"" + content + "\"}]
      * @return
      */
     private Request createLlmRequest(String urlString, Boolean streamFlag, String content) {
@@ -55,8 +56,23 @@ public class LlmServer {
             if (streamFlag == null) {
                 streamFlag = false;
             }
-            String requestBody = String.format("{\"stream\": %b,\"temperature\": %s, \"top_p\": %s, \"max_tokens\": %s, \"model\": \"%s\", \"messages\": %s}",
-                    streamFlag, customParam.getTemperature(), customParam.getTopP(), customParam.getMaxTokens(), customParam.getModel(), content);
+
+            // 构建请求体，判断参数是否为空
+            StringBuilder requestBodyBuilder = new StringBuilder();
+            requestBodyBuilder.append("{\"stream\": ").append(streamFlag).append(", ");
+            if (StrUtil.isNotEmpty(customParam.getTemperature())) {
+                requestBodyBuilder.append("\"temperature\": ").append(customParam.getTemperature()).append(", ");
+            }
+            if (StrUtil.isNotEmpty(customParam.getTopP())) {
+                requestBodyBuilder.append("\"top_p\": ").append(customParam.getTopP()).append(", ");
+            }
+            if (StrUtil.isNotEmpty(customParam.getMaxTokens())) {
+                requestBodyBuilder.append("\"max_tokens\": ").append(customParam.getMaxTokens()).append(", ");
+            }
+            requestBodyBuilder.append("\"model\": \"").append(customParam.getModel()).append("\", ");
+            requestBodyBuilder.append("\"messages\": ").append(content).append("}");
+
+            String requestBody = requestBodyBuilder.toString();
             MediaType mediaType = MediaType.parse("application/json");
             RequestBody body = RequestBody.create(requestBody, mediaType);
             return new Request.Builder()
@@ -99,6 +115,29 @@ public class LlmServer {
     }
 
     /**
+     * 构建大模型请求url
+     * @param host
+     * @param port
+     * @param path
+     * @return
+     */
+    private String buildChatUrlString(String host, Integer port, String path) {
+        String baseUrl;
+        // 判断是否以http://或https://开头，没有时默认使用http协议
+        if (host.startsWith("http://") || host.startsWith("https://")) {
+            baseUrl = host;
+        } else {
+            baseUrl = "http://" + host;
+        }
+        // 判断端口是否为空
+        if (port == null) {
+            return String.format("%s/%s", baseUrl, path);
+        } else {
+            return String.format("%s:%d/%s", baseUrl, port, path);
+        }
+    }
+
+    /**
      * 会话-非流式
      * @param content
      * @return
@@ -106,8 +145,13 @@ public class LlmServer {
     public String chatNoStream(String content) {
         JSONObject jsonObject;
 
-        //e.g. http://192.168.20.67:3000/v1/chat/completions
-        String chatUrlString = String.format("http://%s:%d/%s", customParam.getHost(), customParam.getPort(), customParam.getPath());
+        String chatUrlString;
+        String host = customParam.getHost();
+        Integer port = customParam.getPort();
+        String path = customParam.getPath();
+        chatUrlString = buildChatUrlString(host, port, path);
+        System.out.println(chatUrlString);
+
         //当前用户提问
 //        String currentUserContent = "{\"role\":\"user\",\"content\":\"" + content + "\"}";
         Request request = createLlmRequest(chatUrlString, false, content);
@@ -138,8 +182,12 @@ public class LlmServer {
     public JSONObject chatNoStreamOrigin(String content) {
         JSONObject jsonObject;
 
-        //e.g. http://192.168.20.68:3000/v1/chat/completions
-        String chatUrlString = String.format("http://%s:%d/%s", customParam.getHost(), customParam.getPort(), customParam.getPath());
+        String chatUrlString;
+        String host = customParam.getHost();
+        Integer port = customParam.getPort();
+        String path = customParam.getPath();
+        chatUrlString = buildChatUrlString(host, port, path);
+
         //当前用户提问
 //        String currentUserContent = "{\"role\":\"user\",\"content\":\"" + content + "\"}";
         Request request = createQWLlmRequest(chatUrlString, false, content);
@@ -167,8 +215,11 @@ public class LlmServer {
      * @return
      */
     public Flux<String> chatStream(String content) {
-        //e.g. http://192.168.20.67:3000/v1/chat/completions
-        String chatUrlString = String.format("http://%s:%d/%s", customParam.getHost(), customParam.getPort(), customParam.getPath());
+        String chatUrlString;
+        String host = customParam.getHost();
+        Integer port = customParam.getPort();
+        String path = customParam.getPath();
+        chatUrlString = buildChatUrlString(host, port, path);
 
         //当前用户提问
 //        String currentUserContent = "{\"role\":\"user\",\"content\":\"" + content + "\"}";
