@@ -59,6 +59,13 @@ public class MagicAgentUserTools implements Serializable {
     private String toolType;
 
     /**
+     * 服务类型
+     */
+    @ApiModelProperty("服务类型：1-本地服务/边缘服务，2-远程服务，3-通用服务")
+    @TableField("SERVICE_TYPE")
+    private String serviceType;
+
+    /**
      * 工具code
      */
     @ApiModelProperty("工具code,自定义,唯一")
