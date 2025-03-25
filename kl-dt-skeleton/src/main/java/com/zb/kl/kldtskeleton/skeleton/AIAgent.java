@@ -284,9 +284,32 @@ public class AIAgent extends DigitalTwin {
             memoryList = memory.getQASingles(sessionId, metric, tsdbPersistence);
 
             final LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo();
+            List<QASingle> finalMemoryList = memoryList;
             executorService.submit(() -> {
                 ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
                 reAct(task, systemPrompt, nextStepPrompt, requestMemoryList, vllmDatasource, toolsList, eventSink);
+
+                try {
+                    finalMemoryList.addAll(requestMemoryList);
+                    // 会话列表
+                    LLMChat llmChat = llmChatMapper.getLLMChatByUserAndSessionId(userId, sessionId);
+                    if (llmChat == null) {
+                        llmChat = new LLMChat();
+                        DateTime dateTime = DateUtil.date();
+                        llmChat.setId(idWorker.nextId() + "").setUserId(userId).setSessionId(sessionId)
+                                .setChatName(task.substring(0, Math.min(task.length(), 50))).setChatContent(finalMemoryList.get(finalMemoryList.size() -1).generateSummary())
+                                .setCreateTime(dateTime).setUpdateTime(dateTime);
+                        llmChatMapper.insert(llmChat);
+                        log.warn("记录会话{}",JSON.toJSONString(llmChat));
+                    }
+
+                    if (null != t.getSessionId()) {
+                        t.setContent(JSON.toJSONString(finalMemoryList));
+                        tsdbPersistence.saveLlmChatHistory(t);
+                    }
+                } catch (Exception e) {
+                    log.error("保存会话失败:{}", e.getMessage());
+                }
             });
 
             return eventSink.asFlux();
@@ -295,28 +318,6 @@ public class AIAgent extends DigitalTwin {
             eventSink.tryEmitError(StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "任务执行失败"));
             eventSink.tryEmitComplete();
             return eventSink.asFlux();
-        } finally {
-            try {
-                memoryList.addAll(requestMemoryList);
-                // 会话列表
-                LLMChat llmChat = llmChatMapper.getLLMChatByUserAndSessionId(userId, sessionId);
-                if (llmChat == null) {
-                    llmChat = new LLMChat();
-                    DateTime dateTime = DateUtil.date();
-                    llmChat.setId(idWorker.nextId() + "").setUserId(userId).setSessionId(sessionId)
-                            .setChatName(task.substring(0, Math.min(task.length(), 50))).setChatContent(memoryList.get(memoryList.size() -1).generateSummary())
-                            .setCreateTime(dateTime).setUpdateTime(dateTime);
-                    llmChatMapper.insert(llmChat);
-                    log.warn("记录会话{}",JSON.toJSONString(llmChat));
-                }
-
-                if (null != t.getSessionId()) {
-                    t.setContent(JSON.toJSONString(memoryList));
-                    tsdbPersistence.saveLlmChatHistory(t);
-                }
-            } catch (Exception e) {
-                log.error("保存会话失败:{}", e.getMessage());
-            }
         }
     }
 
