@@ -22,4 +22,7 @@ public class YmlPropConfig {
 
     @Value("${nebula.enabled:true}")
     private Boolean nebulaEnabled;
+
+    @Value("${ignite.edge.executeModel:}")
+    private String igniteExecuteModel;
 }

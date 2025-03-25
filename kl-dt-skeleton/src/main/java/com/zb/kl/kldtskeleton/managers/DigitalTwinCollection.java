@@ -9,6 +9,7 @@ import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.utils.NetUtil;
 import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
+import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
@@ -35,11 +36,14 @@ public class DigitalTwinCollection extends ConcurrentHashMap<String, DigitalTwin
 
     private static final IgniteCacheAble igniteCacheAble;
 
+    private static final YmlPropConfig ymlPropConfig;
+
     static {
         objectMapper = new ObjectMapper();
         objectMapper.registerModule(new JavaTimeModule());
 
         igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
+        ymlPropConfig = SpringContextUtil.getBean(YmlPropConfig.class);
     }
 
     @Override
@@ -53,33 +57,35 @@ public class DigitalTwinCollection extends ConcurrentHashMap<String, DigitalTwin
 
         //TODO Optimize with manager and version number
         /* no exists in this node */
-        Map<String, Integer> ipEntries = igniteCacheAble.getHashEntries(Constant.DIGITAL_TWIN + twinCode);
-        if (null != ipEntries) {
-            Set<String> ipSet = ipEntries.keySet();
-            String twinIp = ipSet.toArray(new String[0])[0];
-            String cacheIp = NetUtil.getFirstNonLoopbackAddress(true, false);
+        if (!"edge".equals(ymlPropConfig.getIgniteExecuteModel())) {
+            Map<String, Integer> ipEntries = igniteCacheAble.getHashEntries(Constant.DIGITAL_TWIN + twinCode);
+            if (null != ipEntries) {
+                Set<String> ipSet = ipEntries.keySet();
+                String twinIp = ipSet.toArray(new String[0])[0];
+                String cacheIp = NetUtil.getFirstNonLoopbackAddress(true, false);
 
-            //恢复孪生体
-            if (twinIp.equals(cacheIp)) {
-                return null;
-            }
+                //恢复孪生体
+                if (twinIp.equals(cacheIp)) {
+                    return null;
+                }
 
-            String value = igniteCacheAble.getString(Convert.toStr(twinCode));
-            if (null != value) {
-                try {
-                    Map<String, Object> map = objectMapper.readValue(value, new TypeReference<>() {
-                    });
-                    TwinningDefinition twinningDefinition = objectMapper.convertValue(map.get("twin"), TwinningDefinition.class);
-                    DigitalTwin digitalTwin = DigitalTwinManager.getInstance().fromDocument(twinningDefinition);
+                String value = igniteCacheAble.getString(Convert.toStr(twinCode));
+                if (null != value) {
+                    try {
+                        Map<String, Object> map = objectMapper.readValue(value, new TypeReference<>() {
+                        });
+                        TwinningDefinition twinningDefinition = objectMapper.convertValue(map.get("twin"), TwinningDefinition.class);
+                        DigitalTwin digitalTwin = DigitalTwinManager.getInstance().fromDocument(twinningDefinition);
 
-                    RemoteDigitalTwin remoteDigitalTwin = BeanUtil.copyProperties(digitalTwin, RemoteDigitalTwin.class);
-                    remoteDigitalTwin.setHostAddress(twinIp);
+                        RemoteDigitalTwin remoteDigitalTwin = BeanUtil.copyProperties(digitalTwin, RemoteDigitalTwin.class);
+                        remoteDigitalTwin.setHostAddress(twinIp);
 
-                    return remoteDigitalTwin;
-                } catch (Exception e) {
-                    log.error("Failed to create the instance[twinCode={}] by obtaining the twin definition from the cache.", twinCode, e);
+                        return remoteDigitalTwin;
+                    } catch (Exception e) {
+                        log.error("Failed to create the instance[twinCode={}] by obtaining the twin definition from the cache.", twinCode, e);
 
-                    throw CommonException.error(String.format("Failed to create the instance[twinCode=%s] by obtaining the twin definition from the cache.", twinCode), e);
+                        throw CommonException.error(String.format("Failed to create the instance[twinCode=%s] by obtaining the twin definition from the cache.", twinCode), e);
+                    }
                 }
             }
         }

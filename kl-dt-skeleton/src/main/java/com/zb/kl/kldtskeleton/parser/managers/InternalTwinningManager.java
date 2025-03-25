@@ -82,11 +82,15 @@ public class InternalTwinningManager extends InternalModelManager<String, Twinni
                 continue;
             }
             TwinningDefinition twinningDefinition = notBuildMap.get(key);
+            if ("AIAgent".equals(twinningDefinition.getCode())) {
+                System.out.println(twinningDefinition.getCode());
+            }
             TwinningDefinition postBuildDefinition = postBuildMap.get(twinningDefinition.getParentId());
             if (postBuildDefinition == null) {
                 notBuildMapTemp.put(key, twinningDefinition);
             } else {
                 postBuildMap.put(key, this.builtinBuild(twinningDefinition));
+                internalCache = postBuildMap;
             }
         }
         initBuild(notBuildMapTemp, postBuildMap);
@@ -104,6 +108,9 @@ public class InternalTwinningManager extends InternalModelManager<String, Twinni
             return null;
         }
         TwinningDefinition twinningDefinition = this.get(parentId);
+        if ("AIAgent".equals(parentId)) {
+            System.out.println("AIAgent");
+        }
         return currentDefinition.build(twinningDefinition);
     }
 
