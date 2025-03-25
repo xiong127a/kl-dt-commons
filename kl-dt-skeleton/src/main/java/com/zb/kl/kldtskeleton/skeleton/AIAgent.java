@@ -513,15 +513,15 @@ public class AIAgent extends DigitalTwin {
                 Map<String, Object> function = new HashMap<>();
                 Map<String, Object> parameters = new HashMap<>();
                 Map<String, Object> properties = new HashMap<>();
+                //toolId给默认值
+                properties.put("toolId", Map.of("type", "string", "description", "工具id", "default", toolId));
+                parameters.put("properties", properties);
+                parameters.put("required", List.of("toolId"));
 
-                //properties.put("toolId", Map.of("type", "string", "description", "工具id"));
-                /*parameters.put("properties", properties);
-                parameters.put("required", List.of("toolId"));*/
-
-                function.put("name", toolName);
-                function.put("toolId", toolId);
+                function.put("name", "magicAgentTool["+toolId+"]");
+                //function.put("toolId", toolId);
                 function.put("description", toolDescription);
-                //function.put("parameters", parameters);
+                function.put("parameters", parameters);
 
                 toolDefinition.put("type", "function");
                 toolDefinition.put("function", function);
