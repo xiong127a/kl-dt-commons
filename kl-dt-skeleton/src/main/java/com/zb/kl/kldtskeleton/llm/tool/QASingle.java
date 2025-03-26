@@ -1,6 +1,8 @@
 package com.zb.kl.kldtskeleton.llm.tool;
 
 import com.alibaba.fastjson.JSON;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.llm.Message;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -35,6 +37,7 @@ public class QASingle {
         return this;
     }
 
+    @JsonIgnore
     public Message getLastMessage() {
         return messages.get(messages.size() - 1);
     }
@@ -56,20 +59,25 @@ public class QASingle {
     }
 
     public void fromJson(String json) {
-        JSONArray messages = new JSONArray(json);
-        messages.forEach(item -> {
+        JSONArray jsonArray = JSONUtilities.readJSONArray(json);
+        JSONObject messages = jsonArray.getJSONObject(0);
+        JSONArray messagesJSONArray = messages.getJSONArray("messages");
+        if (messagesJSONArray.isEmpty()) {
+            return;
+        }
+        messagesJSONArray.forEach(item -> {
             JSONObject messageJson = (JSONObject) item;
             Message message = new Message()
                     .setRole(messageJson.getString("role"));
-            if (messageJson.has("content")) {
+            if (messageJson.has("content") && !messageJson.isNull("content")) {
                 message.setContent(messageJson.getString("content"));
             }
-            if (messageJson.has("functionCall")) {
+            if (messageJson.has("functionCall") && !messageJson.isNull("functionCall")) {
                 message.setFunctionCall(new Function()
                         .setName(messageJson.getJSONObject("functionCall").getString("name"))
                         .setArguments(messageJson.getJSONObject("functionCall").getString("arguments")));
             }
-            if (messageJson.has("name")) {
+            if (messageJson.has("name") && !messageJson.isNull("name")) {
                 message.setName(messageJson.getString("name"));
             }
             this.messages.add(message);
