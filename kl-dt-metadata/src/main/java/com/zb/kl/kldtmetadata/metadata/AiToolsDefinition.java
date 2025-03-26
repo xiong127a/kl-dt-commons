@@ -8,6 +8,9 @@ import lombok.EqualsAndHashCode;
 import lombok.ToString;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.ArrayList;
+import java.util.List;
+
 
 /**
  * AI工具定义
@@ -23,6 +26,8 @@ public class AiToolsDefinition extends BaseModelDefinition {
 
     @JsonIgnore
     private String className;
+
+    private List<AiToolsServiceDefinition> aiToolsServices = new ArrayList<>();
 
     public static AiToolsDefinition from(String text) {
         return JSON.parseObject(text, AiToolsDefinition.class);

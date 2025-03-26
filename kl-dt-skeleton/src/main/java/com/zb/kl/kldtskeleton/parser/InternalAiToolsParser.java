@@ -3,10 +3,7 @@ package com.zb.kl.kldtskeleton.parser;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.zb.kl.kldtcommons.utils.InstallationUtil;
-import com.zb.kl.kldtmetadata.metadata.AiToolsDefinition;
-import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
-import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
-import com.zb.kl.kldtmetadata.metadata.ServiceImplementationDefinition;
+import com.zb.kl.kldtmetadata.metadata.*;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.OriginType;
@@ -42,11 +39,13 @@ public class InternalAiToolsParser extends AnnotationParser<AiToolsModel, AiTool
         KLAiToolDefinition internalServiceDefinition = m.getAnnotation(KLAiToolDefinition.class);
         if (internalServiceDefinition != null) {
 
-            ServiceDefinition serviceDocument = new ServiceDefinition();
+            AiToolsServiceDefinition serviceDocument = new AiToolsServiceDefinition();
 
             serviceDocument.setName(internalServiceDefinition.name());
             serviceDocument.setCode(internalServiceDefinition.code());
             serviceDocument.setDescription(internalServiceDefinition.description());
+            serviceDocument.setServiceType(internalServiceDefinition.serviceType());
+            serviceDocument.setVisibleFlag(internalServiceDefinition.visibleFlag());
             LocalDateTime installTime = InstallationUtil.getLastModified();
             serviceDocument.setCreateTime(installTime);
             serviceDocument.setUpdateTime(installTime);
@@ -87,7 +86,7 @@ public class InternalAiToolsParser extends AnnotationParser<AiToolsModel, AiTool
                 serviceDocument.setResult(result);
             }
 
-            baseModelDocument.getServices().add(serviceDocument);
+            baseModelDocument.getAiToolsServices().add(serviceDocument);
 
             ServiceImplementationDefinition serviceImplementation = new ServiceImplementationDefinition();
             serviceImplementation.setCode(serviceDocument.getCode());

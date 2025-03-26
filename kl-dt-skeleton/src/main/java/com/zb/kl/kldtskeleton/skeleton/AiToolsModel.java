@@ -2,10 +2,7 @@ package com.zb.kl.kldtskeleton.skeleton;
 
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
-import com.zb.kl.kldtmetadata.metadata.AiToolsDefinition;
-import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
-import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
-import com.zb.kl.kldtmetadata.metadata.ServiceImplementationDefinition;
+import com.zb.kl.kldtmetadata.metadata.*;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLAspectModel;
 import com.zb.kl.kldtmetadata.types.AspectType;
 import com.zb.kl.kldtmetadata.types.ModelType;
@@ -38,7 +35,7 @@ public class AiToolsModel extends BaseSkeleton implements IServiceProvider {
     private static final Logger LOG = LoggerFactory.getLogger(AiToolsModel.class);
 
     private AiToolsDefinition definition;
-    private Map<String, ServiceDefinition> serviceDefinitionMap;
+    private Map<String, AiToolsServiceDefinition> serviceDefinitionMap;
     private Map<String, ServiceImplementationDefinition> serviceImplementationDefinitionMap;
 
     /*Handler collection*/
@@ -63,7 +60,7 @@ public class AiToolsModel extends BaseSkeleton implements IServiceProvider {
         model.setId(define.getCode());
         model.setCode(define.getCode());
         model.setDescription(define.getDescription());
-        model.setServiceDefinitionsMap(define.getServices());
+        model.setServiceDefinitionsMap(define.getAiToolsServices());
         model.setServiceImplementationDefinitionMap(define.getServiceImplementations());
         model.setDefintion(define);
 
@@ -112,14 +109,14 @@ public class AiToolsModel extends BaseSkeleton implements IServiceProvider {
         }
     }
 
-    private void setServiceDefinitionsMap(List<ServiceDefinition> serviceDefinitions) {
+    private void setServiceDefinitionsMap(List<AiToolsServiceDefinition> serviceDefinitions) {
 
         if (null == serviceDefinitions || serviceDefinitions.isEmpty()) {
             serviceDefinitionMap = null;
             return;
         }
 
-        serviceDefinitionMap = serviceDefinitions.stream().collect(Collectors.toMap(ServiceDefinition::getCode, p -> p));
+        serviceDefinitionMap = serviceDefinitions.stream().collect(Collectors.toMap(AiToolsServiceDefinition::getCode, p -> p));
     }
 
     public void setDefintion(AiToolsDefinition define) {
