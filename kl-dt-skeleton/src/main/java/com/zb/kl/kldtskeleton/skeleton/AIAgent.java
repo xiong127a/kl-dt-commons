@@ -277,11 +277,11 @@ public class AIAgent extends DigitalTwin {
             List<Map<String, Object>> toolsList = generateFunctionCallTools(toolCodesMap, userId);
 
             // 将用户提问保存至记忆（user）
-            String metric = "AIAgent_" + userId + "_" + sessionId;
-            t.setSessionId(metric);
+            t.setSessionId("llmChatHistory_" + sessionId);
+            t.setAbilityCode(ThreadLocalUtil.getAbilityCode());
             Memory memory = memoryMap.computeIfAbsent(userId, k -> new Memory());
             // 获取缓存中的记忆
-            memoryList = memory.getQASingles(sessionId, metric, tsdbPersistence);
+            memoryList = memory.getQASingles(sessionId, tsdbPersistence);
 
             final LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo();
             List<QASingle> finalMemoryList = memoryList;
@@ -308,7 +308,7 @@ public class AIAgent extends DigitalTwin {
                     }
 
                     if (null != t.getSessionId()) {
-                        t.setContent(JSON.toJSONString(finalMemoryList));
+                        t.setContent(objectMapper.writeValueAsString(finalMemoryList));
                         tsdbPersistence.saveLlmChatHistory(t);
                     }
                 } catch (Exception e) {
@@ -532,7 +532,7 @@ public class AIAgent extends DigitalTwin {
                 parameters.put("properties", properties);
                 parameters.put("required", List.of("toolId"));
 
-                function.put("name", "magicAgentTool["+toolId+"]");
+                function.put("name", "magicAgentTool[" + toolId + "]");
                 //function.put("toolId", toolId);
                 function.put("description", toolDescription);
                 function.put("parameters", parameters);

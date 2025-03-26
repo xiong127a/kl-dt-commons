@@ -30,22 +30,31 @@ public class Memory {
     }
 
     // 获取openTSDB中的记忆
-    public List<QASingle> getQASingles(String sessionId, String metric, TSDBPersistence tsdbPersistence) {
+    public List<QASingle> getQASingles(String sessionId, TSDBPersistence tsdbPersistence) {
         List<QASingle> memoryList = memory.get(sessionId);
-        if(memoryList == null){
+        if (memoryList == null) {
             memoryList = new ArrayList<>();
-            List<Map<String, Object>> list = tsdbPersistence.getLlmChatHistory(metric);
-            if(list != null && !list.isEmpty()){
+            List<Map<String, Object>> list = tsdbPersistence.getLlmChatHistory(sessionId);
+            if (list != null && !list.isEmpty()) {
                 Object object = list.get(0).get("dps");
-                if(object != null){
+                if (object != null) {
                     // 填充会话记录
                     LinkedHashMap<String, Object> map = (LinkedHashMap<String, Object>) object;
-                    for(Map.Entry<String, Object> entry : map.entrySet()){
-                        String json = entry.getValue().toString();
-                        QASingle qaSingle = new QASingle();
-                        qaSingle.fromJson(json);
-                        memoryList.add(qaSingle);
+
+                    Map.Entry<String, Object> maxEntry = map.entrySet().stream()
+                            .max(Comparator.comparingInt(entry -> Integer.parseInt(entry.getKey())))
+                            .orElse(null);
+
+                    Object maxValue = maxEntry != null ? maxEntry.getValue() : null;
+                    if (null == maxValue) {
+                        return memoryList;
                     }
+
+                    String json = maxValue.toString();
+                    QASingle qaSingle = new QASingle();
+                    qaSingle.fromJson(json);
+                    memoryList.add(qaSingle);
+
                 }
             }
             memory.put(sessionId, memoryList);
@@ -53,7 +62,7 @@ public class Memory {
         return memoryList;
     }
 
-    public List<QASingle> getQASingles(String sessionId){
+    public List<QASingle> getQASingles(String sessionId) {
         return memory.get(sessionId);
     }
 
