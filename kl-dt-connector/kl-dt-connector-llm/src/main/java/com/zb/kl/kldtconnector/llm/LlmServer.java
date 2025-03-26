@@ -3,6 +3,7 @@ package com.zb.kl.kldtconnector.llm;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
@@ -28,6 +29,7 @@ public class LlmServer {
     private OkHttpClient okHttpClient;
     @Resource
     private IgniteCacheAble igniteCacheAble;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     public LlmServer(String id, String dbType, LlmCustomParam customParam) {
         this.id = id;
@@ -101,7 +103,7 @@ public class LlmServer {
 //            jsonObject.put("top_p", customParam.getTopP());
 //            jsonObject.put("max_tokens", customParam.getMaxTokens());
             MediaType mediaType = MediaType.parse("application/json");
-            RequestBody body = RequestBody.create(jsonObject.toJSONString(), mediaType);
+            RequestBody body = RequestBody.create(objectMapper.writeValueAsString(jsonObject), mediaType);
             return new Request.Builder()
                     .url(urlString)
                     .post(body)
