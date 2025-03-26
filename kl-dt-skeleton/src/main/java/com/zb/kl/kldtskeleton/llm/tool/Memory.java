@@ -1,11 +1,14 @@
 package com.zb.kl.kldtskeleton.llm.tool;
 
+import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.util.*;
 
@@ -50,11 +53,14 @@ public class Memory {
                         return memoryList;
                     }
 
-                    String json = maxValue.toString();
-                    QASingle qaSingle = new QASingle();
-                    qaSingle.fromJson(json);
-                    memoryList.add(qaSingle);
+                    JSONArray jsonArray = JSONUtilities.readJSONArray(maxValue.toString());
+                    for (Object o : jsonArray) {
+                        JSONObject jsonObject = JSONUtilities.readJSON(o.toString());
 
+                        QASingle qaSingle = new QASingle();
+                        qaSingle.fromJson(jsonObject.optString("messages"));
+                        memoryList.add(qaSingle);
+                    }
                 }
             }
             memory.put(sessionId, memoryList);

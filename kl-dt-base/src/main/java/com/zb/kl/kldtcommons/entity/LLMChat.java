@@ -31,6 +31,8 @@ public class LLMChat {
     private String chatName;
     @TableField("CHAT_CONTENT")
     private String chatContent;
+    @TableField("ENTITY_CODE")
+    private String entityCode;
     @JsonFormat(pattern = DatePattern.NORM_DATETIME_PATTERN, timezone = "Asia/Shanghai")
     @TableField("CREATE_TIME")
     private Date createTime;

@@ -60,13 +60,10 @@ public class QASingle {
 
     public void fromJson(String json) {
         JSONArray jsonArray = JSONUtilities.readJSONArray(json);
-        JSONObject messages = jsonArray.getJSONObject(0);
-        JSONArray messagesJSONArray = messages.getJSONArray("messages");
-        if (messagesJSONArray.isEmpty()) {
-            return;
-        }
-        messagesJSONArray.forEach(item -> {
-            JSONObject messageJson = (JSONObject) item;
+
+        for (Object o : jsonArray) {
+
+            JSONObject messageJson = JSONUtilities.readJSON(o.toString());
             Message message = new Message()
                     .setRole(messageJson.getString("role"));
             if (messageJson.has("content") && !messageJson.isNull("content")) {
@@ -81,7 +78,7 @@ public class QASingle {
                 message.setName(messageJson.getString("name"));
             }
             this.messages.add(message);
-        });
+        }
     }
 
     public static void main(String[] args) {

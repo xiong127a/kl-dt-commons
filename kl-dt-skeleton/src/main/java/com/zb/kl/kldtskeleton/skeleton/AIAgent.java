@@ -302,6 +302,7 @@ public class AIAgent extends DigitalTwin {
                         DateTime dateTime = DateUtil.date();
                         llmChat.setId(idWorker.nextId() + "").setUserId(userId).setSessionId(sessionId)
                                 .setChatName(task.substring(0, Math.min(task.length(), 50))).setChatContent(finalMemoryList.get(finalMemoryList.size() - 1).generateSummary())
+                                .setEntityCode(ThreadLocalUtil.getEntityCode())
                                 .setCreateTime(dateTime).setUpdateTime(dateTime);
                         llmChatMapper.insert(llmChat);
                         log.warn("记录会话{}", JSON.toJSONString(llmChat));
