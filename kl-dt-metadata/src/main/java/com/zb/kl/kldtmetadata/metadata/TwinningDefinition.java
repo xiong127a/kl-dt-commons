@@ -227,7 +227,7 @@ public class TwinningDefinition extends BaseModelDefinition {
             List<ConfigurationTableDefinition> baseDefinitions = base.getConfigurationTables();
             if (null != baseDefinitions && !baseDefinitions.isEmpty()) {
                 baseDefinitions.parallelStream().forEachOrdered(prop -> {
-                    if (!confCollect.contains(prop.getName())) {
+                    if (!confCollect.contains(prop.getCode())) {
                         prop.setSourceType(OriginType.Builtin.name().equals(prop.getSourceType()) ? OriginType.Builtin.name() : OriginType.Extension.name());
                         model.getConfigurationTables().add(prop);
                     }
