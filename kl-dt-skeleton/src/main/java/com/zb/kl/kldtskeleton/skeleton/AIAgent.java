@@ -58,6 +58,7 @@ import reactor.core.publisher.Sinks;
 import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -107,6 +108,8 @@ public class AIAgent extends DigitalTwin {
     private final AiToolsManager aiToolsManager = AiToolsManager.getInstance();
     private final ObjectMapper objectMapper = new ObjectMapper();
     private ExecutorService executorService = Executors.newSingleThreadExecutor();
+    // 预编译正则表达式（需声明在类成员变量中）
+    private static final Pattern resultPattern = Pattern.compile("\\n</think>\\.\\n\\n");
 
     private boolean think(List<QASingle> copyQASingles, String llmCode, Message sysMessage,
                           List<Map<String, Object>> funcList, QASingle qaSingle, Sinks.Many<String> eventSink) {
@@ -277,7 +280,7 @@ public class AIAgent extends DigitalTwin {
             List<Map<String, Object>> toolsList = generateFunctionCallTools(toolCodesMap, userId);
 
             // 将用户提问保存至记忆（user）
-            t.setSessionId("llmChatHistory_" + sessionId);
+            t.setSessionId("llmChatHistory_" + sessionId.trim());
             t.setAbilityCode(ThreadLocalUtil.getAbilityCode());
             Memory memory = memoryMap.computeIfAbsent(userId, k -> new Memory());
             // 获取缓存中的记忆
@@ -359,6 +362,9 @@ public class AIAgent extends DigitalTwin {
                     if (content != null && !content.isEmpty()) {
                         content = content.replace("\n", "\\n");
                         eventSink.tryEmitNext(content);
+
+                        // 构建结果
+                        buildResult(content);
                     }
                     log.warn("act返回false {}", content);
                     break;
@@ -386,6 +392,10 @@ public class AIAgent extends DigitalTwin {
         }
 
         eventSink.tryEmitNext("任务处理结束。");
+        Object result = ThreadLocalUtil.getExtraInfo("result");
+        if (null != result) {
+            eventSink.tryEmitNext(result.toString());
+        }
         eventSink.tryEmitComplete();
         log.warn("任务处理结束。");
     }
@@ -416,6 +426,8 @@ public class AIAgent extends DigitalTwin {
                 String content = qaSingle.getLastMessage().getContent();
                 if (content != null && !content.isEmpty()) {
                     eventSink.tryEmitNext(content.replace("\n", "\\n"));
+                    // 构建结果
+                    buildResult(content);
                 }
                 qaSingle.addMessage(new Message().setRole("tool").setName("The interaction has been completed with status:success"));
                 return true;
@@ -491,6 +503,19 @@ public class AIAgent extends DigitalTwin {
             log.warn("执行结果{}", resultStr);
         }
         return true;
+    }
+
+    private static void buildResult(String content) {
+        String[] split = resultPattern.split(content);
+        if (split.length > 1) {
+            String replaced = split[1].replace("\n", "\\n");
+            String result = new StringBuilder()
+                    .append("<result>\\n")
+                    .append(replaced)
+                    .append("\\n</result>\\n\\n")
+                    .toString();
+            ThreadLocalUtil.setExtraInfo("result", result);
+        }
     }
 
     /**
