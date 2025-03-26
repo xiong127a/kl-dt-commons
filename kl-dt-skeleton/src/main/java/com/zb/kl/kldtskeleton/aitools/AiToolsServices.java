@@ -159,14 +159,14 @@ public class AiToolsServices extends AiToolsModel {
         return BaiduSearchUtils.executeBaiduSearch(searchContent);
     }
 
-    @KLAiToolDefinition(code = "pythonExecutor", name = "python代码执行器", serviceType = "3", description = "A tool for executing Python code with timeout and safety restrictions. Executes Python code string. Note: Only print outputs are visible, function return values are not captured. Use print statements to see results.",
+    /*@KLAiToolDefinition(code = "pythonExecutor", name = "python代码执行器", serviceType = "3", description = "A tool for executing Python code with timeout and safety restrictions. Executes Python code string. Note: Only print outputs are visible, function return values are not captured. Use print statements to see results.",
             parameters = "{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"description\":\"The Python code to execute.\",},},\"required\":[\"code\"],}")
     @KLServiceResult(code = "result", name = "状态和消息", description = "", dataType = "STRING")
     public JSONObject pythonExecutor(
             @KLServiceParameter(code = "code", name = "python代码", description = "The Python code to execute.", dataType = "STRING", extraInfos = {"isRequired: true"}) final String code
     ) throws Exception {
         return PythonExecuteUtils.execute(code);
-    }
+    }*/
 
     /**
      * terminate工具
