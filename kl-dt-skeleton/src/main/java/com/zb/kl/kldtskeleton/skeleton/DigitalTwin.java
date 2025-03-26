@@ -429,7 +429,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         Integer twinStatus = igniteCacheAble.getHashValue(twinCodeCacheKey, hostAddress);
         if (null == twinStatus) {
             this.setStatus(DigitalTwinStatus.INITIALIZE.getCode());
-            igniteCacheAble.addHashValue(twinCodeCacheKey, hostAddress, DigitalTwinStatus.INITIALIZE.getCode());
+            if (!"edge".equals(ymlPropConfig.getIgniteExecuteModel())) {
+                igniteCacheAble.addHashValue(twinCodeCacheKey, hostAddress, DigitalTwinStatus.INITIALIZE.getCode());
+            }
 
             log.info("Add twin cache [twinCodeCacheKey={}] [ip={}] [twinStatus={}].",
                     twinCodeCacheKey, hostAddress, DigitalTwinStatus.INITIALIZE.getStatus());
@@ -467,7 +469,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public void stopDigitalTwin() {
         this.setStatus(DigitalTwinStatus.DISABLE.getCode());
         String twinCodeCacheKey = getTwinCodeCacheKey();
-        igniteCacheAble.addHashValue(twinCodeCacheKey, hostAddress, DigitalTwinStatus.DISABLE.getCode());
+        if (!"edge".equals(ymlPropConfig.getIgniteExecuteModel())) {
+            igniteCacheAble.addHashValue(twinCodeCacheKey, hostAddress, DigitalTwinStatus.DISABLE.getCode());
+        }
 
         // 下线事件
         String status = "OFFLINE";
