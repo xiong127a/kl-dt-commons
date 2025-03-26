@@ -532,7 +532,7 @@ public class AIAgent extends DigitalTwin {
                 parameters.put("properties", properties);
                 parameters.put("required", List.of("toolId"));
 
-                function.put("name", "magicAgentTool[" + toolId + "]");
+                function.put("name", "magicAgentTool");
                 //function.put("toolId", toolId);
                 function.put("description", toolDescription);
                 function.put("parameters", parameters);
