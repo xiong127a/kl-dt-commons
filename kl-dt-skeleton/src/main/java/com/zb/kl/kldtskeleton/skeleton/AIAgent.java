@@ -541,32 +541,34 @@ public class AIAgent extends DigitalTwin {
         //=========================2.组装自定义工具的tools定义===========================
         if (CollUtil.isNotEmpty(toolCodesMap) && toolCodesMap.containsKey("customTools")) {
             List<String> customToolsCode = toolCodesMap.get("customTools");
-            //查询工具信息,组装大模型tools中内容
-            List<MagicAgentUserTools> magicAgentUserToolsList = magicAgentUserToolsMapper.selectByToolCodesAndUserId(customToolsCode, userId);
-            for (MagicAgentUserTools magicAgentUserTools : magicAgentUserToolsList) {
-                String toolCode = magicAgentUserTools.getToolCode();
-                String toolId = magicAgentUserTools.getToolId();
-                String toolName = magicAgentUserTools.getToolName();
-                String toolDescription = magicAgentUserTools.getToolDesc();
+            if (CollUtil.isNotEmpty(customToolsCode)){
+                //查询工具信息,组装大模型tools中内容
+                List<MagicAgentUserTools> magicAgentUserToolsList = magicAgentUserToolsMapper.selectByToolCodesAndUserId(customToolsCode, userId);
+                for (MagicAgentUserTools magicAgentUserTools : magicAgentUserToolsList) {
+                    String toolCode = magicAgentUserTools.getToolCode();
+                    String toolId = magicAgentUserTools.getToolId();
+                    String toolName = magicAgentUserTools.getToolName();
+                    String toolDescription = magicAgentUserTools.getToolDesc();
 
-                Map<String, Object> toolDefinition = new HashMap<>();
-                Map<String, Object> function = new HashMap<>();
-                Map<String, Object> parameters = new HashMap<>();
-                Map<String, Object> properties = new HashMap<>();
-                //toolId给默认值
-                properties.put("toolId", Map.of("type", "string", "description", "工具id", "default", toolId));
-                parameters.put("properties", properties);
-                parameters.put("required", List.of("toolId"));
+                    Map<String, Object> toolDefinition = new HashMap<>();
+                    Map<String, Object> function = new HashMap<>();
+                    Map<String, Object> parameters = new HashMap<>();
+                    Map<String, Object> properties = new HashMap<>();
+                    //toolId给默认值
+                    properties.put("toolId", Map.of("type", "string", "description", "工具id", "default", toolId));
+                    parameters.put("properties", properties);
+                    parameters.put("required", List.of("toolId"));
 
-                function.put("name", "magicAgentTool");
-                //function.put("toolId", toolId);
-                function.put("description", toolDescription);
-                function.put("parameters", parameters);
+                    function.put("name", "magicAgentTool");
+                    //function.put("toolId", toolId);
+                    function.put("description", toolDescription);
+                    function.put("parameters", parameters);
 
-                toolDefinition.put("type", "function");
-                toolDefinition.put("function", function);
+                    toolDefinition.put("type", "function");
+                    toolDefinition.put("function", function);
 
-                toolsList.add(toolDefinition);
+                    toolsList.add(toolDefinition);
+                }
             }
         }
 
