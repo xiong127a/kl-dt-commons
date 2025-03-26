@@ -1,7 +1,7 @@
 package com.zb.kl.kldtskeleton.aitools.utils;
 
 import com.alibaba.fastjson.JSON;
-import com.zb.kl.kldtcommons.utils.response.Response;
+import org.json.JSONObject;
 
 import java.util.List;
 import java.util.Map;
@@ -16,7 +16,7 @@ public final class BaiduSearchUtils {
      * @param searchContent 搜索内容
      * @return
      */
-    public static Response executeBaiduSearch(String searchContent) {
+    public static JSONObject executeBaiduSearch(String searchContent) {
         BaiduSearchApi baiduSearchApi = new BaiduSearchApi();
         //搜索条数
         int numResults = 10;
@@ -32,14 +32,21 @@ public final class BaiduSearchUtils {
          */
         List<Map<String, String>> results = baiduSearchApi.search(searchContent, numResults, debug);
 
+        JSONObject jsonObject = new JSONObject();
         if (results != null) {
             System.out.println(JSON.toJSON(results));
             Object result = JSON.toJSON(results);
-            return Response.success(result);
+            jsonObject.put("code",100000);
+            jsonObject.put("data",results);
+//            return Response.success(result);
         } else {
             String result = String.format("start search: [%s] failed.%n", searchContent);
-            return Response.failure(-1, result);
+            jsonObject.put("code", 200500);
+            jsonObject.put("message",result);
+//            return Response.failure(-1, result);
         }
+
+        return jsonObject;
     }
 
     public static void main(String[] args){

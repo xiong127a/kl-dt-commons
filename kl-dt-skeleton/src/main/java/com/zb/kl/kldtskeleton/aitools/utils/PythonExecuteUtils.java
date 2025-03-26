@@ -1,7 +1,6 @@
 package com.zb.kl.kldtskeleton.aitools.utils;
 
-import com.alibaba.fastjson.JSON;
-import com.zb.kl.kldtcommons.utils.response.Response;
+import org.json.JSONObject;
 import org.python.util.PythonInterpreter;
 
 import java.util.concurrent.ExecutorService;
@@ -17,36 +16,44 @@ public class PythonExecuteUtils {
     //超时时间s
     private static final int DEFAULT_TIMEOUT = 5;
 
-    public static Response execute(String code) {
+    public static JSONObject execute(String code) {
         ExecutorService executor = Executors.newSingleThreadExecutor();
-        Future<Response> future = executor.submit(() -> {
+        Future<JSONObject> future = executor.submit(() -> {
+            JSONObject jsonObject = new JSONObject();
             try {
                 PythonInterpreter pyInterp = new PythonInterpreter();
                 //执行python代码
                 pyInterp.exec(code);
-                return Response.success("执行成功");
+                jsonObject.put("code",100000);
+                jsonObject.put("message","执行成功");
+                return jsonObject;
             } catch (Exception e) {
-                return Response.failure("执行失败" + e.toString());
+                jsonObject.put("code",200500);
+                jsonObject.put("message","执行失败");
+                return jsonObject;
             }
         });
 
         try {
-            Response response = future.get(DEFAULT_TIMEOUT, TimeUnit.SECONDS);
+            JSONObject response = future.get(DEFAULT_TIMEOUT, TimeUnit.SECONDS);
             return response;
         } catch (Exception e) {
-            return Response.failure("执行失败"+ e.toString());
+            JSONObject jsonObject = new JSONObject();
+            jsonObject.put("code",200500);
+            jsonObject.put("message","执行失败");
+            return jsonObject;
         } finally {
             executor.shutdownNow();
         }
     }
 
     public static void main(String[] args) {
-        Response result = execute("print('Hello World')");
-        System.out.println(JSON.toJSON(result));
+        JSONObject result = execute("print('Hello World')");
+        System.out.println(result.toString());
 
         //Response result2 = execute("name='zs'\nprint(f'my name is {name}')");
         //Response result2 = execute("name='zs' print('my name is {}'.format(name))");
-        Response result2 = execute("name='zs' \nprint('my name is {}'.format(name))");
+        JSONObject result2 = execute("name='zs' \nprint('my name is {}'.format(name))");
 
         System.out.println(result2);
 

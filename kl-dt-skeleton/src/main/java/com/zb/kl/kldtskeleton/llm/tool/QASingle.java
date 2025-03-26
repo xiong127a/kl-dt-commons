@@ -29,40 +29,47 @@ public class QASingle {
         messages.add(message);
         return this;
     }
+
     public QASingle addMessages(List<Message> messages) {
         this.messages.addAll(messages);
         return this;
     }
 
-    public Message getLastMessage(){
-        return messages.get(messages.size()-1);
+    public Message getLastMessage() {
+        return messages.get(messages.size() - 1);
     }
 
     public String generateSummary() {
         Message message = getLastMessage();
         String content = message.getContent();
+        if (null == content) {
+            content = messages.get(messages.size() - 2).getContent();
+        }
+        if (null == content) {
+            return "";
+        }
         return content.substring(0, Math.min(content.length(), 200)) + "...";
     }
 
-    public String toJson(){
+    public String toJson() {
         return new JSONArray(messages).toString();
     }
 
-    public void fromJson(String json){
+    public void fromJson(String json) {
         JSONArray messages = new JSONArray(json);
-        messages.forEach(item-> {
+        messages.forEach(item -> {
             JSONObject messageJson = (JSONObject) item;
             Message message = new Message()
                     .setRole(messageJson.getString("role"));
-            if(messageJson.has("content")){
+            if (messageJson.has("content")) {
                 message.setContent(messageJson.getString("content"));
             }
-            if(messageJson.has("functionCall")){
+            if (messageJson.has("functionCall")) {
                 message.setFunctionCall(new Function()
                         .setName(messageJson.getJSONObject("functionCall").getString("name"))
                         .setArguments(messageJson.getJSONObject("functionCall").getString("arguments")));
             }
-            if(messageJson.has("name")){
+            if (messageJson.has("name")) {
                 message.setName(messageJson.getString("name"));
             }
             this.messages.add(message);

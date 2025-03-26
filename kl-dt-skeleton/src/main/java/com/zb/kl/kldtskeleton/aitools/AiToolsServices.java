@@ -1,13 +1,13 @@
 package com.zb.kl.kldtskeleton.aitools;
 
 
-import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLAiToolDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLAiTools;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
 import com.zb.kl.kldtskeleton.aitools.utils.*;
 import com.zb.kl.kldtskeleton.skeleton.AiToolsModel;
+import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -33,28 +33,6 @@ public class AiToolsServices extends AiToolsModel {
     ) throws Exception {
         return MagicAgentToolUtils.invokeMagicAgentTool(url, id);
     }
-
-    /**
-     * 调用browser use工具
-     * @param apiKey
-     * @param baseUrl
-     * @param model
-     * @param task
-     * @return
-     * @throws Exception
-     */
-//    @KLAiToolDefinition(code = "browserUse", name = "browserUse工具", serviceType = "1", description = "打开、浏览和使用网络浏览器,并返回执行结果。如果打开本地HTML文件，则必须提供文件的绝对路径", parameters = "{\"properties\":{\"browserUseUrl\":{\"type\":\"string\",\"description\":\"browserUseUrl服务地址如:http://localhost:5001/browserUse\"},\"apiKey\":{\"type\":\"string\",\"description\":\"browserUseUrl服务方法,启动:run;停止:stop\"\"enum\":\"run\",\"stop\"]},\"baseUrl\":{\"type\":\"string\",\"description\":\"大模型地址,如：http://192.168.20.67:3000/v1\"},\"model\":{\"type\":\"string\",\"description\":\"模型名称,如：deepseek-r1-distill-qwen\"},\"task\":{\"type\":\"string\",\"description\":\"任务：去12306官网，帮我订一张今天北京到天津的车票\"}},\"required\":[\"baseUrl\",\"model\",\"task\"]}")
-//    @KLServiceResult(code = "result", name = "执行结果,json字符串", description = "执行结果,json字符串", dataType = "STRING")
-//    public String browserUse(
-//            @KLServiceParameter(code = "browserUseUrl", name = "browserUseUrl服务地址", description = "如:http://localhost:5001/browserUse", dataType = "STRING", extraInfos = {"isRequired: true"}) final String browserUseUrl,
-//            @KLServiceParameter(code = "browserUseMethod", name = "browserUseUrl服务方法,如:run", description = "执行-run;停止-stop", dataType = "STRING", extraInfos = {"isRequired: true"}) final String browserUseMethod,
-//            @KLServiceParameter(code = "apiKey", name = "大模型密钥", description = "大模型密钥,如:sk-f11Yuhk0kymwzVBy15Ba991b77A343B684744c4d775e0d95", dataType = "STRING") final String apiKey,
-//            @KLServiceParameter(code = "baseUrl", name = "大模型地址", description = "大模型地址,如:http://192.168.20.67:3000/v1", dataType = "STRING", extraInfos = {"isRequired: true"}) final String baseUrl,
-//            @KLServiceParameter(code = "model", name = "模型名称", description = "模型名称,如：deepseek-r1-distill-qwen", dataType = "STRING", extraInfos = {"isRequired: true"}) final String model,
-//            @KLServiceParameter(code = "task", name = "任务", description = "去12306官网，帮我订一张今天北京到天津的车票", dataType = "STRING", extraInfos = {"isRequired: true"}) final String task
-//    ) throws Exception {
-//        return BrowserUseUtils.invokeBrowserUse(browserUseUrl, browserUseMethod, apiKey, baseUrl, model, task);
-//    }
 
     public static final String BORWSER_USE_TOOL_DESCRIPTION = """
                   Interact with a web browser to perform various actions such as navigation, element interaction, content extraction, and tab management. Supported actions include:
@@ -162,7 +140,7 @@ public class AiToolsServices extends AiToolsModel {
     @KLAiToolDefinition(code = "fileSaver", name = "文件内容保存工具", serviceType = "3", description = "FileSaver：在本地保存文件，如txt、py、html等。",
             parameters = "{\"type\":\"object\",\"properties\":{\"content\":{\"type\":\"string\",\"description\":\"(required) The content to save to the file.\"},\"filePath\":{\"type\":\"string\",\"description\":\"(required) The path where the file should be saved, including filename and extension.\"},\"mode\":{\"type\":\"string\",\"description\":\"(optional) The file opening mode. Default is 'w' for write. Use 'a' for append.\",\"enum\":[\"w\",\"a\"],\"default\":\"w\"}}}")
     @KLServiceResult(code = "Response", name = "状态和消息", description = "{\"code\":100000,\"message\":\"成功\"}", dataType = "STRING")
-    public Response fileSaver(
+    public JSONObject fileSaver(
             @KLServiceParameter(code = "content", name = "文件内容", description = "如：这是为您生成的一份旅游指南", dataType = "STRING", extraInfos = {"isRequired: true"}) final String content,
             @KLServiceParameter(code = "filePath", name = "文件路径", description = "如：D:\\files\\summary.txt", dataType = "STRING", extraInfos = {"isRequired: true"}) final String filePath,
             @KLServiceParameter(code = "mode", name = "写入模式:w-从文件开头写入;a-数据将追加到文件末尾", description = "如：w", dataType = "STRING", extraInfos = {"isRequired: true"}) final String mode
@@ -175,7 +153,7 @@ public class AiToolsServices extends AiToolsModel {
             "The tool returns a list of URLs that match the search query.",
             parameters = "{\"type\":\"object\",\"properties\":{\"searchContent\":{\"type\":\"string\",\"description\":\"(required) The search content\"}}}")
     @KLServiceResult(code = "result", name = "状态和消息", description = "", dataType = "STRING")
-    public Response baiduSearch(
+    public JSONObject baiduSearch(
             @KLServiceParameter(code = "searchContent", name = "搜索内容", description = "查一下小米集团2024年财报分析相关的文章", dataType = "STRING", extraInfos = {"isRequired: true"}) final String searchContent
     ) throws Exception {
         return BaiduSearchUtils.executeBaiduSearch(searchContent);
@@ -184,7 +162,7 @@ public class AiToolsServices extends AiToolsModel {
     @KLAiToolDefinition(code = "pythonExecutor", name = "python代码执行器", serviceType = "3", description = "A tool for executing Python code with timeout and safety restrictions. Executes Python code string. Note: Only print outputs are visible, function return values are not captured. Use print statements to see results.",
             parameters = "{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"description\":\"The Python code to execute.\",},},\"required\":[\"code\"],}")
     @KLServiceResult(code = "result", name = "状态和消息", description = "", dataType = "STRING")
-    public Response pythonExecutor(
+    public JSONObject pythonExecutor(
             @KLServiceParameter(code = "code", name = "python代码", description = "The Python code to execute.", dataType = "STRING", extraInfos = {"isRequired: true"}) final String code
     ) throws Exception {
         return PythonExecuteUtils.execute(code);

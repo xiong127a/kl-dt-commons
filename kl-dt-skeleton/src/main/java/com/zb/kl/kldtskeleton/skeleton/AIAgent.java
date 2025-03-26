@@ -14,6 +14,7 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.*;
 import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
+import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
@@ -209,11 +210,10 @@ public class AIAgent extends DigitalTwin {
 
         // 创建一个 Sink，用于发布实时数据流
 //        Sinks.Many<String> eventSink = Sinks.many().unicast().onBackpressureBuffer();
-        Sinks.Many<String> eventSink = Sinks.many().replay().latest();
-        // todo 输出不了
+        Sinks.Many<String> eventSink = Sinks.many().multicast().onBackpressureBuffer();
         eventSink.tryEmitNext("开始处理您的任务...");
 
-        List<QASingle> memoryList = new ArrayList<>();
+        List<QASingle> memoryList;
         List<QASingle> requestMemoryList = new ArrayList<>();
         // openTSDB 存储
         TSDBLlmSaveDto t = new TSDBLlmSaveDto();
@@ -286,8 +286,12 @@ public class AIAgent extends DigitalTwin {
             final LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo();
             List<QASingle> finalMemoryList = memoryList;
             executorService.submit(() -> {
-                ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
-                reAct(task, systemPrompt, nextStepPrompt, requestMemoryList, vllmDatasource, toolsList, eventSink);
+                try {
+                    ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
+                    reAct(task, systemPrompt, nextStepPrompt, requestMemoryList, vllmDatasource, toolsList, eventSink);
+                } catch (Exception e) {
+                    log.error("reAct执行失败", e);
+                }
 
                 try {
                     finalMemoryList.addAll(requestMemoryList);
@@ -297,10 +301,10 @@ public class AIAgent extends DigitalTwin {
                         llmChat = new LLMChat();
                         DateTime dateTime = DateUtil.date();
                         llmChat.setId(idWorker.nextId() + "").setUserId(userId).setSessionId(sessionId)
-                                .setChatName(task.substring(0, Math.min(task.length(), 50))).setChatContent(finalMemoryList.get(finalMemoryList.size() -1).generateSummary())
+                                .setChatName(task.substring(0, Math.min(task.length(), 50))).setChatContent(finalMemoryList.get(finalMemoryList.size() - 1).generateSummary())
                                 .setCreateTime(dateTime).setUpdateTime(dateTime);
                         llmChatMapper.insert(llmChat);
-                        log.warn("记录会话{}",JSON.toJSONString(llmChat));
+                        log.warn("记录会话{}", JSON.toJSONString(llmChat));
                     }
 
                     if (null != t.getSessionId()) {
@@ -463,16 +467,26 @@ public class AIAgent extends DigitalTwin {
                 return true;
             }
             String resultStr = firstRow.getStringValue(serviceDefinition.getResult().getCode());
-//            JSONObject jsonObject = JSONUtilities.readJSON(resultStr);
-//            String outResult;
-//            int code = jsonObject.optInt("code");
-//            if (code == Response.COMMON_SUCCESS){
-//                outResult = jsonObject.optString("data");
-//            }else {
-//                outResult = jsonObject.optString("message");
-//            }
+            JSONObject jsonObject = null;
+            try {
+                jsonObject = JSONUtilities.readJSON(resultStr);
+            } catch (Exception ignore) {
+            }
+
+            String outResult;
+            if (null != jsonObject) {
+                int code = jsonObject.optInt("code");
+                if (code == Response.COMMON_SUCCESS) {
+                    outResult = jsonObject.optString("data");
+                } else {
+                    outResult = jsonObject.optString("message");
+                }
+            } else {
+                outResult = resultStr;
+            }
+
             qaSingle.addMessage(new Message().setRole("tool").setName(functionName).setContent(resultStr));
-            eventSink.tryEmitNext("*" + functionName + "执行结果：" + resultStr.replace("\n", "\\n"));
+            eventSink.tryEmitNext("*" + functionName + "执行结果：" + outResult.replace("\n", "\\n"));
             log.warn("执行结果{}", resultStr);
         }
         return true;

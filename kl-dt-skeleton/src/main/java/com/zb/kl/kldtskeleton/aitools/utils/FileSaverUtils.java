@@ -1,6 +1,6 @@
 package com.zb.kl.kldtskeleton.aitools.utils;
 
-import com.zb.kl.kldtcommons.utils.response.Response;
+import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileWriter;
@@ -37,12 +37,12 @@ public final class FileSaverUtils {
      * @param mode w-从文件开头写入;a-数据将追加到文件末尾
      * @return
      */
-    public static Response executeFileSaverUtils(String content, String filePath, String mode) {
+    public static JSONObject executeFileSaverUtils(String content, String filePath, String mode) {
         // 如果模式未提供，则默认使用 "w"（写入模式）
         if (mode == null || mode.isEmpty()) {
             mode = "w";
         }
-
+        JSONObject jsonObject = new JSONObject();
         try {
             // 创建文件对象
             File file = new File(filePath);
@@ -51,7 +51,8 @@ public final class FileSaverUtils {
             // 如果目录不存在，则创建目录
             if (directory != null && !directory.exists()) {
                 if (!directory.mkdirs()) {
-                    return Response.failure(-1, "Error creating directory: " + directory.getAbsolutePath());
+                    jsonObject.put("code",200500);
+//                    return Response.failure(-1, "Error creating directory: " + directory.getAbsolutePath());
                 }
             }
 
@@ -61,9 +62,16 @@ public final class FileSaverUtils {
                 writer.write(content);
             }
             // 返回保存成功的消息
-            return Response.success("Content successfully saved to " + filePath);
+//            return Response.success("Content successfully saved to " + filePath);
+            jsonObject.put("code",100000);
+            jsonObject.put("data","Content successfully saved to " + filePath);
+            return jsonObject;
+//            return Response.success("Content successfully saved to " + filePath);
         } catch (Exception e) {
-            return Response.success("Error saving file: " + e.getMessage());
+            jsonObject.put("code",200500);
+            jsonObject.put("data","Error saving file: " + e.getMessage());
+            return jsonObject;
+//            return Response.success("Error saving file: " + e.getMessage());
         }
     }
 
