@@ -20,33 +20,30 @@ public final class MagicAgentToolUtils {
      * 调用browser-use工具
      */
     public static Boolean invokeMagicAgentTool(String url, String id) {
-        LOG.info("invokeMagicAgentTool url={}, id={}", url, id);
-        if (StrUtil.isEmpty(url)) {
-            url = "http://localhost:5000/api/execute";
-        }
-        HttpResponse response = HttpUtil.createPost(url).execute();
-        if (response.isOk()) {
-            String result = response.body();
-            System.out.println(result);
-        } else {
-            String errorMessage = response.body();
-            System.err.println("请求失败: " + errorMessage);
+        try {
+            LOG.info("invokeMagicAgentTool url={}, id={}", url, id);
+            if (StrUtil.isEmpty(url)) {
+                url = "http://localhost:5000/api/execute/" + id;
+            }
+            HttpResponse response = HttpUtil.createPost(url).execute();
+            if (response.isOk()) {
+                String result = response.body();
+                System.out.println(result);
+            } else {
+                String errorMessage = response.body();
+                LOG.error("MagicAgentTool执行失败,errorMessage={}", errorMessage);
+                return false;
+            }
+        } catch (Exception e) {
+            LOG.error("invokeMagicAgentTool执行异常,e={}", e);
+            return false;
         }
         return true;
     }
 
     public static void main(String[] args) {
-        String invokeUrl = "http://localhost:5000/api/execute/17";
-        HttpResponse response = HttpUtil.createPost(invokeUrl).execute();
-        if (response.isOk()) {
-            String result = response.body();
-            System.out.println(result);
-        } else {
-            String errorMessage = response.body();
-            System.err.println("请求失败: " + errorMessage);
-        }
+        invokeMagicAgentTool(null, "24");
     }
-
 
 }
 
