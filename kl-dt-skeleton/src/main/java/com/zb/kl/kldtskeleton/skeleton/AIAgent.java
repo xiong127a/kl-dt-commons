@@ -535,7 +535,7 @@ public class AIAgent extends DigitalTwin {
             List<String> internalToolsCodes = toolCodesMap.get("internalTools");
             for (String toolCode : internalToolsCodes) {
                 if (internalToolsDefineMap.containsKey(toolCode)) {
-                    if (internalToolsCodes.contains("terminal")){
+                    if (internalToolsCodes.contains("terminate")){
                         terminalFlag = true;
                     }
                     toolsList.add(internalToolsDefineMap.get(toolCode));
