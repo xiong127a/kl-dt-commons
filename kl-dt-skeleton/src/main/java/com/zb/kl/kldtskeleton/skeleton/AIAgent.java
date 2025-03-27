@@ -58,7 +58,6 @@ import reactor.core.publisher.Sinks;
 import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -108,8 +107,6 @@ public class AIAgent extends DigitalTwin {
     private final AiToolsManager aiToolsManager = AiToolsManager.getInstance();
     private final ObjectMapper objectMapper = new ObjectMapper();
     private ExecutorService executorService = Executors.newSingleThreadExecutor();
-    // 预编译正则表达式（需声明在类成员变量中）
-    private static final Pattern resultPattern = Pattern.compile("\\n</think>\\.\\n\\n");
 
     private boolean think(List<QASingle> copyQASingles, String llmCode, Message sysMessage,
                           List<Map<String, Object>> funcList, QASingle qaSingle, Sinks.Many<String> eventSink) {
@@ -421,19 +418,29 @@ public class AIAgent extends DigitalTwin {
             if ("terminate".equals(functionName)) {
                 log.warn("执行terminate");
                 setStatus(AgentState.FINISHED.getCode());
-                // 工具执行结果保存到记忆中
-
                 String content = qaSingle.getLastMessage().getContent();
                 if (content != null && !content.isEmpty()) {
                     eventSink.tryEmitNext(content.replace("\n", "\\n"));
                     // 构建结果
                     buildResult(content);
                 }
-                qaSingle.addMessage(new Message().setRole("tool").setName("The interaction has been completed with status:success"));
+                String executeResult = "The interaction has been completed with status:success";
+                // 工具执行结果保存到记忆中
+                qaSingle.addMessage(new Message().setRole("tool")
+                        .setName(functionName)
+                        .setContent(executeResult));
+                eventSink.tryEmitNext("*" + functionName + "执行结果：" + executeResult);
+                log.warn("执行结果{}", executeResult);
                 return true;
             }
             if ("stop".equals(ThreadLocalUtil.getExtraInfo("finish_reason"))) {
                 log.warn("大模型建议停止，返回总结结果");
+                String content = qaSingle.getLastMessage().getContent();
+                if (content != null && !content.isEmpty()) {
+                    eventSink.tryEmitNext(content.replace("\n", "\\n"));
+                    // 构建结果
+                    buildResult(content);
+                }
                 return true;
             }
 
@@ -506,13 +513,14 @@ public class AIAgent extends DigitalTwin {
     }
 
     private static void buildResult(String content) {
-        String[] split = resultPattern.split(content);
+        String[] split = content.split("</think>");
+        log.warn("构建最后结果{}", content);
         if (split.length > 1) {
             String replaced = split[1].replace("\n", "\\n");
             String result = new StringBuilder()
-                    .append("<result>\\n")
+                    .append("<result>")
                     .append(replaced)
-                    .append("\\n</result>\\n\\n")
+                    .append("</result>")
                     .toString();
             ThreadLocalUtil.setExtraInfo("result", result);
         }
@@ -546,7 +554,7 @@ public class AIAgent extends DigitalTwin {
         //=========================2.组装自定义工具的tools定义===========================
         if (CollUtil.isNotEmpty(toolCodesMap) && toolCodesMap.containsKey("customTools")) {
             List<String> customToolsCode = toolCodesMap.get("customTools");
-            if (CollUtil.isNotEmpty(customToolsCode)){
+            if (CollUtil.isNotEmpty(customToolsCode)) {
                 //查询工具信息,组装大模型tools中内容
                 List<MagicAgentUserTools> magicAgentUserToolsList = magicAgentUserToolsMapper.selectByToolCodesAndUserId(customToolsCode, userId);
                 for (MagicAgentUserTools magicAgentUserTools : magicAgentUserToolsList) {
