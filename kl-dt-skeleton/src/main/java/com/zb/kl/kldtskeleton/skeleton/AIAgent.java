@@ -513,15 +513,13 @@ public class AIAgent extends DigitalTwin {
     }
 
     private static void buildResult(String content) {
-        String[] split = content.split("</think>");
+        String[] split = content.split("\n</think>\n\n");
         log.warn("构建最后结果{}", content);
         if (split.length > 1) {
             String replaced = split[1].replace("\n", "\\n");
-            String result = new StringBuilder()
-                    .append("<result>")
-                    .append(replaced)
-                    .append("</result>")
-                    .toString();
+            String result = "<result>" +
+                    replaced +
+                    "</result>";
             ThreadLocalUtil.setExtraInfo("result", result);
         }
     }
