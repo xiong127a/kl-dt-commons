@@ -103,6 +103,7 @@ public class LlmServer {
 //            jsonObject.put("top_p", customParam.getTopP());
 //            jsonObject.put("max_tokens", customParam.getMaxTokens());
             MediaType mediaType = MediaType.parse("application/json");
+            //RequestBody body = RequestBody.create(jsonObject.toJSONString(), mediaType);
             RequestBody body = RequestBody.create(objectMapper.writeValueAsString(jsonObject), mediaType);
             return new Request.Builder()
                     .url(urlString)
