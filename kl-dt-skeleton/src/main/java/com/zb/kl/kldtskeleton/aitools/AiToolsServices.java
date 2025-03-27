@@ -174,7 +174,7 @@ public class AiToolsServices extends AiToolsModel {
      * @return
      * @throws Exception
      */
-    @KLAiToolDefinition(code = "terminate", name = "terminate工具", serviceType = "3", description = "当任务完成或需要用户提供额外信息时，结束当前交互。使用此工具表明您已经完成了对用户请求的处理，或者需要在进一步进行之前进行澄清。", parameters = "{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"description\":\"Thefinishstatusoftheinteraction.\",\"enum\":[\"success\",\"failure\"]}},\"required\":[\"status\"]}")
+    @KLAiToolDefinition(code = "terminate", name = "terminate工具", serviceType = "3", description = "当任务完成或需要用户提供额外信息时，结束当前交互。使用此工具表明您已经完成了对用户请求的处理，或者需要在进一步进行之前进行澄清。", parameters = "{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"description\":\"The finish status of the interaction.\",\"enum\":[\"success\",\"failure\"]}},\"required\":[\"status\"]}")
     @KLServiceResult(code = "result", name = "执行结果:true or false", description = "true", dataType = "STRING")
     public String terminate(
             @KLServiceParameter(code = "status", name = "状态", description = "状态：成功-success", dataType = "STRING", extraInfos = {"isRequired: true"}) final String status
