@@ -60,6 +60,10 @@ public class InternalTwinningParser extends AnnotationParser<DigitalTwin, Twinni
         List<TwinningDefinition> list = new ArrayList<>();
         for (Class<?> clazz : set) {
             System.out.println("KLDigitalTwin annotation scanner => " + clazz.getName());
+            if (!DigitalTwin.class.isAssignableFrom(clazz)) {
+                log.warn("Class {} is not a subclass of DigitalTwin, skipping.", clazz.getName());
+                continue;
+            }
             TwinningDefinition internalShape = createInternalShape((Class<DigitalTwin>) clazz);
             if (internalShape != null) {
                 list.add(internalShape);
