@@ -208,7 +208,7 @@ public class AIAgent extends DigitalTwin {
                         .setContent(content)
                         .setFunctionCall(new Function().setName(name).setArguments(arguments)));
 
-                eventSink.tryEmitNext("*" + name);
+                eventSink.tryEmitNext("* " + name);
             }
             return true;
         }
@@ -529,6 +529,7 @@ public class AIAgent extends DigitalTwin {
         // 根据记忆判断规划迭代是否生成了工具调用信息
         Function functionCall = qaSingle.getLastMessage().getFunctionCall();
         if (null == functionCall) {
+            setStatus(AgentState.FINISHED.getCode());
             log.warn("返回function为空，取记忆中最后一条数据作为结果返回");
             return false;
         }
@@ -555,7 +556,7 @@ public class AIAgent extends DigitalTwin {
                 qaSingle.addMessage(new Message().setRole("tool")
                         .setName(functionName)
                         .setContent(executeResult));
-                eventSink.tryEmitNext("*" + functionName + "执行结果：" + executeResult);
+                eventSink.tryEmitNext("* " + functionName + "执行结果：" + executeResult);
                 log.info("执行结果{}", executeResult);
                 return true;
             }
@@ -566,12 +567,12 @@ public class AIAgent extends DigitalTwin {
                 return true;
             }
 
-            eventSink.tryEmitNext("*激活工具" + functionName);
+            eventSink.tryEmitNext("* 激活工具" + functionName);
             AiToolsModel aiToolEntity = aiToolsManager.getEntity("aiTools");
             ServiceDefinition serviceDefinition = aiToolEntity.getServiceDefinition(functionName);
             if (null == serviceDefinition) {
-                log.error("*工具" + functionName + "执行失败,未找到工具定义");
-                throw StatusCodeException.error(StatusCode.E_NOT_FOUND, "*工具" + functionName + "执行失败,未找到工具定义");
+                log.error("* 工具" + functionName + "执行失败,未找到工具定义");
+                throw StatusCodeException.error(StatusCode.E_NOT_FOUND, "* 工具" + functionName + "执行失败,未找到工具定义");
             }
 
             Map<String, Object> params;
@@ -645,9 +646,9 @@ public class AIAgent extends DigitalTwin {
 
             qaSingle.addMessage(new Message().setRole("tool").setName(functionName).setContent(resultStr));
             if ("baiduSearch".equals(functionName)) {
-                eventSink.tryEmitNext("*" + functionName + "执行结果：" + "\\n```\\n" + outResult.replace("\n", "\\n") + "\\n```\\n");
+                eventSink.tryEmitNext("* " + functionName + "执行结果：" + "\\n```\\n" + outResult.replace("\n", "\\n") + "\\n```\\n");
             } else {
-                eventSink.tryEmitNext("*" + functionName + "执行结果：" + outResult.replace("\n", "\\n"));
+                eventSink.tryEmitNext("* " + functionName + "执行结果：" + outResult.replace("\n", "\\n"));
             }
             log.warn("执行结果{}", resultStr);
         }
