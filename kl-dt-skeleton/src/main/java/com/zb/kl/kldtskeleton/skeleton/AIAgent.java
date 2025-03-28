@@ -711,18 +711,34 @@ public class AIAgent extends DigitalTwin {
                     String toolId = magicAgentUserTools.getToolId();
                     String toolName = magicAgentUserTools.getToolName();
                     String toolDescription = magicAgentUserTools.getToolDesc();
+                    //工具参数:
+                    String toolParms = magicAgentUserTools.getToolParms();
 
                     Map<String, Object> toolDefinition = new HashMap<>();
                     Map<String, Object> function = new HashMap<>();
                     Map<String, Object> parameters = new HashMap<>();
                     Map<String, Object> properties = new HashMap<>();
-                    //toolId给默认值
+                    //入参:toolId
                     properties.put("toolId", Map.of("type", "string", "description", "工具id", "default", toolId));
-                    parameters.put("properties", properties);
+                    //必须的参数
                     parameters.put("required", List.of("toolId"));
 
+                    //录制的参数:[{\"par\":\"click\",\"val\":\"kl-dt-models\",\"dsc\":\"点击事件\"},{\"par\":\"input\",\"val\":\"select * from m_dict\",\"dsc\":\"输入SQL\"}]
+                    if(StrUtil.isNotEmpty(toolParms)){
+                        try {
+                            List<Map<String, String>> toolParmsList = JSON.parseObject(toolParms, List.class);
+                            for (Map<String, String> toolParmsMap : toolParmsList) {
+                                properties.put(toolParmsMap.get("par"), Map.of("type", "string", "description", toolParmsMap.get("desc")));
+                            }
+                        } catch (Exception e) {
+                            log.error("解析工具参数异常", e);
+                        }
+                    }
+
+                    parameters.put("properties", properties);
+
+
                     function.put("name", "magicAgentTool");
-                    //function.put("toolId", toolId);
                     function.put("description", toolDescription);
                     function.put("parameters", parameters);
 
