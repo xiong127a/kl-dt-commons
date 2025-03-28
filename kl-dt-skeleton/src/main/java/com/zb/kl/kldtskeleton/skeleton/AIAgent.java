@@ -110,7 +110,7 @@ public class AIAgent extends DigitalTwin {
     private ExecutorService executorService = Executors.newSingleThreadExecutor();
 
     private static final int MAX_STEPS = 20;
-    private static final String STEP_FORMAT = "执行步骤%d/%d\\n";
+    private static final String STEP_FORMAT = "执行步骤 %d/%d\\n";
     private static final String STUCK_PROMPT = "Observed duplicate responses. Consider new strategies and avoid repeating ineffective paths already attempted.\\n";
 
     private boolean think(List<QASingle> copyQASingles, String llmCode, Message sysMessage,
@@ -182,7 +182,7 @@ public class AIAgent extends DigitalTwin {
         }
 
         if (hasContent) {
-            eventSink.tryEmitNext("AIAgent的思考:" + content.replace("\n</think>\n\n", "\n</think>\n").replace("\n", "\\n"));
+            eventSink.tryEmitNext("AIAgent 的思考:" + content.replace("\n</think>\n\n", "\n</think>\n").replace("\n", "\\n"));
         }
         if (hasFunctions) {
             StringBuilder toolMsg = new StringBuilder("AIAgent选择了")
@@ -494,7 +494,6 @@ public class AIAgent extends DigitalTwin {
                 .orElse("");
         if (!content.isEmpty()) {
             sink.tryEmitNext(content.replace("\n</think>\n\n", "\n</think>\n").replace("\n", "\\n") + "\\n");
-//            sink.tryEmitNext(content.replace("\n", "\\n") + "\\n");
             buildResult(content);
         }
         log.warn("act返回false {}", content);
@@ -646,11 +645,13 @@ public class AIAgent extends DigitalTwin {
             }
 
             qaSingle.addMessage(new Message().setRole("tool").setName(functionName).setContent(resultStr));
-            if ("baiduSearch".equals(functionName)) {
+            /*if ("baiduSearch".equals(functionName)) {
                 eventSink.tryEmitNext("* " + functionName + "执行结果：" + "\\n```\\n" + outResult.replace("\n", "\\n") + "\\n```\\n");
             } else {
                 eventSink.tryEmitNext("* " + functionName + "执行结果：" + outResult.replace("\n", "\\n") + "\\n");
-            }
+            }*/
+
+            eventSink.tryEmitNext("执行完成");
             log.warn("执行结果{}", resultStr);
         }
         return true;
