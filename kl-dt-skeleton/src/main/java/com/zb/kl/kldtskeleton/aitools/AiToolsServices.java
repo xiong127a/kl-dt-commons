@@ -34,6 +34,28 @@ public class AiToolsServices extends AiToolsModel {
         return MagicAgentToolUtils.invokeMagicAgentTool(url, id);
     }
 
+
+    public static final String MAGIC_AGENT_TOOL_ENHANCED_DESCRIPTION = """
+                  将本地电脑上录制的鼠标和键盘的操作进行回放执行,可传递参数,将录制的点击事件、输入内容修改后作为参数传入,通过计算机视觉将修改的参数执行,
+                  如录制时输入的内容为aaa,参数传递的是bbb，则回放执行时会输入bbb
+             """;
+    /**
+     * magic agent录屏回放工具（阿山智能体）执行接口-增强版（带参数）
+     * @param url
+     * @param id
+     * @return
+     * @throws Exception
+     */
+    @KLAiToolDefinition(code = "magicAgentToolEnhanced", name = "鼠标、键盘操作录屏回放执行工具，增强版，可带参数", serviceType = "1", visibleFlag = false, description = MAGIC_AGENT_TOOL_ENHANCED_DESCRIPTION)
+    @KLServiceResult(code = "result", name = "执行结果:true or false", description = "true", dataType = "BOOLEAN")
+    public Boolean magicAgentToolEnhanced(
+            @KLServiceParameter(code = "url", name = "调用地址,如：http://localhost:5000/api/execute", description = "调用录屏回放url地址", dataType = "STRING", extraInfos = {"isRequired: false"}) final String url,
+            @KLServiceParameter(code = "toolId", name = "录屏文件工具id", description = "17", dataType = "STRING") final String id,
+            @KLServiceParameter(code = "parms", name = "执行参数", description = "如:{\"par\":\"click\",\"val\":\"kl-dt-models\",\"dsc\":\"点击事件\"}", dataType = "JSON", extraInfos = {"isRequired: false"}) final JSONObject parms
+    ) throws Exception {
+        return MagicAgentToolUtils.invokeMagicAgentToolEnhanced(url, id, parms);
+    }
+
     public static final String BORWSER_USE_TOOL_DESCRIPTION = """
                   Interact with a web browser to perform various actions such as navigation, element interaction, content extraction, and tab management. Supported actions include:
             - 'navigate': Go to a specific URL
