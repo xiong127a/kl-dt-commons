@@ -161,7 +161,7 @@ public class InternalAiToolsParser extends AnnotationParser<AiToolsModel, AiTool
                         }
                     }
                 }
-
+                //propertiesMap结构：{"type":"object","properties":{"toolId":{"type":"string","description":"工具id","default":"18"},"click":{"type":"string","description":"点击的数据库名称",},"input":{"type":"string","description":"输入的SQL"}},"required":["toolId"]}
                 parametersMap.put("properties", propertiesMap);
                 parametersMap.put("required", requiredParameters);
 
