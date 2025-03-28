@@ -728,17 +728,19 @@ public class AIAgent extends DigitalTwin {
                         try {
                             List<Map<String, String>> toolParmsList = JSON.parseObject(toolParms, List.class);
                             for (Map<String, String> toolParmsMap : toolParmsList) {
-                                properties.put(toolParmsMap.get("par"), Map.of("type", "string", "description", toolParmsMap.get("desc")));
+                                properties.put(toolParmsMap.get("par"), Map.of("type", "string", "description", toolParmsMap.get("dsc")));
                             }
                         } catch (Exception e) {
-                            log.error("解析工具参数异常", e);
+                            log.error("generateFunctionCallTools解析自定义工具参数异常", e);
                         }
+                        //有参数时使用带参数的工具
+                        function.put("name", "magicAgentToolEnhanced");
+                    }else{
+                        function.put("name", "magicAgentTool");
                     }
 
                     parameters.put("properties", properties);
 
-
-                    function.put("name", "magicAgentTool");
                     function.put("description", toolDescription);
                     function.put("parameters", parameters);
 
