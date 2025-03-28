@@ -110,7 +110,7 @@ public class AIAgent extends DigitalTwin {
     private ExecutorService executorService = Executors.newSingleThreadExecutor();
 
     private static final int MAX_STEPS = 20;
-    private static final String STEP_FORMAT = "执行步骤%d/%d";
+    private static final String STEP_FORMAT = "执行步骤%d/%d\\n";
     private static final String STUCK_PROMPT = "Observed duplicate responses. Consider new strategies and avoid repeating ineffective paths already attempted.\\n";
 
     private boolean think(List<QASingle> copyQASingles, String llmCode, Message sysMessage,
@@ -151,7 +151,7 @@ public class AIAgent extends DigitalTwin {
         }
 
         if (null == dataSet.getFirstRow() || dataSet.getFirstRow().isEmpty()) {
-            log.error("AIAgent思考出错，大模型返回数据为空");
+            log.error("AIAgent思考出错，大模型返回数据为空\\n");
             throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "AIAgent思考出错，大模型返回数据为空");
         }
         Object value = dataSet.getFirstRow().getValue("result");
@@ -182,12 +182,12 @@ public class AIAgent extends DigitalTwin {
         }
 
         if (hasContent) {
-            eventSink.tryEmitNext("AIAgent的思考:" + content.replace("\n", "\\n"));
+            eventSink.tryEmitNext("AIAgent的思考:" + content.replace("\n</think>\n\n", "\n</think>\n").replace("\n", "\\n"));
         }
         if (hasFunctions) {
             StringBuilder toolMsg = new StringBuilder("AIAgent选择了")
                     .append(functionsJsonArray.length())
-                    .append("个工具，工具准备中：");
+                    .append("个工具，工具准备中：\\n");
             eventSink.tryEmitNext(toolMsg.toString());
 
             for (Object o : functionsJsonArray) {
@@ -208,7 +208,7 @@ public class AIAgent extends DigitalTwin {
                         .setContent(content)
                         .setFunctionCall(new Function().setName(name).setArguments(arguments)));
 
-                eventSink.tryEmitNext("* " + name);
+                eventSink.tryEmitNext("* " + name + "\\n");
             }
             return true;
         }
@@ -264,21 +264,21 @@ public class AIAgent extends DigitalTwin {
             // openTSDB 存储
             TSDBLlmSaveDto t = new TSDBLlmSaveDto();
             if (null != getStatus() && !AgentState.IDLE.getCode().equals(getStatus())) {
-                eventSink.tryEmitNext("智能体状态非空闲，请稍后再试");
+                eventSink.tryEmitNext("智能体状态非空闲，请稍后再试\\n");
                 eventSink.tryEmitComplete();
                 return eventSink.asFlux();
             }
-            eventSink.tryEmitNext("开始处理您的任务...");
+            eventSink.tryEmitNext("开始处理您的任务...\\n");
 
             LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
             if (storeInfo == null) {
-                interruptExecutionReturn(eventSink, "executeTask LocalStoreInfo is null");
+                interruptExecutionReturn(eventSink, "executeTask LocalStoreInfo is null\\n");
                 return eventSink.asFlux();
             }
 
             LLMConfiguration llmConfiguration = llmConfigurationMapper.getConfigurationByEntityCode(storeInfo.getEntityCode());
             if (llmConfiguration == null || StringUtils.isBlank(llmConfiguration.getSettingInfo())) {
-                interruptExecutionReturn(eventSink, "executeTask llmConfiguration is null");
+                interruptExecutionReturn(eventSink, "executeTask llmConfiguration is null\\n");
                 return eventSink.asFlux();
             }
             DataSet settingInfo = DataSet.fromJSON(new JSONObject(llmConfiguration.getSettingInfo()));
@@ -332,7 +332,7 @@ public class AIAgent extends DigitalTwin {
 
                     finalMemoryList.addAll(requestMemoryList);
                     if (finalMemoryList.isEmpty()) {
-                        throw new RuntimeException("会话为空，请排查问题");
+                        throw new RuntimeException("会话为空，请排查问题\\n");
                     }
                     // 会话列表
                     LLMChat llmChat = llmChatMapper.getLLMChatByUserAndSessionId(userId, sessionId);
@@ -353,14 +353,14 @@ public class AIAgent extends DigitalTwin {
                     eventSink.tryEmitComplete();
                 } catch (Exception e) {
                     log.error("reAct或保存会话失败", e);
-                    interruptExecutionReturn(eventSink, "reAct或保存会话失败");
+                    interruptExecutionReturn(eventSink, "reAct或保存会话失败\\n");
                 }
             });
 
             return eventSink.asFlux();
         } catch (Exception e) {
             log.error("组装工具信息、记忆信息失败", e);
-            interruptExecutionReturn(eventSink, "组装工具信息、记忆信息失败");
+            interruptExecutionReturn(eventSink, "组装工具信息、记忆信息失败\\n");
             return eventSink.asFlux();
         }
     }
@@ -478,7 +478,7 @@ public class AIAgent extends DigitalTwin {
         qa.addMessage(nextStepMsg);
 
         if (!think(requestMemoryList, vllmDatasource.getStringValue(), systemMsg, toolsList, qa, sink)) {
-            sink.tryEmitNext("步骤执行结束-不需要执行任何工具。");
+            sink.tryEmitNext("步骤执行结束-不需要执行任何工具。\\n");
             log.warn("think返回false，模型未返回有效内容");
             return;
         }
@@ -493,7 +493,8 @@ public class AIAgent extends DigitalTwin {
                 .map(Message::getContent)
                 .orElse("");
         if (!content.isEmpty()) {
-            sink.tryEmitNext(content.replace("\n", "\\n"));
+            sink.tryEmitNext(content.replace("\n</think>\n\n", "\n</think>\n").replace("\n", "\\n") + "\\n");
+//            sink.tryEmitNext(content.replace("\n", "\\n") + "\\n");
             buildResult(content);
         }
         log.warn("act返回false {}", content);
@@ -509,11 +510,11 @@ public class AIAgent extends DigitalTwin {
 
     private void handleCompletion(Sinks.Many<String> sink, int steps) {
         if (steps >= MAX_STEPS) {
-            sink.tryEmitNext("最多规划" + MAX_STEPS + "次");
+            sink.tryEmitNext("最多规划" + MAX_STEPS + "次\\n");
             log.warn("达到最大规划次数");
         }
 
-        sink.tryEmitNext("任务处理结束。");
+        sink.tryEmitNext("任务处理结束。\\n");
         Optional.ofNullable(ThreadLocalUtil.getExtraInfo("result"))
                 .ifPresent(result -> sink.tryEmitNext(result.toString()));
 
@@ -556,7 +557,7 @@ public class AIAgent extends DigitalTwin {
                 qaSingle.addMessage(new Message().setRole("tool")
                         .setName(functionName)
                         .setContent(executeResult));
-                eventSink.tryEmitNext("* " + functionName + "执行结果：" + executeResult);
+                eventSink.tryEmitNext("* " + functionName + "执行结果：" + executeResult + "\\n");
                 log.info("执行结果{}", executeResult);
                 return true;
             }
@@ -567,11 +568,11 @@ public class AIAgent extends DigitalTwin {
                 return true;
             }
 
-            eventSink.tryEmitNext("* 激活工具" + functionName);
+            eventSink.tryEmitNext("* 激活工具" + functionName + "\\n");
             AiToolsModel aiToolEntity = aiToolsManager.getEntity("aiTools");
             ServiceDefinition serviceDefinition = aiToolEntity.getServiceDefinition(functionName);
             if (null == serviceDefinition) {
-                log.error("* 工具" + functionName + "执行失败,未找到工具定义");
+                log.error("* 工具" + functionName + "执行失败,未找到工具定义\\n");
                 throw StatusCodeException.error(StatusCode.E_NOT_FOUND, "* 工具" + functionName + "执行失败,未找到工具定义");
             }
 
@@ -648,7 +649,7 @@ public class AIAgent extends DigitalTwin {
             if ("baiduSearch".equals(functionName)) {
                 eventSink.tryEmitNext("* " + functionName + "执行结果：" + "\\n```\\n" + outResult.replace("\n", "\\n") + "\\n```\\n");
             } else {
-                eventSink.tryEmitNext("* " + functionName + "执行结果：" + outResult.replace("\n", "\\n"));
+                eventSink.tryEmitNext("* " + functionName + "执行结果：" + outResult.replace("\n", "\\n") + "\\n");
             }
             log.warn("执行结果{}", resultStr);
         }
@@ -668,10 +669,7 @@ public class AIAgent extends DigitalTwin {
         log.warn("构建任务处理最后结果{}", content);
         if (split.length > 1) {
             String replaced = split[1].replace("\n", "\\n");
-            String result = "<result>" +
-                    replaced +
-                    "</result>";
-            ThreadLocalUtil.setExtraInfo("result", result);
+            ThreadLocalUtil.setExtraInfo("result", replaced);
         }
     }
 
