@@ -26,6 +26,7 @@ public enum StatusCode {
 
 
     E_RESULT_VAR_UNEFINED(300001, "Can not convert data to target type"),
+    E_INVALID_PARAM(300002, "Invalid param"),
 
 
     E_UNKNOW_EXCEPTION(-1, "unknow exception.");
