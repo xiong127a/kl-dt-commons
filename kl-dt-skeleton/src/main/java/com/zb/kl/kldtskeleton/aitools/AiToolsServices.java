@@ -41,8 +41,7 @@ public class AiToolsServices extends AiToolsModel {
              """;
     /**
      * magic agent录屏回放工具（阿山智能体）执行接口-增强版（带参数）
-     * @param url
-     * @param id
+     * @param parms
      * @return
      * @throws Exception
      */
@@ -51,7 +50,7 @@ public class AiToolsServices extends AiToolsModel {
     public Boolean magicAgentToolEnhanced(
             /*@KLServiceParameter(code = "url", name = "调用地址,如：http://localhost:5000/api/execute", description = "调用录屏回放url地址", dataType = "STRING", extraInfos = {"isRequired: false"}) final String url,
             @KLServiceParameter(code = "toolId", name = "录屏文件工具id", description = "17", dataType = "STRING") final String id,*/
-            @KLServiceParameter(code = "parms", name = "执行参数", description = "如:{\"toolId\":\"12\",\"par\":\"click\",\"val\":\"kl-dt-models\",\"dsc\":\"点击事件\"}", dataType = "JSON", extraInfos = {"isRequired: false"}) final JSONObject parms
+            @KLServiceParameter(code = "parms", name = "执行参数", description = "如:{\"toolId\":\"12\",\"par\":\"click\",\"val\":\"kl-dt-models\",\"dsc\":\"点击事件\"}", dataType = "JSON", extraInfos = {"isRequired: true"}) final JSONObject parms
     ) throws Exception {
         //return MagicAgentToolUtils.invokeMagicAgentToolEnhanced(url, id, parms);
         return MagicAgentToolUtils.invokeMagicAgentToolEnhanced(parms);
