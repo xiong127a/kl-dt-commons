@@ -75,14 +75,20 @@ public final class MagicAgentToolUtils {
         return true;
     }*/
 
-    public static Boolean invokeMagicAgentToolEnhanced(JSONObject parms) {
+
+    /**
+     *
+     *
+     * @param request,格式：{parms={"toolId":"36","input":"select * from m_dict","click":"kl_dt_models"}}
+     * @return
+     */
+    public static Boolean invokeMagicAgentToolEnhanced(JSONObject request) {
         try {
-            LOG.info("invokeMagicAgentToolEnhanced parms={}", parms.toString());
-            String url = "http://localhost:5000/api/execute";
             // 创建请求参数
+            JSONObject parmsJsonObj = request.getJSONObject("parms");
             JSONObject requestBody = new JSONObject();
-            requestBody.put("id", parms.get("toolId"));
-            requestBody.put("parms", parms.remove("toolId"));
+            String url = "http://localhost:5000/api/execute/" + parmsJsonObj.get("toolId");
+            requestBody.put("parms", parmsJsonObj.remove("toolId").toString());
 
             // 发送POST请求并设置请求体
             LOG.info("调用invokeMagicAgentToolEnhanced入参为:{}", requestBody.toString());
