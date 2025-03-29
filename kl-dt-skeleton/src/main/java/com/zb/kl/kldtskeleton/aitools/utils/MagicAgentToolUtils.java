@@ -3,9 +3,15 @@ package com.zb.kl.kldtskeleton.aitools.utils;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpResponse;
 import cn.hutool.http.HttpUtil;
+import com.alibaba.fastjson.JSON;
 import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * 录屏回放工具（阿山智能体）
@@ -85,10 +91,26 @@ public final class MagicAgentToolUtils {
     public static Boolean invokeMagicAgentToolEnhanced(JSONObject request) {
         try {
             // 创建请求参数
-            JSONObject parmsJsonObj = request.getJSONObject("parms");
             JSONObject requestBody = new JSONObject();
-            String url = "http://localhost:5000/api/execute/" + parmsJsonObj.get("toolId");
-            requestBody.put("parms", parmsJsonObj.remove("toolId").toString());
+            String url = "http://localhost:5000/api/execute/" + request.get("toolId");
+
+            //动态组装参数,toolId不需要了，在URL中使用，去除toolId的剩下的都是参数
+            request.remove("toolId");
+
+            // 创建一个List来存储Map
+            List<Map<String, String>> paramsList = new ArrayList<>();
+
+            // 遍历parmsJsonObj中的key和value
+            for (String key : request.keySet()) {
+                String value = request.getString(key);
+                Map<String, String> param = new HashMap<>();
+                param.put("par", key);
+                param.put("val", value);
+                paramsList.add(param);
+            }
+
+            // 将paramsList放入requestBody中
+            requestBody.put("parms", JSON.toJSONString(paramsList));
 
             // 发送POST请求并设置请求体
             LOG.info("调用invokeMagicAgentToolEnhanced入参为:{}", requestBody.toString());
