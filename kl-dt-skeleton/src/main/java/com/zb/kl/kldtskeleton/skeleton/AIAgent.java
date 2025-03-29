@@ -482,19 +482,9 @@ public class AIAgent extends DigitalTwin {
         }
 
         if (!act(qa, sink)) {
-            handleActSum(qa, sink);
+            buildAndReturn(qa, sink);
+            log.warn("act返回false {}", qa.getLastMessage().getContent());
         }
-    }
-
-    private void handleActSum(QASingle qa, Sinks.Many<String> sink) {
-        String content = Optional.ofNullable(qa.getLastMessage())
-                .map(Message::getContent)
-                .orElse("");
-        if (!content.isEmpty()) {
-            sink.tryEmitNext(content.replace("\n</think>\n\n", "\n</think>\n").replace("\n", "\\n") + "\\n");
-            buildResult(content);
-        }
-        log.warn("act返回false {}", content);
     }
 
     private Message updateNextStepMessage(QASingle qa, IBasicType nextStepPrompt) {
@@ -657,9 +647,11 @@ public class AIAgent extends DigitalTwin {
     }
 
     private void buildAndReturn(QASingle qaSingle, Sinks.Many<String> eventSink) {
-        String content = qaSingle.getLastMessage().getContent();
-        if (StringUtils.isNotEmpty(content)) {
-            eventSink.tryEmitNext(content.replace("\n", "\\n"));
+        String content = Optional.ofNullable(qaSingle.getLastMessage())
+                .map(Message::getContent)
+                .orElse("");
+        if (!content.isEmpty()) {
+            eventSink.tryEmitNext(content.replace("\n</think>\n\n", "\n</think>\n").replace("\n", "\\n") + "\\n");
             buildResult(content);
         }
     }
