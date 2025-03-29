@@ -7,20 +7,19 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.*;
 import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
-import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicBoolean;
+import com.zb.kl.kldtmetadata.types.basictypes.BasicJSON;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
@@ -55,7 +54,6 @@ import org.json.JSONObject;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
 
-import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -208,7 +206,7 @@ public class AIAgent extends DigitalTwin {
                         .setContent(content)
                         .setFunctionCall(new Function().setName(name).setArguments(arguments)));
 
-                eventSink.tryEmitNext("* " + name + "\\n");
+                eventSink.tryEmitNext("* `" + name + "`\\n");
             }
             return true;
         }
@@ -527,6 +525,13 @@ public class AIAgent extends DigitalTwin {
 
     private boolean act(QASingle qaSingle, Sinks.Many<String> eventSink) throws Exception {
         // 根据记忆判断规划迭代是否生成了工具调用信息
+        if ("stop".equals(ThreadLocalUtil.getExtraInfo("finish_reason"))) {
+            log.info("大模型建议停止，取记忆中最后一条数据作为结果返回");
+            setStatus(AgentState.FINISHED.getCode());
+            buildAndReturn(qaSingle, eventSink);
+            return true;
+        }
+
         Function functionCall = qaSingle.getLastMessage().getFunctionCall();
         if (null == functionCall) {
             setStatus(AgentState.FINISHED.getCode());
@@ -537,68 +542,61 @@ public class AIAgent extends DigitalTwin {
         // 递归遍历规划结果包含的待执行工具集合
         List<Message> messages = qaSingle.getMessages();
         List<Message> copyMessages = BeanUtil.copyToList(messages, Message.class);
+        String executeResult = "";
+        String functionName;
+        Function function;
         for (Message copyMessage : copyMessages) {
             if ("user".equals(copyMessage.getRole())) {
                 continue;
             }
-            Function function = copyMessage.getFunctionCall();
+            function = copyMessage.getFunctionCall();
             if (function == null) {
                 log.warn("消息中functionCall为空，跳过处理");
                 continue;
             }
-            String functionName = function.getName();
+            functionName = function.getName();
+            eventSink.tryEmitNext("* 激活工具 `" + functionName + "`\\n");
             if ("terminate".equals(functionName)) {
                 log.info("执行terminate");
                 setStatus(AgentState.FINISHED.getCode());
                 buildAndReturn(qaSingle, eventSink);
-                String executeResult = "The interaction has been completed with status:success";
+                executeResult = "The interaction has been completed with status:success";
                 // 工具执行结果保存到记忆中
                 qaSingle.addMessage(new Message().setRole("tool")
                         .setName(functionName)
                         .setContent(executeResult));
-                eventSink.tryEmitNext("* " + functionName + "执行结果：" + executeResult + "\\n");
+                eventSink.tryEmitNext("* `" + functionName + "执行完成`\\n");
                 log.info("执行结果{}", executeResult);
                 return true;
             }
-            if ("stop".equals(ThreadLocalUtil.getExtraInfo("finish_reason"))) {
-                log.info("大模型建议停止，取记忆中最后一条数据作为结果返回");
-                setStatus(AgentState.FINISHED.getCode());
-                buildAndReturn(qaSingle, eventSink);
-                return true;
-            }
 
-            eventSink.tryEmitNext("* 激活工具" + functionName + "\\n");
             AiToolsModel aiToolEntity = aiToolsManager.getEntity("aiTools");
+            KVCollection kvCollection = new KVCollection();
+            JSONObject params = JSONUtilities.readJSON(function.getArguments());
             ServiceDefinition serviceDefinition = aiToolEntity.getServiceDefinition(functionName);
             if (null == serviceDefinition) {
                 log.error("* 工具" + functionName + "执行失败,未找到工具定义\\n");
                 throw StatusCodeException.error(StatusCode.E_NOT_FOUND, "* 工具" + functionName + "执行失败,未找到工具定义");
             }
+            if ("magicAgentToolEnhanced".equals(functionName)) {
+                // magicAgentToolEnhanced特殊处理
+                kvCollection.put("parms", new BasicJSON(params));
+            } else {
+                List<FieldDefinition> fieldDefinitions = serviceDefinition.getParameters();
+                for (FieldDefinition fieldDefinition : fieldDefinitions) {
+                    String param = fieldDefinition.getCode();
+                    Object value = params.get(param);
+                    if (null == value) {
+                        value = fieldDefinition.getDefaultValue();
+                    }
 
-            Map<String, Object> params;
-            try {
-                params = objectMapper.readValue(function.getArguments(), new TypeReference<>() {
-                });
-            } catch (IOException e) {
-                log.error("JSON参数解析失败: {}", function.getArguments(), e);
-                throw StatusCodeException.error(StatusCode.E_INVALID_PARAM, "参数格式错误");
-            }
-
-            List<FieldDefinition> fieldDefinitions = serviceDefinition.getParameters();
-            KVCollection kvCollection = new KVCollection();
-            for (FieldDefinition fieldDefinition : fieldDefinitions) {
-                String param = fieldDefinition.getCode();
-                Object value = params.get(param);
-                if (null == value) {
-                    value = fieldDefinition.getDefaultValue();
+                    if (null == value && fieldDefinition.isRequired()) {
+                        log.error("*工具{}执行失败，大模型未解析出必填参数值{}，参数：{}", functionName, fieldDefinition.getCode(), function.getArguments());
+                        throw StatusCodeException.error(StatusCode.E_NOT_FOUND,
+                                String.format("*工具%s执行失败，大模型未解析出必填参数值%s，参数：%s", functionName, fieldDefinition.getCode(), function.getArguments()));
+                    }
+                    kvCollection.setValue(param, value, DataType.lookup(fieldDefinition.getDataType()));
                 }
-
-                if (null == value && fieldDefinition.isRequired()) {
-                    log.error("*工具{}执行失败，大模型未解析出必填参数值{}，参数：{}", functionName, fieldDefinition.getCode(), function.getArguments());
-                    throw StatusCodeException.error(StatusCode.E_NOT_FOUND,
-                            String.format("*工具%s执行失败，大模型未解析出必填参数值%s，参数：%s", functionName, fieldDefinition.getCode(), function.getArguments()));
-                }
-                kvCollection.setValue(param, value, DataType.lookup(fieldDefinition.getDataType()));
             }
 
             Object objectResult = aiToolEntity.executeService(functionName, kvCollection);
@@ -606,25 +604,25 @@ public class AIAgent extends DigitalTwin {
                 List<String> block = Flux.from(flux).map(Object::toString).collectList().block();
                 if (null == block) {
                     log.warn("{}方法调用结束，没有返回值", functionName);
-                    continue;
+                } else {
+                    executeResult = block.toString();
                 }
-                qaSingle.addMessage(new Message().setRole("tool").setName(functionName).setContent(block.toString()));
-                eventSink.tryEmitNext(block.toString());
-                return true;
+            } else {
+                DataSet dataSet = (DataSet) objectResult;
+                KVCollection firstRow = dataSet.getFirstRow();
+                if (null == firstRow || firstRow.isEmpty()) {
+                    log.warn("{}方法调用结束，没有返回值", functionName);
+                } else {
+                    executeResult = firstRow.getStringValue(serviceDefinition.getResult().getCode());
+                }
             }
-            DataSet dataSet = (DataSet) objectResult;
-            KVCollection firstRow = dataSet.getFirstRow();
-            if (null == firstRow || firstRow.isEmpty()) {
-                log.warn("{}方法调用结束，没有返回值", functionName);
-                continue;
-            }
-            String resultStr = firstRow.getStringValue(serviceDefinition.getResult().getCode());
+
+            /*
             JSONObject jsonObject = null;
             try {
                 jsonObject = JSONUtilities.readJSON(resultStr);
             } catch (Exception ignore) {
             }
-
             String outResult;
             if (null != jsonObject) {
 
@@ -643,16 +641,17 @@ public class AIAgent extends DigitalTwin {
             } else {
                 outResult = resultStr;
             }
-
-            qaSingle.addMessage(new Message().setRole("tool").setName(functionName).setContent(resultStr));
-            /*if ("baiduSearch".equals(functionName)) {
+            if ("baiduSearch".equals(functionName)) {
                 eventSink.tryEmitNext("* " + functionName + "执行结果：" + "\\n```\\n" + outResult.replace("\n", "\\n") + "\\n```\\n");
             } else {
                 eventSink.tryEmitNext("* " + functionName + "执行结果：" + outResult.replace("\n", "\\n") + "\\n");
             }*/
 
-            eventSink.tryEmitNext("执行完成");
-            log.warn("执行结果{}", resultStr);
+            qaSingle.addMessage(new Message().setRole("tool")
+                    .setName(functionName)
+                    .setContent(executeResult));
+            eventSink.tryEmitNext("* `" + functionName + "执行完成`\\n");
+            log.warn("执行结果{}", executeResult);
         }
         return true;
     }
@@ -723,7 +722,7 @@ public class AIAgent extends DigitalTwin {
                     parameters.put("required", List.of("toolId"));
 
                     //录制的参数:[{\"par\":\"click\",\"val\":\"kl-dt-models\",\"dsc\":\"点击事件\"},{\"par\":\"input\",\"val\":\"select * from m_dict\",\"dsc\":\"输入SQL\"}]
-                    if(StrUtil.isNotEmpty(toolParms)){
+                    if (StrUtil.isNotEmpty(toolParms)) {
                         try {
                             List<Map<String, String>> toolParmsList = JSON.parseObject(toolParms, List.class);
                             for (Map<String, String> toolParmsMap : toolParmsList) {
@@ -734,7 +733,7 @@ public class AIAgent extends DigitalTwin {
                         }
                         //有参数时使用带参数的工具
                         function.put("name", "magicAgentToolEnhanced");
-                    }else{
+                    } else {
                         function.put("name", "magicAgentTool");
                     }
 
