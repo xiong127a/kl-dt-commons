@@ -327,15 +327,16 @@ public class AIAgent extends DigitalTwin {
                 try {
                     ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
                     reAct(task, systemPrompt, nextStepPrompt, requestMemoryList, vllmDatasource, toolsList, eventSink);
-                    eventSink.tryEmitComplete();
+//                    eventSink.tryEmitComplete();
 
                     finalMemoryList.addAll(requestMemoryList);
                     if (finalMemoryList.isEmpty()) {
-                        throw new RuntimeException("会话为空，请排查问题\\n");
+//                        throw new RuntimeException("会话为空，请排查问题\\n");
+                        log.error("会话为空{}",sessionId);
                     }
                     // 会话列表
                     LLMChat llmChat = llmChatMapper.getLLMChatByUserAndSessionId(userId, sessionId);
-                    if (llmChat == null) {
+                    if (llmChat == null && !finalMemoryList.isEmpty()) {
                         llmChat = new LLMChat();
                         DateTime dateTime = DateUtil.date();
                         llmChat.setId(idWorker.nextId() + "").setUserId(userId).setSessionId(sessionId)
@@ -507,8 +508,8 @@ public class AIAgent extends DigitalTwin {
         }
 
         sink.tryEmitNext("任务处理结束。\\n");
-        Optional.ofNullable(ThreadLocalUtil.getExtraInfo("result"))
-                .ifPresent(result -> sink.tryEmitNext(result.toString()));
+//        Optional.ofNullable(ThreadLocalUtil.getExtraInfo("result"))
+//                .ifPresent(result -> sink.tryEmitNext(result.toString()));
 
         setStatus(AgentState.IDLE.getCode());
         sink.tryEmitComplete();
