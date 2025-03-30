@@ -327,6 +327,7 @@ public class AIAgent extends DigitalTwin {
                 try {
                     ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
                     reAct(task, systemPrompt, nextStepPrompt, requestMemoryList, vllmDatasource, toolsList, eventSink);
+                    eventSink.tryEmitComplete();
 
                     finalMemoryList.addAll(requestMemoryList);
                     if (finalMemoryList.isEmpty()) {
@@ -347,8 +348,12 @@ public class AIAgent extends DigitalTwin {
                     }
 
                     t.setContent(objectMapper.writeValueAsString(finalMemoryList));
-                    tsdbPersistence.saveLlmChatHistory(t);
-                    eventSink.tryEmitComplete();
+                    try {
+                        tsdbPersistence.saveLlmChatHistory(t);
+                    } catch (Exception e) {
+                        log.error("tsdbPersistence.saveLlmChatHistory::", e);
+                    }
+
                 } catch (Exception e) {
                     log.error("reAct或保存会话失败", e);
                     interruptExecutionReturn(eventSink, "reAct或保存会话失败\\n");
@@ -419,10 +424,10 @@ public class AIAgent extends DigitalTwin {
         }
 
         eventSink.tryEmitNext("任务处理结束。");
-        Object result = ThreadLocalUtil.getExtraInfo("result");
-        if (null != result) {
-            eventSink.tryEmitNext(result.toString());
-        }
+//        Object result = ThreadLocalUtil.getExtraInfo("result");
+//        if (null != result) {
+//            eventSink.tryEmitNext(result.toString());
+//        }
         setStatus(AgentState.IDLE.getCode());
         log.warn("任务处理结束。");
     }*/
