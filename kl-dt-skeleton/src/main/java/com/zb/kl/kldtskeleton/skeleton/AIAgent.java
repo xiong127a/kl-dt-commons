@@ -323,43 +323,41 @@ public class AIAgent extends DigitalTwin {
 
             final LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo();
             List<QASingle> finalMemoryList = memoryList;
-            executorService.execute(() -> {
-                try {
-                    ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
-                    reAct(task, systemPrompt, nextStepPrompt, requestMemoryList, vllmDatasource, toolsList, eventSink);
+            try {
+                ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
+                reAct(task, systemPrompt, nextStepPrompt, requestMemoryList, vllmDatasource, toolsList, eventSink);
 //                    eventSink.tryEmitComplete();
 
-                    finalMemoryList.addAll(requestMemoryList);
-                    if (finalMemoryList.isEmpty()) {
+                finalMemoryList.addAll(requestMemoryList);
+                if (finalMemoryList.isEmpty()) {
 //                        throw new RuntimeException("会话为空，请排查问题\\n");
-                        log.error("会话为空{}",sessionId);
-                    }
-                    // 会话列表
-                    LLMChat llmChat = llmChatMapper.getLLMChatByUserAndSessionId(userId, sessionId);
-                    if (llmChat == null && !finalMemoryList.isEmpty()) {
-                        llmChat = new LLMChat();
-                        DateTime dateTime = DateUtil.date();
-                        llmChat.setId(idWorker.nextId() + "").setUserId(userId).setSessionId(sessionId)
-                                .setChatName(task.substring(0, Math.min(task.length(), 50)))
-                                .setChatContent(finalMemoryList.get(finalMemoryList.size() - 1).generateSummary())
-                                .setEntityCode(ThreadLocalUtil.getEntityCode())
-                                .setCreateTime(dateTime).setUpdateTime(dateTime);
-                        llmChatMapper.insert(llmChat);
-                        log.warn("记录会话{}", JSON.toJSONString(llmChat));
-                    }
-
-                    t.setContent(objectMapper.writeValueAsString(finalMemoryList));
-                    try {
-                        tsdbPersistence.saveLlmChatHistory(t);
-                    } catch (Exception e) {
-                        log.error("tsdbPersistence.saveLlmChatHistory::", e);
-                    }
-
-                } catch (Exception e) {
-                    log.error("reAct或保存会话失败", e);
-                    interruptExecutionReturn(eventSink, "reAct或保存会话失败\\n");
+                    log.error("会话为空{}",sessionId);
                 }
-            });
+                // 会话列表
+                LLMChat llmChat = llmChatMapper.getLLMChatByUserAndSessionId(userId, sessionId);
+                if (llmChat == null && !finalMemoryList.isEmpty()) {
+                    llmChat = new LLMChat();
+                    DateTime dateTime = DateUtil.date();
+                    llmChat.setId(idWorker.nextId() + "").setUserId(userId).setSessionId(sessionId)
+                            .setChatName(task.substring(0, Math.min(task.length(), 50)))
+                            .setChatContent(finalMemoryList.get(finalMemoryList.size() - 1).generateSummary())
+                            .setEntityCode(ThreadLocalUtil.getEntityCode())
+                            .setCreateTime(dateTime).setUpdateTime(dateTime);
+                    llmChatMapper.insert(llmChat);
+                    log.warn("记录会话{}", JSON.toJSONString(llmChat));
+                }
+
+                t.setContent(objectMapper.writeValueAsString(finalMemoryList));
+                try {
+                    tsdbPersistence.saveLlmChatHistory(t);
+                } catch (Exception e) {
+                    log.error("tsdbPersistence.saveLlmChatHistory::", e);
+                }
+
+            } catch (Exception e) {
+                log.error("reAct或保存会话失败", e);
+                interruptExecutionReturn(eventSink, "reAct或保存会话失败\\n");
+            }
 
             return eventSink.asFlux();
         } catch (Exception e) {
@@ -581,7 +579,10 @@ public class AIAgent extends DigitalTwin {
                 List<FieldDefinition> fieldDefinitions = serviceDefinition.getParameters();
                 for (FieldDefinition fieldDefinition : fieldDefinitions) {
                     String param = fieldDefinition.getCode();
-                    Object value = params.get(param);
+                    Object value = null;
+                    if(params.has(param)){
+                        value = params.get(param);
+                    }
                     if (null == value) {
                         value = fieldDefinition.getDefaultValue();
                     }
