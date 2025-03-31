@@ -431,10 +431,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             this.setStatus(DigitalTwinStatus.INITIALIZE.getCode());
             if (!"edge".equals(ymlPropConfig.getIgniteExecuteModel())) {
                 igniteCacheAble.addHashValue(twinCodeCacheKey, hostAddress, DigitalTwinStatus.INITIALIZE.getCode());
-            }
 
-            log.info("Add twin cache [twinCodeCacheKey={}] [ip={}] [twinStatus={}].",
-                    twinCodeCacheKey, hostAddress, DigitalTwinStatus.INITIALIZE.getStatus());
+                log.info("Add twin cache [twinCodeCacheKey={}] [ip={}] [twinStatus={}].",
+                        twinCodeCacheKey, hostAddress, DigitalTwinStatus.INITIALIZE.getStatus());
+            }
         } else {
             this.setStatus(twinStatus);
         }
@@ -451,9 +451,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         Integer twinStatus = igniteCacheAble.getHashValue(twinCodeCacheKey, hostAddress);
         if (DigitalTwinStatus.INITIALIZE.getCode().equals(twinStatus)) {
             this.setStatus(DigitalTwinStatus.START.getCode());
-            if (!"edge".equals(ymlPropConfig.getIgniteExecuteModel())) {
-                igniteCacheAble.addHashValue(twinCodeCacheKey, hostAddress, DigitalTwinStatus.START.getCode());
-            }
+            igniteCacheAble.addHashValue(twinCodeCacheKey, hostAddress, DigitalTwinStatus.START.getCode());
 
             log.info("Add twin cache [twinCodeCacheKey={}] [ip={}] [twinStatus={}].",
                     twinCodeCacheKey, hostAddress, DigitalTwinStatus.START.getStatus());
@@ -462,6 +460,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             String status = "ONLINE";
             goOnlineAndGoOffline(status);
         } else {
+
+            if ("edge".equals(ymlPropConfig.getIgniteExecuteModel())) {
+                twinStatus = DigitalTwinStatus.INITIALIZE.getCode();
+            }
             this.setStatus(twinStatus);
         }
     }

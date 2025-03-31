@@ -106,6 +106,9 @@ public class AIAgent extends DigitalTwin {
     private final AiToolsManager aiToolsManager = AiToolsManager.getInstance();
     private final ObjectMapper objectMapper = new ObjectMapper();
     private ExecutorService executorService = Executors.newSingleThreadExecutor();
+    @Getter
+    @Setter
+    private AgentState agentState;
 
     private static final int MAX_STEPS = 20;
     private static final String STEP_FORMAT = "执行步骤 %d/%d\\n";
@@ -239,7 +242,7 @@ public class AIAgent extends DigitalTwin {
     }
 
     private void interruptExecutionReturn(Sinks.Many<String> sink, String msg) {
-        setStatus(AgentState.IDLE.getCode());
+        setAgentState(AgentState.IDLE);
         sink.tryEmitNext(msg);
         sink.tryEmitComplete();
         log.warn("任务处理中断结束，智能体置为空闲状态。");
@@ -261,7 +264,7 @@ public class AIAgent extends DigitalTwin {
             List<QASingle> requestMemoryList = new ArrayList<>();
             // openTSDB 存储
             TSDBLlmSaveDto t = new TSDBLlmSaveDto();
-            if (null != getStatus() && !AgentState.IDLE.getCode().equals(getStatus())) {
+            if (null != getAgentState() && !AgentState.IDLE.equals(getAgentState())) {
                 eventSink.tryEmitNext("智能体状态非空闲，请稍后再试\\n");
                 eventSink.tryEmitComplete();
                 return eventSink.asFlux();
@@ -323,41 +326,37 @@ public class AIAgent extends DigitalTwin {
 
             final LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo();
             List<QASingle> finalMemoryList = memoryList;
-            try {
-                ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
-                reAct(task, systemPrompt, nextStepPrompt, requestMemoryList, vllmDatasource, toolsList, eventSink);
-//                    eventSink.tryEmitComplete();
-
-                finalMemoryList.addAll(requestMemoryList);
-                if (finalMemoryList.isEmpty()) {
-//                        throw new RuntimeException("会话为空，请排查问题\\n");
-                    log.error("会话为空{}",sessionId);
-                }
-                // 会话列表
-                LLMChat llmChat = llmChatMapper.getLLMChatByUserAndSessionId(userId, sessionId);
-                if (llmChat == null && !finalMemoryList.isEmpty()) {
-                    llmChat = new LLMChat();
-                    DateTime dateTime = DateUtil.date();
-                    llmChat.setId(idWorker.nextId() + "").setUserId(userId).setSessionId(sessionId)
-                            .setChatName(task.substring(0, Math.min(task.length(), 50)))
-                            .setChatContent(finalMemoryList.get(finalMemoryList.size() - 1).generateSummary())
-                            .setEntityCode(ThreadLocalUtil.getEntityCode())
-                            .setCreateTime(dateTime).setUpdateTime(dateTime);
-                    llmChatMapper.insert(llmChat);
-                    log.warn("记录会话{}", JSON.toJSONString(llmChat));
-                }
-
-                t.setContent(objectMapper.writeValueAsString(finalMemoryList));
+            executorService.execute(() -> {
                 try {
+                    ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
+                    reAct(task, systemPrompt, nextStepPrompt, requestMemoryList, vllmDatasource, toolsList, eventSink);
+                } catch (Exception e) {
+                    log.error("reAct出错", e);
+                    interruptExecutionReturn(eventSink, "保存会话失败\\n");
+                }
+
+                try {
+                    finalMemoryList.addAll(requestMemoryList);
+                    // 会话列表
+                    LLMChat llmChat = llmChatMapper.getLLMChatByUserAndSessionId(userId, sessionId);
+                    if (llmChat == null && !finalMemoryList.isEmpty()) {
+                        llmChat = new LLMChat();
+                        DateTime dateTime = DateUtil.date();
+                        llmChat.setId(idWorker.nextId() + "").setUserId(userId).setSessionId(sessionId)
+                                .setChatName(task.substring(0, Math.min(task.length(), 50)))
+                                .setChatContent(finalMemoryList.get(finalMemoryList.size() - 1).generateSummary())
+                                .setEntityCode(ThreadLocalUtil.getEntityCode())
+                                .setCreateTime(dateTime).setUpdateTime(dateTime);
+                        llmChatMapper.insert(llmChat);
+                        log.warn("记录会话{}", JSON.toJSONString(llmChat));
+                    }
+
+                    t.setContent(objectMapper.writeValueAsString(finalMemoryList));
                     tsdbPersistence.saveLlmChatHistory(t);
                 } catch (Exception e) {
-                    log.error("tsdbPersistence.saveLlmChatHistory::", e);
+                    log.error("保存会话失败", e);
                 }
-
-            } catch (Exception e) {
-                log.error("reAct或保存会话失败", e);
-                interruptExecutionReturn(eventSink, "reAct或保存会话失败\\n");
-            }
+            });
 
             return eventSink.asFlux();
         } catch (Exception e) {
@@ -367,87 +366,22 @@ public class AIAgent extends DigitalTwin {
         }
     }
 
-    /*private void reAct(String task, IBasicType systemPrompt, IBasicType nextStepPrompt, List<QASingle> requestMemoryList,
-                       IBasicType vllmDatasource, List<Map<String, Object>> toolsList, Sinks.Many<String> eventSink) throws Exception {
-
-        int currentStep = 0;
-        QASingle qaSingle;
-        setStatus(AgentState.RUNNING.getCode());
-        Message systemMessage = new Message().setRole("system").setContent(systemPrompt != null ? systemPrompt.getStringValue() : "");
-        Message nextStepMessage = new Message().setRole("user").setContent(nextStepPrompt != null ? nextStepPrompt.getStringValue() : "");
-        while (currentStep <= 20 && !Objects.equals(getStatus(), AgentState.FINISHED.getCode())) {
-
-            currentStep++;
-            eventSink.tryEmitNext(String.format("执行步骤%d/20", currentStep));
-            // 组建提问
-            qaSingle = new QASingle();
-            if (currentStep == 1) {
-                qaSingle.addMessage(new Message().setRole("user").setContent(task));
-            }
-
-            qaSingle.addMessage(nextStepMessage);
-            if (!think(requestMemoryList, vllmDatasource.getStringValue(), systemMessage, toolsList,
-                    qaSingle, eventSink)) {
-                requestMemoryList.add(qaSingle);
-                eventSink.tryEmitNext("步骤执行结束-不需要执行任何工具。");
-                log.warn("think返回false，大模型返回方法调用集合为空，并且内容为空，没有需要调用的工具");
-                break;
-            }
-
-            if (!act(qaSingle, eventSink)) {
-                requestMemoryList.add(qaSingle);
-                String content = qaSingle.getLastMessage().getContent();
-                if (content != null && !content.isEmpty()) {
-                    eventSink.tryEmitNext(content.replace("\n", "\\n"));
-
-                    // 构建结果
-                    buildResult(content);
-                }
-                log.warn("act返回false {}", content);
-                break;
-            }
-
-            if (isStuck(qaSingle)) {
-                String stuckPrompt = "Observed duplicate responses. Consider new strategies and avoid repeating ineffective paths already attempted.\\n";
-                nextStepMessage = new Message().setRole("user").setContent(nextStepPrompt != null ? stuckPrompt + nextStepPrompt.getStringValue() : "");
-            }
-
-            // 一直提问，直到结束
-            requestMemoryList.add(qaSingle);
-        }
-
-        if (currentStep >= 20) {
-            currentStep = 0;
-            eventSink.tryEmitNext("最多规划20次");
-            log.warn("最多规划20次");
-        }
-
-        eventSink.tryEmitNext("任务处理结束。");
-//        Object result = ThreadLocalUtil.getExtraInfo("result");
-//        if (null != result) {
-//            eventSink.tryEmitNext(result.toString());
-//        }
-        setStatus(AgentState.IDLE.getCode());
-        log.warn("任务处理结束。");
-    }*/
-
     private void reAct(String task, IBasicType systemPrompt, IBasicType nextStepPrompt, List<QASingle> requestMemoryList,
                        IBasicType vllmDatasource, List<Map<String, Object>> toolsList, Sinks.Many<String> eventSink) {
 
         int currentStep = 0;
         QASingle qaSingle;
-        setStatus(AgentState.RUNNING.getCode());
+        setAgentState(AgentState.RUNNING);
         Message systemMessage = createMessage("system", systemPrompt);
         Message nextStepMessage = createMessage("user", nextStepPrompt);
 
         try {
-            while (currentStep < MAX_STEPS && !AgentState.FINISHED.getCode().equals(getStatus())) {
+            while (currentStep < MAX_STEPS && !AgentState.FINISHED.equals(getAgentState())) {
                 qaSingle = new QASingle();
                 try {
                     handleStep(currentStep++, eventSink, qaSingle, systemMessage, nextStepMessage, task, vllmDatasource, toolsList, requestMemoryList);
                 } catch (Exception e) {
                     log.error("Step execution failed", e);
-                    setStatus(AgentState.IDLE.getCode());
                     eventSink.tryEmitNext("步骤执行异常: " + e.getMessage());
                     break;
                 }
@@ -509,26 +443,26 @@ public class AIAgent extends DigitalTwin {
 //        Optional.ofNullable(ThreadLocalUtil.getExtraInfo("result"))
 //                .ifPresent(result -> sink.tryEmitNext(result.toString()));
 
-        setStatus(AgentState.IDLE.getCode());
+        setAgentState(AgentState.IDLE);
         sink.tryEmitComplete();
     }
 
     private boolean shouldTerminate(QASingle qa, List<QASingle> requestMemoryList) {
-        return requestMemoryList.contains(qa) || AgentState.FINISHED.getCode().equals(getStatus());
+        return requestMemoryList.contains(qa) || AgentState.FINISHED.equals(getAgentState());
     }
 
     private boolean act(QASingle qaSingle, Sinks.Many<String> eventSink) throws Exception {
         // 根据记忆判断规划迭代是否生成了工具调用信息
         if ("stop".equals(ThreadLocalUtil.getExtraInfo("finish_reason"))) {
             log.info("大模型建议停止，取记忆中最后一条数据作为结果返回");
-            setStatus(AgentState.FINISHED.getCode());
+            setAgentState(AgentState.FINISHED);
             buildAndReturn(qaSingle, eventSink);
             return true;
         }
 
         Function functionCall = qaSingle.getLastMessage().getFunctionCall();
         if (null == functionCall) {
-            setStatus(AgentState.FINISHED.getCode());
+            setAgentState(AgentState.FINISHED);
             log.warn("返回function为空，取记忆中最后一条数据作为结果返回");
             return false;
         }
@@ -552,7 +486,7 @@ public class AIAgent extends DigitalTwin {
             eventSink.tryEmitNext("* 激活工具 `" + functionName + "`\\n");
             if ("terminate".equals(functionName)) {
                 log.info("执行terminate");
-                setStatus(AgentState.FINISHED.getCode());
+                setAgentState(AgentState.FINISHED);
                 buildAndReturn(qaSingle, eventSink);
                 executeResult = "The interaction has been completed with status:success";
                 // 工具执行结果保存到记忆中
@@ -580,7 +514,7 @@ public class AIAgent extends DigitalTwin {
                 for (FieldDefinition fieldDefinition : fieldDefinitions) {
                     String param = fieldDefinition.getCode();
                     Object value = null;
-                    if(params.has(param)){
+                    if (params.has(param)) {
                         value = params.get(param);
                     }
                     if (null == value) {

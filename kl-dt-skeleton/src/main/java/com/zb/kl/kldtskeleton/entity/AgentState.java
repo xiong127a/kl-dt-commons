@@ -13,12 +13,10 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor
 public enum AgentState {
-    IDLE(0, "空闲"),
-    RUNNING(1, "运行中"),
-    FINISHED(2, "已完成"),
-    ERROR(3, "发生错误");
-
-    private final Integer code;
+    IDLE("空闲"),
+    RUNNING("运行中"),
+    FINISHED("已完成"),
+    ERROR("发生错误");
     private final String name;
 }
 
