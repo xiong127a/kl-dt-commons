@@ -165,7 +165,7 @@ public class AiToolsServices extends AiToolsModel {
     public JSONObject fileSaver(
             @KLServiceParameter(code = "content", name = "文件内容", description = "如：这是为您生成的一份旅游指南", dataType = "STRING", extraInfos = {"isRequired: true"}) final String content,
             @KLServiceParameter(code = "filePath", name = "文件路径", description = "如：D:\\files\\summary.txt", dataType = "STRING", extraInfos = {"isRequired: true"}) final String filePath,
-            @KLServiceParameter(code = "mode", name = "写入模式:w-从文件开头写入;a-数据将追加到文件末尾", description = "如：w", dataType = "STRING", extraInfos = {"isRequired: true"}) final String mode
+            @KLServiceParameter(code = "mode", name = "写入模式:w-从文件开头写入;a-数据将追加到文件末尾", description = "如：w", dataType = "STRING", extraInfos = {"isRequired: false"}) final String mode
     ) throws Exception {
         return FileSaverUtils.executeFileSaverUtils(content, filePath, mode);
     }
