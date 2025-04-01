@@ -91,11 +91,9 @@ public interface DigitalTwinEntityMapper extends BaseMapper<DigitalTwinEntity> {
     List<DigitalTwinEntity> getTwinEntityRelationByEntityType(@Param("entityCodeList") List<String> entityCodeList, @Param("entityType") Integer entityType, @Param("queryParam") String queryParam);
 
     List<DigitalTwinEntity> entityByOrganization(@Param("abilityCode") String abilityCode, @Param("orgIds") List<String> orgIds);
-    List<DigitalTwinEntity> entityByIdList(@Param("entityIdList") List<String> entityIdList);
+    List<DigitalTwinEntity> entityByIdList(@Param("entityIdList") List<String> entityIdList, @Param("userId") String userId);
 
     List<DigitalTwinEntity> getEntityByAbilityCode(@Param("abilityCode") String abilityCode);
-
-    List<DigitalTwinEntity> getEntityByIdList();
 
     List<DigitalTwinEntity> listTwinEntities(@Param("abilityCode") String abilityCode,@Param("entityName") String entityName);
 
