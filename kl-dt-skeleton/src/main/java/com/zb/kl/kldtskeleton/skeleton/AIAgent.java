@@ -183,7 +183,14 @@ public class AIAgent extends DigitalTwin {
         }
 
         if (hasContent) {
-            eventSink.tryEmitNext("AIAgent 的思考:" + content.replace("\n</think>\n\n", "\n</think>\n").replace("\n", "\\n"));
+            // think下去掉一个换行符
+            String aiThink = content.replace("\n</think>\n\n", "\n</think>\n")
+                    // 返回前端数据换行符转译
+                    .replace("\n", "\\n");
+            // 去掉```xml及其以后得内容
+            aiThink = aiThink.substring(0, aiThink.indexOf("```xml"));
+
+            eventSink.tryEmitNext("AIAgent 的思考:" + aiThink);
         }
         if (hasFunctions) {
             StringBuilder toolMsg = new StringBuilder("AIAgent选择了")
@@ -214,10 +221,10 @@ public class AIAgent extends DigitalTwin {
             return true;
         }
 
-        qaSingle.addMessage(new Message().setRole("assistant").setContent(content));
+        // 去掉```xml及其以后得内容
+        qaSingle.addMessage(new Message().setRole("assistant").setContent(content.substring(0, content.indexOf("```xml"))));
         return true;
     }
-
 
     private boolean isStuck(QASingle qaSingle) {
         List<Message> messages = qaSingle.getMessages();
