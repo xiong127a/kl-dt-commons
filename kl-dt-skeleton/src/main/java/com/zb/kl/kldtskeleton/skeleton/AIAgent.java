@@ -188,7 +188,9 @@ public class AIAgent extends DigitalTwin {
                     // 返回前端数据换行符转译
                     .replace("\n", "\\n");
             // 去掉```xml及其以后得内容
-            aiThink = aiThink.substring(0, aiThink.indexOf("```xml"));
+            if (aiThink.contains("```xml")) {
+                aiThink = aiThink.substring(0, aiThink.indexOf("```xml"));
+            }
 
             eventSink.tryEmitNext("AIAgent 的思考:" + aiThink);
         }
@@ -222,7 +224,13 @@ public class AIAgent extends DigitalTwin {
         }
 
         // 去掉```xml及其以后得内容
-        qaSingle.addMessage(new Message().setRole("assistant").setContent(content.substring(0, content.indexOf("```xml"))));
+        String qaContent;
+        if (!content.contains("```xml")) {
+            qaContent = content;
+        } else {
+            qaContent = content.substring(0, content.indexOf("```xml"));
+        }
+        qaSingle.addMessage(new Message().setRole("assistant").setContent(qaContent));
         return true;
     }
 
@@ -339,7 +347,7 @@ public class AIAgent extends DigitalTwin {
                     reAct(task, systemPrompt, nextStepPrompt, requestMemoryList, vllmDatasource, toolsList, eventSink);
                 } catch (Exception e) {
                     log.error("reAct出错", e);
-                    interruptExecutionReturn(eventSink, "保存会话失败\\n");
+                    interruptExecutionReturn(eventSink, "reAct出错\\n");
                 }
 
                 try {
