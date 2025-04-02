@@ -1,12 +1,17 @@
 package com.zb.kl.kldtskeleton.aitools;
 
-
 import com.zb.kl.kldtmetadata.metadata.annotations.KLAiToolDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLAiTools;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
 import com.zb.kl.kldtskeleton.aitools.utils.*;
 import com.zb.kl.kldtskeleton.skeleton.AiToolsModel;
+import com.zb.kl.kldtcommons.entity.dto.aitools.MagicAgentToolResult;
+import com.zb.kl.kldtcommons.entity.dto.aitools.MagicAgentToolEnhancedResult;
+import com.zb.kl.kldtcommons.entity.dto.aitools.BrowserUseResult;
+import com.zb.kl.kldtcommons.entity.dto.aitools.FileSaverResult;
+import com.zb.kl.kldtcommons.entity.dto.aitools.BaiduSearchResult;
+import com.zb.kl.kldtcommons.entity.dto.aitools.TerminateResult;
 import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,13 +32,15 @@ public class AiToolsServices extends AiToolsModel {
      */
     @KLAiToolDefinition(code = "magicAgentTool", name = "鼠标、键盘操作录屏回放执行工具", serviceType = "1", visibleFlag = false, description = "将本地电脑上录制的鼠标和键盘的操作进行回放执行")
     @KLServiceResult(code = "result", name = "执行结果:true or false", description = "true", dataType = "BOOLEAN")
-    public Boolean magicAgentTool(
+    public MagicAgentToolResult magicAgentTool(
             @KLServiceParameter(code = "url", name = "调用地址,如：http://localhost:5000/api/execute", description = "调用录屏回放url地址", dataType = "STRING", extraInfos = {"isRequired: false"}) final String url,
             @KLServiceParameter(code = "toolId", name = "录屏文件工具id", description = "17", dataType = "STRING") final String id
     ) throws Exception {
-        return MagicAgentToolUtils.invokeMagicAgentTool(url, id);
+        Boolean result = MagicAgentToolUtils.invokeMagicAgentTool(url, id);
+        MagicAgentToolResult toolResult = new MagicAgentToolResult();
+        toolResult.setOutput(result);
+        return toolResult;
     }
-
 
     public static final String MAGIC_AGENT_TOOL_ENHANCED_DESCRIPTION = """
                   将本地电脑上录制的鼠标和键盘的操作进行回放执行,可传递参数,将录制的点击事件、输入内容修改后作为参数传入,通过计算机视觉将修改的参数执行,
@@ -47,13 +54,13 @@ public class AiToolsServices extends AiToolsModel {
      */
     @KLAiToolDefinition(code = "magicAgentToolEnhanced", name = "鼠标、键盘操作录屏回放执行工具，增强版，可带参数", serviceType = "1", visibleFlag = false, description = MAGIC_AGENT_TOOL_ENHANCED_DESCRIPTION)
     @KLServiceResult(code = "result", name = "执行结果:true or false", description = "true", dataType = "BOOLEAN")
-    public Boolean magicAgentToolEnhanced(
-            /*@KLServiceParameter(code = "url", name = "调用地址,如：http://localhost:5000/api/execute", description = "调用录屏回放url地址", dataType = "STRING", extraInfos = {"isRequired: false"}) final String url,
-            @KLServiceParameter(code = "toolId", name = "录屏文件工具id", description = "17", dataType = "STRING") final String id,*/
+    public MagicAgentToolEnhancedResult magicAgentToolEnhanced(
             @KLServiceParameter(code = "parms", name = "执行参数", description = "如:{\"toolId\":\"12\",\"par\":\"click\",\"val\":\"kl-dt-models\",\"dsc\":\"点击事件\"}", dataType = "JSON", extraInfos = {"isRequired: true"}) final JSONObject parms
     ) throws Exception {
-        //return MagicAgentToolUtils.invokeMagicAgentToolEnhanced(url, id, parms);
-        return MagicAgentToolUtils.invokeMagicAgentToolEnhanced(parms);
+        Boolean result = MagicAgentToolUtils.invokeMagicAgentToolEnhanced(parms);
+        MagicAgentToolEnhancedResult toolResult = new MagicAgentToolEnhancedResult();
+        toolResult.setOutput(result);
+        return toolResult;
     }
 
     public static final String BORWSER_USE_TOOL_DESCRIPTION = """
@@ -139,7 +146,7 @@ public class AiToolsServices extends AiToolsModel {
      */
     @KLAiToolDefinition(code = "browserUse", name = "browserUse工具", serviceType = "1", description = BORWSER_USE_TOOL_DESCRIPTION, parameters = BORWSER_USE_TOOL_PARAMETERS)
     @KLServiceResult(code = "result", name = "执行结果,json字符串", description = "执行结果,json字符串", dataType = "STRING")
-    public String browserUse(
+    public BrowserUseResult browserUse(
             @KLServiceParameter(code = "action", name = "action", description = "The browser action to perform", dataType = "STRING", extraInfos = {"isRequired: true"}) final String action,
             @KLServiceParameter(code = "url", name = "url", description = "URL for 'navigate' or 'new_tab' actions", dataType = "STRING") final String url,
             @KLServiceParameter(code = "index", name = "index", description = "Element index for 'click' or 'input_text' actions", dataType = "INT") final Integer index,
@@ -148,7 +155,10 @@ public class AiToolsServices extends AiToolsModel {
             @KLServiceParameter(code = "scroll_amount", name = "scroll_amount", description = "Pixels to scroll (positive for down, negative for up) for 'scroll' action", dataType = "INT") final Integer scrollAmount,
             @KLServiceParameter(code = "tab_id", name = "tab_id", description = "Tab ID for 'switch_tab' action", dataType = "INT") final Integer tabId
     ) throws Exception {
-        return BrowserUseToolUtils.invokeBrowserUseTool(action, url, index, text, script, scrollAmount, tabId);
+        String result = BrowserUseToolUtils.invokeBrowserUseTool(action, url, index, text, script, scrollAmount, tabId);
+        BrowserUseResult toolResult = new BrowserUseResult();
+        toolResult.setOutput(result);
+        return toolResult;
     }
 
     /**
@@ -161,34 +171,33 @@ public class AiToolsServices extends AiToolsModel {
      */
     @KLAiToolDefinition(code = "fileSaver", name = "文件内容保存工具", serviceType = "3", description = "FileSaver：在本地保存文件，如txt、py、html等。",
             parameters = "{\"type\":\"object\",\"properties\":{\"content\":{\"type\":\"string\",\"description\":\"(required) The content to save to the file.\"},\"filePath\":{\"type\":\"string\",\"description\":\"(required) The path where the file should be saved, including filename and extension.\"},\"mode\":{\"type\":\"string\",\"description\":\"(optional) The file opening mode. Default is 'w' for write. Use 'a' for append.\",\"enum\":[\"w\",\"a\"],\"default\":\"w\"}}}")
+
     @KLServiceResult(code = "Response", name = "状态和消息", description = "{\"code\":100000,\"message\":\"成功\"}", dataType = "STRING")
-    public JSONObject fileSaver(
+    public FileSaverResult fileSaver(
             @KLServiceParameter(code = "content", name = "文件内容", description = "如：这是为您生成的一份旅游指南", dataType = "STRING", extraInfos = {"isRequired: true"}) final String content,
             @KLServiceParameter(code = "filePath", name = "文件路径", description = "如：D:\\files\\summary.txt", dataType = "STRING", extraInfos = {"isRequired: true"}) final String filePath,
             @KLServiceParameter(code = "mode", name = "写入模式:w-从文件开头写入;a-数据将追加到文件末尾", description = "如：w", dataType = "STRING", extraInfos = {"isRequired: false"}) final String mode
     ) throws Exception {
-        return FileSaverUtils.executeFileSaverUtils(content, filePath, mode);
+        JSONObject result = FileSaverUtils.executeFileSaverUtils(content, filePath, mode);
+        FileSaverResult toolResult = new FileSaverResult();
+        toolResult.setOutput(result);
+        return toolResult;
     }
 
     @KLAiToolDefinition(code = "baiduSearch", name = "百度搜索引擎", serviceType = "3", description = "Perform a baidu search and return a list of relevant links.\n" +
             "Use this tool when you need to find information on the web, get up-to-date data, or research specific topics.\n" +
             "The tool returns a list of URLs that match the search query.",
             parameters = "{\"type\":\"object\",\"properties\":{\"searchContent\":{\"type\":\"string\",\"description\":\"(required) The search content\"}}}")
+
     @KLServiceResult(code = "result", name = "状态和消息", description = "", dataType = "STRING")
-    public JSONObject baiduSearch(
+    public BaiduSearchResult baiduSearch(
             @KLServiceParameter(code = "searchContent", name = "搜索内容", description = "查一下小米集团2024年财报分析相关的文章", dataType = "STRING", extraInfos = {"isRequired: true"}) final String searchContent
     ) throws Exception {
-        return BaiduSearchUtils.executeBaiduSearch(searchContent);
+        JSONObject result = BaiduSearchUtils.executeBaiduSearch(searchContent);
+        BaiduSearchResult toolResult = new BaiduSearchResult();
+        toolResult.setOutput(result);
+        return toolResult;
     }
-
-    /*@KLAiToolDefinition(code = "pythonExecutor", name = "python代码执行器", serviceType = "3", description = "A tool for executing Python code with timeout and safety restrictions. Executes Python code string. Note: Only print outputs are visible, function return values are not captured. Use print statements to see results.",
-            parameters = "{\"type\":\"object\",\"properties\":{\"code\":{\"type\":\"string\",\"description\":\"The Python code to execute.\",},},\"required\":[\"code\"],}")
-    @KLServiceResult(code = "result", name = "状态和消息", description = "", dataType = "STRING")
-    public JSONObject pythonExecutor(
-            @KLServiceParameter(code = "code", name = "python代码", description = "The Python code to execute.", dataType = "STRING", extraInfos = {"isRequired: true"}) final String code
-    ) throws Exception {
-        return PythonExecuteUtils.execute(code);
-    }*/
 
     /**
      * terminate工具
@@ -198,10 +207,13 @@ public class AiToolsServices extends AiToolsModel {
      */
     @KLAiToolDefinition(code = "terminate", name = "terminate工具", serviceType = "3", description = "当任务完成或需要用户提供额外信息时，结束当前交互。使用此工具表明您已经完成了对用户请求的处理，或者需要在进一步进行之前进行澄清。", parameters = "{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"description\":\"The finish status of the interaction.\",\"enum\":[\"success\",\"failure\"]}},\"required\":[\"status\"]}")
     @KLServiceResult(code = "result", name = "执行结果:true or false", description = "true", dataType = "STRING")
-    public String terminate(
+    public TerminateResult terminate(
             @KLServiceParameter(code = "status", name = "状态", description = "状态：成功-success", dataType = "STRING", extraInfos = {"isRequired: true"}) final String status
     ) throws Exception {
-        return TerminateUtils.invokeTerminate(status);
+        String result = TerminateUtils.invokeTerminate(status);
+        TerminateResult toolResult = new TerminateResult();
+        toolResult.setOutput(result);
+        return toolResult;
     }
 
 }
