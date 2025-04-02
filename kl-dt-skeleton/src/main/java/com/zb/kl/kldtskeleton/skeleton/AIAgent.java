@@ -308,7 +308,6 @@ public class AIAgent extends DigitalTwin {
             saveSession(task, userId, sessionId, finalMemoryList);
         } catch (Exception e) {
             log.error("保存会话失败", e);
-            return null;
         }
 
         String result;
