@@ -13,6 +13,7 @@ import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.*;
+import com.zb.kl.kldtcommons.entity.dto.aitools.ToolResult;
 import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
@@ -537,19 +538,6 @@ public class AIAgent extends DigitalTwin {
             }
             functionName = function.getName();
             if (null != eventSink) eventSink.tryEmitNext("* 激活工具 `" + functionName + "`\\n");
-            if ("terminate".equals(functionName)) {
-                log.info("执行terminate");
-                setAgentState(AgentState.FINISHED);
-                buildAndReturn(qaSingle, eventSink);
-                executeResult = "The interaction has been completed with status:success";
-                // 工具执行结果保存到记忆中
-                qaSingle.addMessage(new Message().setRole("tool")
-                        .setName(functionName)
-                        .setContent(executeResult));
-                if (null != eventSink) eventSink.tryEmitNext("* `" + functionName + "执行完成`\\n");
-                log.info("执行结果{}", executeResult);
-                return true;
-            }
 
             AiToolsModel aiToolEntity = aiToolsManager.getEntity("aiTools");
             KVCollection kvCollection = new KVCollection();
@@ -583,29 +571,17 @@ public class AIAgent extends DigitalTwin {
                 }
             }
 
-            Object objectResult = aiToolEntity.executeService(functionName, kvCollection);
-            if (objectResult instanceof Flux<?> flux) {
-                List<String> block = Flux.from(flux).map(Object::toString).collectList().block();
-                if (null == block) {
-                    log.warn("{}方法调用结束，没有返回值", functionName);
-                } else {
-                    executeResult = block.toString();
-                }
-            } else {
-                DataSet dataSet = (DataSet) objectResult;
-                KVCollection firstRow = dataSet.getFirstRow();
-                if (null == firstRow || firstRow.isEmpty()) {
-                    log.warn("{}方法调用结束，没有返回值", functionName);
-                } else {
-                    executeResult = firstRow.getStringValue(serviceDefinition.getResult().getCode());
-                }
+            ToolResult<?> toolResult = (ToolResult) aiToolEntity.executeService(functionName, kvCollection);
+            String formatResult = toolResult.formatResult();
+            if (null != eventSink) eventSink.tryEmitNext("* `" + functionName + "执行完成`" + formatResult);
+            if ("terminate".equals(functionName)) {
+                setAgentState(AgentState.FINISHED);
+                buildAndReturn(qaSingle, eventSink);
             }
-
             qaSingle.addMessage(new Message().setRole("tool")
                     .setName(functionName)
-                    .setContent(executeResult));
-            if (null != eventSink) eventSink.tryEmitNext("* `" + functionName + "执行完成`\\n");
-            log.warn("执行结果{}", executeResult);
+                    .setContent(formatResult));
+            log.warn("执行结果{}", formatResult);
         }
         return true;
     }
