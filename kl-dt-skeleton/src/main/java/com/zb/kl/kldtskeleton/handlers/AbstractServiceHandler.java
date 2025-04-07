@@ -108,7 +108,7 @@ public abstract class AbstractServiceHandler implements IServiceHandler {
      * @throws Exception
      */
     public static void addAssociationEntities(String twinCode, Scriptable scope) throws Exception {
-        DataSet dataSet = DigitalTwin.getRelationEntityCode(twinCode, null);
+        DataSet dataSet = DigitalTwin.getRelationEntityCode(twinCode, null, null, null, null);
 
         Map<String, Object> associationMap = Maps.newHashMap();
         for (KVCollection kvCollection : dataSet.getData()) {

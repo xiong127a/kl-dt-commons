@@ -52,7 +52,7 @@ public class DigitalEntityReserver implements Closeable {
                     throw CommonException.error(String.format("RelationCode cannot be blank. OriginTwinCode [%s] newTwinCode [%s]. Please check code.", originTwinCode, newTwinCode));
                 }
 
-                DataSet dataSet = DigitalTwin.getRelationEntityCode(originTwinCode, Lists.newArrayList(relationCode));
+                DataSet dataSet = DigitalTwin.getRelationEntityCode(originTwinCode, Lists.newArrayList(relationCode), null, null, null);
                 KVCollection firstRow = dataSet.getFirstRow();
                 if (null != firstRow) {
 

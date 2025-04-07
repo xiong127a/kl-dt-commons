@@ -8,6 +8,7 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -327,7 +328,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return INNER_PROPERTIES.contains(name);
     }
 
-    public static DataSet getRelationEntityCode(String sourceTwinCode, List<String> relationCodes) throws Exception {
+    public static DataSet getRelationEntityCode(String sourceTwinCode, List<String> relationCodes, String targetTwinCode, Boolean recursive, Boolean includeDeleted) throws Exception {
         try {
             DataSet dataSet = new DataSet();
             dataSet.setSchema(new DataSchemaDefinition(Lists.newArrayList(
@@ -348,12 +349,16 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     if (CollUtil.isNotEmpty(relationCodes)) {
                         return relationCodes.contains(entityRelation.getRelationCode());
                     }
-
+                    if(StrUtil.isNotEmpty(targetTwinCode)){
+                        return targetTwinCode.equals(entityRelation.getRelationTwinCode());
+                    }
                     return true;
                 }).forEach(entityRelation -> buildAssociationKvCollection(entityRelation, kvCollections));
 
                 dataSet.setData(kvCollections);
             }
+
+            List<String> targetEntityLineages = getTargetEntityLineages(sourceTwinCode);
 
             return dataSet;
         } catch (Exception e) {
@@ -362,6 +367,31 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Set twin relationship error. Error reason is [%s]", e.getMessage()));
         }
     }
+
+    public void getRelationEntity(List<AssociationEntity> associationEntities, String sourceTwinCode, List<String> relationCodes, String targetTwinCode, KVCollectionList kvCollections, DataSet dataSet) throws Exception {
+        if(associationEntities == null){
+            return;
+        }
+        associationEntities.stream().filter(entityRelation -> {
+            if (CollUtil.isNotEmpty(relationCodes)) {
+                return relationCodes.contains(entityRelation.getRelationCode());
+            }
+            if(StrUtil.isNotEmpty(targetTwinCode)){
+                return targetTwinCode.equals(entityRelation.getRelationTwinCode());
+            }
+            return true;
+        }).forEach(entityRelation -> buildAssociationKvCollection(entityRelation, kvCollections));
+        dataSet.setData(kvCollections);
+        // 获取目标孪生体的血缘
+        List<String> targetEntityLineages = getTargetEntityLineages(sourceTwinCode);
+        if(CollUtil.isNotEmpty(targetEntityLineages)){
+            for(String twinCode : targetEntityLineages){
+                List<AssociationEntity> entities = igniteCacheAble.getHashValue(Constant.RELATION_ENTITY_PRE + twinCode, ThreadLocalUtil.getEntityCode());
+                getRelationEntity(entities, twinCode, relationCodes, targetTwinCode, kvCollections, dataSet);
+            }
+        }
+    }
+
 
     private static void buildAssociationKvCollection(AssociationEntity associationEntity, KVCollectionList kvCollections) {
         KVCollection kvCollection = new KVCollection();
@@ -1466,7 +1496,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
                 for (String triggerRelationCode : trigger.getEntitySet()) {
                     //判断当前触发事件实体是否在订阅者关系编码集中
-                    DataSet relationEntityDataSet = getRelationEntityCode(getCode(), Lists.newArrayList(triggerRelationCode));
+                    DataSet relationEntityDataSet = getRelationEntityCode(getCode(), Lists.newArrayList(triggerRelationCode), null, null, null);
 
                     KVCollection firstRow = relationEntityDataSet.getFirstRow();
                     if (null != firstRow) {
@@ -1659,6 +1689,22 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return ThreadLocalUtil.getEntityCode();
     }
 
+    /**
+     * 获取孪生体实体的实体血缘
+     * @param twinCode 孪生体编码
+     * @return 孪生体实体的实体血缘
+     * @throws Exception
+     */
+    public static List<String> getTargetEntityLineages(String twinCode) throws Exception {
+        String targetTwinDoc = igniteCacheAble.getString(twinCode);
+        if (null == targetTwinDoc || targetTwinDoc.isEmpty()) {
+            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Relation twin[%s] definition not existed. Please check it.", twinCode));
+        }
+        Map<String, Object> targetTwinDocMap = objectMapper.readValue(targetTwinDoc, new TypeReference<>() {});
+        TwinningDefinition targetTwinDef = objectMapper.convertValue(targetTwinDocMap.get("twin"), TwinningDefinition.class);
+        return targetTwinDef.getEntityReferences().getLineages();
+    }
+
     //================================================Entity relation operation START=========================================//
     @KLServiceDefinition(code = "setRelationEntityCode", name = "给当前孪生体实体设置关联的孪生体实体", description = "给当前孪生体实体设置关联的孪生体实体")
     @KLServiceResult(code = "result", name = "设置结果", description = "设置成功时返回true", dataType = "BOOLEAN")
@@ -1683,17 +1729,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
           String targetEntityLineagePath = dbRelationTwinEntity.getLineagesPath();
           String realTargetTwinCode = dbRelationTwinEntity.getTwinCode();
           if (null == targetEntityLineagePath || targetEntityLineagePath.isEmpty()) {
-
-            String targetTwinDoc = igniteCacheAble.getString(realTargetTwinCode);
-            if (null == targetTwinDoc || targetTwinDoc.isEmpty()) {
-
-              throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Relation twin[%s] definition not existed. Please check it.", realTargetTwinCode));
-            }
-
-            Map<String, Object> targetTwinDocMap = objectMapper.readValue(targetTwinDoc, new TypeReference<>() {});
-            TwinningDefinition targetTwinDef = objectMapper.convertValue(targetTwinDocMap.get("twin"), TwinningDefinition.class);
-
-            targetEntityLineages = targetTwinDef.getEntityReferences().getLineages();
+            targetEntityLineages = getTargetEntityLineages(realTargetTwinCode);
           }
 
           if (StringUtils.isBlank(targetEntityLineagePath) && (null == targetEntityLineages || targetEntityLineages.isEmpty())) {
@@ -1977,7 +2013,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceDefinition(code = "getRelationEntityCode", name = "获取当前孪生体实体关联孪生体实体信息", description = "获取当前孪生体实体关联孪生体实体信息")
     @KLServiceResult(code = "result", name = "结果", description = "结果", dataType = "DATASET")
     public DataSet getRelationEntityCode(
-            @KLServiceParameter(code = "relationCode", name = "关系编码,多个以逗号分割", description = "关系编码,多个以逗号分割", dataType = "STRING", extraInfos = {"isRequired:false"}) String relationCode
+            @KLServiceParameter(code = "relationCode", name = "关系编码,多个以逗号分割", description = "关系编码,多个以逗号分割", dataType = "STRING", extraInfos = {"isRequired:false"}) String relationCode,
+            @KLServiceParameter(code = "targetTwinCode", name = "目标孪生体code", description = "目标孪生体code(默认是关系定义的目标孪生体) ", dataType = "STRING", extraInfos = {"isRequired:false"}) String targetTwinCode,
+            @KLServiceParameter(code = "recursive", name = "关是否递归返回下位孪生体实体", description = "关是否递归返回下位孪生体实体", dataType = "Boolean", extraInfos = {"isRequired:false"}) Boolean recursive,
+            @KLServiceParameter(code = "includeDeleted", name = "是否返回已删除实体", description = "是否返回已删除实体", dataType = "Boolean", extraInfos = {"isRequired:false"}) Boolean includeDeleted
     ) throws Exception {
         List<String> relationCodes = null;
         if (null != relationCode) {
@@ -1987,7 +2026,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 relationCodes = Lists.newArrayList(relationCode);
             }
         }
-        return getRelationEntityCode(getCode(), relationCodes);
+        return getRelationEntityCode(getCode(), relationCodes, targetTwinCode, recursive, includeDeleted);
     }
 
     @KLServiceDefinition(code = "saveEntityRelationIntoGraph", name = "设置孪生体关系时,向图数据库Edge Type中新增一条数据", description = "设置孪生体关系时,向图数据库Edge Type中新增一条数据")
