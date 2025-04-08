@@ -52,7 +52,7 @@ import java.util.stream.Stream;
 
 
 @Slf4j
-@KLResources(name = "DigitalTwinEntityService", description = "数字孪生体实体服务")
+@KLResources(code = "DigitalTwinEntityService", description = "数字孪生体实体服务")
 public class DigitalTwinEntityService extends ResourceModel {
 
     private static final String STATUS = "status";

@@ -12,7 +12,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface KLAiTools {
 
-    String name();
-
+    String code();
+    String name() default "";
     String description() default "";
 }

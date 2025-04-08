@@ -48,7 +48,7 @@ import java.util.stream.Collectors;
 @Getter
 @Setter(AccessLevel.PACKAGE)
 @Accessors(chain = true)
-@KLAspectModel(name = "DataTable", category = AspectType.DATA_TABLE)
+@KLAspectModel(code = "DataTable", category = AspectType.DATA_TABLE)
 public class DataTableModel extends BaseAspectModel {
 
     private static final String TABLE_SCHEMA = "BUILDER";

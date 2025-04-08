@@ -47,7 +47,7 @@ public class InternalAspectManager extends InternalModelManager<String, AspectDe
 //        }
         List<AspectDefinition> internalShapes = internalAspectParser.createInternalShapes(KLAspectModel.class);
         for (AspectDefinition def : internalShapes) {
-            this.put(def.getName(), def);
+            this.put(def.getCode(), def);
         }
 
         // 初始化内置数字模型

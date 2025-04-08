@@ -15,7 +15,7 @@ import org.locationtech.jts.io.ParseException;
 import org.opengis.referencing.FactoryException;
 import org.opengis.referencing.operation.TransformException;
 
-@KLResources(name = "GeoMultiPolygonServices", description = "GeoMultiPolygon system services")
+@KLResources(code = "GeoMultiPolygonServices", description = "GeoMultiPolygon system services")
 public class GeoMultiPolygonServices extends ResourceModel {
 
     /**

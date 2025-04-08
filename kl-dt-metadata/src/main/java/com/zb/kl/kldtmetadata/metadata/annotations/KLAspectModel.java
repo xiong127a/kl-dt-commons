@@ -1,6 +1,7 @@
 package com.zb.kl.kldtmetadata.metadata.annotations;
 
 import com.zb.kl.kldtmetadata.types.AspectType;
+import org.springframework.core.annotation.AliasFor;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -17,7 +18,12 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface KLAspectModel {
 
-    String name();
+    @AliasFor("code")
+    String value() default "";
+    @AliasFor("value")
+    String code() default "";
+    String name() default "";
+    String description() default "";
 
     AspectType category() default AspectType.GENERAL;
 }

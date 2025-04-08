@@ -21,7 +21,7 @@ import reactor.core.publisher.Flux;
                         @KLFieldDefinition(code = "llmMessage", name = "llmMessage", dataType = "STRING", ordinal = 0)
                 })
 })
-@KLDigitalSystem(name = "LLM")
+@KLDigitalSystem(code = "LLM")
 public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam> implements ILLMService {
 
     private static final Log logger = LogFactory.getLog(LlmDigitalSystem.class);

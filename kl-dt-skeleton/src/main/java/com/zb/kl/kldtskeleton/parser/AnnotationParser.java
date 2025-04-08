@@ -1,5 +1,6 @@
 package com.zb.kl.kldtskeleton.parser;
 
+import cn.hutool.core.util.StrUtil;
 import com.zb.kl.kldtcommons.utils.InstallationUtil;
 import com.zb.kl.kldtmetadata.metadata.*;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
@@ -7,6 +8,7 @@ import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.OriginType;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.ExtraInfoCollection;
+import com.zb.kl.kldtskeleton.skeleton.AspectModel;
 import com.zb.kl.kldtskeleton.skeleton.BaseSkeleton;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
@@ -71,10 +73,8 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
 
         while (clazz != null) {
 
-            //添加名称
-            baseModelDefinition.setName(getName(clazz));
-            baseModelDefinition.setCode(getCode(baseModelDefinition.getName()));
-            baseModelDefinition.setId(baseModelDefinition.getName());
+            //添加基础定义
+            fillBaseDefinition(baseModelDefinition, clazz);
             // 添加来源类型
             baseModelDefinition.setOriginType(OriginType.Builtin);
 
@@ -108,23 +108,34 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
         return baseModelDefinition;
     }
 
+    public abstract D getDefinition();
+
+    // 新增父类公共方法
+    protected void fillBaseFields(Class<? extends BaseSkeleton> clazz, BaseModelDefinition definition,
+                                  String codeFromAnnotation,
+                                  String nameFromAnnotation,
+                                  String descriptionFromAnnotation) {
+        // 处理code默认值逻辑
+        String code = StrUtil.isNotEmpty(codeFromAnnotation) ? codeFromAnnotation : clazz.getSimpleName();
+
+        // 公共字段赋值
+        definition.setCode(code);
+        definition.setName(StrUtil.isNotEmpty(nameFromAnnotation) ? nameFromAnnotation : code);
+        definition.setDescription(descriptionFromAnnotation);
+        definition.setId(code);
+    }
+
+
+    public abstract void fillBaseDefinition(D baseModelDefinition, Class<? extends T> clazz);
+
     public void fillConfigurationTableDefinition(D baseModelDocument, Class<? extends T> clazz) {
     }
 
     public void fillParentId(D baseModelDocument, Class<? extends T> clazz) {
     }
 
-    public abstract D getDefinition();
-
-
-    public abstract String getName(Class<? extends T> clazz);
-
     public String getSkeleton(Class<? extends T> clazz) {
         return clazz.getName();
-    }
-
-    public String getCode(String code) {
-        return code;
     }
 
     /**
@@ -324,7 +335,7 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
         }
     }
 
-    public List<EventDefinition> baseEventDefinition(Class<? extends T> clazz) {
+    public List<EventDefinition> baseEventDefinition(BaseModelDefinition baseModelDefinition, Class<? extends T> clazz) {
         KLEventDefinitions eventDefinitions = clazz.getAnnotation(KLEventDefinitions.class);
         if (Objects.isNull(eventDefinitions)) {
             return null;
@@ -339,7 +350,7 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             eventDefinition.setEventType(internalEventDefinition.eventType());
             eventDefinition.setOriginType(internalEventDefinition.originType());
             eventDefinition.setSourceType(OriginType.Builtin.name());
-            eventDefinition.setSourceCode(getName(clazz));
+            eventDefinition.setSourceCode(baseModelDefinition.getCode());
             LocalDateTime installTime = InstallationUtil.getLastModified();
             eventDefinition.setCreateTime(installTime);
             eventDefinition.setUpdateTime(installTime);

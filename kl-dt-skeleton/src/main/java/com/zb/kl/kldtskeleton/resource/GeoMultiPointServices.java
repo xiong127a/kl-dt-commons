@@ -13,7 +13,7 @@
 //import org.opengis.referencing.FactoryException;
 //import org.opengis.referencing.operation.TransformException;
 //
-//@KLResources(name = "GeoMultiPointServices", description = "GeoMultiPoin system services")
+//@KLResources(code = "GeoMultiPointServices", description = "GeoMultiPoin system services")
 //public class GeoMultiPointServices extends ResourceModel {
 //
 //    /**

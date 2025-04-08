@@ -13,7 +13,7 @@ import org.locationtech.jts.io.ParseException;
 import org.opengis.referencing.FactoryException;
 import org.opengis.referencing.operation.TransformException;
 
-@KLResources(name = "GeoMultiLineStringServices", description = "GeoMultiLineString system services")
+@KLResources(code = "GeoMultiLineStringServices", description = "GeoMultiLineString system services")
 public class GeoMultiLineStringServices extends ResourceModel {
 
     /**

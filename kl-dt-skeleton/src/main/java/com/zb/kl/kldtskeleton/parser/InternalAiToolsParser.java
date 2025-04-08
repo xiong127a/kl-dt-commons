@@ -101,15 +101,7 @@ public class InternalAiToolsParser extends AnnotationParser<AiToolsModel, AiTool
 
     @Override
     public AiToolsDefinition createInternalShape(Class<AiToolsModel> entityClass) {
-        KLAiTools annotation = entityClass.getAnnotation(KLAiTools.class);
-        if (annotation == null) {
-            return null;
-        }
         AiToolsDefinition def = super.createInternalShape(entityClass);
-        def.setId(annotation.name());
-        def.setName(annotation.name());
-        def.setCode(annotation.name());
-        def.setDescription(annotation.description());
 
         //生成工具定义
         for (Method m : entityClass.getMethods()) {
@@ -201,11 +193,16 @@ public class InternalAiToolsParser extends AnnotationParser<AiToolsModel, AiTool
         return new AiToolsDefinition();
     }
 
-
     @Override
-    public String getName(Class<? extends AiToolsModel> clazz) {
-        return clazz.getSimpleName();
+    public void fillBaseDefinition(AiToolsDefinition baseModelDefinition, Class<? extends AiToolsModel> clazz) {
+        KLAiTools annotation = clazz.getAnnotation(KLAiTools.class);
+        if (annotation != null) {
+            this.fillBaseFields(clazz,
+                    baseModelDefinition,
+                    annotation.code(),
+                    annotation.name(),
+                    annotation.description());
+        }
     }
-
 
 }

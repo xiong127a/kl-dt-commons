@@ -14,9 +14,8 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface KLDigitalSystem {
 
-    /**
-     * 数字系统名字
-     */
+    String code();
     String name() default "";
+    String description() default "";
 
 }

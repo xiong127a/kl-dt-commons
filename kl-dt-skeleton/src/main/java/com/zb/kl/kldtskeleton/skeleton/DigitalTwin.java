@@ -143,7 +143,7 @@ import java.util.stream.Collectors;
                         @KLFieldDefinition(code = "status", name = "状态", dataType = "STRING", description = "CREATE:创建，DESTROY:销毁", ordinal = 3),
                 }),
 })
-@KLDigitalTwin(name = "DigitalTwin")
+@KLDigitalTwin(code = "DigitalTwin")
 public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IPropertyProvider, IEventObserver, IEventProvider {
 
     @Getter

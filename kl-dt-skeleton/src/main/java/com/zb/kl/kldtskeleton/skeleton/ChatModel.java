@@ -44,7 +44,7 @@ import java.util.concurrent.locks.ReentrantLock;
 @Getter
 @Setter(AccessLevel.PACKAGE)
 @Accessors(chain = true)
-@KLAspectModel(name = "chat", category = AspectType.LLM)
+@KLAspectModel(code = "chat", category = AspectType.LLM)
 public class ChatModel extends LLMModel {
 
     private SessionManager sessionManager;

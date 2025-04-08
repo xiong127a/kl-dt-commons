@@ -16,7 +16,7 @@ import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.io.ParseException;
 
 @Slf4j
-@KLResources(name = "GeometryServices", description = "Geometry system services")
+@KLResources(code = "GeometryServices", description = "Geometry system services")
 public class GeometryServices extends ResourceModel {
 
     /**

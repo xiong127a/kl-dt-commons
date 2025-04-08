@@ -22,7 +22,7 @@ import java.util.List;
  * @author qianyue ❤ qingyun
  * @since 2024-05-20
  */
-@KLDigitalSystem(name = "MYSQL")
+@KLDigitalSystem(code = "MYSQL")
 public class MysqlDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnParam> {
 
     private static final Log logger = LogFactory.getLog(MysqlDigitalSystem.class);

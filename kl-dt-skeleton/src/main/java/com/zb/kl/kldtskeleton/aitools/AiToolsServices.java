@@ -19,7 +19,7 @@ import org.slf4j.LoggerFactory;
 /**
  * AI 工具类
  */
-@KLAiTools(name = "aiTools", description = "AI 工具类")
+@KLAiTools(code = "aiTools", description = "AI 工具类")
 public class AiToolsServices extends AiToolsModel {
 
     private static final Logger LOG = LoggerFactory.getLogger(AiToolsServices.class);

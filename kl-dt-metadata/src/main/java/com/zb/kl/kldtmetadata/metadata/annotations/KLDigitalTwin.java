@@ -12,7 +12,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface KLDigitalTwin {
 
-    String code() default "";
+    String code();
     String name() default "";
     String description() default "";
     boolean disable() default false;

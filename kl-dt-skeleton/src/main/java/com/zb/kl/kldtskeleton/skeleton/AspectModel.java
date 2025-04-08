@@ -52,7 +52,7 @@ import java.util.stream.Collectors;
 
 @Setter
 @Getter
-@KLAspectModel(name = "AspectModel")
+@KLAspectModel(code = "AspectModel")
 public class AspectModel extends BaseAspectModel implements IPropertyProvider, IEventObserver {
     private static final Logger LOG = LoggerFactory.getLogger(AspectModel.class);
     private static final String INIT_PROP_FLAG = "init_prop_flag";

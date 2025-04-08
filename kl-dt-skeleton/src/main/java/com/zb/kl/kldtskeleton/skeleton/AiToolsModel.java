@@ -29,7 +29,7 @@ import java.util.stream.Collectors;
 @Getter
 @Setter(AccessLevel.PACKAGE)
 @Accessors(chain = true)
-@KLAspectModel(name = "aiTools", category = AspectType.AI)
+@KLAspectModel(code = "aiTools", category = AspectType.AI)
 public class AiToolsModel extends BaseSkeleton implements IServiceProvider {
 
     private static final Logger LOG = LoggerFactory.getLogger(AiToolsModel.class);

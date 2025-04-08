@@ -1,8 +1,10 @@
 package com.zb.kl.kldtskeleton.parser;
 
+import cn.hutool.core.util.StrUtil;
 import com.zb.kl.kldtmetadata.metadata.DigitalSystemDefinition;
 import com.zb.kl.kldtmetadata.metadata.EventDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalSystem;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import lombok.extern.slf4j.Slf4j;
 import org.reflections.Reflections;
@@ -23,16 +25,10 @@ import java.util.Set;
 @Component
 public class InternalDigitalSystemParser extends AnnotationParser<DigitalSystem, DigitalSystemDefinition> {
 
-    @Override
-    public DigitalSystemDefinition createInternalShape(Class<DigitalSystem> entityClass) {
-        KLDigitalSystem annotation = entityClass.getAnnotation(KLDigitalSystem.class);
-        if (annotation == null) {
-            return null;
-        }
-        DigitalSystemDefinition definition = super.createInternalShape(entityClass);
-//        definition.setCode(definition.getId());
-        return definition;
-    }
+//    @Override
+//    public DigitalSystemDefinition createInternalShape(Class<DigitalSystem> entityClass) {
+//        return super.createInternalShape(entityClass);
+//    }
 
     public List<DigitalSystemDefinition> createInternalShapes(Class<KLDigitalSystem> annotationClass, String packagePath) {
         Reflections reflections = new Reflections(packagePath);
@@ -56,17 +52,20 @@ public class InternalDigitalSystemParser extends AnnotationParser<DigitalSystem,
     }
 
     @Override
-    public String getName(Class<? extends DigitalSystem> clazz) {
-        KLDigitalSystem klDigitalSystem = clazz.getAnnotation(KLDigitalSystem.class);
-        if (Objects.isNull(klDigitalSystem)) {
-            return null;
+    public void fillBaseDefinition(DigitalSystemDefinition baseModelDefinition, Class<? extends DigitalSystem> clazz) {
+        KLDigitalSystem annotation = clazz.getAnnotation(KLDigitalSystem.class);
+        if (annotation != null) {
+            this.fillBaseFields(clazz,
+                    baseModelDefinition,
+                    annotation.code(),
+                    annotation.name(),
+                    annotation.description());
         }
-        return klDigitalSystem.name();
     }
 
     @Override
     public void fillEventDefinition(DigitalSystemDefinition baseModelDocument, Class<? extends DigitalSystem> clazz) {
-        List<EventDefinition> eventDefinitionList = baseEventDefinition(clazz);
+        List<EventDefinition> eventDefinitionList = baseEventDefinition(baseModelDocument, clazz);
         if(eventDefinitionList == null){
             return;
         }

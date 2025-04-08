@@ -25,7 +25,8 @@ import lombok.extern.slf4j.Slf4j;
         @KLPropertyDefinition(code = "latitude", name = "latitude", description = "latitude", dataType = "DOUBLE", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(code = "height", name = "height", description = "height", dataType = "DOUBLE", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"})
 })
-@KLAspectModel(name = "FlightPathAspectModel")
+@KLAspectModel(code = "FlightPathAspectModel")
+//@KLAspectModel
 @EqualsAndHashCode(callSuper = true)
 @Data
 @Slf4j

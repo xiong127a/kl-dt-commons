@@ -8,7 +8,9 @@ import com.zb.kl.kldtmetadata.types.ModelType;
 import com.zb.kl.kldtmetadata.types.OriginType;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.ignite.internal.util.typedef.internal.D;
 import org.reflections.Reflections;
+import org.springframework.core.annotation.AnnotationUtils;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
@@ -46,12 +48,7 @@ public class InternalTwinningParser extends AnnotationParser<DigitalTwin, Twinni
         if (annotation.disable()) {
             return null;
         }
-        TwinningDefinition twinningDocument = super.createInternalShape(entityClass);
-        twinningDocument.setId(StrUtil.isEmpty(annotation.code()) ? annotation.name() : annotation.code());
-        twinningDocument.setCode(StrUtil.isEmpty(annotation.code()) ? annotation.name() : annotation.code());
-        twinningDocument.setName(annotation.name());
-        twinningDocument.setDescription(annotation.description());
-        return twinningDocument;
+        return super.createInternalShape(entityClass);
     }
 
     public List<TwinningDefinition> createInternalShapes(Class<KLDigitalTwin> annotationClass, String packagePath) {
@@ -74,6 +71,19 @@ public class InternalTwinningParser extends AnnotationParser<DigitalTwin, Twinni
 
     public List<TwinningDefinition> createInternalShapes(Class<KLDigitalTwin> annotationClass) {
         return createInternalShapes(annotationClass, "com.zb.kl.kldtskeleton");
+    }
+
+    @Override
+    public void fillBaseDefinition(TwinningDefinition twinningDocument, Class<? extends DigitalTwin> clazz) {
+//        KLDigitalTwin annotation = clazz.getAnnotation(KLDigitalTwin.class);
+        KLDigitalTwin annotation = AnnotationUtils.getAnnotation(clazz, KLDigitalTwin.class);
+        if (annotation != null) {
+            this.fillBaseFields(clazz,
+                    twinningDocument,
+                    annotation.code(),
+                    annotation.name(),
+                    annotation.description());
+        }
     }
 
     @Override
@@ -160,17 +170,8 @@ public class InternalTwinningParser extends AnnotationParser<DigitalTwin, Twinni
     }
 
     @Override
-    public String getName(Class<? extends DigitalTwin> clazz) {
-        KLDigitalTwin klAspectModel = clazz.getAnnotation(KLDigitalTwin.class);
-        if (Objects.isNull(klAspectModel)) {
-            return null;
-        }
-        return klAspectModel.name();
-    }
-
-    @Override
     public void fillEventDefinition(TwinningDefinition twinningDocument, Class<? extends DigitalTwin> clazz) {
-        List<EventDefinition> eventDefinitionList = baseEventDefinition(clazz);
+        List<EventDefinition> eventDefinitionList = baseEventDefinition(twinningDocument, clazz);
         if(eventDefinitionList == null){
             return;
         }

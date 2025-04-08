@@ -16,7 +16,7 @@ import org.slf4j.LoggerFactory;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
-@KLResources(name = "EncryptionServices", description = "Encryption-related system services")
+@KLResources(code = "EncryptionServices", description = "Encryption-related system services")
 public class EncryptionServices extends ResourceModel {
 
     private static final Logger LOG = LoggerFactory.getLogger(EncryptionServices.class);

@@ -36,7 +36,7 @@ public class InternalAiToolsManager extends InternalModelManager<String, AiTools
     public void init() {
         List<AiToolsDefinition> internalShapes = internalAiToolsParser.createInternalShapes(KLAiTools.class);
         for (AiToolsDefinition def : internalShapes) {
-            this.put(def.getName(), def);
+            this.put(def.getCode(), def);
         }
     }
 

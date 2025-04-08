@@ -12,7 +12,7 @@ import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-@KLResources(name = "HttpClient", description = "Http client services")
+@KLResources(code = "HttpClient", description = "Http client services")
 public class HttpClientUtils extends ResourceModel {
 
     private static final Logger LOG = LoggerFactory.getLogger(HttpClientUtils.class);

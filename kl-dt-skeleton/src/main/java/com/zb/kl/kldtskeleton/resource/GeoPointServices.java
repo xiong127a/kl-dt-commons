@@ -19,7 +19,7 @@ import org.opengis.referencing.operation.TransformException;
 
 import java.util.List;
 
-@KLResources(name = "GeoPointServices", description = "GeoPoint system services")
+@KLResources(code = "GeoPointServices", description = "GeoPoint system services")
 public class GeoPointServices extends ResourceModel {
 
     /**
