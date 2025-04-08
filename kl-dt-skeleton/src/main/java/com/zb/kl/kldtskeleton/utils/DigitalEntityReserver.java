@@ -72,7 +72,7 @@ public class DigitalEntityReserver implements Closeable {
                         storeInfoBuilder.entityCode(relationEntityCode);
 
                         IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
-                        String entityDataId = igniteCacheAble.getString(Constant.RELATION_ENTITY_MAPPING_PRE + relationEntityCode);
+                        String entityDataId = igniteCacheAble.getString(Constant.ENTITY_MAPPING_PRE + relationEntityCode);
                         if (StringUtils.isNotBlank(entityDataId)) {
                             storeInfoBuilder.entityDataId(entityDataId);
 

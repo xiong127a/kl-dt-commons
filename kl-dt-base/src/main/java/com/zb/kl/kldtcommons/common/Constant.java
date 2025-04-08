@@ -34,7 +34,11 @@ public class Constant {
     /**
      * 孪生体 实体code-数据code映射关系
      */
-    public static final String RELATION_ENTITY_MAPPING_PRE = "ENTITY:DATA:MAPPING:";
+    public static final String ENTITY_MAPPING_PRE = "ENTITY:DATA:MAPPING:";
+    /**
+     * 孪生体 实体code-实体基本信息映射关系
+     */
+    public static final String ENTITY_BASE_INFO_PRE = "ENTITY:BASE:INFO:";
     /**
      * 孪生体 孪生体code-所在节点映射关系
      */
