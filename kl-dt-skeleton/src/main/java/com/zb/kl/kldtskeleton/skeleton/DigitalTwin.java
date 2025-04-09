@@ -9,7 +9,6 @@ import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -50,11 +49,7 @@ import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
 import com.zb.kl.kldtskeleton.managers.BaseManager;
 import com.zb.kl.kldtskeleton.managers.DigitalEntitiesManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
-import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityAliasMapper;
-import com.zb.kl.kldtskeleton.mapper.BuilderTwinningMapper;
-import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
-import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
-import com.zb.kl.kldtskeleton.mapper.DigitalTwinMixEntityMapper;
+import com.zb.kl.kldtskeleton.mapper.*;
 import com.zb.kl.kldtskeleton.service.IEventObserver;
 import com.zb.kl.kldtskeleton.service.IEventProvider;
 import com.zb.kl.kldtskeleton.service.IPropertyProvider;
@@ -365,13 +360,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     private static void buildAssociationKvCollection(AssociationEntity associationEntity, KVCollectionList kvCollections, String targetTwinCode, Boolean recursive, Boolean includeDeleted) {
 
-        if(targetTwinCode == null || targetTwinCode.isEmpty()){
+        if (targetTwinCode == null || targetTwinCode.isEmpty()) {
             targetTwinCode = associationEntity.getRelationTwinCode();
         }
-        if(recursive == null){
+        if (recursive == null) {
             recursive = false;
         }
-        if(includeDeleted == null){
+        if (includeDeleted == null) {
             includeDeleted = false;
         }
         String finalTargetTwinCode = targetTwinCode;
@@ -396,13 +391,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 .map(Map.Entry::getKey)// 提取键值对中的键 (relatedEntity)
                 .findFirst() // 找到第一个匹配的键
                 .orElse(null); // 如果没有找到匹配的键，返回 null
-        if(targetRelatedEntity != null){
+        if (targetRelatedEntity != null) {
             filterEntityList.add(targetRelatedEntity);
-            if(recursive){
+            if (recursive) {
                 try {
                     // 过滤出目标孪生体的所有关联孪生体
                     findRelatedLineagesTwinEntity(associationEntity.getRelatedEntities(), filterEntityList, finalTargetTwinCode, includeDeleted);
-                }catch (Exception e){
+                } catch (Exception e) {
                     log.error("findRelatedLineagesTwinEntity error !", e);
                     throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("findRelatedLineagesTwinEntity error [%s]", e.getMessage()));
                 }
@@ -427,29 +422,29 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     public static void findRelatedLineagesTwinEntity(List<AssociationEntity.RelatedEntity> relatedEntities, List<AssociationEntity.RelatedEntity> filterEntityList, String parentTwinCode, Boolean includeDeleted) throws Exception {
-        for (AssociationEntity.RelatedEntity relatedEntity : relatedEntities){
+        for (AssociationEntity.RelatedEntity relatedEntity : relatedEntities) {
             String twinCode = null;
             DigitalTwinEntity entity = digitalTwinEntityMapper.queryEntityByCode(relatedEntity.getRelationEntityCode());
             if (entity != null) {
                 twinCode = entity.getTwinCode();
                 relatedEntity.setRelationEntityId(entity.getId());
-            }else{
+            } else {
                 BuilderTwinning builderTwinning = builderTwinningMapper.selectById(relatedEntity.getRelationTwinId());
-                if(builderTwinning != null){
+                if (builderTwinning != null) {
                     twinCode = builderTwinning.getCode();
                 }
             }
-            if(parentTwinCode.equals(twinCode)){
+            if (parentTwinCode.equals(twinCode)) {
                 continue;
             }
             // 查询孪生体的血缘
             List<String> targetEntityLineages = getEntityReferences(twinCode, "lineages");
             // 判断血缘中是否包含上级孪生体
-            if(CollUtil.isNotEmpty(targetEntityLineages) && targetEntityLineages.contains(parentTwinCode)){
+            if (CollUtil.isNotEmpty(targetEntityLineages) && targetEntityLineages.contains(parentTwinCode)) {
                 // 是否返回已删除实体 默认false
-                if(!includeDeleted && entity != null){
+                if (!includeDeleted && entity != null) {
                     filterEntityList.add(relatedEntity);
-                }else {
+                } else {
                     filterEntityList.add(relatedEntity);
                 }
             }
@@ -1224,11 +1219,20 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         } else if ("lineage".equals(propertyName)) {
             return new BasicArray(igniteCacheAble.getHashValue(baseInfoCacheKey, "lineage"), DataType.STRING_ARRAY);
         } else if ("organizationTree".equals(propertyName)) {
-            return new BasicArray(igniteCacheAble.getHashValue(baseInfoCacheKey, "organizationTree"), DataType.ARRAY);
+            DigitalTwinEntity digitalTwinEntity = digitalTwinEntityMapper.queryEntityByCode(entityCode);
+            List<List<String>> organizationTree = getOrganizationTree(digitalTwinEntity.getId());
+            igniteCacheAble.addHashValue(Constant.ENTITY_BASE_INFO_PRE + entityCode, "organizationTree", organizationTree);
+            return new BasicArray(organizationTree, DataType.ARRAY);
         } else if ("parentName".equals(propertyName)) {
             return new BasicString(this.parentName);
-        } else if (("alias".equals(propertyName))) {
-            return new BasicArray(igniteCacheAble.getHashValue(baseInfoCacheKey, "alias"), DataType.STRING_ARRAY);
+        } else if ("alias".equals(propertyName)) {
+            List<DigitalTwinEntityAlias> aliases = aliasMapper.listByCode(entityCode);
+            if (null != aliases) {
+                List<String> list = aliases.stream().map(DigitalTwinEntityAlias::getAlias).toList();
+                igniteCacheAble.addHashValue(Constant.ENTITY_BASE_INFO_PRE + entityCode, "alias", list);
+                return new BasicArray(list, DataType.STRING_ARRAY);
+            }
+            return new BasicArray(new ArrayList(), DataType.STRING_ARRAY);
         }
         log.error("属性[{}]不属于孪生体内置属性", propertyName);
         return null;
@@ -1820,10 +1824,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         if (null == targetTwinDoc || targetTwinDoc.isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Relation twin[%s] definition not existed. Please check it.", twinCode));
         }
-        Map<String, Object> targetTwinDocMap = objectMapper.readValue(targetTwinDoc, new TypeReference<>() {});
-        Map<String, Object> value = objectMapper.convertValue(targetTwinDocMap.get("twin"), new TypeReference<>() {});
+        Map<String, Object> targetTwinDocMap = objectMapper.readValue(targetTwinDoc, new TypeReference<>() {
+        });
+        Map<String, Object> value = objectMapper.convertValue(targetTwinDocMap.get("twin"), new TypeReference<>() {
+        });
         Map<String, Object> entityReferences = (Map<String, Object>) value.get("entityReferences");
-        return (List<String>)entityReferences.get(key);
+        return (List<String>) entityReferences.get(key);
     }
 
     //================================================Entity relation operation START=========================================//
@@ -1873,7 +1879,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 }
             }
 
-          AtomicReference<String> parentTargetTwinCode = new AtomicReference<>();
+            AtomicReference<String> parentTargetTwinCode = new AtomicReference<>();
             //校验当前孪生体是否有这个关系
             final List<String> telas = targetEntityLineages;
             Optional<RelationshipDefinition> any = getTwinningDefinition().getEntityReferences().getReferences()
@@ -1885,26 +1891,26 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                             return false;
                         }
 
-              String targetTwinCode = relationshipDefinition.getModelCode();
-              parentTargetTwinCode.set(targetTwinCode);
-              if (StringUtils.contains(targetEntityLineagePath, "/" + targetTwinCode)) {
+                        String targetTwinCode = relationshipDefinition.getModelCode();
+                        parentTargetTwinCode.set(targetTwinCode);
+                        if (StringUtils.contains(targetEntityLineagePath, "/" + targetTwinCode)) {
 
-                return true;
-              }
+                            return true;
+                        }
 
-              if (null != telas && telas.contains(targetTwinCode)) {
+                        if (null != telas && telas.contains(targetTwinCode)) {
 
-                return true;
-              }
+                            return true;
+                        }
 
-              return false;
-            }).findAny();
-          if (any.isEmpty()) {
-            //                log.error("Digital twin doesn't have twinCode={}, [relationCode={}] relationship. Please set this relationship first.", getCode(), relationCode);
+                        return false;
+                    }).findAny();
+            if (any.isEmpty()) {
+                //                log.error("Digital twin doesn't have twinCode={}, [relationCode={}] relationship. Please set this relationship first.", getCode(), relationCode);
 
-            throw CommonException.error(String.format("Digital twin doesn't have twinCode=%s, [relationCode=%s] relationship. " +
-                  "Please set this relationship first.", getCode(), relationCode));
-          }
+                throw CommonException.error(String.format("Digital twin doesn't have twinCode=%s, [relationCode=%s] relationship. " +
+                        "Please set this relationship first.", getCode(), relationCode));
+            }
 
             RelationshipDefinition relationshipDefinition = any.get();
 
@@ -2418,6 +2424,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     private void fillOrgCodes(DigitalTwinEntityRelation entityRelation, List<String> orgCodes) {
+        // 处理组织设置为空的情况
+        if (entityRelation.getOrganizationId() == null || entityRelation.getOrganizationId().isEmpty()) {
+            return;
+        }
+
         // 根据组织id获取组织信息（只有一个）
         DigitalTwinEntityRelation orgRelation = entityRelationMapper.selectOne(Wrappers.lambdaQuery(DigitalTwinEntityRelation.class)
                 .eq(DigitalTwinEntityRelation::getAbilityCode, ThreadLocalUtil.getAbilityCode())
