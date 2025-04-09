@@ -16,13 +16,16 @@ import java.lang.annotation.Target;
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
+@KLModel
 public @interface KLAspectModel {
 
-    @AliasFor("code")
+    @AliasFor(annotation = KLModel.class, attribute = "value")
     String value() default "";
-    @AliasFor("value")
+    @AliasFor(annotation = KLModel.class, attribute = "code")
     String code() default "";
+    @AliasFor(annotation = KLModel.class)
     String name() default "";
+    @AliasFor(annotation = KLModel.class)
     String description() default "";
 
     AspectType category() default AspectType.GENERAL;

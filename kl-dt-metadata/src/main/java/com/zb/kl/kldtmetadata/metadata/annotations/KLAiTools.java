@@ -12,12 +12,15 @@ import java.lang.annotation.Target;
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
+@KLModel
 public @interface KLAiTools {
 
-    @AliasFor("code")
+    @AliasFor(annotation = KLModel.class)
     String value() default "";
-    @AliasFor("value")
+    @AliasFor(annotation = KLModel.class)
     String code() default "";
+    @AliasFor(annotation = KLModel.class)
     String name() default "";
+    @AliasFor(annotation = KLModel.class)
     String description() default "";
 }

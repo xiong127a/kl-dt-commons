@@ -8,10 +8,10 @@ import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.OriginType;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.ExtraInfoCollection;
-import com.zb.kl.kldtskeleton.skeleton.AspectModel;
 import com.zb.kl.kldtskeleton.skeleton.BaseSkeleton;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
@@ -74,7 +74,8 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
         while (clazz != null) {
 
             //添加基础定义
-            fillBaseDefinition(baseModelDefinition, clazz);
+//            fillBaseDefinition(baseModelDefinition, clazz);
+            fillBaseDefinition2(baseModelDefinition, clazz);
             // 添加来源类型
             baseModelDefinition.setOriginType(OriginType.Builtin);
 
@@ -127,6 +128,21 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
 
 
     public abstract void fillBaseDefinition(D baseModelDefinition, Class<? extends T> clazz);
+
+    public void fillBaseDefinition2(D baseModelDefinition, Class<? extends T> clazz) {
+//        KLDigitalTwin annotation = clazz.getAnnotation(KLDigitalTwin.class);
+        KLModel annotation = AnnotatedElementUtils.getMergedAnnotation(clazz, KLModel.class);
+        if (annotation != null) {
+            // 处理code默认值逻辑
+            String code = StrUtil.isNotEmpty(annotation.code()) ? annotation.code() : clazz.getSimpleName();
+
+            // 公共字段赋值
+            baseModelDefinition.setCode(code);
+            baseModelDefinition.setName(StrUtil.isNotEmpty(annotation.name()) ? annotation.name() : code);
+            baseModelDefinition.setDescription(annotation.description());
+            baseModelDefinition.setId(code);
+        }
+    }
 
     public void fillConfigurationTableDefinition(D baseModelDocument, Class<? extends T> clazz) {
     }
