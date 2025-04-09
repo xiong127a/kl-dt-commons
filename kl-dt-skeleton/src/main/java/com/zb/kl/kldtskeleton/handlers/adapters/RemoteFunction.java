@@ -31,6 +31,9 @@ import java.util.Map;
 /**
  * js 代码片段中获取当前实体关联实体，且关联实体位于不同节点时，包装成远程函数进行调用
  */
+// js中解析AssociationEntities关键字时，将该对象包装成digitalTwin对象，如果不在同一节点，
+// 则包装成remoteDigitalTwin对象，执行executeService时进行远程调用，服务细节封装在executeService方法中
+@Deprecated
 public final class RemoteFunction implements Function {
     private static final Logger LOG = LoggerFactory.getLogger(RemoteFunction.class);
 
@@ -155,11 +158,12 @@ public final class RemoteFunction implements Function {
 
             String responseStr;
             Map<String, Object> requestParams = Maps.newHashMap();
-            values.forEach((requestName,ibasicType) -> requestParams.put(requestName,ibasicType.getValue()));
-            try (DigitalEntityReserver reserver = new DigitalEntityReserver(target, relationCode, name, values)) {
+            values.forEach((requestName, ibasicType) -> requestParams.put(requestName, ibasicType.getValue()));
+            // 两个实体间建立了关系
+            try (DigitalEntityReserver ignore = new DigitalEntityReserver(target, relationCode, name, values)) {
 
                 String entityCode = "entityCode";
-                if (!requestParams.containsKey(entityCode)){
+                if (!requestParams.containsKey(entityCode)) {
                     //It's check whether it has Entity code.
                     requestParams.put("entityCode", ThreadLocalUtil.getEntityCode());
                 }

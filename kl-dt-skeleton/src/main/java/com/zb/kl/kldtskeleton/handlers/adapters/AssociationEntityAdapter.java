@@ -7,7 +7,6 @@ import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.entity.AssociationEntity;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
-import com.zb.kl.kldtskeleton.managers.RemoteDigitalTwin;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.NativeJavaObject;
@@ -84,12 +83,16 @@ public class AssociationEntityAdapter extends NativeJavaObject {
                     LOG.debug("Found a service [{}] in entity [{}].", name, relationTwinCode);
                 }
 
-                if (digitalTwin instanceof RemoteDigitalTwin remoteDigitalTwin) {
+                /*
+                 * js中解析AssociationEntities关键字时，将该对象包装成digitalTwin对象，如果不在同一节点，
+                 * 则包装成remoteDigitalTwin对象，执行executeService时进行远程调用，服务细节封装在executeService方法中
+                 */
+                /*if (digitalTwin instanceof RemoteDigitalTwin remoteDigitalTwin) {
                     RemoteFunction remoteFunction = new RemoteFunction(remoteDigitalTwin, name);
                     remoteFunction.setRelationCode(relationCode);
 
                     return remoteFunction;
-                }
+                }*/
 
                 VirtualFunction virtualFunction = new VirtualFunction(digitalTwin, name);
                 virtualFunction.setRelationCode(relationCode);

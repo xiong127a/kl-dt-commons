@@ -5,6 +5,7 @@ import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.entity.AssociationEntity;
 import com.zb.kl.kldtskeleton.entity.DigitalThreadEntity2;
+import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.skeleton.AspectModel;
 import com.zb.kl.kldtskeleton.skeleton.BaseSkeleton;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
@@ -101,9 +102,12 @@ public final class JavaScriptWrapFactory extends WrapFactory {
             return new DigitalThreadEntityAdapter(scope, javaObject, staticType);
         }
 
-        if (javaObject instanceof DigitalTwinEntity) {
-
-            return new DigitalEntityAdapter(scope, javaObject, staticType);
+        if (javaObject instanceof DigitalTwinEntity digitalTwinEntity) {
+            DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(digitalTwinEntity.getTwinCode());
+            DigitalEntityAdapter entityAdapter = new DigitalEntityAdapter(scope, digitalTwin, staticType);
+            entityAdapter.setEntityCode(digitalTwinEntity.getEntityCode());
+            entityAdapter.setAbilityCode(digitalTwinEntity.getAbilityCode());
+            return entityAdapter;
         }
 
         return new NativeJavaObject(scope, javaObject, staticType);

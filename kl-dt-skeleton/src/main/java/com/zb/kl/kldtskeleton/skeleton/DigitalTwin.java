@@ -50,6 +50,7 @@ import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
 import com.zb.kl.kldtskeleton.managers.BaseManager;
 import com.zb.kl.kldtskeleton.managers.DigitalEntitiesManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityAliasMapper;
 import com.zb.kl.kldtskeleton.mapper.BuilderTwinningMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
@@ -221,6 +222,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     /*JS context*/
     private Scriptable scriptable;
     private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
+    private static final DigitalTwinEntityAliasMapper aliasMapper = SpringContextUtil.getBean(DigitalTwinEntityAliasMapper.class);
     private static final BuilderTwinningMapper builderTwinningMapper = SpringContextUtil.getBean(BuilderTwinningMapper.class);
     private static final DigitalTwinMixEntityMapper digitalTwinMixEntityMapper = SpringContextUtil.getBean(DigitalTwinMixEntityMapper.class);
     private static final DigitalTwinEntityRelationMapper entityRelationMapper = SpringContextUtil.getBean(DigitalTwinEntityRelationMapper.class);
@@ -235,13 +237,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     static {
-        innerProperties = new HashSet<>(6);
+        innerProperties = new HashSet<>(7);
         innerProperties.add("code");
         innerProperties.add("name");
         innerProperties.add("description");
         innerProperties.add("parentName");
         innerProperties.add("lineage");
         innerProperties.add("organizationTree");
+        innerProperties.add("alias");
 
         objectMapper = new ObjectMapper();
         objectMapper.registerModule(new JavaTimeModule());
@@ -927,11 +930,18 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      */
     @Override
     public DataType getPropertyType(String propertyName) {
-        if (innerProperties.contains(propertyName) && !"lineage".equals(propertyName) && !"organizationTree".equals(propertyName)) {
-            return DataType.STRING;
-        }
         if (innerProperties.contains(propertyName)) {
-            return DataType.ARRAY;
+            if ("code".equals(propertyName) || "name".equals(propertyName) ||
+                    "description".equals(propertyName) || "parentName".equals(propertyName)) {
+                return DataType.STRING;
+            }
+
+            if ("lineage".equals(propertyName) || "alias".equals(propertyName)) {
+                return DataType.STRING_ARRAY;
+            }
+            if ("organizationTree".equals(propertyName)) {
+                return DataType.ARRAY;
+            }
         }
 
         if (null == propertyCollection) {
@@ -1197,7 +1207,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     @Override
     public IBasicType getPropertyValue(String propertyName) throws Exception {
-        String baseInfoCacheKey = Constant.ENTITY_BASE_INFO_PRE + ThreadLocalUtil.getEntityCode();
+        String entityCode = ThreadLocalUtil.getEntityCode();
+        String baseInfoCacheKey = Constant.ENTITY_BASE_INFO_PRE + entityCode;
+
+        if (null == igniteCacheAble.getHashEntries(baseInfoCacheKey)) {
+            Map<String, Object> baseInfo = getBaseInfo(entityCode, twinningDefinition.getEntityReferences().getLineages());
+            igniteCacheAble.put(Constant.ENTITY_BASE_INFO_PRE + entityCode, baseInfo);
+        }
 
         if ("code".equals(propertyName)) {
             return new BasicString(igniteCacheAble.getHashValue(baseInfoCacheKey, "code"));
@@ -1211,6 +1227,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             return new BasicArray(igniteCacheAble.getHashValue(baseInfoCacheKey, "organizationTree"), DataType.ARRAY);
         } else if ("parentName".equals(propertyName)) {
             return new BasicString(this.parentName);
+        } else if (("alias".equals(propertyName))) {
+            return new BasicArray(igniteCacheAble.getHashValue(baseInfoCacheKey, "alias"), DataType.STRING_ARRAY);
         }
         log.error("属性[{}]不属于孪生体内置属性", propertyName);
         return null;
@@ -1218,18 +1236,62 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     @Override
     public void setPropertyValue(String propertyName, IBasicType propertyValue) throws Exception {
-        if (!"name".equals(propertyName) && !"description".equals(propertyName)) {
+        String entityCode = ThreadLocalUtil.getEntityCode();
+        if (null == propertyValue) {
+            log.error("给实体[{}]属性[{}]设置值不能为null", entityCode, propertyName);
+            return;
+        }
+        String baseInfoCacheKey = Constant.ENTITY_BASE_INFO_PRE + entityCode;
+        if (null == igniteCacheAble.getHashEntries(baseInfoCacheKey)) {
+            Map<String, Object> baseInfo = getBaseInfo(entityCode, twinningDefinition.getEntityReferences().getLineages());
+            igniteCacheAble.put(Constant.ENTITY_BASE_INFO_PRE + entityCode, baseInfo);
+        }
+
+        if (!"name".equals(propertyName) && !"description".equals(propertyName) && !"alias".equals(propertyName)) {
             log.error("孪生体内置属性[{}]不允许修改", propertyName);
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "孪生体内置属性[" + propertyName + "]不允许修改");
         }
-        Map<String, Object> originMap = igniteCacheAble.getHashEntries(Constant.ENTITY_BASE_INFO_PRE + ThreadLocalUtil.getEntityCode());
         if ("name".equals(propertyName)) {
-            originMap.put("name", propertyValue.getStringValue());
+            igniteCacheAble.addHashValue(baseInfoCacheKey, "name", propertyValue.getStringValue());
+
         }
         if ("description".equals(propertyName)) {
-            originMap.put("description", propertyValue.getStringValue());
+            igniteCacheAble.addHashValue(baseInfoCacheKey, "description", propertyValue.getStringValue());
         }
-        igniteCacheAble.put(Constant.ENTITY_BASE_INFO_PRE + ThreadLocalUtil.getEntityCode(), originMap);
+        if ("alias".equals(propertyName)) {
+            if (propertyValue instanceof BasicArray<?> basicArray) {
+                List<?> value = basicArray.getValue();
+
+                if (value.isEmpty()) {
+                    return;
+                }
+
+                igniteCacheAble.addHashValue(baseInfoCacheKey, "alias", value);
+                List<DigitalTwinEntityAlias> dbAliases = aliasMapper.listByCode(entityCode);
+                if (null != dbAliases && !dbAliases.isEmpty()) {
+                    DigitalTwinEntityAlias alias = dbAliases.get(0);
+
+                    // 删掉原来的数据
+                    aliasMapper.deleteByEntityId(alias.getEntityId());
+                    // 插入新的数据
+                    for (Object o : value) {
+                        DigitalTwinEntityAlias entityAlias = new DigitalTwinEntityAlias(idWorker.nextId() + "",
+                                alias.getEntityId(), entityCode,
+                                alias.getEntityName(), o.toString(), new Date(), new Date());
+                        aliasMapper.save(entityAlias);
+                    }
+                    return;
+                }
+
+                DigitalTwinEntity dbEntity = digitalTwinEntityMapper.queryEntityByCode(entityCode);
+                for (Object o : value) {
+                    DigitalTwinEntityAlias entityAlias = new DigitalTwinEntityAlias(idWorker.nextId() + "",
+                            dbEntity.getId(), entityCode,
+                            dbEntity.getEntityName(), o.toString(), new Date(), new Date());
+                    aliasMapper.save(entityAlias);
+                }
+            }
+        }
     }
 
     public void setPropertyDefinitionMap(Map<String, PropertyDefinition> propertyDefinitionMap) {
@@ -1826,10 +1888,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
               String targetTwinCode = relationshipDefinition.getModelCode();
               parentTargetTwinCode.set(targetTwinCode);
               if (StringUtils.contains(targetEntityLineagePath, "/" + targetTwinCode)) {
-                
+
                 return true;
               }
-              
+
               if (null != telas && telas.contains(targetTwinCode)) {
 
                 return true;
@@ -1846,7 +1908,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             RelationshipDefinition relationshipDefinition = any.get();
 
-            
+
             String relationCacheKey = Constant.RELATION_ENTITY_PRE + getCode();
 
             // 老关系信息
@@ -2291,12 +2353,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     saveEntityRelation(entityId, entityCode, entityName, entityType, organizationId, abilityCode, dateTime, relationCode, relationName);
                 }
                 // 实体code：实体基本信息（编码、名称、描述、组织树、血缘链）
-                Map<String, Object> baseInfo = new HashMap<>();
-                baseInfo.put("code", entityCode);
-                baseInfo.put("name", entityName);
-                baseInfo.put("description", description);
-                baseInfo.put("organizationTree", getOrganizationTree(entityId));
-                baseInfo.put("lineage", lineages);
+                Map<String, Object> baseInfo = getBaseInfo(entityCode, lineages);
                 igniteCacheAble.put(Constant.ENTITY_BASE_INFO_PRE + entityCode, baseInfo);
             }
             // 实体创建事件
@@ -2322,8 +2379,26 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return Boolean.TRUE;
     }
 
+    @NotNull
+    private Map<String, Object> getBaseInfo(String entityCode, List<String> lineages) {
+        DigitalTwinEntity digitalTwinEntity = digitalTwinEntityMapper.queryEntityByCode(entityCode);
+
+        Map<String, Object> baseInfo = new HashMap<>();
+        baseInfo.put("code", entityCode);
+        baseInfo.put("name", digitalTwinEntity.getEntityName());
+        baseInfo.put("description", digitalTwinEntity.getDescription());
+        baseInfo.put("organizationTree", getOrganizationTree(digitalTwinEntity.getId()));
+        baseInfo.put("lineage", lineages);
+
+        List<DigitalTwinEntityAlias> aliases = aliasMapper.listByCode(entityCode);
+        if (null != aliases) {
+            baseInfo.put("alias", aliases.stream().map(DigitalTwinEntityAlias::getAlias).toList());
+        }
+        return baseInfo;
+    }
+
     private List<List<String>> getOrganizationTree(String entityId) {
-        List result = new ArrayList<>();
+        List<List<String>> result = new ArrayList<>();
         // 获取当前实体所属组织信息集合（可能有多个）
         List<DigitalTwinEntityRelation> entityRelations = entityRelationMapper.getEntityByAbilityCodeAndEntityId(ThreadLocalUtil.getAbilityCode(), 2, entityId);
         if (CollUtil.isNotEmpty(entityRelations)) {

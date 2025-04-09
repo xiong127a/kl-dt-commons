@@ -46,4 +46,7 @@ public interface DigitalTwinEntityAliasMapper extends BaseMapper<DigitalTwinEnti
     void updateEntityName(@Param("entityName") String entityName, @Param("entityId") String entityId);
 
     void deleteByEntityId(String entityId);
+
+    List<DigitalTwinEntityAlias> listByCode(String entityCode);
+
 }
