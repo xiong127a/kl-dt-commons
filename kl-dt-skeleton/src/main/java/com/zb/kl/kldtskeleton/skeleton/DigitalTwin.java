@@ -366,7 +366,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             targetTwinCode = associationEntity.getRelationTwinCode();
         }
         if(recursive == null){
-            recursive = true;
+            recursive = false;
         }
         if(includeDeleted == null){
             includeDeleted = false;
@@ -397,6 +397,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             filterEntityList.add(targetRelatedEntity);
             if(recursive){
                 try {
+                    // 过滤出目标孪生体的所有关联孪生体
                     findRelatedLineagesTwinEntity(associationEntity.getRelatedEntities(), filterEntityList, finalTargetTwinCode, includeDeleted);
                 }catch (Exception e){
                     log.error("findRelatedLineagesTwinEntity error !", e);
