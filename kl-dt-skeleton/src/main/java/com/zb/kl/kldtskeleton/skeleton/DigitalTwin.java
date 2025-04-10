@@ -3306,7 +3306,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
                         if (null != fillExtraInfo && fillExtraInfo) {
                             KVCollection collection = allValues.getFirstRow();
-                            collection.put("twinCode", new BasicString(getCode()));
+                            collection.put("twinCode", new BasicString(entity.getTwinCode()));
                             collection.put("entityCode", new BasicString(entity.getEntityCode()));
                             collection.put("entityId", new BasicString(entity.getId()));
                             dataSet.addRow(collection);
