@@ -11,6 +11,7 @@ import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicArray;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
+import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.FieldDefaults;
@@ -34,7 +35,7 @@ import java.util.stream.Collectors;
 @Setter
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE)
 @KLResources(name = "StringSimilarityServices", description = "字符串相似性分析")
-public class StringSimilarityServices {
+public class StringSimilarityServices extends ResourceModel {
 
 
     /**

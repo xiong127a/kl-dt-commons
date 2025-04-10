@@ -19,8 +19,6 @@ public class BaseModelDefinition extends BaseDefinition {
 
     protected String category;
 
-    private LLMType llmType = LLMType.NOTHING;
-
     private List<PropertyDefinition> properties = new ArrayList<>();
 
     private List<ServiceDefinition> services = new ArrayList<>();

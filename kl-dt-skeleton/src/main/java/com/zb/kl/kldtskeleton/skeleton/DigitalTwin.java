@@ -391,13 +391,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 .map(Map.Entry::getKey)// 提取键值对中的键 (relatedEntity)
                 .findFirst() // 找到第一个匹配的键
                 .orElse(null); // 如果没有找到匹配的键，返回 null
-        if (targetRelatedEntity != null) {
+        if(targetRelatedEntity != null){
             filterEntityList.add(targetRelatedEntity);
-            if (recursive) {
+            if(recursive){
                 try {
                     // 过滤出目标孪生体的所有关联孪生体
                     findRelatedLineagesTwinEntity(associationEntity.getRelatedEntities(), filterEntityList, finalTargetTwinCode, includeDeleted);
-                } catch (Exception e) {
+                }catch (Exception e){
                     log.error("findRelatedLineagesTwinEntity error !", e);
                     throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("findRelatedLineagesTwinEntity error [%s]", e.getMessage()));
                 }
@@ -422,29 +422,29 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     public static void findRelatedLineagesTwinEntity(List<AssociationEntity.RelatedEntity> relatedEntities, List<AssociationEntity.RelatedEntity> filterEntityList, String parentTwinCode, Boolean includeDeleted) throws Exception {
-        for (AssociationEntity.RelatedEntity relatedEntity : relatedEntities) {
+        for (AssociationEntity.RelatedEntity relatedEntity : relatedEntities){
             String twinCode = null;
             DigitalTwinEntity entity = digitalTwinEntityMapper.queryEntityByCode(relatedEntity.getRelationEntityCode());
             if (entity != null) {
                 twinCode = entity.getTwinCode();
                 relatedEntity.setRelationEntityId(entity.getId());
-            } else {
+            }else{
                 BuilderTwinning builderTwinning = builderTwinningMapper.selectById(relatedEntity.getRelationTwinId());
-                if (builderTwinning != null) {
+                if(builderTwinning != null){
                     twinCode = builderTwinning.getCode();
                 }
             }
-            if (parentTwinCode.equals(twinCode)) {
+            if(parentTwinCode.equals(twinCode)){
                 continue;
             }
             // 查询孪生体的血缘
             List<String> targetEntityLineages = getEntityReferences(twinCode, "lineages");
             // 判断血缘中是否包含上级孪生体
-            if (CollUtil.isNotEmpty(targetEntityLineages) && targetEntityLineages.contains(parentTwinCode)) {
+            if(CollUtil.isNotEmpty(targetEntityLineages) && targetEntityLineages.contains(parentTwinCode)){
                 // 是否返回已删除实体 默认false
-                if (!includeDeleted && entity != null) {
+                if(!includeDeleted && entity != null){
                     filterEntityList.add(relatedEntity);
-                } else {
+                }else {
                     filterEntityList.add(relatedEntity);
                 }
             }
