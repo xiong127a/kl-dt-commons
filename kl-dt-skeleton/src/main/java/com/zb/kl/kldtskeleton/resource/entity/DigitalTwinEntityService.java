@@ -451,7 +451,10 @@ public class DigitalTwinEntityService extends ResourceModel {
             @KLServiceParameter(code = "notLimitCount", name = "是否限制查询数量", description = "是否限制查询数量", dataType = "BOOLEAN",
                     extraInfos = {"isRequired:false"}) Boolean notLimitCount,
             @KLServiceParameter(code = "fillExtraInfo", name = "是否添加额外信息", description = "是否添加孪生体code，实体code，实体id信息", dataType = "BOOLEAN",
-                    extraInfos = {"isRequired:false"}) Boolean fillExtraInfo) throws Exception {
+                    extraInfos = {"isRequired:false"}) Boolean fillExtraInfo,
+            @KLServiceParameter(code = "recursive", name = "是否递归返回下位孪生体实体(默认false)", description = "是否递归返回下位孪生体实体(默认false)", dataType = "BOOLEAN",
+                    extraInfos = {"isRequired:false"}) Boolean recursive
+    ) throws Exception {
         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
         if (null == digitalTwin) {
             log.error("No twin instance[{}] was obtained.", twinCode);
@@ -470,8 +473,9 @@ public class DigitalTwinEntityService extends ResourceModel {
         kvCollection.put("maxResultCount", new BasicInteger(maxResultCount));
         kvCollection.put("notLimitCount", new BasicBoolean(notLimitCount));
         kvCollection.put("fillExtraInfo", new BasicBoolean(fillExtraInfo));
+        kvCollection.put("recursive", new BasicBoolean(recursive));
 
-        if (null != sortCondition){
+        if (null != sortCondition) {
             JSONArray jsonArray = JSONUtilities.createJSONArray();
             for (JSONObject jsonObject : sortCondition) {
                 jsonArray.put(jsonObject);
@@ -497,6 +501,8 @@ public class DigitalTwinEntityService extends ResourceModel {
                     extraInfos = {"isRequired:false"}) String filter,
             @KLServiceParameter(code = "sortField", name = "排序字段", description = "排序字段", dataType = "STRING",
                     extraInfos = {"isRequired:false"}) String sortField,
+            @KLServiceParameter(code = "recursive", name = "是否递归返回下位孪生体实体(默认false)", description = "是否递归返回下位孪生体实体(默认false)", dataType = "BOOLEAN",
+                    extraInfos = {"isRequired:false"}) Boolean recursive,
             @KLServiceParameter(code = "pageNum", name = "页码", description = "页码", dataType = "LONG",
                     extraInfos = {"isRequired:true"}) Long pageNum,
             @KLServiceParameter(code = "pageSize", name = "每页展示数量", description = "每页展示数量", dataType = "LONG",
@@ -517,6 +523,7 @@ public class DigitalTwinEntityService extends ResourceModel {
         params.put("maxResultCount", new BasicInteger(10000));
         params.put("limitCount", new BasicBoolean(Boolean.FALSE));
         params.put("fillExtraInfo", new BasicBoolean(Boolean.TRUE));
+        params.put("recursive", new BasicBoolean(recursive));
 
         DataSet filterResult = digitalTwin.executeService("filter", params);
 
@@ -588,7 +595,9 @@ public class DigitalTwinEntityService extends ResourceModel {
             @KLServiceParameter(code = "twinCode", name = "孪生体编码", dataType = "STRING",
                     extraInfos = {"isRequired:true"}) String twinCode,
             @KLServiceParameter(code = "filter", name = "过滤条件", description = "过滤条件", dataType = "STRING",
-                    extraInfos = {"isRequired:false"}) String filter) throws Exception {
+                    extraInfos = {"isRequired:false"}) String filter,
+            @KLServiceParameter(code = "recursive", name = "是否递归返回下位孪生体实体(默认false)", description = "是否递归返回下位孪生体实体(默认false)", dataType = "BOOLEAN",
+                    extraInfos = {"isRequired:false"}) Boolean recursive) throws Exception {
         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
         if (null == digitalTwin) {
             log.error("No twin instance[{}] was obtained.", twinCode);
@@ -600,6 +609,7 @@ public class DigitalTwinEntityService extends ResourceModel {
         kvCollection.put("abilityCode", new BasicString(abilityCode));
         kvCollection.put("organizationCode", new BasicString(organizationCode));
         kvCollection.put("filter", new BasicString(filter));
+        kvCollection.put("recursive", new BasicBoolean(recursive));
 
         DataSet dataSet = digitalTwin.executeService("count", kvCollection);
         if (dataSet.getData().isEmpty()) {

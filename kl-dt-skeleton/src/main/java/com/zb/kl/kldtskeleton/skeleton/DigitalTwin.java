@@ -2290,6 +2290,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             lineages.forEach(lineage -> {
                 lineagesPathBuilder.append("/").append(lineage);
             });
+            lineagesPathBuilder.append("/");
             //脚本生成的实体id - 数字系统实体id
             igniteCacheAble.addValue(Constant.ENTITY_MAPPING_PRE + entityCode, entityCode);
             igniteCacheAble.addSetValue(Constant.DIGITAL_TWIN_ENTITY_CODE, entityCode);
@@ -2630,11 +2631,16 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return filterDataSet;
     }
 
-    @NotNull
-    private DigitalTwin.Result getResult(String abilityCode, String organizationCode, String filter) {
+    private @NotNull Result getResult(String abilityCode, String organizationCode, String filter, Boolean recursive) {
         TwinEntityQuery twinEntityQuery = new TwinEntityQuery();
         twinEntityQuery.setAbilityCode(abilityCode);
-        twinEntityQuery.setLineagesPath(this.getCode());
+        if (null != recursive && recursive) {
+            // 如果递归查找，则根据血缘链字段查找
+            twinEntityQuery.setLineagesPath(this.getCode());
+        } else {
+            // 如果非递归查找，按照孪生体编码查找
+            twinEntityQuery.setTwinCode(this.getCode());
+        }
         twinEntityQuery.setOrganizationCode(organizationCode);
 
         List<DigitalTwinEntity> entityList = digitalTwinEntityMapper.getDigitalTwinEntityList(twinEntityQuery);
@@ -3241,7 +3247,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "notLimitCount", name = "是否限制查询数量", description = "是否限制查询数量", dataType = "BOOLEAN",
                     extraInfos = {"isRequired:false"}) Boolean notLimitCount,
             @KLServiceParameter(code = "fillExtraInfo", name = "是否添加额外信息", description = "是否添加孪生体code，实体code，实体id信息", dataType = "BOOLEAN",
-                    extraInfos = {"isRequired:false"}) Boolean fillExtraInfo) {
+                    extraInfos = {"isRequired:false"}) Boolean fillExtraInfo,
+            @KLServiceParameter(code = "recursive", name = "是否递归返回下位孪生体实体(默认false)", description = "是否递归返回下位孪生体实体(默认false)", dataType = "BOOLEAN",
+                    extraInfos = {"isRequired:false"}) Boolean recursive) throws RuntimeException {
         // 如果为null 或者 不限制数量
         if (null == notLimitCount || notLimitCount) {
             if (maxResultCount > 10000) {
@@ -3250,7 +3258,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         // 查询符合条件的实体集合
-        Result result = getResult(abilityCode, organizationCode, filter);
+        Result result = getResult(abilityCode, organizationCode, filter, recursive);
 
         DataSet dataSet = new DataSet();
         List<PropertyDefinition> propertyDefinitions = getTwinningDefinition().getProperties()
@@ -3360,8 +3368,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "organizationCode", name = "组织编码", dataType = "STRING",
                     extraInfos = {"isRequired:false"}) String organizationCode,
             @KLServiceParameter(code = "filter", name = "过滤条件", description = "过滤条件", dataType = "STRING",
-                    extraInfos = {"isRequired:false"}) String filter) {
-        Result result = getResult(abilityCode, organizationCode, filter);
+                    extraInfos = {"isRequired:false"}) String filter,
+            @KLServiceParameter(code = "recursive", name = "是否递归返回下位孪生体实体(默认false)", description = "是否递归返回下位孪生体实体(默认false)", dataType = "BOOLEAN",
+                    extraInfos = {"isRequired:false"}) Boolean recursive) {
+        Result result = getResult(abilityCode, organizationCode, filter, recursive);
 
         if (null == result.filterPropCodes) {
             return result.entityList.size();
