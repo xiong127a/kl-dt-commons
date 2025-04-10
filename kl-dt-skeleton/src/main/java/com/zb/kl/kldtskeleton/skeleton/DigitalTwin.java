@@ -444,7 +444,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 // 是否返回已删除实体 默认false
                 if(!includeDeleted && entity != null){
                     filterEntityList.add(relatedEntity);
-                }else {
+                }else if(includeDeleted){
                     filterEntityList.add(relatedEntity);
                 }
             }
