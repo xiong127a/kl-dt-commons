@@ -4,6 +4,7 @@ import com.baomidou.dynamic.datasource.annotation.DS;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
+import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
@@ -74,4 +75,7 @@ public interface DigitalTwinEntityRelationMapper extends BaseMapper<DigitalTwinE
     Long isManageCenterEntity(@Param("abilityCode")String abilityCode, @Param("entityIdList") List<String> entityIdList, @Param("entityType") Integer entityType);
 
     List<DigitalTwinEntityRelation> getTwinByAbilityCode(@Param("abilityCode") String abilityCode);
+
+    Long entityCountPage(@Param("twinEntity") TwinEntityQuery twinEntity, @Param("orgIdList") List<String> orgIdList);
+    List<DigitalTwinEntityRelation> entityPageList(@Param("twinEntity") TwinEntityQuery twinEntity, @Param("orgIdList") List<String> orgIdList);
 }
