@@ -748,6 +748,10 @@ public class AIAgent extends DigitalTwin {
             dataSet.addRow(buildResult(false, "entityCode = " + entityCode + " 已存在"));
             return dataSet;
         }
+        if (digitalTwinEntityMapper.countByName(entityName) > 0) {
+            dataSet.addRow(buildResult(false, "entityName = " + entityName + " 已存在"));
+            return dataSet;
+        }
 
         String id = idWorker.nextId() + "";
         try {
@@ -839,6 +843,13 @@ public class AIAgent extends DigitalTwin {
                 return dataSet;
             }
         }
+        if (!entity.getEntityName().equals(entityName)) {
+            if (digitalTwinEntityMapper.countByName(entityName) > 0) {
+                dataSet.addRow(buildResult(false, "entityName = " + entityName + " 已存在"));
+                return dataSet;
+            }
+        }
+
         // 如果是组织实体，并且修改了上级组织，则判断是否是当前组织的子节点
         if (entity.getEntityType() == 1 && !entity.getOrganizationId().equals(organizationId)) {
             List<DigitalTwinEntityRelation> list = entityRelationMapper.getTwinEntityByEntityType(entity.getAbilityCode(), 1, null);
