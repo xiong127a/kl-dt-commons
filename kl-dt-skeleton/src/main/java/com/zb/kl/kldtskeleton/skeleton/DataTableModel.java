@@ -2,7 +2,6 @@ package com.zb.kl.kldtskeleton.skeleton;
 
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.util.StrUtil;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.dto.DataBaseTableInfo;

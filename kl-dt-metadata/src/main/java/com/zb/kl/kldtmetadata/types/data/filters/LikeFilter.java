@@ -31,7 +31,7 @@ public final class LikeFilter implements IFilter {
         if (pattern == null) {
             throw new NullPointerException("Null pattern.");
         }
-        if (pattern.length() == 0) {
+        if (pattern.isEmpty()) {
             throw new IllegalArgumentException("Empty pattern.");
         }
         int patternLength = pattern.length();

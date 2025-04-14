@@ -65,10 +65,10 @@ public final class RangeFilter implements IFilter {
             Class<?> valueClass = value.getClass();
             if (valueClass == Double.class) {
                 double doubleValue = (Double) value;
-                if (type == DataType.INT ? doubleValue != (double) ((int) doubleValue) : type == DataType.LONG && doubleValue != (double) ((long) doubleValue)) {
+                if (type == DataType.INT ? doubleValue != (double) (int) doubleValue : doubleValue != (double) (long) doubleValue) {
                     return value;
                 }
-            } else if (valueClass == Long.class && type == DataType.INT && (longValue = ((Long) value).longValue()) != (long) ((int) longValue)) {
+            } else if (valueClass == Long.class && type == DataType.INT && (longValue = (Long) value) != (long) ((int) longValue)) {
                 return value;
             }
         }

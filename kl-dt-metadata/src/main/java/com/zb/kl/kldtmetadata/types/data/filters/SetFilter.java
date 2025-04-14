@@ -54,7 +54,7 @@ public final class SetFilter implements IFilter {
             return;
         }
         boolean objectsChanged = false;
-        ArrayList convertedItems = new ArrayList(this._matchItems.size());
+        ArrayList<Object> convertedItems = new ArrayList<>(this._matchItems.size());
         for (Object matchItem : this._matchItems) {
             Object convertedItem;
             try {
