@@ -748,10 +748,10 @@ public class AIAgent extends DigitalTwin {
             dataSet.addRow(buildResult(false, "entityCode = " + entityCode + " 已存在"));
             return dataSet;
         }
-        if (digitalTwinEntityMapper.countByName(entityName) > 0) {
-            dataSet.addRow(buildResult(false, "entityName = " + entityName + " 已存在"));
-            return dataSet;
-        }
+//        if (digitalTwinEntityMapper.countByName(entityName) > 0) {
+//            dataSet.addRow(buildResult(false, "entityName = " + entityName + " 已存在"));
+//            return dataSet;
+//        }
 
         String id = idWorker.nextId() + "";
         try {
@@ -844,7 +844,7 @@ public class AIAgent extends DigitalTwin {
             }
         }
         if (!entity.getEntityName().equals(entityName)) {
-            if (digitalTwinEntityMapper.countByName(entityName) > 0) {
+            if (digitalTwinEntityMapper.countByNameUserId(entityName, entity.getUserId()) > 0) {
                 dataSet.addRow(buildResult(false, "entityName = " + entityName + " 已存在"));
                 return dataSet;
             }
