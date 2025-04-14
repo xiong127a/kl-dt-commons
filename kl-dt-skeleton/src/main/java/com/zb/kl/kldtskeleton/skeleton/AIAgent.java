@@ -378,6 +378,7 @@ public class AIAgent extends DigitalTwin {
                 }
 
                 try {
+                    finalMemoryList.addAll(requestMemoryList);
                     saveSession(task, userId, sessionId, finalMemoryList);
                 } catch (Exception e) {
                     log.error("保存会话失败", e);
@@ -524,7 +525,6 @@ public class AIAgent extends DigitalTwin {
         // 递归遍历规划结果包含的待执行工具集合
         List<Message> messages = qaSingle.getMessages();
         List<Message> copyMessages = BeanUtil.copyToList(messages, Message.class);
-        String executeResult = "";
         String functionName;
         Function function;
         for (Message copyMessage : copyMessages) {
