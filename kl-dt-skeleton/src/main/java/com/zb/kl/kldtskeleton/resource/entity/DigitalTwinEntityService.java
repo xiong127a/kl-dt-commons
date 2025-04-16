@@ -11,6 +11,7 @@ import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlias;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
 import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
+import com.zb.kl.kldtcommons.jdbckl.util.Strings;
 import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
@@ -290,6 +291,18 @@ public class DigitalTwinEntityService extends ResourceModel {
         }
         // 根据实体名称查询
         List<DigitalTwinEntityRelation> relationList = entityRelationMapper.entityPageList(query, orgIdList);
+
+        // 使用 Stream API 过滤重复的 entityId
+        relationList = relationList.stream()
+                .collect(Collectors.toMap(
+                        DigitalTwinEntityRelation::getEntityId, // 键为 entityId
+                        relation -> relation, // 值为 relation 对象
+                        (existing, replacement) -> existing // 如果键重复，保留第一个对象
+                ))
+                .values() // 获取 map 的 values
+                .stream() // 转换为流
+                .toList(); // 收集为列表
+
         // 根据别名查询
         query.setName(null);
 
@@ -302,10 +315,19 @@ public class DigitalTwinEntityService extends ResourceModel {
         }
         final List<String> idListFinal = idList;
         if (idListFinal != null && !idListFinal.isEmpty()) {
-            relationList = relationList.stream()
-                    .filter(relation -> idListFinal.contains(relation.getEntityId()))
-                    .collect(Collectors.toList());
-
+            // 使用 Stream API 过滤重复的 entityId 并根据 idListFinal 进一步过滤
+            List<DigitalTwinEntityRelation> relationList1 = relationList.stream()
+                    .filter(relation -> idListFinal.contains(relation.getEntityId())) // 根据 idListFinal 过滤
+                    .toList(); // 收集为列表
+            // 上面集合通过param查询出数据，别名又查询出数据的情况，需要合并并去重一下
+            relationList = Stream.concat(relationList.stream(), relationList1.stream()).collect(Collectors.toMap(
+                            DigitalTwinEntityRelation::getEntityId, // 键为 entityId
+                            relation -> relation, // 值为 relation 对象
+                            (existing, replacement) -> existing // 如果键重复，保留第一个对象
+                    ))
+                    .values() // 获取 map 的 values
+                    .stream() // 转换为流
+                    .toList(); // 收集为列表;
         }
         if (CollUtil.isEmpty(relationList)) {
             log.info("entityFind 未查询到实体");
