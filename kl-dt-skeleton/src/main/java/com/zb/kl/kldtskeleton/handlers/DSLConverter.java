@@ -76,7 +76,7 @@ public final class DSLConverter {
 
             if (result.getClass().getName().endsWith("NativeDate")) {
 
-                return Long.valueOf(new Double(ScriptRuntime.toNumber(result)).longValue());
+                return Double.valueOf(ScriptRuntime.toNumber(result)).longValue();
             }
 
             return result;

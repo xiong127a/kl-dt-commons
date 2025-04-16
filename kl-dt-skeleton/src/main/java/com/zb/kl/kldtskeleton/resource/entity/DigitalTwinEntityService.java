@@ -10,6 +10,7 @@ import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlias;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
+import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
 import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
@@ -265,45 +266,52 @@ public class DigitalTwinEntityService extends ResourceModel {
     @KLServiceResult(code = "result", name = "实体结果", description = "实体结果", dataType = "DataSet")
     public DataSet entityFind(
             @KLServiceParameter(code = "abilityId", name = "能力中心Id", description = "能力中心Id", dataType = "STRING") String abilityId,
-            @KLServiceParameter(code = "param", name = "查询参数", description = "实体编码或实体名称", dataType = "STRING") String param) throws Exception {
+            @KLServiceParameter(code = "param", name = "查询参数", description = "实体编码或实体名称", dataType = "STRING") String param,
+            @KLServiceParameter(code = "twinCode", name = "孪生体code", description = "孪生体code", dataType = "STRING") String twinCode,
+            @KLServiceParameter(code = "organizationId", name = "组织id", description = "组织id", dataType = "STRING") String organizationId) throws Exception {
         if (StringUtils.isEmpty(abilityId)) {
-            throw new RuntimeException("entityFind abilityCode 参数不能为null");
+            throw new RuntimeException("entityFind abilityCode 不能为null");
         }
         final DataSet dataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.ABILITY_ENTITY);
-        DigitalTwinEntity twinEntity = new DigitalTwinEntity();
-        twinEntity.setAbilityCode(abilityId);
-        twinEntity.setEntityName(param);
-        twinEntity.setEntityType(2);
+        TwinEntityQuery query = new TwinEntityQuery();
+        query.setAbilityCode(abilityId);
+        query.setName(param);
+        query.setEntityType(2);
+        query.setTwinCode(twinCode);
+        // organizationId下的所有子节点组织
+        List<String> orgIdList = null;
+        if (StrUtil.isNotEmpty(organizationId)) {
+            List<DigitalTwinEntityRelation> list = entityRelationMapper.getTwinEntityByEntityType(abilityId, 1, null);
+            // 获取organizationId节点下所有子节点
+            Set<String> idSet = new HashSet<>();
+            buildChileTreeByRelation(organizationId, list, idSet);
+            idSet.add(organizationId);
+            orgIdList = new ArrayList<>(idSet);
+        }
         // 根据实体名称查询
-
-        List<DigitalTwinEntity> twinEntities = digitalTwinEntityMapper.entityRelationPage(twinEntity, 0L, 999L, null);
+        List<DigitalTwinEntityRelation> relationList = entityRelationMapper.entityPageList(query, orgIdList);
         // 根据别名查询
-        twinEntity.setEntityName(null);
+        query.setName(null);
 
         List<String> idList = null;
         if (StrUtil.isNotEmpty(param)) {
             List<DigitalTwinEntityAlias> aliasList = aliasMapper.getListByAliasName(param);
             if (!aliasList.isEmpty()) {
                 idList = aliasList.stream().map(DigitalTwinEntityAlias::getEntityId).toList();
-                twinEntity.setIdList(idList);
             }
         }
-        if (idList != null && !idList.isEmpty()) {
-            List<DigitalTwinEntity> twinEntityAlias = digitalTwinEntityMapper.entityRelationPage(twinEntity, 0L, 999L, null);
-            // 合并两个列表
-            List<DigitalTwinEntity> combinedList = Stream.concat(twinEntities.stream(), twinEntityAlias.stream()).toList();
-            // 根据对象ID去重
-            twinEntities = combinedList.stream()
-                    .collect(Collectors.collectingAndThen(
-                            Collectors.toMap(DigitalTwinEntity::getId, entity -> entity, (existing, replacement) -> existing),
-                            map -> new ArrayList<>(map.values())
-                    ));
+        final List<String> idListFinal = idList;
+        if (idListFinal != null && !idListFinal.isEmpty()) {
+            relationList = relationList.stream()
+                    .filter(relation -> idListFinal.contains(relation.getEntityId()))
+                    .collect(Collectors.toList());
+
         }
-        if (CollUtil.isEmpty(twinEntities)) {
+        if (CollUtil.isEmpty(relationList)) {
             log.info("entityFind 未查询到实体");
             return dataSet;
         }
-        for (DigitalTwinEntity entity : twinEntities) {
+        for (DigitalTwinEntityRelation entity : relationList) {
             List<String> aliasList = new ArrayList<>();
             final KVCollection result = new KVCollection();
             result.put("entityId", new BasicString(entity.getId()));

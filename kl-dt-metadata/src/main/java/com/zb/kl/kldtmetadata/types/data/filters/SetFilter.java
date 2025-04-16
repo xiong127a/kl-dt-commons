@@ -6,6 +6,7 @@ import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
+import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -297,6 +298,21 @@ public final class SetFilter implements IFilter {
         boolean logicallyContains(Object o) {
             return this.contains(o);
         }
+    }
+
+    public static SetFilter createSetFilter(String field, Object value, boolean inclusive) {
+        if (StringUtils.isBlank(field) || null == value) {
+            return null;
+        }
+        Collection<?> collection = null;
+        if (value instanceof JSONArray) {
+            collection = ((JSONArray) value).toList();
+        } else if (value instanceof Collection) {
+            collection = (Collection<?>) value;
+        } else {
+            collection = Collections.singleton(value);
+        }
+        return new SetFilter(field, collection, inclusive);
     }
 
 }

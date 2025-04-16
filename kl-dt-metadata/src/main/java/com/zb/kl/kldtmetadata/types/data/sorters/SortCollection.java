@@ -2,11 +2,13 @@ package com.zb.kl.kldtmetadata.types.data.sorters;
 
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
+import lombok.Getter;
 import org.json.JSONArray;
 import org.json.JSONException;
 
 import java.util.ArrayList;
 
+@Getter
 public final class SortCollection implements ISort {
     private final ArrayList<ISort> sorters = new ArrayList<ISort>();
 
@@ -39,6 +41,10 @@ public final class SortCollection implements ISort {
             return result;
         }
         return 0;
+    }
+
+    public int getSorterCount(){
+        return sorters.size();
     }
 
     @Override
