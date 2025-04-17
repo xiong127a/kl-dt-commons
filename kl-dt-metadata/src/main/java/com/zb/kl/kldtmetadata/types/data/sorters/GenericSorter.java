@@ -114,7 +114,7 @@ public final class GenericSorter implements ISort {
     }
 
     public JSONObject toJSON() throws JSONException {
-        return new JSONObject().put("fieldName", this._fieldName).putOpt("isAscending", (this._isAscending ? null : Boolean.valueOf(false))).putOpt("isCaseSensitive", (this._isCaseSensitive ? null : Boolean.valueOf(false)));
+        return new JSONObject().put("fieldName", this._fieldName).putOpt("isAscending", this._isAscending).putOpt("isCaseSensitive", (this._isCaseSensitive ? null : Boolean.FALSE));
     }
 
     @Override

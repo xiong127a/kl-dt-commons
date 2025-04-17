@@ -12,16 +12,13 @@ import java.util.ArrayList;
 public final class SortCollection implements ISort {
     private final ArrayList<ISort> sorters = new ArrayList<ISort>();
 
-    public void addSort(ISort sort) {
+    public SortCollection addSort(ISort sort) {
         this.sorters.add(sort);
+        return this;
     }
 
     public void clearSorts() {
         this.sorters.clear();
-    }
-
-    public ArrayList<ISort> getSorters() {
-        return this.sorters;
     }
 
     @Override
@@ -43,7 +40,7 @@ public final class SortCollection implements ISort {
         return 0;
     }
 
-    public int getSorterCount(){
+    public int getSorterCount() {
         return sorters.size();
     }
 

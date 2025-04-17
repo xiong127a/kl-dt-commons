@@ -31,18 +31,6 @@ public final class Query {
     public Query() {
     }
 
-    public boolean hasFilters() {
-        return this.hasFilters;
-    }
-
-    public boolean hasSorters() {
-        return this.hasSorters;
-    }
-
-    public boolean isUnparsed() {
-        return (this.query != null);
-    }
-
     public void parseQuery(DataSet dataSet) throws Exception {
         DataSchemaDefinition dataShape = (dataSet != null) ? dataSet.getSchema() : null;
         parseQuery(dataShape);
@@ -89,9 +77,18 @@ public final class Query {
     }
 
     public JSONObject toJSON() throws JSONException {
-        return (this.query != null) ? BasicJSON.deepClone(this.query) : (new JSONObject())
-                .putOpt("filters", (this.filters != null) ? this.filters.toJSON() : null)
-                .putOpt("sorters", (this.sorters != null) ? this.sorters.toJSONArray() : null);
+        if (this.query != null) {
+            return BasicJSON.deepClone(this.query);
+        }else{
+            JSONObject jsonObject = new JSONObject();
+            if (this.filters != null) {
+                jsonObject.putOpt("filters", this.filters.toJSON());
+            }
+            if (this.sorters != null) {
+                jsonObject.putOpt("sorters", this.sorters.toJSONArray());
+            }
+            return jsonObject;
+        }
     }
 
  /*

@@ -5,7 +5,9 @@ import com.alibaba.fastjson.JSON;
 import com.zb.kl.kldtmetadata.types.data.filters.IFilter;
 import com.zb.kl.kldtmetadata.types.data.sorters.GenericSorter;
 import com.zb.kl.kldtmetadata.types.data.sorters.SortCollection;
+import lombok.Getter;
 
+@Getter
 public abstract class QueryParamBase{
 
   protected SortCollection sortCollection;
@@ -19,11 +21,6 @@ public abstract class QueryParamBase{
   protected SortCollection getSortCollection() {
 
     return this.sortCollection;
-  }
-
-  public IFilter getFilter() {
-
-    return this.filter;
   }
 
   protected void setSort(SortCollection sortCollection) {

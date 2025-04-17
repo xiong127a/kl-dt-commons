@@ -2,8 +2,11 @@ package com.zb.kl.kldtmetadata.types.data.queries.queryparam;
 
 import com.zb.kl.kldtmetadata.types.data.filters.*;
 import com.zb.kl.kldtmetadata.types.data.queries.Query;
+import com.zb.kl.kldtmetadata.types.data.sorters.ISort;
+import com.zb.kl.kldtmetadata.types.data.sorters.SortCollection;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 
 public abstract class QueryParamList extends QueryParamBase {
@@ -154,6 +157,21 @@ public abstract class QueryParamList extends QueryParamBase {
         return this;
     }
 
+    public QueryParamList addSorter(ISort sort) {
+        if (sort == null) {
+            return this;
+        }
+        if (sort instanceof SortCollection sortCollection) {
+            ArrayList<ISort> sorters = sortCollection.getSorters();
+            if (!sorters.isEmpty()) {
+                sorters.forEach(this.sortCollection::addSort);
+            }
+        } else {
+            this.sortCollection.addSort(sort);
+        }
+        return this;
+    }
+
     @Override
     public QueryParamList addSorter(String field, Boolean isAscending) {
 
@@ -175,5 +193,9 @@ public abstract class QueryParamList extends QueryParamBase {
         }
 
         return query.toJSON();
+    }
+
+    public JSONObject toJsonNew (){
+        return getFilterCollection().toJSON();
     }
 }
