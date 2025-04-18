@@ -5,6 +5,7 @@ import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.json.JSONUtil;
 import com.google.common.collect.Lists;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
@@ -37,6 +38,9 @@ import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
@@ -645,7 +649,165 @@ public class DigitalTwinEntityService extends ResourceModel {
         if (dataSet.getData().isEmpty()) {
             return 0;
         }
-
         return (Integer) dataSet.getFirstRow().getValue("result");
     }
+
+    @KLServiceDefinition(code = "updateEntityAlias", name = "修改实体别名")
+    @KLServiceResult(code = "result", name = "修改结果", dataType = "STRING_ARRAY")
+    public List<String> updateEntityAlias(
+            @KLServiceParameter(code = "entityCode", name = "实体code", description = "过滤条件", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode,
+            @KLServiceParameter(code = "aliases", name = "别名数组", description = "别名数组", dataType = "STRING_ARRAY", extraInfos = {"isRequired:true"}) List<String> aliases) throws Exception {
+        if (entityCode == null || entityCode.isEmpty()) {
+            log.error("updateEntityAlias entityCode is null ");
+            throw new RuntimeException("updateEntityAlias entityCode is null  ");
+        }
+        if (aliases == null || aliases.isEmpty()) {
+            log.error("updateEntityAlias aliases is null");
+            throw new RuntimeException("updateEntityAlias aliases is null");
+        }
+        Date now = new Date();
+        Set<String> aliasSet = new HashSet<>();
+        List<DigitalTwinEntityAlias> aliaseList = aliasMapper.listByCode(entityCode);
+        if(!aliaseList.isEmpty()){
+            DigitalTwinEntityAlias entityAlias = aliaseList.get(0);
+            List<String> aList = aliaseList.stream().map(DigitalTwinEntityAlias::getAlias).toList();
+            for(String alias : aliases){
+                if(aList.contains(alias)){
+                    aliasSet.add(alias);
+                    continue;
+                }
+                // 别名已存在、别名与实体名称重复（需要查询实体表），则跳过
+                if (aliasMapper.getByAlias(alias) > 0 || digitalTwinEntityMapper.countByName(alias) > 0) {
+                    aliasSet.add(alias);
+                    continue;
+                }
+                setAliasMapper(entityAlias.getEntityId(), entityAlias.getEntityCode(), entityAlias.getEntityName(), alias, now);
+            }
+        }else{
+            DigitalTwinEntity entity = digitalTwinEntityMapper.queryEntityByCode(entityCode);
+            if(entity == null){
+                log.error("updateEntityAlias entityCode not entity object");
+                throw new RuntimeException("updateEntityAlias entityCode not entity object");
+            }
+            for(String alias : aliases){
+                // 别名已存在、别名与实体名称重复（需要查询实体表），则跳过
+                if (aliasMapper.getByAlias(alias) > 0 || digitalTwinEntityMapper.countByName(alias) > 0) {
+                    aliasSet.add(alias);
+                    continue;
+                }
+                setAliasMapper(entity.getId(), entity.getEntityCode(), entity.getEntityName(), alias, now);
+            }
+        }
+        return new ArrayList<>(aliasSet);
+    }
+
+    public void setAliasMapper(String id, String entityCode, String entityName, String alias, Date now){
+        DigitalTwinEntityAlias newEntityAlias = new DigitalTwinEntityAlias();
+        newEntityAlias.setEntityId(id);
+        newEntityAlias.setEntityCode(entityCode);
+        newEntityAlias.setEntityName(entityName);
+        newEntityAlias.setId(idWorker.nextId() + "");
+        newEntityAlias.setAlias(alias);
+        newEntityAlias.setCreateTime(now);
+        newEntityAlias.setUpdateTime(now);
+        aliasMapper.save(newEntityAlias);
+    }
+
+    @KLServiceDefinition(code = "organizationLinks", name = "获取实体所有组织链")
+    @KLServiceResult(code = "result", name = "组织链", dataType = "JSON")
+    public JSONArray organizationLinks(
+            @KLServiceParameter(code = "entityCode", name = "实体code", description = "过滤条件", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode) throws Exception {
+        if (entityCode == null || entityCode.isEmpty()) {
+            log.error("updateEntityAlias entityCode is null");
+            throw new RuntimeException("updateEntityAlias entityCode is null");
+        }
+        DigitalTwinEntity entity = digitalTwinEntityMapper.queryEntityByCode(entityCode);
+        if(entity == null){
+            log.error("updateEntityAlias entityCode not entity object");
+            throw new RuntimeException("updateEntityAlias entityCode not entity object");
+        }
+        if(entity.getOrganizationId() == null || entity.getOrganizationId().isEmpty()){
+            log.error("entity={} OrganizationId is null", entityCode);
+            throw new RuntimeException("updateEntityAlias entityCode not entity object");
+        }
+        List<DigitalTwinEntity> entities = digitalTwinEntityMapper.getTwinEntityByEntityType(entity.getAbilityCode(), 1, null);
+        Map<String, DigitalTwinEntity> map = entities.stream().collect(Collectors.toMap(DigitalTwinEntity::getId, v -> v));
+        System.out.println(JSONUtil.toJsonStr(map));
+
+        JSONArray nodeList = new JSONArray();
+        String[] organizationIds = entity.getOrganizationId().split(",");
+        for(String organizationId : organizationIds){
+            Node node = getOrganizationLinks(organizationId, map, null);
+            node = reverseNode(node);
+            nodeList.put(node);
+        }
+        return nodeList;
+    }
+
+    @Getter
+    @Setter
+    @AllArgsConstructor
+    public static class Node{
+        String id;
+        String code;
+        String name;
+        Node childNode;
+
+        public Node(String id, String code, String name) {
+            this.id = id;
+            this.code = code;
+            this.name = name;
+            this.childNode = null;
+        }
+
+        // 添加子节点的方法
+        public void addChild(Node child) {
+            this.setChildNode(child); // 设置当前节点为子节点的父节点
+        }
+    }
+
+    public Node reverseNode(Node head) {
+        Node prev = null;
+        Node current = head;
+        Node next = null;
+
+        while (current != null) {
+            next = current.getChildNode(); // 暂存下一个节点
+            current.setChildNode(prev);    // 反转指针
+            prev = current;               // prev 前移
+            current = next;               // current 前移
+        }
+
+        return prev; // prev 最终指向新的头节点
+    }
+
+    public Node getOrganizationLinks(String organizationId, Map<String, DigitalTwinEntity> map, Node node){
+        if(organizationId == null || !map.containsKey(organizationId)){
+            return null;
+        }
+        // 获取当前组织实体
+        DigitalTwinEntity orgEntity = map.get(organizationId);
+
+        if (orgEntity == null) {
+            return null;
+        }
+
+        // 创建当前节点
+        Node currentNode = new Node(orgEntity.getId(), orgEntity.getEntityCode(), orgEntity.getEntityName());
+
+        // 如果有父节点，则设置当前节点为其父节点的子节点
+        if (node != null) {
+            node.addChild(currentNode);
+        }
+
+        // 递归调用以处理下一级（实际上是向上构建）
+        String parentOrganizationId = orgEntity.getOrganizationId();
+        if (parentOrganizationId != null && !parentOrganizationId.isEmpty()) {
+            getOrganizationLinks(parentOrganizationId, map, currentNode);
+            return currentNode; // 返回父节点作为新的根节点
+        }
+        // 如果没有父节点，则当前节点就是根节点
+        return currentNode;
+    }
+
 }

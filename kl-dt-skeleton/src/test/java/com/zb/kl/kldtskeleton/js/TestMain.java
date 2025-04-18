@@ -1,19 +1,29 @@
 package com.zb.kl.kldtskeleton.js;
 
 import cn.hutool.core.io.FileUtil;
+import cn.hutool.json.JSONUtil;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtmetadata.types.data.queries.queryparam.QueryParam;
 import com.zb.kl.kldtmetadata.types.data.queries.queryparam.QueryParamList;
 import com.zb.kl.kldtmetadata.types.data.sorters.GenericSorter;
 import com.zb.kl.kldtmetadata.types.data.sorters.SortCollection;
 import com.zb.kl.kldtskeleton.functions.QueryParamUtilsLibrary;
 import com.zb.kl.kldtskeleton.managers.ResourceManager;
+import com.zb.kl.kldtskeleton.resource.entity.DigitalTwinEntityService;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.Setter;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.Script;
 import org.mozilla.javascript.Scriptable;
 import org.mozilla.javascript.ScriptableObject;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @Author: wyt
@@ -27,7 +37,7 @@ public class TestMain {
     private static JavaScriptWrapFactory wrapFactory = new JavaScriptWrapFactory();
 
     public static void main(String[] args) throws Exception {
-        test3();
+        test4();
     }
 
     /**
@@ -183,6 +193,85 @@ public class TestMain {
     }
 
     public record Mozilla(Context context, Scriptable scope){}
+
+
+    ObjectMapper objectMapper = new ObjectMapper();
+    public static void test4() throws Exception {
+
+        String json = """
+                {"6a33ddf3-687f-4e7f-bf52-4e0edca7b829":{"id":"6a33ddf3-687f-4e7f-bf52-4e0edca7b829","entityCode":"ENTITY_xuesheng_2_1","entityName":"学生-2-1","twinId":"a2c8d521d473471ba2aece630b8e9845","twinCode":"DT_organization","twinName":"组织","entityDataId":"DT_organization","abilityCode":"12416551122720","description":"","organizationId":"6d33c7df-9e19-41c9-ba8e-806877adc297","entityType":1,"generateType":2,"organizationCode":"ENTITY_banji_2","lineagesPath":"/DigitalTwin/DT_organization/","createTime":1744882567941,"updateTime":1744882567941},"858cae89-9972-4b25-bcc2-fd8e195b4748":{"id":"858cae89-9972-4b25-bcc2-fd8e195b4748","entityCode":"ENTITY_bianji","entityName":"班级","twinId":"a2c8d521d473471ba2aece630b8e9845","twinCode":"DT_organization","twinName":"组织","entityDataId":"DT_organization","abilityCode":"12416551122720","description":"","organizationId":"879028dd-bc98-43dc-b6ed-29690af4ce5b","entityType":1,"generateType":2,"organizationCode":"ENTITY_school1","lineagesPath":"/DigitalTwin/DT_organization/","createTime":1744882415491,"updateTime":1744882415491},"c239f63c-7514-419d-a925-cd7a9414d247":{"id":"c239f63c-7514-419d-a925-cd7a9414d247","entityCode":"ENTITY_xuesheng_1_1","entityName":"学生-1-1","twinId":"a2c8d521d473471ba2aece630b8e9845","twinCode":"DT_organization","twinName":"组织","entityDataId":"DT_organization","abilityCode":"12416551122720","description":"","organizationId":"c35aec48-f14a-4d8a-b511-05e7d38890c9","entityType":1,"generateType":2,"organizationCode":"ENTITY_banji_1","lineagesPath":"/DigitalTwin/DT_organization/","createTime":1744882519289,"updateTime":1744882519289},"6d33c7df-9e19-41c9-ba8e-806877adc297":{"id":"6d33c7df-9e19-41c9-ba8e-806877adc297","entityCode":"ENTITY_banji_2","entityName":"班级-2","twinId":"a2c8d521d473471ba2aece630b8e9845","twinCode":"DT_organization","twinName":"组织","entityDataId":"DT_organization","abilityCode":"12416551122720","description":"","organizationId":"858cae89-9972-4b25-bcc2-fd8e195b4748","entityType":1,"generateType":2,"organizationCode":"ENTITY_bianji","lineagesPath":"/DigitalTwin/DT_organization/","createTime":1744882472189,"updateTime":1744882472189},"c35aec48-f14a-4d8a-b511-05e7d38890c9":{"id":"c35aec48-f14a-4d8a-b511-05e7d38890c9","entityCode":"ENTITY_banji_1","entityName":"班级-1","twinId":"a2c8d521d473471ba2aece630b8e9845","twinCode":"DT_organization","twinName":"组织","entityDataId":"DT_organization","abilityCode":"12416551122720","description":"","organizationId":"858cae89-9972-4b25-bcc2-fd8e195b4748","entityType":1,"generateType":2,"organizationCode":"ENTITY_bianji","lineagesPath":"/DigitalTwin/DT_organization/","createTime":1744882447323,"updateTime":1744882447323},"879028dd-bc98-43dc-b6ed-29690af4ce5b":{"id":"879028dd-bc98-43dc-b6ed-29690af4ce5b","entityCode":"ENTITY_school1","entityName":"学校","twinId":"a2c8d521d473471ba2aece630b8e9845","twinCode":"DT_organization","twinName":"组织","entityDataId":"DT_organization","abilityCode":"12416551122720","description":"","organizationId":"","entityType":1,"generateType":2,"lineagesPath":"/DigitalTwin/DT_organization","createTime":1744194478895,"updateTime":1744194478895}}
+                """;
+        TestMain service = new TestMain();
+        Map<String, Object> map = service.objectMapper.readValue(json, new TypeReference<>() {});
+        Node node = service.getOrganizationLinks("858cae89-9972-4b25-bcc2-fd8e195b4748", map, null);
+        node = service.reverseNode(node);
+        System.out.println(JSONUtil.toJsonStr(node));
+    }
+
+    public Node getOrganizationLinks(String organizationId, Map<String, Object> map, Node node){
+        if(organizationId == null || !map.containsKey(organizationId)){
+            return null;
+        }
+        // 获取当前组织实体
+        DigitalTwinEntity orgEntity = objectMapper.convertValue(map.get(organizationId), DigitalTwinEntity.class); ;
+        if (orgEntity == null) {
+            return null;
+        }
+        // 创建当前节点
+        Node currentNode = new Node(orgEntity.getId(), orgEntity.getEntityCode(), orgEntity.getEntityName());
+
+        // 如果有父节点，则设置当前节点为其父节点的子节点
+        if (node != null) {
+            node.addChild(currentNode);
+        }
+
+        // 递归调用以处理下一级（实际上是向上构建）
+        String parentOrganizationId = orgEntity.getOrganizationId();
+        if (parentOrganizationId != null && !parentOrganizationId.isEmpty()) {
+            getOrganizationLinks(parentOrganizationId, map, currentNode);
+            return currentNode; // 返回父节点作为新的根节点
+        }
+
+        // 如果没有父节点，则当前节点就是根节点
+        return currentNode;
+    }
+
+    public Node reverseNode(Node head) {
+        Node prev = null;
+        Node current = head;
+        Node next = null;
+
+        while (current != null) {
+            next = current.getChildNode(); // 暂存下一个节点
+            current.setChildNode(prev);    // 反转指针
+            prev = current;               // prev 前移
+            current = next;               // current 前移
+        }
+
+        return prev; // prev 最终指向新的头节点
+    }
+
+    @Getter
+    @Setter
+    @AllArgsConstructor
+    public static class Node{
+        String id;
+        String code;
+        String name;
+        Node childNode;
+
+        public Node(String id, String code, String name) {
+            this.id = id;
+            this.code = code;
+            this.name = name;
+            this.childNode = null;
+        }
+
+        // 添加子节点的方法
+        public void addChild(Node child) {
+            this.setChildNode(child);
+        }
+    }
 
 }
 
