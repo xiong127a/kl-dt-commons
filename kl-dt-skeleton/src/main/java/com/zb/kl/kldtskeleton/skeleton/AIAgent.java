@@ -107,17 +107,21 @@ public class AIAgent extends DigitalTwin {
     private static final MagicAgentUserToolsMapper magicAgentUserToolsMapper = SpringContextUtil.getBean(MagicAgentUserToolsMapper.class);
     private final AiToolsManager aiToolsManager = AiToolsManager.getInstance();
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private ExecutorService executorService = Executors.newSingleThreadExecutor();
+    private ExecutorService executorService = Executors.newFixedThreadPool(3);
     @Getter
     @Setter
     private AgentState agentState;
+    // 会话id -> 线程id
+    private final Map<String, String> sessioThreadMap = new HashMap<>();
+    // 线程id -> 任务取消状态
+    private final Map<String, Boolean> threadCancelMap = new HashMap<>();
 
     private static final int MAX_STEPS = 20;
     private static final String STEP_FORMAT = "执行步骤 %d/%d\\n";
     private static final String STUCK_PROMPT = "Observed duplicate responses. Consider new strategies and avoid repeating ineffective paths already attempted.\\n";
 
     private boolean think(List<QASingle> copyQASingles, String llmCode, Message sysMessage, List<Map<String, Object>> funcList,
-                          QASingle qaSingle, Sinks.Many<String> eventSink) {
+                          QASingle qaSingle, Sinks.Many<String> eventSink, String sessionId) {
         DigitalSystem<?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
         if (llmDigitalSystem == null) {
             log.error("数据源实例[id={}]不存在", llmCode);
@@ -143,7 +147,15 @@ public class AIAgent extends DigitalTwin {
             params.setStringValue("content", JSON.toJSONString(llmReq));
 
             log.info("请求大模型的数据{}", JSON.toJSONString(llmReq));
+            if (this.threadCancelMap.getOrDefault(String.valueOf(Thread.currentThread().getId()), false)) {
+                log.info("任务已取消");
+                return true;
+            }
             dataSet = (DataSet) llmDigitalSystem.executeService("chatNoStreamOrigin", params);
+            if (this.threadCancelMap.getOrDefault(String.valueOf(Thread.currentThread().getId()), false)) {
+                log.info("任务已取消");
+                return true;
+            }
 
             if (dataSet == null) {
                 throw new IllegalStateException("大模型返回数据集为空");
@@ -258,8 +270,12 @@ public class AIAgent extends DigitalTwin {
         return count >= 2;
     }
 
-    private void interruptExecutionReturn(Sinks.Many<String> sink, String msg) {
+    private void interruptExecutionReturn(Sinks.Many<String> sink, String msg, String sessionId) {
         setAgentState(AgentState.IDLE);
+        String threadId = this.sessioThreadMap.remove(sessionId);
+        if (null != threadId){
+            this.threadCancelMap.remove(threadId);
+        }
         sink.tryEmitNext(msg);
         sink.tryEmitComplete();
         log.warn("任务处理中断结束，智能体置为空闲状态。");
@@ -298,7 +314,7 @@ public class AIAgent extends DigitalTwin {
             DataSet settingInfo = DataSet.fromJSON(new JSONObject(llmConfiguration.getSettingInfo()));
 
             List<Map<String, Object>> toolsList = generateFunctionCallTools(settingInfo, userId);
-            reAct(task, settingInfo, requestMemoryList, toolsList, null);
+            reAct(task, settingInfo, requestMemoryList, toolsList, null, sessionId);
         } catch (Exception e) {
             log.error("reAct出错", e);
             return null;
@@ -322,6 +338,21 @@ public class AIAgent extends DigitalTwin {
         return result;
     }
 
+    @KLServiceDefinition(code = "cancelTask", name = "取消任务", description = "取消任务")
+    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STREAM")
+    public void cancelTask(
+            @KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
+            @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
+            @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
+        log.info("取消任务:{} {} {}", task, userId, sessionId);
+
+        String treadId = this.sessioThreadMap.get(sessionId);
+        if (null != treadId) {
+            this.threadCancelMap.put(treadId, true);
+        }
+        setAgentState(AgentState.IDLE);
+    }
+
     @KLServiceDefinition(code = "executeTask", name = "流式回复用户提问", description = "流式回复用户提问")
     @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STREAM")
     public Flux<String> executeTask(
@@ -341,13 +372,13 @@ public class AIAgent extends DigitalTwin {
 
             LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
             if (storeInfo == null) {
-                interruptExecutionReturn(eventSink, "executeTask LocalStoreInfo is null\\n");
+                interruptExecutionReturn(eventSink, "executeTask LocalStoreInfo is null\\n", sessionId);
                 return eventSink.asFlux();
             }
 
             LLMConfiguration llmConfiguration = llmConfigurationMapper.getConfigurationByEntityCode(storeInfo.getEntityCode());
             if (llmConfiguration == null || StringUtils.isBlank(llmConfiguration.getSettingInfo())) {
-                interruptExecutionReturn(eventSink, "executeTask llmConfiguration is null\\n");
+                interruptExecutionReturn(eventSink, "executeTask llmConfiguration is null\\n", sessionId);
                 return eventSink.asFlux();
             }
             DataSet settingInfo = DataSet.fromJSON(new JSONObject(llmConfiguration.getSettingInfo()));
@@ -368,13 +399,14 @@ public class AIAgent extends DigitalTwin {
             eventSink.tryEmitNext("开始处理您的任务...\\n");
             final LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo();
             executorService.execute(() -> {
+                this.sessioThreadMap.put(sessionId, String.valueOf(Thread.currentThread().getId()));
                 List<QASingle> requestMemoryList = new ArrayList<>();
                 try {
                     ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
-                    reAct(task, settingInfo, requestMemoryList, toolsList, eventSink);
+                    reAct(task, settingInfo, requestMemoryList, toolsList, eventSink, sessionId);
                 } catch (Exception e) {
                     log.error("reAct出错", e);
-                    interruptExecutionReturn(eventSink, "reAct出错\\n");
+                    interruptExecutionReturn(eventSink, "reAct出错\\n", sessionId);
                 }
 
                 try {
@@ -388,7 +420,7 @@ public class AIAgent extends DigitalTwin {
             return eventSink.asFlux();
         } catch (Exception e) {
             log.error("组装工具信息、记忆信息失败", e);
-            interruptExecutionReturn(eventSink, "组装工具信息、记忆信息失败\\n");
+            interruptExecutionReturn(eventSink, "组装工具信息、记忆信息失败\\n", sessionId);
             return eventSink.asFlux();
         }
     }
@@ -419,16 +451,16 @@ public class AIAgent extends DigitalTwin {
     }
 
     private void reAct(String task, DataSet settingInfo, List<QASingle> requestMemoryList,
-                       List<Map<String, Object>> toolsList, Sinks.Many<String> eventSink) {
+                       List<Map<String, Object>> toolsList, Sinks.Many<String> eventSink, String sessionId) {
         int currentStep = 0;
         QASingle qaSingle;
         setAgentState(AgentState.RUNNING);
         Message nextStepPrompt = createMessage("user", settingInfo, "nextStepPrompt");
         try {
-            while (currentStep < MAX_STEPS && !AgentState.FINISHED.equals(getAgentState())) {
+            while (currentStep < MAX_STEPS && !AgentState.FINISHED.equals(getAgentState()) && !this.threadCancelMap.getOrDefault(String.valueOf(Thread.currentThread().getId()), false)) {
                 qaSingle = new QASingle();
                 try {
-                    handleStep(currentStep++, eventSink, qaSingle, task, toolsList, requestMemoryList, settingInfo, nextStepPrompt);
+                    handleStep(currentStep++, eventSink, qaSingle, task, toolsList, requestMemoryList, settingInfo, nextStepPrompt, sessionId);
                 } catch (Exception e) {
                     log.error("Step execution failed", e);
                     if (null != eventSink) {
@@ -449,7 +481,7 @@ public class AIAgent extends DigitalTwin {
                 requestMemoryList.add(qaSingle);
             }
         } finally {
-            handleCompletion(eventSink, currentStep);
+            handleCompletion(eventSink, currentStep, sessionId);
         }
     }
 
@@ -459,7 +491,7 @@ public class AIAgent extends DigitalTwin {
     }
 
     private void handleStep(int step, Sinks.Many<String> sink, QASingle qa, String task, List<Map<String, Object>> toolsList,
-                            List<QASingle> requestMemoryList, DataSet settingInfo, Message nextStepPrompt) throws Exception {
+                            List<QASingle> requestMemoryList, DataSet settingInfo, Message nextStepPrompt, String sessionId) throws Exception {
         // 系统提示词
         Message systemMessage = createMessage("system", settingInfo, "systemPrompt");
         // VLLM数据源
@@ -471,13 +503,13 @@ public class AIAgent extends DigitalTwin {
         }
         qa.addMessage(nextStepPrompt);
 
-        if (!think(requestMemoryList, vllmDatasource.getStringValue(), systemMessage, toolsList, qa, sink)) {
+        if (!think(requestMemoryList, vllmDatasource.getStringValue(), systemMessage, toolsList, qa, sink, sessionId)) {
             log.warn("think返回false，模型未返回需要调用的工具");
             if (null != sink) sink.tryEmitNext("步骤执行结束-不需要执行任何工具。\\n");
             return;
         }
 
-        if (!act(qa, sink)) {
+        if (!act(qa, sink, sessionId)) {
             buildAndReturn(qa, sink);
             log.warn("act返回false {}", qa.getLastMessage().getContent());
         }
@@ -490,15 +522,24 @@ public class AIAgent extends DigitalTwin {
         return null;
     }
 
-    private void handleCompletion(Sinks.Many<String> sink, int steps) {
+    private void handleCompletion(Sinks.Many<String> sink, int steps, String sessionId) {
         if (steps >= MAX_STEPS) {
             if (null != sink) sink.tryEmitNext("最多规划" + MAX_STEPS + "次\\n");
             log.warn("达到最大规划次数");
         }
 
-        if (null != sink) sink.tryEmitNext("任务处理结束。\\n");
+        if (null != sink) {
+            String threadId = String.valueOf(Thread.currentThread().getId());
+            if (this.threadCancelMap.getOrDefault(threadId, false)) {
+                sink.tryEmitNext("任务已取消。\\n");
+                this.threadCancelMap.remove(threadId);
+            } else {
+                sink.tryEmitNext("任务处理结束。\\n");
+            }
+        }
 
         setAgentState(AgentState.IDLE);
+        this.sessioThreadMap.remove(sessionId);
         if (null != sink) sink.tryEmitComplete();
     }
 
@@ -506,7 +547,7 @@ public class AIAgent extends DigitalTwin {
         return requestMemoryList.contains(qa) || AgentState.FINISHED.equals(getAgentState());
     }
 
-    private boolean act(QASingle qaSingle, Sinks.Many<String> eventSink) throws Exception {
+    private boolean act(QASingle qaSingle, Sinks.Many<String> eventSink, String sessionId) throws Exception {
         // 根据记忆判断规划迭代是否生成了工具调用信息
         if ("stop".equals(ThreadLocalUtil.getExtraInfo("finish_reason"))) {
             log.info("大模型建议停止，取记忆中最后一条数据作为结果返回");
@@ -569,6 +610,11 @@ public class AIAgent extends DigitalTwin {
                     }
                     kvCollection.setValue(param, value, DataType.lookup(fieldDefinition.getDataType()));
                 }
+            }
+
+            if (this.threadCancelMap.getOrDefault(String.valueOf(Thread.currentThread().getId()), false)) {
+                log.info("任务已取消");
+                return true;
             }
 
             ToolResult<?> toolResult = (ToolResult) aiToolEntity.executeService(functionName, kvCollection);

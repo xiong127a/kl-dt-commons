@@ -41,6 +41,14 @@ public final class EncryptionUtilsLibrary {
 
     private static byte[] INTERNAL_ENCRYPTION_KEY;
 
+    static {
+        try {
+            INTERNAL_ENCRYPTION_KEY = generateKey(128);
+        } catch (NoSuchAlgorithmException e) {
+            throw new RuntimeException(e.getMessage(), e);
+        }
+    }
+
     private EncryptionUtilsLibrary() {
         try {
             INTERNAL_ENCRYPTION_KEY = generateKey(128);
