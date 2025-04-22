@@ -273,7 +273,7 @@ public class AIAgent extends DigitalTwin {
     private void interruptExecutionReturn(Sinks.Many<String> sink, String msg, String sessionId) {
         setAgentState(AgentState.IDLE);
         String threadId = this.sessioThreadMap.remove(sessionId);
-        if (null != threadId){
+        if (null != threadId) {
             this.threadCancelMap.remove(threadId);
         }
         sink.tryEmitNext(msg);
@@ -314,9 +314,11 @@ public class AIAgent extends DigitalTwin {
             DataSet settingInfo = DataSet.fromJSON(new JSONObject(llmConfiguration.getSettingInfo()));
 
             List<Map<String, Object>> toolsList = generateFunctionCallTools(settingInfo, userId);
+            this.sessioThreadMap.put(sessionId, String.valueOf(Thread.currentThread().getId()));
             reAct(task, settingInfo, requestMemoryList, toolsList, null, sessionId);
         } catch (Exception e) {
             log.error("reAct出错", e);
+            this.sessioThreadMap.remove(sessionId);
             return null;
         }
 
@@ -335,6 +337,7 @@ public class AIAgent extends DigitalTwin {
         }
 
         log.info("任务执行结束[result={}]", result);
+        this.sessioThreadMap.remove(sessionId);
         return result;
     }
 
