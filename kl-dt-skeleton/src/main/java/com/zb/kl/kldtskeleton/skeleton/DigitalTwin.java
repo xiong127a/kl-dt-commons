@@ -78,10 +78,10 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @KLPropertyDefinitions(properties = {
-        @KLPropertyDefinition(code = "name", name = "孪生体名称", description = "DigitalTwin name", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
-        @KLPropertyDefinition(code = "showName", name = "展示名称", description = "DigitalTwin show name", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
-        @KLPropertyDefinition(code = "description", name = "描述", description = "DigitalTwin description", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
-        @KLPropertyDefinition(code = "parentName", name = "父孪生体名称", description = "Parent name of the DigitalTwin", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"})
+        @KLPropertyDefinition(code = "code", name = "编码", description = "编码", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
+        @KLPropertyDefinition(code = "name", name = "名称", description = "名称", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
+        @KLPropertyDefinition(code = "description", name = "描述", description = "描述", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
+        @KLPropertyDefinition(code = "parentName", name = "父智能体名称", description = "父智能体名称", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"})
 })
 @KLEventDefinitions(events = {
         @KLEventDefinition(code = Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT, name = "实体属性变化事件",
@@ -178,7 +178,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     private static final ObjectMapper objectMapper;
 
-    private static final Set<String> INNER_PROPERTIES;
+    private static final Set<String> innerProperties;
 
     /*DigitalTwin properties*/
     @Getter
@@ -237,11 +237,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     static {
-        INNER_PROPERTIES = new HashSet<>(4);
-        INNER_PROPERTIES.add("code");
-        INNER_PROPERTIES.add("name");
-        INNER_PROPERTIES.add("description");
-        INNER_PROPERTIES.add("parentName");
+        innerProperties = new HashSet<>(4);
+        innerProperties.add("code");
+        innerProperties.add("name");
+        innerProperties.add("description");
+        innerProperties.add("parentName");
 
         objectMapper = new ObjectMapper();
         objectMapper.registerModule(new JavaTimeModule());
@@ -340,7 +340,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     public static boolean isInnerProperty(String name) {
-        return INNER_PROPERTIES.contains(name);
+        return innerProperties.contains(name);
     }
 
     public static DataSet getRelationEntityCode(String sourceTwinCode, List<String> relationCodes) throws Exception {
@@ -874,7 +874,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @Override
     public boolean hasProperty(String propertyName) {
         //如果是内置属性
-        if (INNER_PROPERTIES.contains(propertyName)) {
+        if (innerProperties.contains(propertyName)) {
             return true;
         }
 
@@ -893,7 +893,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      */
     @Override
     public DataType getPropertyType(String propertyName) {
-        if (INNER_PROPERTIES.contains(propertyName)) {
+        if (innerProperties.contains(propertyName)) {
             return DataType.STRING;
         }
 
@@ -2256,7 +2256,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             if (ymlPropConfig.getNebulaEnabled()) {
                 List<TwinEntityPropertyDto> propertyList = Lists.newArrayList();
-                for (String innerProperty : INNER_PROPERTIES) {
+                for (String innerProperty : innerProperties) {
                     propertyList.add(TwinEntityPropertyDto.builder()
                             .propertyCode(innerProperty)
                             .propertyValue(getPropertyValue(innerProperty).getStringValue())
@@ -2977,7 +2977,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Argument[" + propertyName + "] can't be null or empty.");
         }
 
-        if (INNER_PROPERTIES.contains(propertyName)) {
+        if (innerProperties.contains(propertyName)) {
             return getInnerPropertyValue(propertyName);
         }
 
