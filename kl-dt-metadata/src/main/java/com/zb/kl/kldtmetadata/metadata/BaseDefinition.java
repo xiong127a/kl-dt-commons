@@ -13,8 +13,8 @@ import lombok.EqualsAndHashCode;
  * @author demo2
  * @since 2019-09-10
  */
-@EqualsAndHashCode(callSuper = true)
 @Data
+@EqualsAndHashCode(callSuper = true)
 public abstract class BaseDefinition extends BaseObject implements Cloneable {
 
     /**

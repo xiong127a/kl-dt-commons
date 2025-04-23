@@ -1109,24 +1109,25 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public DataSet executeService(String serviceCode, KVCollection params) throws Exception {
 
         //check environment
-        boolean isAddEntityReq = StringUtils.equals(ADD_TWIN_ENTITY_SERVICE, serviceCode);
-        if (!isAddEntityReq) {
+        if(!"filter".equals(serviceCode) && !"count".equals(serviceCode)){
+            boolean isAddEntityReq = StringUtils.equals(ADD_TWIN_ENTITY_SERVICE, serviceCode);
+            if (!isAddEntityReq) {
 
-            //如果是设置获取实体关系,则不校验能力中心code
-            if (!ENTITY_RELATED_SERVICE.contains(serviceCode)) {
-                if (!ThreadLocalUtil.isDigitalTwinInfoIntact()) {
+                //如果是设置获取实体关系,则不校验能力中心code
+                if (!ENTITY_RELATED_SERVICE.contains(serviceCode)) {
+                    if (!ThreadLocalUtil.isDigitalTwinInfoIntact()) {
 
-                    throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Execute base environment is not intact[" + ThreadLocalUtil.print() + "]");
+                        throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Execute base environment is not intact[" + ThreadLocalUtil.print() + "]");
+                    }
+                }
+
+            } else {
+
+                if (!ThreadLocalUtil.isIntact()) {
+                    throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Execute environment is not intact[" + ThreadLocalUtil.print() + "]");
                 }
             }
-
-        } else {
-
-            if (!ThreadLocalUtil.isIntact()) {
-                throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Execute environment is not intact[" + ThreadLocalUtil.print() + "]");
-            }
         }
-
         params = getKvCollection(serviceCode, params);
 
         IServiceHandler handler = serviceHandlerCollection.get(serviceCode);
@@ -2631,32 +2632,18 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return filterDataSet;
     }
 
-    private @NotNull Result getResult(String abilityCode, String organizationCode, String filter, Boolean recursive) {
-        TwinEntityQuery twinEntityQuery = new TwinEntityQuery();
-        twinEntityQuery.setAbilityCode(abilityCode);
-        if (null != recursive && recursive) {
-            // 如果递归查找，则根据血缘链字段查找
-            twinEntityQuery.setLineagesPath(this.getCode());
-        } else {
-            // 如果非递归查找，按照孪生体编码查找
-            twinEntityQuery.setTwinCode(this.getCode());
-        }
-        twinEntityQuery.setOrganizationCode(organizationCode);
-
-        List<DigitalTwinEntity> entityList = digitalTwinEntityMapper.getDigitalTwinEntityList(twinEntityQuery);
-
+    private Result getResult(String abilityCode, String organizationCode, String filter, Boolean recursive) {
         // 将字符串转换为IFilter对象
         FilterCollection filterCollection = null;
         String filterPropCodes = null;
+        Set<String> propCodes = new HashSet<>();
         if (null != filter && !filter.isEmpty()) {
             JSONObject jsonObject = JSONUtilities.readJSON(filter);
-            if (!jsonObject.has("filterPropCodes") || !jsonObject.has("filters") || !jsonObject.has("type")) {
+            if (!jsonObject.has("filters") || !jsonObject.has("type")) {
                 log.error("Specify the query attribute face and specify the filter criteria.");
-
                 throw CommonException.error("Specify the query attribute face and specify the filter criteria.");
             }
 
-            filterPropCodes = jsonObject.getString("filterPropCodes");
             String conditionType = jsonObject.getString("type");
 
             if ("AND".equalsIgnoreCase(conditionType)) {
@@ -2667,10 +2654,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             if (null == filterCollection) {
                 throw CommonException.error("Filtering inter-condition relationships should only be and or OR.");
             }
-
             JSONArray filters = jsonObject.getJSONArray("filters");
             if (!filters.isEmpty()) {
-
                 JSONObject filterJsonObject;
                 String filterType;
                 String fieldName;
@@ -2685,6 +2670,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     }
                     filterType = filterJsonObject.getString("type");
                     fieldName = filterJsonObject.getString("fieldName");
+                    String[] fieldNameArray = fieldName.split("#");
+                    if(fieldNameArray.length <= 1){
+                        log.error("propCode#fieldName={} format error", fieldName);
+                        throw CommonException.error("propCode#fieldName="+fieldName+" format error");
+                    }
+                    propCodes.add(fieldNameArray[0]);
 
                     switch (filterType) {
                         case "LT":
@@ -2763,8 +2754,38 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                             break;
                     }
                 }
+                if(!propCodes.isEmpty()){
+                    filterPropCodes = String.join(",", propCodes);
+                }
             }
         }
+        // 判断当前孪生体 是否有过滤条件上的属性
+        List<PropertyDefinition> propertyDefinitions = getTwinningDefinition().getProperties()
+                .stream()
+                .filter(propertyDefinition -> {
+                    if (!propCodes.isEmpty()) {
+                        return propCodes.contains(propertyDefinition.getCode());
+                    }
+                    return true;
+                }).toList();
+        if(propertyDefinitions.isEmpty()){
+            log.info("当前孪生体={}, 没有以上属性={}", this.getCode(), filterPropCodes);
+            return null;
+        }
+
+        TwinEntityQuery twinEntityQuery = new TwinEntityQuery();
+        twinEntityQuery.setAbilityCode(abilityCode);
+        if (null != recursive && recursive) {
+            // 如果递归查找，则根据血缘链字段查找
+            twinEntityQuery.setLineagesPath(this.getCode());
+        } else {
+            // 如果非递归查找，按照孪生体编码查找
+            twinEntityQuery.setTwinCode(this.getCode());
+        }
+        twinEntityQuery.setEntityType(2);
+        twinEntityQuery.setOrganizationCode(organizationCode);
+
+        List<DigitalTwinEntity> entityList = digitalTwinEntityMapper.getDigitalTwinEntityList(twinEntityQuery);
         return new DigitalTwin.Result(entityList, filterCollection, filterPropCodes);
     }
 
@@ -3265,6 +3286,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         // 查询符合条件的实体集合
         Result result = getResult(abilityCode, organizationCode, filter, recursive);
+        if(result == null){
+            return new DataSet();
+        }
 
         DataSet dataSet = new DataSet();
         List<PropertyDefinition> propertyDefinitions = getTwinningDefinition().getProperties()
@@ -3299,12 +3323,22 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 if (null != result.filterPropCodes()) {
                     DataSet allValues = getAllValues();
 
+                    System.out.println("allValues = " + allValues.toJSON());
+
                     // 将结果处理成 属性编码#字段编码 格式
                     if (allValues.getData().isEmpty()) {
                         continue;
                     }
 
                     DataSet filterDataSet = getPropFieldDataSet(Objects.requireNonNull(allValues.getData().getFirstRow()));
+
+                    System.out.println("filterPropCodes = " + result.filterPropCodes);
+                    try {
+                        System.out.println(filterDataSet.toJSON());
+                    } catch (Exception e) {
+                        throw new RuntimeException(e);
+                    }
+                    System.out.println("filterCollection = "+ result.filterCollection().toJSON());
 
                     filterDataSet.filterRows(result.filterCollection());
                     // 符合条件，添加到返回结果集
@@ -3378,7 +3412,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "recursive", name = "是否递归返回下位孪生体实体(默认false)", description = "是否递归返回下位孪生体实体(默认false)", dataType = "BOOLEAN",
                     extraInfos = {"isRequired:false"}) Boolean recursive) {
         Result result = getResult(abilityCode, organizationCode, filter, recursive);
-
+        if(result == null){
+            return 0;
+        }
         if (null == result.filterPropCodes) {
             return result.entityList.size();
         }

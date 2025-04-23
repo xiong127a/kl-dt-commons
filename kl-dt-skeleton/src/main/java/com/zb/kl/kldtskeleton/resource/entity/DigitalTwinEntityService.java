@@ -489,26 +489,11 @@ public class DigitalTwinEntityService extends ResourceModel {
             @KLServiceParameter(code = "recursive", name = "是否递归返回下位孪生体实体(默认false)", description = "是否递归返回下位孪生体实体(默认false)", dataType = "BOOLEAN",
                     extraInfos = {"isRequired:false"}) Boolean recursive
     ) throws Exception {
-        DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
-        if (null == digitalTwin) {
-            log.error("No twin instance[{}] was obtained.", twinCode);
 
-            return new DataSet();
-        }
+        List<String> twinCodeList = getTwinCodeList(abilityCode, organizationCode, twinCode);
 
-        // digitalTwin#getAllValues方法中propName2AspectCollection 远程digitalTwin没办法初始化
-//        digitalTwin.filter(abilityCode, organizationCode, selectPropCodes, filter, maxResultCount);
-
-        KVCollection kvCollection = new KVCollection();
-        kvCollection.put("abilityCode", new BasicString(abilityCode));
-        kvCollection.put("organizationCode", new BasicString(organizationCode));
-        kvCollection.put("selectPropCodes", new BasicArray(selectPropCodes, DataType.STRING));
-        kvCollection.put("filter", new BasicString(filter));
-        kvCollection.put("maxResultCount", new BasicInteger(maxResultCount));
+        KVCollection kvCollection = getKVCollection(abilityCode, organizationCode, selectPropCodes, filter, maxResultCount, fillExtraInfo, recursive);
         kvCollection.put("notLimitCount", new BasicBoolean(notLimitCount));
-        kvCollection.put("fillExtraInfo", new BasicBoolean(fillExtraInfo));
-        kvCollection.put("recursive", new BasicBoolean(recursive));
-
         if (null != sortCondition) {
             JSONArray jsonArray = JSONUtilities.createJSONArray();
             for (JSONObject jsonObject : sortCondition) {
@@ -517,7 +502,52 @@ public class DigitalTwinEntityService extends ResourceModel {
             kvCollection.put("sortCondition", new BasicJSONArray(jsonArray));
         }
 
-        return digitalTwin.executeService("filter", kvCollection);
+        DataSet filterResult = new DataSet();
+        entityPropFilter(twinCodeList, kvCollection, filterResult);
+        return filterResult;
+    }
+
+    public void entityPropFilter(List<String> twinCodeList, KVCollection kvCollection, DataSet filterResult) throws Exception {
+        for(String tCode : twinCodeList){
+            DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(tCode);
+            if (null == digitalTwin) {
+                log.error("No twin instance[{}] was obtained.", tCode);
+                continue;
+            }
+            DataSet result = digitalTwin.executeService("filter", kvCollection);
+            // 设置filterResult schema
+            if(filterResult.isEmpty() && result != null && !result.isEmpty()){
+                filterResult.setSchema(result.getSchema());
+            }
+            if(result != null && result.rowCount() > 0){
+                filterResult.addRowsFrom(result, false);
+            }
+        }
+    }
+
+    public KVCollection getKVCollection(String abilityCode, String organizationCode, List<String> selectPropCodes, String filter, Integer maxResultCount, Boolean fillExtraInfo, Boolean recursive){
+        KVCollection kvCollection = new KVCollection();
+        kvCollection.put("abilityCode", new BasicString(abilityCode));
+        kvCollection.put("organizationCode", new BasicString(organizationCode));
+        kvCollection.put("selectPropCodes", new BasicArray(selectPropCodes, DataType.STRING));
+        kvCollection.put("filter", new BasicString(filter));
+        kvCollection.put("maxResultCount", new BasicInteger(maxResultCount));
+        kvCollection.put("fillExtraInfo", new BasicBoolean(fillExtraInfo));
+        kvCollection.put("recursive", new BasicBoolean(recursive));
+        return kvCollection;
+    }
+
+    public List<String> getTwinCodeList(String abilityCode, String organizationCode, String twinCode){
+        TwinEntityQuery twinEntityQuery = new TwinEntityQuery();
+        twinEntityQuery.setEntityType(2);
+        twinEntityQuery.setAbilityCode(abilityCode);
+        if(StrUtil.isNotEmpty(organizationCode)){
+            twinEntityQuery.setOrganizationCode(organizationCode);
+        }
+        if(StrUtil.isNotEmpty(twinCode)){
+            twinEntityQuery.setTwinCode(twinCode);
+        }
+        return digitalTwinEntityMapper.getEntityTwinCode(twinEntityQuery);
     }
 
     @KLServiceDefinition(code = "pageFilter", name = "根据孪生体各属性面字段当前值，分页筛选过滤实体")
@@ -541,26 +571,20 @@ public class DigitalTwinEntityService extends ResourceModel {
                     extraInfos = {"isRequired:true"}) Long pageNum,
             @KLServiceParameter(code = "pageSize", name = "每页展示数量", description = "每页展示数量", dataType = "LONG",
                     extraInfos = {"isRequired:true"}) Long pageSize) throws Exception {
-        DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
-        if (null == digitalTwin) {
-            log.error("No twin instance[{}] was obtained.", twinCode);
 
+        List<String> twinCodeList = getTwinCodeList(abilityCode, organizationCode, twinCode);
+
+        KVCollection params = getKVCollection(abilityCode, organizationCode, selectPropCodes, filter, 10000, true, recursive);
+
+        params.put("limitCount", new BasicBoolean(Boolean.FALSE));
+        params.put("sortField", new BasicString(sortField));
+
+        DataSet filterResult = new DataSet();
+        // 过滤twinCodeList孪生体属性面数据
+        entityPropFilter(twinCodeList, params, filterResult);
+        if(filterResult.rowCount() == 0){
             return null;
         }
-
-        KVCollection params = new KVCollection();
-        params.put("abilityCode", new BasicString(abilityCode));
-        params.put("organizationCode", new BasicString(organizationCode));
-        params.put("selectPropCodes", new BasicArray(selectPropCodes, DataType.STRING));
-        params.put("filter", new BasicString(filter));
-        params.put("sortField", new BasicString(sortField));
-        params.put("maxResultCount", new BasicInteger(10000));
-        params.put("limitCount", new BasicBoolean(Boolean.FALSE));
-        params.put("fillExtraInfo", new BasicBoolean(Boolean.TRUE));
-        params.put("recursive", new BasicBoolean(recursive));
-
-        DataSet filterResult = digitalTwin.executeService("filter", params);
-
         JSONObject result = new JSONObject();
         result.put("pageNum", pageNum);
         result.put("pageSize", pageSize);

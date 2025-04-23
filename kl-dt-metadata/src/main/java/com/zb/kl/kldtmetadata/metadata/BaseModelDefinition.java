@@ -1,9 +1,9 @@
 package com.zb.kl.kldtmetadata.metadata;
 
 import com.zb.kl.kldtmetadata.metadata.annotations.KLUnvalid;
-import com.zb.kl.kldtmetadata.types.LLMType;
 import com.zb.kl.kldtmetadata.types.ModelType;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,6 +15,7 @@ import java.util.List;
  * @since 2024-01-09
  */
 @Data
+@EqualsAndHashCode(callSuper = true)
 public class BaseModelDefinition extends BaseDefinition {
 
     protected String category;

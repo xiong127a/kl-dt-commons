@@ -105,7 +105,7 @@ public class DataSet implements Serializable, Cloneable {
 
     public boolean isEmpty() {
 
-        return schema.getFields().size() == 0;
+        return schema.getFields().isEmpty();
     }
 
     public int addField(FieldDefinition field) {
@@ -161,7 +161,7 @@ public class DataSet implements Serializable, Cloneable {
 
         for (KVCollection row : table.getData()) {
 
-            if (clone.booleanValue()) {
+            if (clone) {
 
                 data.add(row.clone());
 

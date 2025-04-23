@@ -5,23 +5,24 @@ import cn.hutool.json.JSONUtil;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtmetadata.types.data.filters.IFilter;
 import com.zb.kl.kldtmetadata.types.data.queries.queryparam.QueryParam;
 import com.zb.kl.kldtmetadata.types.data.queries.queryparam.QueryParamList;
 import com.zb.kl.kldtmetadata.types.data.sorters.GenericSorter;
 import com.zb.kl.kldtmetadata.types.data.sorters.SortCollection;
 import com.zb.kl.kldtskeleton.functions.QueryParamUtilsLibrary;
 import com.zb.kl.kldtskeleton.managers.ResourceManager;
-import com.zb.kl.kldtskeleton.resource.entity.DigitalTwinEntityService;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
+import org.json.JSONObject;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.Script;
 import org.mozilla.javascript.Scriptable;
 import org.mozilla.javascript.ScriptableObject;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -37,7 +38,7 @@ public class TestMain {
     private static JavaScriptWrapFactory wrapFactory = new JavaScriptWrapFactory();
 
     public static void main(String[] args) throws Exception {
-        test4();
+        test3();
     }
 
     /**
@@ -92,8 +93,8 @@ public class TestMain {
 //        queryParam = QueryParamUtilsLibrary.createNotInQueryParam(mozilla.context, mozilla.scope, new Object[]{"name", List.of("小红","小张","小李")}, null);
 //        System.out.println("createNotInQueryParam = "+queryParam.toJson());
 //
-//        queryParam = QueryParamUtilsLibrary.createLikeQueryParam(mozilla.context, mozilla.scope, new Object[]{"name", "%小%"}, null);
-//        System.out.println("createLikeQueryParam = "+queryParam.toJson());
+        queryParam = QueryParamUtilsLibrary.createLikeQueryParam(mozilla.context, mozilla.scope, new Object[]{"name", "%小%"}, null);
+        System.out.println("createLikeQueryParam = "+queryParam.toJson());
 //        queryParam = QueryParamUtilsLibrary.createNotLikeQueryParam(mozilla.context, mozilla.scope, new Object[]{"name", "%小%"}, null);
 //        System.out.println("createNotLikeQueryParam = "+queryParam.toJson());
 
@@ -121,13 +122,13 @@ public class TestMain {
             add("createGreaterThenQueryParam");
             add("createQueryParamListWithAND");
             add("createQueryParamListWithOR");
-
             add("createSortCollection");
             add("createGenericSorter");
         }
     };
 
     public static void test3() throws Exception {
+        String aa = "{\"filterPropCodes\": \"PROP_yinyong\",\t\"filters\": [{\"fieldName\": \"Attr_speed\",\"type\": \"GT\",\"value\": 23,\"caseSensitive\" : false},{\"fieldName\": \"Attr_444\",\"values\": [\"4444\"],\"type\": \"IN\",\"inclusive\": true,\"caseSensitive\" : false}],\"type\": \"AND\"}";
         Mozilla mozilla = getScope();
         // 设置一个字符串属性
         ScriptableObject.putProperty(mozilla.scope, "name", "Alice");
@@ -273,5 +274,22 @@ public class TestMain {
         }
     }
 
+
+    public static void test5() throws Exception {
+        String propJson = """
+                {"schema":[{"code":"PROP_qiangyinyong#Attr_latitude","dataType":"DOUBLE","name":"纬度","description":"","ordinal":0},{"code":"PROP_qiangyinyong#Attr_longitude","dataType":"DOUBLE","name":"经度","description":"","ordinal":0},{"code":"PROP_qiangyinyong#Attr_ontinuouscoordinates","dataType":"JSON_ARRAY","name":"连续坐标","description":"","ordinal":0},{"code":"PROP_yinyong#Attr_speed","dataType":"STRING","name":"射速","description":"","ordinal":0},{"code":"PROP_yinyong#Attr_444","dataType":"STRING","name":"333","description":"","ordinal":0},{"code":"PROP_yinyong#Attr_hangju","dataType":"STRING","name":"航距","description":"","ordinal":0},{"code":"PROP_ruoyinyong#Attr_333","dataType":"STRING","name":"333","description":"","ordinal":0},{"code":"PROP_ruoyinyong#Attr_long","dataType":"INT","name":"纬度","description":"long","ordinal":0},{"code":"PROP_ruoyinyong#Attr_height","dataType":"INT","name":"高度","description":"","ordinal":0},{"code":"PROP_ruoyinyong#Attr_dv","dataType":"STRING","name":"经度","description":"","ordinal":0}],"data":[{"PROP_qiangyinyong#Attr_latitude":33.568424,"PROP_yinyong#Attr_speed":"1111","PROP_yinyong#Attr_444":"4444","PROP_qiangyinyong#Attr_longitude":104.364785,"PROP_yinyong#Attr_hangju":"5555"}]}
+                """;
+        JSONObject jsonObject = new JSONObject(propJson);
+        DataSet dataSet = DataSet.fromJSON(jsonObject);
+
+        Mozilla mozilla = getScope();
+        QueryParamList queryParamList = QueryParamUtilsLibrary.createQueryParamListWithAND(mozilla.context, mozilla.scope, new Object[]{}, null);
+        QueryParam qp = QueryParamUtilsLibrary.createEqualQueryParam(mozilla.context, mozilla.scope, new Object[]{"PROP_yinyong#Attr_speed", "1111"}, null);
+        QueryParam qp1 = QueryParamUtilsLibrary.createInQueryParam(mozilla.context, mozilla.scope, new Object[]{"PROP_yinyong#Attr_444", List.of("4444")}, null);
+        queryParamList.addQueryParam(qp).addQueryParam(qp1);
+        IFilter filter = queryParamList.getFilter();
+        dataSet.filterRows(filter);
+        System.out.println(dataSet.toJSON());
+    }
 }
 
