@@ -70,11 +70,12 @@ public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam> i
      */
     @KLServiceDefinition(code = "chatNoStreamOrigin", name = "chatNoStreamOrigin", description = "非流式交互返回完整数据")
     @KLServiceResult(code = "result", name = "result", dataType = "JSON", description = "LLM返回结果")
-    public JSONObject chatNoStreamOrigin(@KLServiceParameter(code = "content", name = "content", dataType = "STRING", extraInfos = {"isRequired: true"}) String content) {
+    public JSONObject chatNoStreamOrigin(@KLServiceParameter(code = "content", name = "content", dataType = "STRING", extraInfos = {"isRequired: true"}) String content,
+                                         @KLServiceParameter(code = "tools", name = "tools", dataType = "STRING", extraInfos = {"isRequired: false"}) String tools) {
         if (!this.checkParams(content)) {
             throw new RuntimeException("Parameter content cannot be empty!,e.g. :你好，介绍下你自己 ");
         }
-        return llmServer.chatNoStreamOrigin(content);
+        return llmServer.chatNoStreamOrigin(content, tools);
     }
 
     /**

@@ -39,10 +39,14 @@ public class LlmServer {
         this.okHttpClient = new OkHttpClient.Builder()
                 .connectionPool(new ConnectionPool(100, 5, TimeUnit.MINUTES)) // 设置连接池
                 .connectTimeout(30, TimeUnit.SECONDS) // 连接超时时间
-                .readTimeout(180, TimeUnit.SECONDS) // 读取超时时间
+                .readTimeout(300, TimeUnit.SECONDS) // 读取超时时间
                 .writeTimeout(60, TimeUnit.SECONDS) // 写入超时时间
                 .build();
 
+    }
+
+    private Request createLlmRequest(String urlString, Boolean streamFlag, String content) {
+        return createLlmRequest(urlString, streamFlag, content, null);
     }
 
     /**
@@ -52,7 +56,7 @@ public class LlmServer {
      * @param content 格式：[{\"role\":\"user\",\"content\":\"" + content + "\"}]
      * @return
      */
-    private Request createLlmRequest(String urlString, Boolean streamFlag, String content) {
+    private Request createLlmRequest(String urlString, Boolean streamFlag, String content, String tools) {
         try {
             //默认为非流式
             if (streamFlag == null) {
@@ -71,12 +75,16 @@ public class LlmServer {
             if (StrUtil.isNotEmpty(customParam.getMaxTokens())) {
                 requestBodyBuilder.append("\"max_tokens\": ").append(customParam.getMaxTokens()).append(", ");
             }
+            if (null != tools) {
+                requestBodyBuilder.append("\"tools\": ").append(tools).append(", ");
+            }
             requestBodyBuilder.append("\"model\": \"").append(customParam.getModel()).append("\", ");
             requestBodyBuilder.append("\"messages\": ").append(content).append("}");
 
             String requestBody = requestBodyBuilder.toString();
             MediaType mediaType = MediaType.parse("application/json");
             RequestBody body = RequestBody.create(requestBody, mediaType);
+            log.info("createLlmRequest requestBody={}", requestBody);
             return new Request.Builder()
                     .url(urlString)
                     .post(body)
@@ -182,7 +190,7 @@ public class LlmServer {
      * @param content
      * @return
      */
-    public JSONObject chatNoStreamOrigin(String content) {
+    public JSONObject chatNoStreamOrigin(String content, String tools) {
         JSONObject jsonObject;
 
         String chatUrlString;
@@ -193,7 +201,7 @@ public class LlmServer {
 
         //当前用户提问
 //        String currentUserContent = "{\"role\":\"user\",\"content\":\"" + content + "\"}";
-        Request request = createQWLlmRequest(chatUrlString, false, content);
+        Request request = createLlmRequest(chatUrlString, false, content, tools);
         if (request == null) {
             log.error("创建llm请求失败");
             return null;

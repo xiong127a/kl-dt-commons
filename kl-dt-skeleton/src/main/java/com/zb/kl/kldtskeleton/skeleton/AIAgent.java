@@ -137,20 +137,17 @@ public class AIAgent extends DigitalTwin {
             }
         }
         allMessages.addAll(BeanUtil.copyToList(qaSingle.getMessages(), Message.class));
-
-        LLMReq llmReq = new LLMReq();
-        llmReq.setMessages(allMessages);
-        llmReq.setTools(funcList);
         DataSet dataSet;
         try {
             KVCollection params = new KVCollection();
-            params.setStringValue("content", JSON.toJSONString(llmReq));
+            params.setStringValue("content", JSON.toJSONString(allMessages));
+            params.setStringValue("tools", JSON.toJSONString(funcList));
 
-            log.info("请求大模型的数据{}", JSON.toJSONString(llmReq));
             if (this.threadCancelMap.getOrDefault(String.valueOf(Thread.currentThread().getId()), false)) {
                 log.info("任务已取消");
                 return true;
             }
+            log.info("请求大模型的数据{}", JSON.toJSONString(params));
             dataSet = (DataSet) llmDigitalSystem.executeService("chatNoStreamOrigin", params);
             if (this.threadCancelMap.getOrDefault(String.valueOf(Thread.currentThread().getId()), false)) {
                 log.info("任务已取消");
@@ -971,13 +968,5 @@ public class AIAgent extends DigitalTwin {
         }
         dataSet.addRow(buildResult(true, "修改成功！！"));
         return dataSet;
-    }
-
-    @Setter
-    @Getter
-    static class LLMReq {
-        private String model = "QwQ-32B";
-        private List<Message> messages = new ArrayList<>();
-        private List<Map<String, Object>> tools = new ArrayList<>();
     }
 }
