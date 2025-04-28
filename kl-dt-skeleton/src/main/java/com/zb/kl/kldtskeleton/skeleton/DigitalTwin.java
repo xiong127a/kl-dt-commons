@@ -1808,12 +1808,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return getTemplateName();
     }
 
-    @KLServiceDefinition(code = "getEntityCode", name = "获取实体编码", description = "获取实体编码")
-    @KLServiceResult(code = "result", name = "实体编码", description = "获取实体编码", dataType = "STRING")
-    public String getEntityCode() {
-        return ThreadLocalUtil.getEntityCode();
-    }
-
     /**
      * 获取孪生体实体的实体血缘
      * @param twinCode 孪生体编码
