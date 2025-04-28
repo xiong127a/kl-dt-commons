@@ -794,10 +794,6 @@ public class AIAgent extends DigitalTwin {
             dataSet.addRow(buildResult(false, "entityCode = " + entityCode + " 已存在"));
             return dataSet;
         }
-//        if (digitalTwinEntityMapper.countByName(entityName) > 0) {
-//            dataSet.addRow(buildResult(false, "entityName = " + entityName + " 已存在"));
-//            return dataSet;
-//        }
 
         String id = idWorker.nextId() + "";
         try {
@@ -956,7 +952,8 @@ public class AIAgent extends DigitalTwin {
                             .setRelationName(relationName)
                             .setOrganizationId(id)
                             .setCreateTime(dateTime)
-                            .setUpdateTime(dateTime);
+                            .setUpdateTime(dateTime)
+                            .setUserId(entity.getUserId());
                     entityRelationMapper.save(entityRelation);
                 }
             }
