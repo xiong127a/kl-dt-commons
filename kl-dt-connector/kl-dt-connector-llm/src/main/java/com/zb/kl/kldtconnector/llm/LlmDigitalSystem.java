@@ -64,7 +64,6 @@ public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam> i
     }
 
     /**
-     * QwQ-32B 调用接口
      * @param content，格式：用户提问，格式：[{"role":"user","content":"写一个斐波那契数列"}]
      * @return
      */
