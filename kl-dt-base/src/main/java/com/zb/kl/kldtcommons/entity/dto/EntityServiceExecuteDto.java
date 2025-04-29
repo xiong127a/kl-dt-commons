@@ -26,4 +26,10 @@ public class EntityServiceExecuteDto {
     private Integer type;
 
     private String params;
+
+    private String targetTwinCode;
+
+    private Boolean recursive;
+
+    private Boolean includeDeleted;
 }

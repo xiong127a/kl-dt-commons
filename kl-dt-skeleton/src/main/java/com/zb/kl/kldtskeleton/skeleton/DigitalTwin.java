@@ -6,6 +6,7 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -369,40 +370,45 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         if (includeDeleted == null) {
             includeDeleted = false;
         }
-        String finalTargetTwinCode = targetTwinCode;
+        log.info("buildAssociationKvCollection targetTwinCode={}, recursive={}, includeDeleted={}", targetTwinCode, recursive, includeDeleted);
         List<AssociationEntity.RelatedEntity> filterEntityList = new ArrayList<>();
         // 过滤出目标孪生体
-        AssociationEntity.RelatedEntity targetRelatedEntity = associationEntity.getRelatedEntities().stream()
-                .map(relatedEntity -> {
-                    String twinCode = null;
-                    DigitalTwinEntity entity = digitalTwinEntityMapper.queryEntityByCode(relatedEntity.getRelationEntityCode());
-                    if (entity != null) {
-                        twinCode = entity.getTwinCode();
-                        relatedEntity.setRelationEntityId(entity.getId());
-                    } else {
-                        BuilderTwinning builderTwinning = builderTwinningMapper.selectById(relatedEntity.getRelationTwinId());
-                        if (builderTwinning != null) {
-                            twinCode = builderTwinning.getCode();
-                        }
-                    }
-                    return new AbstractMap.SimpleEntry<>(relatedEntity, twinCode); // 创建键值对
-                })
-                .filter(entry -> finalTargetTwinCode.equals(entry.getValue())) // 过滤出值等于 targetTwinCode 的键值对
-                .map(Map.Entry::getKey)// 提取键值对中的键 (relatedEntity)
-                .findFirst() // 找到第一个匹配的键
-                .orElse(null); // 如果没有找到匹配的键，返回 null
-        if(targetRelatedEntity != null){
-            filterEntityList.add(targetRelatedEntity);
+        for(AssociationEntity.RelatedEntity relatedEntity : associationEntity.getRelatedEntities()){
+            String twinCode = null;
+            DigitalTwinEntity entity = digitalTwinEntityMapper.queryEntityByCode(relatedEntity.getRelationEntityCode());
+            if (entity != null) {
+                twinCode = entity.getTwinCode();
+                relatedEntity.setRelationEntityId(entity.getId());
+            } else {
+                BuilderTwinning builderTwinning = builderTwinningMapper.selectById(relatedEntity.getRelationTwinId());
+                if (builderTwinning != null) {
+                    twinCode = builderTwinning.getCode();
+                }
+            }
+            log.info("entityCode: {}, twinCode = {}", relatedEntity.getRelationEntityCode(), twinCode);
+            if(StrUtil.isEmpty(twinCode)){
+                continue;
+            }
+            if(targetTwinCode.equals(twinCode)){
+                log.info("targetTwinCode: {}, twinCode = {}", targetTwinCode, twinCode);
+                log.info("targetRelatedEntity11111 {}", JSONUtil.toJsonStr(relatedEntity));
+                filterEntityList.add(relatedEntity);
+            }
+        }
+        log.info("targetRelatedEntity: {}", JSONUtil.toJsonStr(filterEntityList));
+        if(!filterEntityList.isEmpty()){
             if(recursive){
                 try {
                     // 过滤出目标孪生体的所有关联孪生体
-                    findRelatedLineagesTwinEntity(associationEntity.getRelatedEntities(), filterEntityList, finalTargetTwinCode, includeDeleted);
+                    findRelatedLineagesTwinEntity(associationEntity.getRelatedEntities(), filterEntityList, targetTwinCode, includeDeleted);
                 }catch (Exception e){
                     log.error("findRelatedLineagesTwinEntity error !", e);
                     throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("findRelatedLineagesTwinEntity error [%s]", e.getMessage()));
                 }
             }
         }
+
+        log.info("filterEntityList: {}", JSONUtil.toJsonStr(filterEntityList));
         KVCollection kvCollection = new KVCollection();
         kvCollection.put("relationCode", new BasicString(associationEntity.getRelationCode()));
         kvCollection.put("relationName", new BasicString(associationEntity.getRelationName()));
@@ -434,12 +440,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     twinCode = builderTwinning.getCode();
                 }
             }
+            log.info("twinCode: {}, parentTwinCode = {}", twinCode, parentTwinCode);
             if(parentTwinCode.equals(twinCode)){
                 continue;
             }
             // 查询孪生体的血缘
             List<String> targetEntityLineages = getEntityReferences(twinCode, "lineages");
             // 判断血缘中是否包含上级孪生体
+            log.info("targetEntityLineages: {}", targetEntityLineages);
             if(CollUtil.isNotEmpty(targetEntityLineages) && targetEntityLineages.contains(parentTwinCode)){
                 // 是否返回已删除实体 默认false
                 if(!includeDeleted && entity != null){
@@ -2348,6 +2356,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 if (StrUtil.isNotEmpty(organizationId)) {
                     String[] organizationIds = organizationId.split(",");
                     for (String id : organizationIds) {
+                        if(id == null || "".equals(id.trim())){
+                            continue;
+                        }
                         saveEntityRelation(entityId, entityCode, entityName, entityType, id, abilityCode, dateTime, relationCode, relationName);
                     }
                 } else {

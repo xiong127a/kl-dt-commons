@@ -219,6 +219,9 @@ public class DigitalTwinEntityService extends ResourceModel {
                 entityRelationMapper.deleteByEntityAbilityCode(preEntityCode, preAbilityCode);
                 String[] organizationIds = organizationId.split(",");
                 for (String id : organizationIds) {
+                    if(id == null || "".equals(id.trim())){
+                        continue;
+                    }
                     DigitalTwinEntityRelation entityRelation = new DigitalTwinEntityRelation();
                     entityRelation.setId(idWorker.nextId() + "")
                             .setEntityId(entityId)
