@@ -96,6 +96,8 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             fillEventDefinition(baseModelDefinition, clazz);
             // 添加订阅
             fillSubscriptionDefinition(baseModelDefinition, clazz);
+            // 添加关系
+            fillRelationDefinition(baseModelDefinition, clazz);
 
             //TODO:
             if (includeSuperClasses) {
@@ -295,5 +297,32 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
         return fields;
     }
 
+    public void fillRelationDefinition(D baseModelDocument, Class<? extends T> clazz){
+        KLRelationDefinitions relationDefinitions = clazz.getAnnotation(KLRelationDefinitions.class);
+        if (Objects.isNull(relationDefinitions)) {
+            return;
+        }
+        for (KLRelationDefinition relationDefinition : relationDefinitions.relations()) {
+            RelationshipDefinition relDef = new RelationshipDefinition();
+            relDef.setId(relationDefinition.id());
+            relDef.setCode(relationDefinition.code());
+            relDef.setName(relationDefinition.name());
+            relDef.setDescription(relationDefinition.description());
+            relDef.setLinkType(relationDefinition.linkType());
+            relDef.setModelId(relationDefinition.modelId());
+            relDef.setModelCode(relationDefinition.modelCode());
+            relDef.setModelName(relationDefinition.modelName());
+            relDef.setModelType(relationDefinition.modelType());
+            relDef.setMemberType(relationDefinition.memberType());
+            relDef.setMemberName(relationDefinition.memberName());
+            relDef.setRelationshipType(relationDefinition.relationshipType());
+            relDef.setSourceType(relationDefinition.sourceType().name());
+            relDef.setSourceCode(relationDefinition.sourceCode());
+            LocalDateTime installTime = InstallationUtil.getLastModified();
+            relDef.setCreateTime(installTime);
+            relDef.setUpdateTime(installTime);
+            baseModelDocument.getEntityReferences().getReferences().add(relDef);
+        }
+    }
 
 }

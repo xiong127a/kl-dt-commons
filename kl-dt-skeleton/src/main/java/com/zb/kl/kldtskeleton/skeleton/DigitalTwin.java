@@ -139,6 +139,11 @@ import java.util.stream.Collectors;
                         @KLFieldDefinition(code = "status", name = "状态", dataType = "STRING", description = "CREATE:创建，DESTROY:销毁", ordinal = 3),
                 }),
 })
+@KLRelationDefinitions(relations = {
+        @KLRelationDefinition(id = "REF_digitalTwin_organize", code = "REF_digitalTwin_organize", name = "孪生体属于某个组织", description = "孪生体属于某个组织", linkType = LinkType.O2M,
+                modelId = "a2c8d521d473471ba2aece630b8e9845", modelCode = "DT_organization", modelName = "组织", modelType = ModelType.DigitalTwin,
+                memberName = "孪生体属于某个组织", memberType = MemberType.Relation, relationshipType = RelationshipType.ASSOCIATION, sourceCode = "DigitalTwin", sourceType = OriginType.Builtin),
+})
 @KLDigitalTwin(name = "DigitalTwin")
 public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IPropertyProvider, IEventObserver, IEventProvider {
 
@@ -385,17 +390,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     twinCode = builderTwinning.getCode();
                 }
             }
-            log.info("entityCode: {}, twinCode = {}", relatedEntity.getRelationEntityCode(), twinCode);
             if(StrUtil.isEmpty(twinCode)){
                 continue;
             }
             if(targetTwinCode.equals(twinCode)){
-                log.info("targetTwinCode: {}, twinCode = {}", targetTwinCode, twinCode);
-                log.info("targetRelatedEntity11111 {}", JSONUtil.toJsonStr(relatedEntity));
                 filterEntityList.add(relatedEntity);
             }
         }
-        log.info("targetRelatedEntity: {}", JSONUtil.toJsonStr(filterEntityList));
         if(!filterEntityList.isEmpty()){
             if(recursive){
                 try {
@@ -440,14 +441,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     twinCode = builderTwinning.getCode();
                 }
             }
-            log.info("twinCode: {}, parentTwinCode = {}", twinCode, parentTwinCode);
             if(parentTwinCode.equals(twinCode)){
                 continue;
             }
             // 查询孪生体的血缘
             List<String> targetEntityLineages = getEntityReferences(twinCode, "lineages");
             // 判断血缘中是否包含上级孪生体
-            log.info("targetEntityLineages: {}", targetEntityLineages);
             if(CollUtil.isNotEmpty(targetEntityLineages) && targetEntityLineages.contains(parentTwinCode)){
                 // 是否返回已删除实体 默认false
                 if(!includeDeleted && entity != null){
