@@ -1,12 +1,24 @@
 package com.zb.kl.kldtmetadata.metadata.a2a.task;
 
-/**
- * @date 2025/4/28 16:12
- * @author chenghuikang
- * @version 1.0
- * @description
- **/
 public abstract class FileContent {
-    String name;
-    String mimeType;
+    private String name;
+    private String mimeType;
+
+    // Getter and Setter methods
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getMimeType() {
+        return mimeType;
+    }
+
+    public void setMimeType(String mimeType) {
+        this.mimeType = mimeType;
+    }
 }
