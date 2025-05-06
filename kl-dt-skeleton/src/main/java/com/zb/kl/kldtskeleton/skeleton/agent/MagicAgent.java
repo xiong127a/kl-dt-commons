@@ -7,6 +7,10 @@ package com.zb.kl.kldtskeleton.skeleton.agent;
  * @description
  **/
 public class MagicAgent {
+    String name = "MagicAgent";
+    String description = "";
+    String system_prompt = "";
+    String next_step_prompt = "";
 
 
 }

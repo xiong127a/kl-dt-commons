@@ -10,12 +10,11 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.LLMChat;
 import com.zb.kl.kldtcommons.entity.LLMConfiguration;
 import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
+import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
+import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtppp.entity.dto.TSDBLlmSaveDto;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
@@ -59,11 +58,21 @@ import java.util.concurrent.Executors;
 @Slf4j
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
+@KLConfigurationTables(definitions = {
+        @KLConfigurationTable(code = "prompt", name = "提示词", description = "提示词", hidden = false, multiRow = false, order = 0, items = {
+                @KLFieldDefinition(code = "systemPrompt", name = "系统提示词", dataType = "STRING", description = "系统提示词", ordinal = 1),
+                @KLFieldDefinition(code = "userPrompt", name = "用户提示词", dataType = "STRING", description = "用户提示词", ordinal = 2)
+        }),
+        @KLConfigurationTable(code = "datasource", name = "大模型", description = "大模型", hidden = false, multiRow = false, order = 1, items = {
+                @KLFieldDefinition(code = "vllmDatasource", name = "VLLM数据源", dataType = "STRING", description = "VLLM数据源", ordinal = 1)
+        })
+})
+@KLDigitalTwin(code = "AIAgent", name = "AIAgent", description = "通用智能体")
 public class AiAgent extends DigitalTwin {
     String system_prompt;
     DigitalSystem<?> digitalSystem;
     // key: userId value: 对话记忆
-    Map<String, Memory> memoryMap = new HashMap<>();
+    protected Map<String, Memory> memoryMap = new HashMap<>();
     private final ObjectMapper objectMapper = new ObjectMapper();
     @Setter
     @Getter
@@ -72,7 +81,7 @@ public class AiAgent extends DigitalTwin {
     protected final Map<String, String> sessioThreadMap = new ConcurrentHashMap<>();
     // 线程id -> 任务取消状态
     protected final Map<String, Boolean> threadCancelMap = new ConcurrentHashMap<>();
-    private final ExecutorService executorService = Executors.newFixedThreadPool(10);
+    protected final ExecutorService executorService = Executors.newFixedThreadPool(10);
     // 雪花算法
     private final SnowflakeIdWorker idWorker = new SnowflakeIdWorker(1, 3);
     // llm配置信息
@@ -140,8 +149,9 @@ public class AiAgent extends DigitalTwin {
             DataSet settingInfo = DataSet.fromJSON(new JSONObject(llmConfiguration.getSettingInfo()));
 
             this.sessioThreadMap.put(sessionId, String.valueOf(Thread.currentThread().getId()));
-            Object result = run(settingInfo, qaSingle, null, sessionId);
+            Object result = run(settingInfo, qaSingle);
 
+            setAgentState(AgentState.IDLE);
             finalMemoryList.add(qaSingle);
             saveSession(task, userId, sessionId, finalMemoryList);
             if (result instanceof Boolean) {
@@ -157,7 +167,7 @@ public class AiAgent extends DigitalTwin {
 
     }
 
-    private void saveSession(String task, String userId, String sessionId, List<QASingle> finalMemoryList) throws JsonProcessingException {
+    protected void saveSession(String task, String userId, String sessionId, List<QASingle> finalMemoryList) throws JsonProcessingException {
         // openTSDB 存储
         TSDBLlmSaveDto t = new TSDBLlmSaveDto();
         // 将用户提问保存至记忆（user）
@@ -224,17 +234,19 @@ public class AiAgent extends DigitalTwin {
                 try {
                     ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
                     DataSet settingInfo = DataSet.fromJSON(new JSONObject(llmConfiguration.getSettingInfo()));
-                    Object result = run(settingInfo, qaSingle, eventSink, sessionId);
+                    Object result = run(settingInfo, qaSingle);
                     if (result instanceof Boolean) {
                         log.info("任务已取消 {}", task);
                     } else if (result != null) {
-                        eventSink.tryEmitNext(result.toString());
+                        eventSink.tryEmitNext(result.toString().replace("\n", "\\n"));
                         eventSink.tryEmitComplete();
                     }
                 } catch (Exception e) {
                     log.error("reAct出错", e);
                     interruptExecutionReturn(eventSink, "reAct出错\\n", sessionId);
                 }
+
+                setAgentState(AgentState.IDLE);
 
                 try {
                     finalMemoryList.add(qaSingle);
@@ -252,7 +264,7 @@ public class AiAgent extends DigitalTwin {
         }
     }
 
-    private void interruptExecutionReturn(Sinks.Many<String> sink, String msg, String sessionId) {
+    protected void interruptExecutionReturn(Sinks.Many<String> sink, String msg, String sessionId) {
         setAgentState(AgentState.IDLE);
         String threadId = this.sessioThreadMap.remove(sessionId);
         if (null != threadId) {
@@ -264,7 +276,7 @@ public class AiAgent extends DigitalTwin {
     }
 
 
-    Object run(DataSet settingInfo, QASingle qaSingle, Sinks.Many<String> eventSink, String sessionId) {
+    Object run(DataSet settingInfo, QASingle qaSingle) {
         setAgentState(AgentState.RUNNING);
         // 步骤提示词
         Message nextStepPrompt = createMessage("user", settingInfo, "nextStepPrompt");
@@ -288,7 +300,7 @@ public class AiAgent extends DigitalTwin {
         allMessages.add(systemMessage);
         allMessages.add(qaSingle.getLastMessage());
         allMessages.add(nextStepPrompt);
-        Object llmResult;
+        DataSet dataSet;
         try {
             KVCollection params = new KVCollection();
             params.setStringValue("content", JSON.toJSONString(allMessages));
@@ -297,21 +309,35 @@ public class AiAgent extends DigitalTwin {
                 log.info("任务已取消");
                 return true;
             }
-            if (null == eventSink) {
-                llmResult = llmDigitalSystem.executeService("chatNoStream", params);
-                qaSingle.addMessage(new Message().setRole("assistant").setContent(llmResult.toString()));
-            } else {
-                llmResult = llmDigitalSystem.executeService("chatStream", params);
-            }
+
+            dataSet = (DataSet) llmDigitalSystem.executeService("chatNoStreamOrigin", params);
+
             if (this.threadCancelMap.getOrDefault(String.valueOf(Thread.currentThread().getId()), false)) {
                 log.info("任务已取消");
                 return true;
             }
 
-            if (llmResult == null) {
+            if (dataSet == null) {
                 throw new IllegalStateException("大模型返回数据集为空");
             }
-            return llmResult;
+            if (null == dataSet.getFirstRow() || dataSet.getFirstRow().isEmpty()) {
+                log.error("AIAgent思考出错，大模型返回数据为空\\n");
+                throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "AIAgent思考出错，大模型返回数据为空");
+            }
+            Object value = dataSet.getFirstRow().getValue("result");
+            if (value == null) {
+                throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "大模型返回结果字段为空");
+            }
+            JSONObject llmResponseJSON = JSONUtilities.readJSON(value.toString());
+            log.info("大模型返回数据{}", llmResponseJSON.toString());
+
+            JSONObject choice = llmResponseJSON.optJSONArray("choices")
+                    .optJSONObject(0);
+            if (choice == null) { // 新增choice校验
+                throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "大模型返回choice格式异常");
+            }
+
+            return choice.optJSONObject("message").optString("content");
         } catch (Exception e) {
             log.error("请求大模型错误", e);
             throw StatusCodeException.error(StatusCode.E_SERVICE_UNAVAILABLE, "请求大模型错误", e);
