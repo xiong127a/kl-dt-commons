@@ -1,7 +1,9 @@
 package com.zb.kl.kldtskeleton.resource.utils;
 
-import com.zb.kl.kldtmetadata.utils.JSONUtilities;
+import cn.hutool.http.HttpRequest;
+import cn.hutool.http.HttpResponse;
 import com.zb.kl.kldtcommons.common.RESTAPIConstants;
+import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.http.HttpEntity;
 import org.apache.http.HttpHost;
@@ -25,6 +27,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.util.CollectionUtils;
 
 import javax.net.ssl.HostnameVerifier;
@@ -60,6 +63,11 @@ public final class HttpUtilities {
     public static final String HEADERS = "headers";
     public static final String ACCEPT_HEADER = "Accept";
     public static final String APPLICATION_JSON = "application/json";
+    public static final String TRACE_ID = "X-Trace-Id";
+    public static final String ABILITY_CODE = "X-Ability-Code";
+    public static final String TWIN_CODE = "X-Twin-Code";
+    public static final String ENTITY_CODE = "X-Entity-Code";
+    public static final String SERVICE_CODE = "X-Service-Code";
     private static final Logger LOG = LoggerFactory.getLogger(HttpUtilities.class);
 
 
@@ -235,6 +243,7 @@ public final class HttpUtilities {
                     get.addHeader(headerName, headerValue);
                 }
             }
+            addExtraHeaders(get);
             HttpClientContext context = createClientContext();
             enablePremptiveAuthentication(context, url);
             context.setCookieStore(new BasicCookieStore());
@@ -268,6 +277,7 @@ public final class HttpUtilities {
                     delete.addHeader(headerName, headerValue);
                 }
             }
+            addExtraHeaders(delete);
             HttpClientContext context = createClientContext();
             enablePremptiveAuthentication(context, url);
             CloseableHttpResponse response = client.execute(delete, context);
@@ -296,6 +306,7 @@ public final class HttpUtilities {
                     get.addHeader(headerName, headerValue);
                 }
             }
+            addExtraHeaders(get);
             HttpClientContext context = createClientContext();
             enablePremptiveAuthentication(context, url);
             CloseableHttpResponse response = client.execute(get, context);
@@ -347,6 +358,7 @@ public final class HttpUtilities {
                 }
             }
             get.addHeader(ACCEPT_HEADER, APPLICATION_JSON);
+            addExtraHeaders(get);
             HttpClientContext context = createClientContext();
             enablePremptiveAuthentication(context, url);
             CloseableHttpResponse response = client.execute(get, context);
@@ -398,6 +410,7 @@ public final class HttpUtilities {
                     post.addHeader(headerName, headerValue);
                 }
             }
+            addExtraHeaders(post);
             if (content != null) {
                 post.setEntity(new StringEntity(content, ContentType.create(contentType, RESTAPIConstants.getUTF8Charset())));
             }
@@ -443,6 +456,7 @@ public final class HttpUtilities {
                     post.addHeader(headerName, headerValue);
                 }
             }
+            addExtraHeaders(post);
             post.setEntity(httpEntity);
             CloseableHttpResponse response = client.execute(post);
             Throwable throwable = null;
@@ -499,6 +513,7 @@ public final class HttpUtilities {
                 }
             }
             post.addHeader(ACCEPT_HEADER, APPLICATION_JSON);
+            addExtraHeaders(post);
             if (content != null) {
                 post.setEntity(new StringEntity(JSONUtilities.writeJSON(content), ContentType.create(APPLICATION_JSON, RESTAPIConstants.getUTF8Charset())));
             }
@@ -568,6 +583,7 @@ public final class HttpUtilities {
                 }
             }
             put.addHeader(ACCEPT_HEADER, APPLICATION_JSON);
+            addExtraHeaders(put);
             if (content != null) {
                 put.setEntity(new StringEntity(JSONUtilities.writeJSON(content), ContentType.create(APPLICATION_JSON, RESTAPIConstants.getUTF8Charset())));
             }
@@ -621,6 +637,7 @@ public final class HttpUtilities {
                     put.addHeader(headerName, headerValue);
                 }
             }
+            addExtraHeaders(put);
             if (content != null) {
                 put.setEntity(new StringEntity(content, ContentType.create(contentType, RESTAPIConstants.getUTF8Charset())));
             }
@@ -724,6 +741,51 @@ public final class HttpUtilities {
             }
         }
         return buffer.toString();
+    }
+
+    public static String postWithTrace(String url, String body) {
+        HttpRequest request = HttpRequest.post(url)
+                .header("Content-Type", APPLICATION_JSON)
+                .body(body);
+        // 按需添加其他头
+        if (null != MDC.get("traceId")) {
+            request.header(TRACE_ID, MDC.get("traceId")); // 从MDC获取
+        }
+        if (null != MDC.get("abilityCode")) {
+            request.header(ABILITY_CODE, MDC.get("abilityCode"));
+        }
+        if (null != MDC.get("twinCode")) {
+            request.header(TWIN_CODE, MDC.get("twinCode"));
+        }
+        if (null != MDC.get("entityCode")) {
+            request.header(ENTITY_CODE, MDC.get("entityCode"));
+        }
+        if (null != MDC.get("serviceCode")) {
+            request.header(SERVICE_CODE, MDC.get("serviceCode"));
+        }
+
+        try (HttpResponse execute = request.execute()) {
+            return execute.body();
+        }
+    }
+
+    private static void addExtraHeaders(HttpRequestBase httpRequestBase) {
+        if (null != MDC.get("traceId")) {
+            httpRequestBase.addHeader(TRACE_ID, MDC.get("traceId"));
+        }
+        if (null != MDC.get("abilityCode")) {
+            httpRequestBase.addHeader(ABILITY_CODE, MDC.get("abilityCode"));
+        }
+        if (null != MDC.get("twinCode")) {
+            httpRequestBase.addHeader(TWIN_CODE, MDC.get("twinCode"));
+        }
+        if (null != MDC.get("entityCode")) {
+            httpRequestBase.addHeader(ENTITY_CODE, MDC.get("entityCode"));
+        }
+        if (null != MDC.get("serviceCode")) {
+            httpRequestBase.addHeader(SERVICE_CODE, MDC.get("serviceCode"));
+        }
+
     }
 }
 

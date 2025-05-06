@@ -517,7 +517,7 @@ public class DigitalTwinEntityService extends ResourceModel {
                 log.error("No twin instance[{}] was obtained.", tCode);
                 continue;
             }
-            DataSet result = digitalTwin.executeService("filter", kvCollection);
+            DataSet result = (DataSet) digitalTwin.executeService("filter", kvCollection);
             // 设置filterResult schema
             if(filterResult.isEmpty() && result != null && !result.isEmpty()){
                 filterResult.setSchema(result.getSchema());
@@ -588,6 +588,8 @@ public class DigitalTwinEntityService extends ResourceModel {
         if(filterResult.rowCount() == 0){
             return null;
         }
+        DataSet filterResult = (DataSet) digitalTwin.executeService("filter", params);
+
         JSONObject result = new JSONObject();
         result.put("pageNum", pageNum);
         result.put("pageSize", pageSize);
@@ -672,7 +674,7 @@ public class DigitalTwinEntityService extends ResourceModel {
         kvCollection.put("filter", new BasicString(filter));
         kvCollection.put("recursive", new BasicBoolean(recursive));
 
-        DataSet dataSet = digitalTwin.executeService("count", kvCollection);
+        DataSet dataSet = (DataSet) digitalTwin.executeService("count", kvCollection);
         if (dataSet.getData().isEmpty()) {
             return 0;
         }

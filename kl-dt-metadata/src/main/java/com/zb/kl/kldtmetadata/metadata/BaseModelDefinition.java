@@ -1,6 +1,7 @@
 package com.zb.kl.kldtmetadata.metadata;
 
 import com.zb.kl.kldtmetadata.metadata.annotations.KLUnvalid;
+import com.zb.kl.kldtmetadata.types.LLMType;
 import com.zb.kl.kldtmetadata.types.ModelType;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -19,6 +20,8 @@ import java.util.List;
 public class BaseModelDefinition extends BaseDefinition {
 
     protected String category;
+
+    private LLMType llmType = LLMType.NOTHING;
 
     private List<PropertyDefinition> properties = new ArrayList<>();
 

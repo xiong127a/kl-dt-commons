@@ -5,14 +5,12 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtmetadata.metadata.*;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLPropertyDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLPropertyDefinitions;
-import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.ModelType;
 import com.zb.kl.kldtmetadata.types.TimeValue;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
-import com.zb.kl.kldtskeleton.service.IPropertyProvider;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.option.ModelOption;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
@@ -38,7 +36,7 @@ import java.util.stream.Collectors;
         @KLPropertyDefinition(code = "name", name = "showName", description = "AspectModel show name", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(code = "description", name = "description", description = "AspectModel description", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"})
 })
-public abstract class BaseAspectModel extends BaseSkeleton implements IPropertyProvider, IServiceProvider {
+public abstract class BaseAspectModel extends BaseSkeleton implements IServiceProvider {
 
     private String category;
     protected static final String DESCRIPTION = "description";
@@ -76,7 +74,7 @@ public abstract class BaseAspectModel extends BaseSkeleton implements IPropertyP
      * @throws Exception the given service name not exist or thing is not in start status.
      */
     @Override
-    public DataSet executeService(String serviceCode, KVCollection params) throws Exception {
+    public Object executeService(String serviceCode, KVCollection params) throws Exception {
         ServiceDefinition serviceDefinition = getServiceDefinition(serviceCode);
 
         if (log.isDebugEnabled()) {

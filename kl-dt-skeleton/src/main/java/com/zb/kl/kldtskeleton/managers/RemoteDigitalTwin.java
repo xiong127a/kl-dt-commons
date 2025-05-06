@@ -26,7 +26,8 @@ public class RemoteDigitalTwin extends DigitalTwin {
     private String entityCode;
 
     @Override
-    public DataSet executeService(String serviceCode, KVCollection params) throws Exception {
+    public Object executeService(String serviceCode, KVCollection params) throws Exception {
+
         if (null == remoteServiceHandler) {
             try {
                 remoteServiceHandler = Class.forName("com.zb.kl.handlers.RemoteServiceHandler")
@@ -44,5 +45,4 @@ public class RemoteDigitalTwin extends DigitalTwin {
 
         return remoteServiceHandler.processService(this, params);
     }
-
 }

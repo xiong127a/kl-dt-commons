@@ -36,6 +36,7 @@ import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.parser.managers.InternalDigitalSystemManager;
 import com.zb.kl.kldtskeleton.service.IEventObserver;
 import com.zb.kl.kldtskeleton.service.IEventProvider;
+import com.zb.kl.kldtskeleton.service.IPropertyProvider;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
@@ -52,7 +53,7 @@ import java.util.stream.Collectors;
 @Setter
 @Getter
 @KLAspectModel(name = "AspectModel")
-public class AspectModel extends BaseAspectModel implements IEventObserver {
+public class AspectModel extends BaseAspectModel implements IPropertyProvider, IEventObserver {
     private static final Logger LOG = LoggerFactory.getLogger(AspectModel.class);
     private static final String INIT_PROP_FLAG = "init_prop_flag";
     private static final Set<String> INNER_PROPERTIES;
@@ -135,7 +136,7 @@ public class AspectModel extends BaseAspectModel implements IEventObserver {
 
 
     @Override
-    public final ModelType getModelType() {
+    public ModelType getModelType() {
         return ModelType.AspectModel;
     }
 

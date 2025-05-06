@@ -29,7 +29,7 @@ public interface IServiceHandler {
      * @return
      * @throws Exception
      */
-    DataSet processService(IServiceProvider serviceProvider, KVCollection params) throws Exception;
+    Object processService(IServiceProvider serviceProvider, KVCollection params) throws Exception;
 
     /**
      * 设置服务定义

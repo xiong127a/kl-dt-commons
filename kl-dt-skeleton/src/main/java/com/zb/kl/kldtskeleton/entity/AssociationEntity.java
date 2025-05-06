@@ -32,6 +32,7 @@ public class AssociationEntity implements Serializable {
      * 关系名称
      */
     private String relationName;
+    private String abilityCode;
     /**
      * 当前孪生体code
      */
@@ -43,6 +44,10 @@ public class AssociationEntity implements Serializable {
      */
     private String entityCode;
     private String entityName;
+    /**
+     * 关联孪生体能力中心code
+     */
+    private String relationAbilityCode;
     /**
      * 关联孪生体code
      */

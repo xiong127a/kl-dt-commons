@@ -11,6 +11,7 @@ import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.entity.AssociationEntity;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
+import com.zb.kl.kldtskeleton.utils.LoggerUtils;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.Scriptable;
 import org.mozilla.javascript.ScriptableObject;
@@ -28,6 +29,7 @@ import java.util.Map;
  */
 public abstract class AbstractServiceHandler implements IServiceHandler {
     private static final Logger LOG = LoggerFactory.getLogger(AbstractServiceHandler.class);
+    private static final Logger SCRIPT_LOG = LoggerUtils.getScriptLogger(AbstractServiceHandler.class);
 
     private ServiceDefinition serviceDef;
 
@@ -52,7 +54,7 @@ public abstract class AbstractServiceHandler implements IServiceHandler {
     }
 
     @Override
-    public final DataSet processService(IServiceProvider serviceProvider, KVCollection params) throws Exception {
+    public final Object processService(IServiceProvider serviceProvider, KVCollection params) throws Exception {
         if (params == null) {
             params = new KVCollection();
         }
@@ -61,6 +63,7 @@ public abstract class AbstractServiceHandler implements IServiceHandler {
             LOG.info("ServiceProvider:[{}], params[{}]", serviceProvider, params);
             return internalProcessService(serviceProvider, params);
         } catch (Exception e) {
+            SCRIPT_LOG.error("ServiceProvider:[{}], params[{}], e[{}]", serviceProvider, params, e.getMessage());
             LOG.warn("ServiceProvider:[{}], params[{}], e[{}]", serviceProvider, params, e);
 
             throw e;
@@ -75,7 +78,7 @@ public abstract class AbstractServiceHandler implements IServiceHandler {
      * @return
      * @throws Exception
      */
-    protected abstract DataSet internalProcessService(IServiceProvider serviceProvider, KVCollection params) throws Exception;
+    protected abstract Object internalProcessService(IServiceProvider serviceProvider, KVCollection params) throws Exception;
 
     @Override
     public void setServiceImplementation(final ServiceImplementationDefinition serviceImpl) {

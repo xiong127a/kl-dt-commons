@@ -28,8 +28,6 @@ import java.util.stream.Collectors;
 @EqualsAndHashCode(callSuper = true)
 public class AspectDefinition extends BaseModelDefinition {
 
-    private LLMType llmType = LLMType.NOTHING;
-
     @KLUnvalid
     public static String aspectModel2 = "{\"id\":\"Aspect-2\",\"name\":\"Aspect-2\",\"description\":\"数字模型2\",\"category\":\"几何模型\",\"type\":\"AspectModel\",\"originType\":\"Builtin\",\"parentId\":\"BaseAspect\",\"iconUrl\":\"iconUrl\",\"version\":\"V1\",\"lastModifiedTimestamp\":123456789,\"entityReferences\":{\"lineage\":[],\"reference\":[]},\"configurationTables\":{},\"properties\":[{\"name\":\"doubleProp\",\"description\":\"参数2\",\"dataType\":\"DOUBLE\",\"ordinal\":0,\"dataSchema\":\"\",\"isLocalOnly\":true,\"isPrivate\":true,\"isReadOnly\":true,\"isPersistent\":true,\"isLogged\":true,\"extraInfo\":{}}],\"propertyBinding\":[],\"alertDefinitions\":[],\"serviceDocuments\":[],\"serviceImplementationDocuments\":[],\"eventDefinitions\":[],\"subscriptionDefinitions\":[],\"resources\":{}}";
     @KLUnvalid
@@ -63,7 +61,7 @@ public class AspectDefinition extends BaseModelDefinition {
         AspectDefinition model = new AspectDefinition();
         buildBase(model);
 
-        model.setLlmType(llmType);
+        model.setLlmType(this.getLlmType());
         model.setCategory(category);
         if (StringUtils.isBlank(this.getSkeleton())) {
             model.setSkeleton(base.getSkeleton());

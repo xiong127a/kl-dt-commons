@@ -26,11 +26,9 @@ import java.util.stream.Collectors;
 @Deprecated
 public class DataTableDefinition extends BaseModelDefinition{
 
-    private String category;
-
     @Override
     public ModelType getModelType() {
-        return ModelType.DataTable;
+        return ModelType.AspectModel;
     }
 
     public static DataTableDefinition from(String text) {

@@ -24,6 +24,7 @@ public class DigitalThreadEntityAdapter extends NativeJavaObject {
         super(scope, javaObject, staticType);
     }
 
+    // 获取数字线程服务时，包装成数字线程函数
     @Override
     public Object get(String name, Scriptable start) {
         DigitalThreadEntity2 digitalThread = getEntity();

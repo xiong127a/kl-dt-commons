@@ -4,6 +4,7 @@ import com.zb.kl.kldtmetadata.types.ModelType;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.io.Serial;
 import java.util.List;
 import java.util.Map;
 
@@ -18,6 +19,8 @@ import java.util.Map;
 @Data
 public class DigitalSystemDefinition extends BaseModelDefinition {
 
+    @Serial
+    private static final long serialVersionUID = 1129847813895426435L;
     /**
      * 事件集合
      */
