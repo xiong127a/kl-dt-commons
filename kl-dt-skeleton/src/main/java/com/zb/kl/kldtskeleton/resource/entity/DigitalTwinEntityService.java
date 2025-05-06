@@ -12,7 +12,6 @@ import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlias;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
 import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
-import com.zb.kl.kldtcommons.jdbckl.util.Strings;
 import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
@@ -588,7 +587,6 @@ public class DigitalTwinEntityService extends ResourceModel {
         if(filterResult.rowCount() == 0){
             return null;
         }
-        DataSet filterResult = (DataSet) digitalTwin.executeService("filter", params);
 
         JSONObject result = new JSONObject();
         result.put("pageNum", pageNum);
