@@ -1,0 +1,362 @@
+package com.zb.kl.kldtskeleton.skeleton.agent;
+
+import cn.hutool.core.date.DateTime;
+import cn.hutool.core.date.DateUtil;
+import com.alibaba.fastjson.JSON;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
+import com.zb.kl.kldtcommons.entity.LLMChat;
+import com.zb.kl.kldtcommons.entity.LLMConfiguration;
+import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
+import com.zb.kl.kldtmetadata.metadata.annotations.*;
+import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
+import com.zb.kl.kldtmetadata.types.collections.KVCollection;
+import com.zb.kl.kldtmetadata.utils.JSONUtilities;
+import com.zb.kl.kldtppp.entity.dto.TSDBLlmSaveDto;
+import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
+import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
+import com.zb.kl.kldtskeleton.entity.AgentState;
+import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
+import com.zb.kl.kldtskeleton.llm.Message;
+import com.zb.kl.kldtskeleton.llm.tool.Memory;
+import com.zb.kl.kldtskeleton.llm.tool.QASingle;
+import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
+import com.zb.kl.kldtskeleton.mapper.LLMChatMapper;
+import com.zb.kl.kldtskeleton.mapper.LLMConfigurationMapper;
+import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
+import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
+import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.experimental.Accessors;
+import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.json.JSONObject;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Sinks;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * @date 2025/4/28 16:26
+ * @author chenghuikang
+ * @version 1.0
+ * @description
+ **/
+
+@Slf4j
+@Accessors(chain = true)
+@FieldDefaults(level = AccessLevel.PRIVATE)
+@KLConfigurationTables(definitions = {
+        @KLConfigurationTable(code = "prompt", name = "提示词", description = "提示词", hidden = false, multiRow = false, order = 0, items = {
+                @KLFieldDefinition(code = "systemPrompt", name = "系统提示词", dataType = "STRING", description = "系统提示词", ordinal = 1),
+                @KLFieldDefinition(code = "userPrompt", name = "用户提示词", dataType = "STRING", description = "用户提示词", ordinal = 2)
+        }),
+        @KLConfigurationTable(code = "datasource", name = "大模型", description = "大模型", hidden = false, multiRow = false, order = 1, items = {
+                @KLFieldDefinition(code = "vllmDatasource", name = "VLLM数据源", dataType = "STRING", description = "VLLM数据源", ordinal = 1)
+        })
+})
+@KLDigitalTwin(code = "AIAgent", name = "AIAgent", description = "通用智能体")
+public class AiAgent extends DigitalTwin {
+    String system_prompt;
+    DigitalSystem<?> digitalSystem;
+    // key: userId value: 对话记忆
+    protected Map<String, Memory> memoryMap = new HashMap<>();
+    private final ObjectMapper objectMapper = new ObjectMapper();
+    @Setter
+    @Getter
+    AgentState agentState = AgentState.IDLE; // 默认IDLE
+    // 会话id -> 线程id
+    protected final Map<String, String> sessioThreadMap = new ConcurrentHashMap<>();
+    // 线程id -> 任务取消状态
+    protected final Map<String, Boolean> threadCancelMap = new ConcurrentHashMap<>();
+    protected final ExecutorService executorService = Executors.newFixedThreadPool(10);
+    // 雪花算法
+    private final SnowflakeIdWorker idWorker = new SnowflakeIdWorker(1, 3);
+    // llm配置信息
+    protected static final LLMConfigurationMapper llmConfigurationMapper = SpringContextUtil.getBean(LLMConfigurationMapper.class);
+    // 会话
+    private static final LLMChatMapper llmChatMapper = SpringContextUtil.getBean(LLMChatMapper.class);
+    // openTSDB
+    protected static final TSDBPersistence tsdbPersistence = SpringContextUtil.getBean(TSDBPersistence.class);
+
+    // 初始化LLM和Memory
+    void initializeAgent() {
+
+    }
+
+    void updateMemory(String role, String content, Map<String, Object> otherArgs) {
+    }
+
+    @KLServiceDefinition(code = "cancelTask", name = "取消任务", description = "取消任务")
+    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STREAM")
+    public void cancelTask(
+            @KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
+            @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
+            @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
+        log.info("取消任务:{} {} {}", task, userId, sessionId);
+
+        String treadId = this.sessioThreadMap.get(sessionId);
+        if (null != treadId) {
+            this.threadCancelMap.put(treadId, true);
+        }
+        setAgentState(AgentState.IDLE);
+    }
+
+    @KLServiceDefinition(code = "executeTaskBlock", name = "阻塞回复用户提问", description = "阻塞回复用户提问")
+    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STRING")
+    public String executeTaskBlock(
+            @KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
+            @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
+            @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
+
+        log.info("执行任务:{}", task);
+
+        if (!AgentState.IDLE.equals(getAgentState())) {
+            log.error("AiAgent状态非空闲，请稍后再试");
+            return null;
+        }
+
+        LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
+        if (storeInfo == null) {
+            log.error("线程工具中未存储实体信息，请检查程序");
+            return null;
+        }
+
+        LLMConfiguration llmConfiguration = llmConfigurationMapper.getConfigurationByEntityCode(storeInfo.getEntityCode());
+        if (llmConfiguration == null || StringUtils.isBlank(llmConfiguration.getSettingInfo())) {
+            log.error("实体[entityCode={}]配置表信息为空，请检查程序", ThreadLocalUtil.getEntityCode());
+            return null;
+        }
+
+        // 获取缓存中的记忆
+        Memory memory = memoryMap.computeIfAbsent(userId, k -> new Memory());
+        List<QASingle> finalMemoryList = memory.getQASingles(sessionId, tsdbPersistence);
+        QASingle qaSingle = new QASingle();
+        qaSingle.addMessage(new Message().setContent(task).setRole("user"));
+        try {
+            DataSet settingInfo = DataSet.fromJSON(new JSONObject(llmConfiguration.getSettingInfo()));
+
+            this.sessioThreadMap.put(sessionId, String.valueOf(Thread.currentThread().getId()));
+            Object result = run(settingInfo, qaSingle);
+
+            setAgentState(AgentState.IDLE);
+            finalMemoryList.add(qaSingle);
+            saveSession(task, userId, sessionId, finalMemoryList);
+            if (result instanceof Boolean) {
+                log.info("任务已取消 {}", task);
+                return null;
+            } else if (null != result) {
+                return (String) result;
+            }
+            throw new RuntimeException("任务执行失败");
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+
+    }
+
+    protected void saveSession(String task, String userId, String sessionId, List<QASingle> finalMemoryList) throws JsonProcessingException {
+        // openTSDB 存储
+        TSDBLlmSaveDto t = new TSDBLlmSaveDto();
+        // 将用户提问保存至记忆（user）
+        t.setSessionId("llmChatHistory_" + sessionId.trim());
+        t.setAbilityCode(ThreadLocalUtil.getAbilityCode());
+
+        // 会话列表
+        LLMChat llmChat = llmChatMapper.getLLMChatByUserAndSessionId(userId, sessionId);
+        if (llmChat == null && !finalMemoryList.isEmpty()) {
+            llmChat = new LLMChat();
+            DateTime dateTime = DateUtil.date();
+            llmChat.setId(idWorker.nextId() + "").setUserId(userId).setSessionId(sessionId)
+                    .setChatName(task.substring(0, Math.min(task.length(), 50)))
+                    .setChatContent(finalMemoryList.get(finalMemoryList.size() - 1).generateSummary())
+                    .setEntityCode(ThreadLocalUtil.getEntityCode())
+                    .setCreateTime(dateTime).setUpdateTime(dateTime);
+            llmChatMapper.insert(llmChat);
+            log.warn("记录会话{}", JSON.toJSONString(llmChat));
+        }
+
+        t.setContent(objectMapper.writeValueAsString(finalMemoryList));
+        tsdbPersistence.saveLlmChatHistory(t);
+    }
+
+    @KLServiceDefinition(code = "executeTask", name = "流式回复用户提问", description = "流式回复用户提问")
+    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STREAM")
+    public Flux<String> executeTask(
+            @KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
+            @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
+            @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
+        log.info("执行任务:{}", task);
+
+        // 创建一个 Sink，用于发布实时数据流
+        Sinks.Many<String> eventSink = Sinks.many().multicast().onBackpressureBuffer();
+        try {
+            if (!AgentState.IDLE.equals(getAgentState())) {
+                eventSink.tryEmitNext("智能体状态非空闲，请稍后再试\\n");
+                eventSink.tryEmitComplete();
+                return eventSink.asFlux();
+            }
+
+            LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
+            if (storeInfo == null) {
+                interruptExecutionReturn(eventSink, "executeTask LocalStoreInfo is null\\n", sessionId);
+                return eventSink.asFlux();
+            }
+
+            LLMConfiguration llmConfiguration = llmConfigurationMapper.getConfigurationByEntityCode(storeInfo.getEntityCode());
+            if (llmConfiguration == null || StringUtils.isBlank(llmConfiguration.getSettingInfo())) {
+                interruptExecutionReturn(eventSink, "executeTask llmConfiguration is null\\n", sessionId);
+                return eventSink.asFlux();
+            }
+
+            // 获取缓存中的记忆
+            Memory memory = memoryMap.computeIfAbsent(userId, k -> new Memory());
+            List<QASingle> finalMemoryList = memory.getQASingles(sessionId, tsdbPersistence);
+            QASingle qaSingle = new QASingle();
+            qaSingle.addMessage(new Message().setContent(task).setRole("user"));
+            eventSink.tryEmitNext("开始处理您的任务...\\n");
+            final LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo();
+
+            executorService.execute(() -> {
+                this.sessioThreadMap.put(sessionId, String.valueOf(Thread.currentThread().getId()));
+                try {
+                    ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
+                    DataSet settingInfo = DataSet.fromJSON(new JSONObject(llmConfiguration.getSettingInfo()));
+                    Object result = run(settingInfo, qaSingle);
+                    if (result instanceof Boolean) {
+                        log.info("任务已取消 {}", task);
+                    } else if (result != null) {
+                        eventSink.tryEmitNext(result.toString().replace("\n", "\\n"));
+                        eventSink.tryEmitComplete();
+                    }
+                } catch (Exception e) {
+                    log.error("reAct出错", e);
+                    interruptExecutionReturn(eventSink, "reAct出错\\n", sessionId);
+                }
+
+                setAgentState(AgentState.IDLE);
+
+                try {
+                    finalMemoryList.add(qaSingle);
+                    saveSession(task, userId, sessionId, finalMemoryList);
+                } catch (Exception e) {
+                    log.error("保存会话失败", e);
+                }
+            });
+
+            return eventSink.asFlux();
+        } catch (Exception e) {
+            log.error("组装工具信息、记忆信息失败", e);
+            interruptExecutionReturn(eventSink, "组装工具信息、记忆信息失败\\n", sessionId);
+            return eventSink.asFlux();
+        }
+    }
+
+    protected void interruptExecutionReturn(Sinks.Many<String> sink, String msg, String sessionId) {
+        setAgentState(AgentState.IDLE);
+        String threadId = this.sessioThreadMap.remove(sessionId);
+        if (null != threadId) {
+            this.threadCancelMap.remove(threadId);
+        }
+        sink.tryEmitNext(msg);
+        sink.tryEmitComplete();
+        log.warn("任务处理中断结束，智能体置为空闲状态。");
+    }
+
+
+    Object run(DataSet settingInfo, QASingle qaSingle) {
+        setAgentState(AgentState.RUNNING);
+        // 步骤提示词
+        Message nextStepPrompt = createMessage("user", settingInfo, "nextStepPrompt");
+        // 系统提示词
+        Message systemMessage = createMessage("system", settingInfo, "systemPrompt");
+        // VLLM数据源
+        IBasicType<?, ?> vllmDatasource = settingInfo.getData().getRowValue("vllmDatasource");
+        if (null == vllmDatasource) {
+            log.error("实体[entityCode={}]配置表未配置数据源", ThreadLocalUtil.getEntityCode());
+            throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("实体[entityCode=%s}]配置表未配置数据源", ThreadLocalUtil.getEntityCode()));
+        }
+
+        String llmCode = vllmDatasource.getStringValue();
+        DigitalSystem<?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
+        if (llmDigitalSystem == null) {
+            log.error("数据源实例[id={}]不存在", llmCode);
+            throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("数据源实例[id=%s]不存在", llmCode));
+        }
+
+        List<Message> allMessages = new ArrayList<>();
+        allMessages.add(systemMessage);
+        allMessages.add(qaSingle.getLastMessage());
+        allMessages.add(nextStepPrompt);
+        DataSet dataSet;
+        try {
+            KVCollection params = new KVCollection();
+            params.setStringValue("content", JSON.toJSONString(allMessages));
+
+            if (this.threadCancelMap.getOrDefault(String.valueOf(Thread.currentThread().getId()), false)) {
+                log.info("任务已取消");
+                return true;
+            }
+
+            dataSet = (DataSet) llmDigitalSystem.executeService("chatNoStreamOrigin", params);
+
+            if (this.threadCancelMap.getOrDefault(String.valueOf(Thread.currentThread().getId()), false)) {
+                log.info("任务已取消");
+                return true;
+            }
+
+            if (dataSet == null) {
+                throw new IllegalStateException("大模型返回数据集为空");
+            }
+            if (null == dataSet.getFirstRow() || dataSet.getFirstRow().isEmpty()) {
+                log.error("AIAgent思考出错，大模型返回数据为空\\n");
+                throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "AIAgent思考出错，大模型返回数据为空");
+            }
+            Object value = dataSet.getFirstRow().getValue("result");
+            if (value == null) {
+                throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "大模型返回结果字段为空");
+            }
+            JSONObject llmResponseJSON = JSONUtilities.readJSON(value.toString());
+            log.info("大模型返回数据{}", llmResponseJSON.toString());
+
+            JSONObject choice = llmResponseJSON.optJSONArray("choices")
+                    .optJSONObject(0);
+            if (choice == null) { // 新增choice校验
+                throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "大模型返回choice格式异常");
+            }
+
+            return choice.optJSONObject("message").optString("content");
+        } catch (Exception e) {
+            log.error("请求大模型错误", e);
+            throw StatusCodeException.error(StatusCode.E_SERVICE_UNAVAILABLE, "请求大模型错误", e);
+        }
+
+    }
+
+
+    protected Message createMessage(String role, DataSet settingInfo, String sign) {
+        IBasicType<?, ?> prompt = settingInfo.getData().getRowValue(sign);
+        return new Message().setRole(role).setContent(prompt != null ? prompt.getStringValue() : "");
+    }
+
+
+    List<Message> getMessages() {
+        return null;
+    }//获取历史会话记录
+
+    void setMessages(List<Message> value) {
+    }
+
+}
