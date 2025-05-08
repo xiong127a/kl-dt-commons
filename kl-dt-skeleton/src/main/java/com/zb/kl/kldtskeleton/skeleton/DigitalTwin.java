@@ -3327,9 +3327,15 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 /*if (propertyDefinition.getIsLogged()) {
                     continue;
                 }*/
+                String id;
+                BaseAspectModel baseAspectModel = propName2AspectCollection.get(propertyCode);
+                if ("数据表".equals(baseAspectModel.getBaseModelDef().getCategory())) {
+                    id = propertyBindingDefinitionMap.get(propertyCode).getAspectId();
+                }else {
+                    id = propertyDefinition.getId();
+                }
 
-                FieldDefinition fieldDefinition = new FieldDefinition(propertyBindingDefinitionMap.get(propertyCode).getAspectId(), propertyCode, propertyDefinition.getName(),
-                        propertyDefinition.getDescription(), DataType.DATASET);
+                FieldDefinition fieldDefinition = new FieldDefinition(id, propertyCode, propertyDefinition.getName(), propertyDefinition.getDescription(), DataType.DATASET);
                 fieldDefinition.setExtraInfos(new TreeMap<>() {
                     {
                         put("category", propName2AspectCollection.get(propertyCode).getCategory());
