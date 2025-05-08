@@ -38,6 +38,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.json.JSONObject;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
 
 import java.util.ArrayList;
@@ -404,6 +405,27 @@ public class AiAgent extends DigitalTwin {
         return new Message().setRole(role).setContent(prompt != null ? prompt.getStringValue() : "");
     }
 
+    @KLServiceDefinition(code = "receiveTask", name = "接收任务", description = "接收任务")
+    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STREAM")
+    public Mono<String> receiveTask(@KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
+                                    @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
+                                    @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
+        log.info("接收[task={}] [userId={}] [sessionId={}]", task, userId, sessionId);
+
+        String result = executeTaskBlock(task, userId, sessionId);
+
+        log.info("执行结果[result={}]", result);
+        return Mono.just(result);
+    }
+
+    @KLServiceDefinition(code = "receiveSubscribe", name = "接收订阅", description = "接收订阅")
+    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STREAM")
+    public Flux<String> receiveSubscribe(@KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
+                                         @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
+                                         @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
+        log.info("接收[task={}] [userId={}] [sessionId={}]", task, userId, sessionId);
+        return executeTask(task, userId, sessionId);
+    }
 
     List<Message> getMessages() {
         return null;

@@ -58,9 +58,6 @@ public enum DataType implements Serializable {
     AUDIO(36, "Audio"),
     VIDEO(37, "Video"),
     STREAM(38, "Stream"),
-    SEND_TASK_REQUEST(39, "SendTaskRequest"),
-    SEND_TASK_RESPONSE(40, "SendTaskResponse"),
-    TASK_UPDATE_EVENT(41, "TaskUpdateEvent")
     ;
 
     public static final Map<String, Integer> typeMapping = new HashMap<>();
