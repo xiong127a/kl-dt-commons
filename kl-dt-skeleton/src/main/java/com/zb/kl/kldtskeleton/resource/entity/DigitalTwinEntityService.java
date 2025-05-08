@@ -166,7 +166,7 @@ public class DigitalTwinEntityService extends ResourceModel {
                         .build();
                 try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
                     // 设置当前孪生体实体关联孪生体实体code
-                    log.info("REF_org_include_entity  digitalTwin={}, param={}", orgDigitalTwin.getCode(), twinCode+", "+parentOrgEntity.getEntityCode());
+                    log.info("REF_org_include_entity  digitalTwin={}, param={}", orgDigitalTwin.getCode(), twinCode+", "+entityCode);
                     orgDigitalTwin.setRelationEntityCode(Constant.REF_org_include_entity, twinCode, entityCode);
                 }
             }
