@@ -80,6 +80,9 @@ public class AssociationEntity implements Serializable {
         private String relationEntityName;
 
         private String relationTwinId;
+        private String relationTwinCode;
+
+        private boolean isNextStep = false;
     }
 }
 

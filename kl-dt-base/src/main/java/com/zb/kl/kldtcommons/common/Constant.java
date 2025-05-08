@@ -76,6 +76,9 @@ public class Constant {
 
     public static final String ORGANIZATION = "DT_organization";
 
+    public static final String REF_entity_belong_org = "REF_entity_belong_org";
+    public static final String REF_org_include_entity = "REF_org_include_entity";
+
     public static final String addOrganizationEntity = "addOrganizationEntity";
     public static final String updateOrganizationEntity = "updateOrganizationEntity";
 

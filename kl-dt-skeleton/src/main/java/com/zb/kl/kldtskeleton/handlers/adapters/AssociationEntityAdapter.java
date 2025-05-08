@@ -46,7 +46,7 @@ public class AssociationEntityAdapter extends NativeJavaObject {
         KVCollection firstRow;
         String relationCode = association.getRelationCode();
         try {
-            DataSet dataSet = DigitalTwin.getRelationEntityCode(association.getTwinCode(), Lists.newArrayList(relationCode), null, null, null);
+            DataSet dataSet = DigitalTwin.getRelationEntityCode(association.getTwinCode(), Lists.newArrayList(relationCode), null, null, null, null);
 
             firstRow = dataSet.getFirstRow();
 
