@@ -10,10 +10,6 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.LLMChat;
 import com.zb.kl.kldtcommons.entity.LLMConfiguration;
 import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
-import com.zb.kl.kldtmetadata.metadata.a2a.request.SendTaskRequest;
-import com.zb.kl.kldtmetadata.metadata.a2a.response.SendTaskResponse;
-import com.zb.kl.kldtmetadata.metadata.a2a.task.TaskStatusUpdateEvent;
-import com.zb.kl.kldtmetadata.metadata.a2a.task.TaskUpdateEvent;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
@@ -269,34 +265,34 @@ public class AiAgent extends DigitalTwin {
     }
 
     // 阻塞式执行任务
-    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "SEND_TASK_RESPONSE")
-    @KLServiceDefinition(code = "receiveTaskRequest", name = "阻塞式执行任务", description = "阻塞式执行任务")
-    public SendTaskResponse receiveTaskRequest(
-            @KLServiceParameter(code = "taskRequest", name = "任务请求", description = "任务请求", dataType = "SEND_TASK_REQUEST") SendTaskRequest taskRequest){
-        return new SendTaskResponse();
-    }
+//    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "SEND_TASK_RESPONSE")
+//    @KLServiceDefinition(code = "receiveTaskRequest", name = "阻塞式执行任务", description = "阻塞式执行任务")
+//    public SendTaskResponse receiveTaskRequest(
+//            @KLServiceParameter(code = "taskRequest", name = "任务请求", description = "任务请求", dataType = "SEND_TASK_REQUEST") SendTaskRequest taskRequest){
+//        return new SendTaskResponse();
+//    }
 
     // 流式执行任务
-    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "TASK_UPDATE_EVENT")
-    @KLServiceDefinition(code = "receiveTaskRequest", name = "流式执行任务", description = "流式执行任务")
-    public TaskUpdateEvent<?> receiveTaskStreamRequest(
-            @KLServiceParameter(code = "taskRequest", name = "任务请求", description = "任务请求", dataType = "SEND_TASK_REQUEST") SendTaskRequest taskRequest){
-        return new TaskStatusUpdateEvent();
-    }
+//    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "TASK_UPDATE_EVENT")
+//    @KLServiceDefinition(code = "receiveTaskRequest", name = "流式执行任务", description = "流式执行任务")
+//    public TaskUpdateEvent<?> receiveTaskStreamRequest(
+//            @KLServiceParameter(code = "taskRequest", name = "任务请求", description = "任务请求", dataType = "SEND_TASK_REQUEST") SendTaskRequest taskRequest){
+//        return new TaskStatusUpdateEvent();
+//    }
 
     // 分发任务
-    @KLServiceResult(code = "result", name = "分发任务", description = "分发任务", dataType = "NOTHING")
-    @KLServiceDefinition(code = "taskRequest", name = "分发任务", description = "分发任务")
-    public Object dispatchTask(SendTaskRequest taskRequest) {
-        return null;
-    }
+//    @KLServiceResult(code = "result", name = "分发任务", description = "分发任务", dataType = "NOTHING")
+//    @KLServiceDefinition(code = "taskRequest", name = "分发任务", description = "分发任务")
+//    public Object dispatchTask(SendTaskRequest taskRequest) {
+//        return null;
+//    }
 
     // 发送请求
-    @KLServiceResult(code = "result", name = "发送请求", description = "发送请求", dataType = "NOTHING")
-    @KLServiceDefinition(code = "sendRequest", name = "发送请求", description = "发送请求")
-    public void sendRequest(){
-
-    }
+//    @KLServiceResult(code = "result", name = "发送请求", description = "发送请求", dataType = "NOTHING")
+//    @KLServiceDefinition(code = "sendRequest", name = "发送请求", description = "发送请求")
+//    public void sendRequest(){
+//
+//    }
 
     public void interruptExecutionReturn(Sinks.Many<String> sink, String msg, String sessionId) {
         setAgentState(AgentState.IDLE);
