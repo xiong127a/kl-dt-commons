@@ -10,6 +10,10 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.LLMChat;
 import com.zb.kl.kldtcommons.entity.LLMConfiguration;
 import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
+import com.zb.kl.kldtmetadata.metadata.a2a.request.SendTaskRequest;
+import com.zb.kl.kldtmetadata.metadata.a2a.response.SendTaskResponse;
+import com.zb.kl.kldtmetadata.metadata.a2a.task.TaskStatusUpdateEvent;
+import com.zb.kl.kldtmetadata.metadata.a2a.task.TaskUpdateEvent;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
@@ -264,7 +268,37 @@ public class AiAgent extends DigitalTwin {
         }
     }
 
-    protected void interruptExecutionReturn(Sinks.Many<String> sink, String msg, String sessionId) {
+    // 阻塞式执行任务
+    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "SEND_TASK_RESPONSE")
+    @KLServiceDefinition(code = "receiveTaskRequest", name = "阻塞式执行任务", description = "阻塞式执行任务")
+    public SendTaskResponse receiveTaskRequest(
+            @KLServiceParameter(code = "taskRequest", name = "任务请求", description = "任务请求", dataType = "SEND_TASK_REQUEST") SendTaskRequest taskRequest){
+        return new SendTaskResponse();
+    }
+
+    // 流式执行任务
+    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "TASK_UPDATE_EVENT")
+    @KLServiceDefinition(code = "receiveTaskRequest", name = "流式执行任务", description = "流式执行任务")
+    public TaskUpdateEvent<?> receiveTaskStreamRequest(
+            @KLServiceParameter(code = "taskRequest", name = "任务请求", description = "任务请求", dataType = "SEND_TASK_REQUEST") SendTaskRequest taskRequest){
+        return new TaskStatusUpdateEvent();
+    }
+
+    // 分发任务
+    @KLServiceResult(code = "result", name = "分发任务", description = "分发任务", dataType = "NOTHING")
+    @KLServiceDefinition(code = "taskRequest", name = "分发任务", description = "分发任务")
+    public Object dispatchTask(SendTaskRequest taskRequest) {
+        return null;
+    }
+
+    // 发送请求
+    @KLServiceResult(code = "result", name = "发送请求", description = "发送请求", dataType = "NOTHING")
+    @KLServiceDefinition(code = "sendRequest", name = "发送请求", description = "发送请求")
+    public void sendRequest(){
+
+    }
+
+    public void interruptExecutionReturn(Sinks.Many<String> sink, String msg, String sessionId) {
         setAgentState(AgentState.IDLE);
         String threadId = this.sessioThreadMap.remove(sessionId);
         if (null != threadId) {
@@ -275,6 +309,29 @@ public class AiAgent extends DigitalTwin {
         log.warn("任务处理中断结束，智能体置为空闲状态。");
     }
 
+    // TODO
+    public void addTask(String task, String userId, String sessionId, DataSet settingInfo,
+                        List<Map<String, Object>> toolsList, Sinks.Many<String> eventSink, List<QASingle> finalMemoryList) {
+        List<QASingle> requestMemoryList = new ArrayList<>();
+        try {
+//            react(task, settingInfo, requestMemoryList, toolsList, eventSink);
+        } catch (Exception e) {
+            log.error("reAct出错", e);
+//            interruptExecutionReturn(eventSink, "reAct出错\\n");
+            try {
+                saveSession(task, userId, sessionId, finalMemoryList);
+            } catch (Exception e1) {
+                log.error("保存会话失败", e1);
+            }
+            throw e;
+        }
+        try {
+            saveSession(task, userId, sessionId, finalMemoryList);
+        } catch (Exception e) {
+            log.error("保存会话失败", e);
+        }
+
+    }
 
     Object run(DataSet settingInfo, QASingle qaSingle) {
         setAgentState(AgentState.RUNNING);

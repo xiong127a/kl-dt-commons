@@ -16,4 +16,5 @@ import lombok.experimental.FieldDefaults;
 public class GetTaskPushNotificationResponse extends JSONRPCResponse<TaskPushNotificationConfig,A2AError> implements A2AResponse {
     TaskPushNotificationConfig result;
     A2AError error;
+
 }
