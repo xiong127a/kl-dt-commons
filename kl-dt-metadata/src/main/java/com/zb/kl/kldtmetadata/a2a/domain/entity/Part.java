@@ -19,8 +19,8 @@ import java.util.Map;
 @JsonTypeInfo(
         use = JsonTypeInfo.Id.NAME,
         include = JsonTypeInfo.As.PROPERTY,
-        // 根据此类型反序列�?
-        property = "_type"
+        // 根据此类型反序列化
+        property = "type"
 )
 @JsonSubTypes({
         @JsonSubTypes.Type(value = TextPart.class, name = "text"),
