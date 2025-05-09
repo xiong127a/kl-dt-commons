@@ -47,7 +47,7 @@ import java.util.Optional;
         })
 })
 @KLDigitalTwin(code = "ToolAgent", name = "ToolAgent", description = "工具智能体")
-public class ToolAgent extends AiAgent implements IReActAbleAgent {
+public class ToolAgent extends NewAiAgent implements IReActAbleAgent {
 
     private String name = "toolcall";
     private String description = "an agent that can execute tool calls";

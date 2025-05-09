@@ -68,8 +68,8 @@ import java.util.concurrent.Executors;
                 @KLFieldDefinition(code = "vllmDatasource", name = "VLLM数据源", dataType = "STRING", description = "VLLM数据源", ordinal = 1)
         })
 })
-@KLDigitalTwin(code = "AIAgent", name = "AIAgent", description = "通用智能体")
-public class AiAgent extends DigitalTwin {
+@KLDigitalTwin(code = "NewAiAgent", name = "NewAiAgent", description = "通用智能体")
+public class NewAiAgent extends DigitalTwin {
     String system_prompt;
     DigitalSystem<?> digitalSystem;
     // key: userId value: 对话记忆
@@ -406,7 +406,7 @@ public class AiAgent extends DigitalTwin {
     }
 
     @KLServiceDefinition(code = "receiveTask", name = "接收任务", description = "接收任务")
-    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STREAM")
+    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "MONO")
     public Mono<String> receiveTask(@KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
                                     @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
                                     @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
