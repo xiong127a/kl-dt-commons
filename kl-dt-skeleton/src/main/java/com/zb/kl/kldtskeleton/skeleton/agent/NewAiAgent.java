@@ -430,20 +430,6 @@ public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
                                          @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
                                          @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
         log.info("接收[task={}] [userId={}] [sessionId={}]", task, userId, sessionId);
-
-        /*Sinks.Many<String> sink = Sinks.many().multicast().onBackpressureBuffer();
-        new Thread(() -> {
-            for (int i = 0; i < 100; i++) {
-                try {
-                    Thread.sleep(100);
-                    sink.tryEmitNext("数据" + i);
-                } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
-                }
-            }
-        }).start();
-        return sink.asFlux();*/
-
         return executeTask(task, userId, sessionId);
     }
 

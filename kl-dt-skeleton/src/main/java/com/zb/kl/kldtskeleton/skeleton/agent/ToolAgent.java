@@ -5,6 +5,7 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.LLMConfiguration;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtskeleton.aitools.utils.PlanningToolUtils;
 import com.zb.kl.kldtskeleton.entity.AgentState;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.llm.Message;
@@ -13,6 +14,7 @@ import com.zb.kl.kldtskeleton.llm.tool.QASingle;
 import com.zb.kl.kldtskeleton.llm.tool.ToolCall;
 import com.zb.kl.kldtskeleton.managers.AiToolsManager;
 import com.zb.kl.kldtskeleton.service.IReActAbleAgent;
+import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.AccessLevel;
 import lombok.experimental.Accessors;
@@ -135,6 +137,65 @@ public class ToolAgent extends NewAiAgent implements IReActAbleAgent {
                 } catch (Exception e) {
                     log.error("保存会话失败", e);
                 }
+            });
+
+            return eventSink.asFlux();
+        } catch (Exception e) {
+            log.error("组装工具信息、记忆信息失败", e);
+            interruptExecutionReturn(eventSink, "组装工具信息、记忆信息失败\\n", sessionId);
+            return eventSink.asFlux();
+        }
+    }
+
+    @KLServiceDefinition(code = "executeTaskWithPlan", name = "带规划的执行任务", description = "带规划的执行任务")
+    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STREAM")
+    public Flux<String> executeTaskWithPlan(@KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
+                                            @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
+                                            @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
+        log.info("执行任务:{}", task);
+
+        // 创建一个 Sink，用于发布实时数据流
+        Sinks.Many<String> eventSink = Sinks.many().multicast().onBackpressureBuffer();
+        try {
+            if (null != getAgentState() && !AgentState.IDLE.equals(getAgentState())) {
+                eventSink.tryEmitNext("智能体状态非空闲，请稍后再试\\n");
+                eventSink.tryEmitComplete();
+                return eventSink.asFlux();
+            }
+
+            LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
+            if (storeInfo == null) {
+                interruptExecutionReturn(eventSink, "executeTask LocalStoreInfo is null\\n", sessionId);
+                return eventSink.asFlux();
+            }
+
+            LLMConfiguration llmConfiguration = llmConfigurationMapper.getConfigurationByEntityCode(storeInfo.getEntityCode());
+            if (llmConfiguration == null || StringUtils.isBlank(llmConfiguration.getSettingInfo())) {
+                interruptExecutionReturn(eventSink, "executeTask llmConfiguration is null\\n", sessionId);
+                return eventSink.asFlux();
+            }
+            DataSet settingInfo = DataSet.fromJSON(new JSONObject(llmConfiguration.getSettingInfo()));
+            /*
+             * 生成大模型function call的tools定义
+             *
+             * toolCodesMap:工具code,结构为：
+             * {
+             * 	"internalTools":["123", "6456"],//内置工具code集合
+             * 	"customTools":["gfdsgger5435", "5435435435bfggsg"]//自定义工具code集合
+             *    }
+             */
+            List<Map<String, Object>> toolsList = generateFunctionCallTools(settingInfo, userId);
+
+            // 获取缓存中的记忆
+            Memory memory = memoryMap.computeIfAbsent(userId, k -> new Memory());
+            List<QASingle> finalMemoryList = memory.getQASingles(sessionId, tsdbPersistence);
+            eventSink.tryEmitNext("开始处理您的任务...\\n");
+
+            final LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo();
+            executorService.execute(() -> {
+                ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
+                SpringContextUtil.getBean(PlanningToolUtils.class)
+                        .execute(task, userId, sessionId, settingInfo, toolsList, eventSink, finalMemoryList, this);
             });
 
             return eventSink.asFlux();
