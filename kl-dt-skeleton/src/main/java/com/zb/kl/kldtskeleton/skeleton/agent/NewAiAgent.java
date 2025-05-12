@@ -106,10 +106,11 @@ public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
     @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STREAM")
     @Override
     public void cancelTask(
+            @KLServiceParameter(code = "taskId", name = "任务id", description = "任务id", dataType = "STRING", extraInfos = {"isRequired:true"}) String taskId,
             @KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
             @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
             @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
-        log.info("取消任务:{} {} {}", task, userId, sessionId);
+        log.info("取消任务:{} {} {} {}", taskId, task, userId, sessionId);
 
         String treadId = this.sessioThreadMap.get(sessionId);
         if (null != treadId) {

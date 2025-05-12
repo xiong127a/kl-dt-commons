@@ -39,12 +39,14 @@ public interface IA2AServiceProvider {
 
     /**
      * 取消任务
+     *
+     * @param taskId
      * @param task
      * @param userId
      * @param sessionId
      * @return
      */
-    void cancelTask(String task, String userId, String sessionId);
+    void cancelTask(String taskId, String task, String userId, String sessionId);
 
     /**
      * 发送订阅通知数据
