@@ -1,7 +1,6 @@
 package com.zb.kl.kldtcommons.entity.dto;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -12,10 +11,10 @@ import lombok.EqualsAndHashCode;
  * @description
  **/
 
-@ApiModel("实体关系设置传输对象")
+@Schema(title = "实体关系设置传输对象")
 @EqualsAndHashCode(callSuper = true)
 @Data
 public class EntitySetRelationDto extends EntityRelationDto{
-    @ApiModelProperty("关联孪生体编码")
+    @Schema(description = "关联孪生体编码")
     private String relationTwinCode;
 }

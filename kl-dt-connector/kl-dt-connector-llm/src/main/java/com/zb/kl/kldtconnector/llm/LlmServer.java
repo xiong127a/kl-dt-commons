@@ -11,7 +11,7 @@ import okhttp3.*;
 import okio.BufferedSource;
 import reactor.core.publisher.Flux;
 
-import javax.annotation.Resource;
+import jakarta.annotation.Resource;
 import java.util.concurrent.TimeUnit;
 
 /**

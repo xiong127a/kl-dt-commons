@@ -1,7 +1,7 @@
 package com.zb.kl.kldtppp.entity.dto;
 
 import com.zb.kl.kldtmetadata.metadata.PropertyDefinition;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -21,10 +21,10 @@ public class TSDBSingleAspectQueryDto extends TSDBCommonQueryDto {
     @Serial
     private static final long serialVersionUID = -475164213942294125L;
 
-    @ApiModelProperty(value = "孪生体属性编码", required = true)
+    @Schema(description = "孪生体属性编码", required = true)
     private String twinPropCode;
 
-    @ApiModelProperty(value = "数字模型属性code,多个以英文逗号隔开", required = true)
+    @Schema(description = "数字模型属性code,多个以英文逗号隔开", required = true)
     private String aspectPropertyCodes;
 
     private List<PropertyDefinition> propertyDefinitions;

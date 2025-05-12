@@ -69,7 +69,7 @@ import org.json.JSONObject;
 import org.mozilla.javascript.Scriptable;
 import org.slf4j.MDC;
 
-import javax.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ThreadPoolExecutor;
