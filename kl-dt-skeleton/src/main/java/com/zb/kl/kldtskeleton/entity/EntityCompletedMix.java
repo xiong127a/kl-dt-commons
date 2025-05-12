@@ -1,7 +1,7 @@
 package com.zb.kl.kldtskeleton.entity;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import io.swagger.annotations.ApiModel;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -17,7 +17,7 @@ import java.util.Map;
  * @description 实体融合-前端将主实体、副实体数据提交给后台的数据对象
  **/
 
-@ApiModel("实体融合-前端将主实体、副实体数据提交给后台的数据对象")
+@Schema(title = "实体融合-前端将主实体、副实体数据提交给后台的数据对象")
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor

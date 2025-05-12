@@ -10,7 +10,7 @@ import org.springframework.context.annotation.Bean;
  * <p>
  * 每个解析器实例化后会调用init()进行初始化，采用PostConstruct注解
  *
- * @see javax.annotation.PostConstruct
+ * @see jakarta.annotation.PostConstruct
  * @author qianyue
  * @since 2024-04-24
  */

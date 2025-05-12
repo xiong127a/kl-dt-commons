@@ -1,7 +1,6 @@
 package com.zb.kl.kldtcommons.entity.dto;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 /**
@@ -11,16 +10,16 @@ import lombok.Data;
  * @description
  **/
 
-@ApiModel("实体服务执行传输对象")
+@Schema(title = "实体服务执行传输对象")
 @Data
 public class EntityServiceExecuteDto {
-    @ApiModelProperty(value = "能力中心编码", example = "14396105435168")
+    @Schema(description = "能力中心编码", example = "14396105435168")
     private String abilityCode;
 
-    @ApiModelProperty("孪生体编码")
+    @Schema(description = "孪生体编码")
     private String twinCode;
 
-    @ApiModelProperty("实体编码")
+    @Schema(description = "实体编码")
     private String entityCode;
 
     private Integer type;
