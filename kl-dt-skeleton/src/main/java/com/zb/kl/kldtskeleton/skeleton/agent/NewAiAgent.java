@@ -10,6 +10,7 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.LLMChat;
 import com.zb.kl.kldtcommons.entity.LLMConfiguration;
 import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
+import com.zb.kl.kldtmetadata.a2a.domain.entity.PushNotificationConfig;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
@@ -26,6 +27,7 @@ import com.zb.kl.kldtskeleton.llm.tool.QASingle;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.mapper.LLMChatMapper;
 import com.zb.kl.kldtskeleton.mapper.LLMConfigurationMapper;
+import com.zb.kl.kldtskeleton.service.IA2AServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
@@ -69,7 +71,7 @@ import java.util.concurrent.Executors;
         })
 })
 @KLDigitalTwin(code = "NewAiAgent", name = "NewAiAgent", description = "通用智能体")
-public class NewAiAgent extends DigitalTwin {
+public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
     String system_prompt;
     DigitalSystem<?> digitalSystem;
     // key: userId value: 对话记忆
@@ -102,6 +104,7 @@ public class NewAiAgent extends DigitalTwin {
 
     @KLServiceDefinition(code = "cancelTask", name = "取消任务", description = "取消任务")
     @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STREAM")
+    @Override
     public void cancelTask(
             @KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
             @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
@@ -407,6 +410,7 @@ public class NewAiAgent extends DigitalTwin {
 
     @KLServiceDefinition(code = "receiveTask", name = "接收任务", description = "接收任务")
     @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "MONO")
+    @Override
     public Mono<String> receiveTask(@KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
                                     @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
                                     @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
@@ -420,6 +424,7 @@ public class NewAiAgent extends DigitalTwin {
 
     @KLServiceDefinition(code = "receiveSubscribe", name = "接收订阅", description = "接收订阅")
     @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STREAM")
+    @Override
     public Flux<String> receiveSubscribe(@KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
                                          @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
                                          @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
@@ -441,11 +446,43 @@ public class NewAiAgent extends DigitalTwin {
         return executeTask(task, userId, sessionId);
     }
 
-    List<Message> getMessages() {
-        return null;
-    }//获取历史会话记录
+    /**
+     * 发送订阅通知数据
+     *
+     * @param request
+     * @param task
+     * @param userId
+     * @param sessionId
+     */
+    @Override
+    public void sendPushNotification(PushNotificationConfig request, String task, String userId, String sessionId) {
 
-    void setMessages(List<Message> value) {
+    }
+
+    /**
+     * 接收订阅通知数据
+     *
+     * @param taskId
+     * @param task
+     * @param userId
+     * @param sessionId
+     */
+    @Override
+    public void receivePushNotification(String taskId, String task, String userId, String sessionId) {
+
+    }
+
+    /**
+     * 重新订阅任务
+     *
+     * @param task
+     * @param userId
+     * @param sessionId
+     * @return
+     */
+    @Override
+    public Flux<String> resubscribe(String task, String userId, String sessionId) {
+        return null;
     }
 
 }
