@@ -1,7 +1,9 @@
 package com.zb.kl.kldtskeleton.service;
 
 
+import com.zb.kl.kldtmetadata.a2a.domain.entity.AgentCard;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.PushNotificationConfig;
+import com.zb.kl.kldtmetadata.a2a.domain.entity.TaskStatus;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -9,6 +11,12 @@ import reactor.core.publisher.Mono;
  * A2A服务定义
  */
 public interface IA2AServiceProvider {
+
+    /**
+     * 获取A2A信息
+     * @return
+     */
+    AgentCard getAgentCard();
 
     /**
      * 执行任务
@@ -38,6 +46,13 @@ public interface IA2AServiceProvider {
     Flux<String> resubscribe(String task, String userId, String sessionId);
 
     /**
+     * 获取任务状态
+     * @param taskId
+     * @return
+     */
+    TaskStatus getTaskStatus(String taskId);
+
+    /**
      * 取消任务
      *
      * @param taskId
@@ -46,7 +61,7 @@ public interface IA2AServiceProvider {
      * @param sessionId
      * @return
      */
-    void cancelTask(String taskId, String task, String userId, String sessionId);
+    boolean cancelTask(String taskId, String task, String userId, String sessionId);
 
     /**
      * 发送订阅通知数据
@@ -55,7 +70,7 @@ public interface IA2AServiceProvider {
      * @param userId
      * @param sessionId
      */
-    void sendPushNotification(PushNotificationConfig request, String task, String userId, String sessionId);
+    boolean sendPushNotification(PushNotificationConfig request, String task, String userId, String sessionId);
 
     /**
      * 接收订阅通知数据

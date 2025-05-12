@@ -10,7 +10,9 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.LLMChat;
 import com.zb.kl.kldtcommons.entity.LLMConfiguration;
 import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
+import com.zb.kl.kldtmetadata.a2a.domain.entity.AgentCard;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.PushNotificationConfig;
+import com.zb.kl.kldtmetadata.a2a.domain.entity.TaskStatus;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
@@ -105,7 +107,7 @@ public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
     @KLServiceDefinition(code = "cancelTask", name = "取消任务", description = "取消任务")
     @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STREAM")
     @Override
-    public void cancelTask(
+    public boolean cancelTask(
             @KLServiceParameter(code = "taskId", name = "任务id", description = "任务id", dataType = "STRING", extraInfos = {"isRequired:true"}) String taskId,
             @KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
             @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
@@ -117,6 +119,7 @@ public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
             this.threadCancelMap.put(treadId, true);
         }
         setAgentState(AgentState.IDLE);
+        return true;
     }
 
     @KLServiceDefinition(code = "executeTaskBlock", name = "阻塞回复用户提问", description = "阻塞回复用户提问")
@@ -442,8 +445,9 @@ public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
      * @param sessionId
      */
     @Override
-    public void sendPushNotification(PushNotificationConfig request, String task, String userId, String sessionId) {
+    public boolean sendPushNotification(PushNotificationConfig request, String task, String userId, String sessionId) {
 
+        return true;
     }
 
     /**
@@ -469,6 +473,27 @@ public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
      */
     @Override
     public Flux<String> resubscribe(String task, String userId, String sessionId) {
+        return null;
+    }
+
+    /**
+     * 获取A2A信息
+     *
+     * @return
+     */
+    @Override
+    public AgentCard getAgentCard() {
+        return null;
+    }
+
+    /**
+     * 获取任务状态
+     *
+     * @param taskId
+     * @return
+     */
+    @Override
+    public TaskStatus getTaskStatus(String taskId) {
         return null;
     }
 
