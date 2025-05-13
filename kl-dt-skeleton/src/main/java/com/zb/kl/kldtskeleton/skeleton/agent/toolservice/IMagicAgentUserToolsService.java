@@ -16,6 +16,8 @@ import java.util.List;
  */
 public interface IMagicAgentUserToolsService extends IService<MagicAgentUserTools> {
 
+    Boolean checkToolExistsByEntityCodeAndToolName(String entityCode, String toolName);
+
     APIResponse saveMagicAgentUserTool(MagicAgentUserTools magicAgentUserTools);
 
     APIResponse<String> updateMagicAgentUserToolByToolCode(MagicAgentUserTools vo);

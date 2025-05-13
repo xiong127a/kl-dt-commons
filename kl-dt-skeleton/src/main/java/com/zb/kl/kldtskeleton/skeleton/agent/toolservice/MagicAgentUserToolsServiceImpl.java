@@ -33,6 +33,14 @@ public class MagicAgentUserToolsServiceImpl extends ServiceImpl<MagicAgentUserTo
     private final MagicAgentUserToolsMapper magicAgentUserToolsMapper;
 
     @Override
+    public Boolean checkToolExistsByEntityCodeAndToolName(String entityCode, String toolName) {
+        LambdaQueryWrapper<MagicAgentUserTools> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(MagicAgentUserTools::getEntityCode, entityCode)
+                .eq(MagicAgentUserTools::getToolName, toolName);
+        return count(wrapper) > 0;
+    }
+
+    @Override
     public APIResponse saveMagicAgentUserTool(MagicAgentUserTools magicAgentUserTools) {
         magicAgentUserTools.setId(UUID.randomUUID().toString());
         magicAgentUserTools.setCreateTime(new Date());

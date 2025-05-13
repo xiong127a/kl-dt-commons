@@ -90,6 +90,16 @@ public class MagicAgent extends ToolAgent{
         return toolResult;
     }
 
+    @KLServiceDefinition(code = "checkToolExistsByEntityCodeAndToolName", name = "校验工具是否存在", description = "通过实体code和工具名称校验工具是否存在")
+    @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
+    public APIResponse<Boolean> checkToolExistsByEntityCodeAndToolName(
+            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
+            @KLServiceParameter(code = "toolName", name = "toolName", dataType = "STRING", extraInfos = {"isRequired: true"}) String toolName
+    ) throws Exception {
+        log.info("checkToolExistsByEntityCodeAndToolName入参为:entityCode={},toolName={}", entityCode, toolName);
+        return APIResponse.success(magicAgentUserToolsService.checkToolExistsByEntityCodeAndToolName(entityCode, toolName));
+    }
+
     @KLServiceDefinition(code = "saveMagicAgentUserTool", name = "保存用户制作的工具集", description = "保存用户制作的工具集")
     @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
     public APIResponse<String> saveMagicAgentUserTool(
@@ -97,7 +107,7 @@ public class MagicAgent extends ToolAgent{
                     description = "{\"userId\":\"15\",\"entityCode\":\"ENTITY_MAGIC_1904008097568468992\",\"toolId\":\"18\",\"toolName\":\"2\",\"toolDesc\":\"桌面新建yjh.docx，输入hello world\",\"toolType\":\"2\",\"serviceType\":\"1\",\"toolCategory\":\"Word\",\"toolParms\":\"[{\\\"par\\\": \\\"input\\\", \\\"val\\\": \\\"select * from m_dict\\\", \\\"dsc\\\": \\\"要执行的SQL\\\"}]\"}")
             JSONObject request) {
         log.info("MagicAgent.saveMagicAgentUserTool:保存MagicAgentUserTools的请求参数为:{}", request);
-        MagicAgentUserToolsVo vo = this.objectMapper.convertValue(request, new TypeReference<MagicAgentUserToolsVo>() {});
+        MagicAgentUserToolsVo vo = this.objectMapper.convertValue(request, new TypeReference<>() {});
         return magicAgentUserToolsService.saveMagicAgentUserTool(vo);
     }
 
