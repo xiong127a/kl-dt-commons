@@ -6,12 +6,12 @@ public class BasicAPIResponse implements IBasicType<BasicAPIResponse, APIRespons
 
     private APIResponse value = null;
 
-    public BasicAPIResponse() {
-
+    public BasicAPIResponse(Object value) {
+        this.value = (APIResponse) value;
     }
 
     public static BasicAPIResponse convertFromObject(Object value) throws Exception {
-        return new BasicAPIResponse();
+        return new BasicAPIResponse(value);
     }
 
     @Override

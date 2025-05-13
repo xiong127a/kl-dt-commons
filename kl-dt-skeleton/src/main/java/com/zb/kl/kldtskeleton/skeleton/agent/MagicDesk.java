@@ -16,7 +16,7 @@ import com.zb.kl.kldtskeleton.aitools.utils.MagicAgentToolUtils;
 import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtskeleton.common.PageInfo;
 import com.zb.kl.kldtskeleton.skeleton.agent.toolservice.IMagicAgentUserToolsService;
-import jakarta.annotation.Resource;
+import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import lombok.AccessLevel;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
@@ -39,10 +39,8 @@ import java.util.List;
 @KLDigitalTwin(code = "MagicDesk", name = "MagicDesk", description = "MagicDesk智能体")
 public class MagicDesk extends ToolAgent{
 
-    @Resource
-    IMagicAgentUserToolsService magicAgentUserToolsService;
-    @Resource
-    ObjectMapper objectMapper;
+    private static final IMagicAgentUserToolsService magicAgentUserToolsService = SpringContextUtil.getBean(IMagicAgentUserToolsService.class);
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     static final String NAME = "MagicDesk";
     static final String DESCRIPTION = """
