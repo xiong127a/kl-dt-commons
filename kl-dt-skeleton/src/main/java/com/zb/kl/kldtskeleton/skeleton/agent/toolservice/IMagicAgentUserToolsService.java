@@ -6,6 +6,7 @@ import com.zb.kl.kldtcommons.entity.MagicAgentUserTools;
 import com.zb.kl.kldtcommons.entity.vo.MagicAgentUserToolsVo;
 import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtskeleton.common.PageInfo;
+import org.json.JSONObject;
 
 import java.util.List;
 
@@ -25,4 +26,6 @@ public interface IMagicAgentUserToolsService extends IService<MagicAgentUserTool
     PageInfo<MagicAgentUserToolsVo> findToolsPageByEntiyCodeAndUserId(String entityCode, String userId, Long pageNo, Long pageSize);
 
     APIResponse deleteMagicAgentUserToolsByToolCodes(List<String> toolCodes);
+
+    APIResponse<String> invokeMagicDesk(String method, JSONObject request);
 }

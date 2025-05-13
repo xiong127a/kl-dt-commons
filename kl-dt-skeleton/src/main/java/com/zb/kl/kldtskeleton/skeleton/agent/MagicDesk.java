@@ -36,15 +36,15 @@ import java.util.List;
 @Slf4j
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@KLDigitalTwin(code = "MagicAgent", name = "MagicAgent", description = "MagicAgent智能体")
-public class MagicAgent extends ToolAgent{
+@KLDigitalTwin(code = "MagicDesk", name = "MagicDesk", description = "MagicDesk智能体")
+public class MagicDesk extends ToolAgent{
 
     @Resource
     IMagicAgentUserToolsService magicAgentUserToolsService;
     @Resource
     ObjectMapper objectMapper;
 
-    static final String NAME = "MagicAgent";
+    static final String NAME = "MagicDesk";
     static final String DESCRIPTION = """
                   将本地电脑上录制的鼠标和键盘的操作进行回放执行,可传递参数,将录制的点击事件、输入内容修改后作为参数传入,通过计算机视觉将修改的参数执行,
                   如录制时输入的内容为aaa,参数传递的是bbb，则回放执行时会输入bbb
@@ -106,7 +106,7 @@ public class MagicAgent extends ToolAgent{
             @KLServiceParameter(code = "request", name = "request", dataType = "JSON", extraInfos = {"isRequired:true"},
                     description = "{\"userId\":\"15\",\"entityCode\":\"ENTITY_MAGIC_1904008097568468992\",\"toolId\":\"18\",\"toolName\":\"2\",\"toolDesc\":\"桌面新建yjh.docx，输入hello world\",\"toolType\":\"2\",\"serviceType\":\"1\",\"toolCategory\":\"Word\",\"toolParms\":\"[{\\\"par\\\": \\\"input\\\", \\\"val\\\": \\\"select * from m_dict\\\", \\\"dsc\\\": \\\"要执行的SQL\\\"}]\"}")
             JSONObject request) {
-        log.info("MagicAgent.saveMagicAgentUserTool:保存MagicAgentUserTools的请求参数为:{}", request);
+        log.info("MagicDesk.saveMagicAgentUserTool:保存MagicAgentUserTools的请求参数为:{}", request);
         MagicAgentUserToolsVo vo = this.objectMapper.convertValue(request, new TypeReference<>() {});
         return magicAgentUserToolsService.saveMagicAgentUserTool(vo);
     }
@@ -119,7 +119,7 @@ public class MagicAgent extends ToolAgent{
             @KLServiceParameter(code = "pageNo", name = "pageNo", dataType = "LONG", extraInfos = {"isRequired: true"}) Long pageNo,
             @KLServiceParameter(code = "pageSize", name = "pageSize", dataType = "LONG", extraInfos = {"isRequired: true"}) Long pageSize
     ) throws Exception {
-        log.info("findToolsPageByEntiyCodeAndUserId入参为:entityCode={},userId={},pageNo={},pageSize={}", entityCode, userId, pageNo, pageSize);
+        log.info("MagicDesk.findToolsPageByEntiyCodeAndUserId入参为:entityCode={},userId={},pageNo={},pageSize={}", entityCode, userId, pageNo, pageSize);
         return APIResponse.success(magicAgentUserToolsService.findToolsPageByEntiyCodeAndUserId(entityCode, userId, pageNo, pageSize));
     }
 
@@ -129,7 +129,7 @@ public class MagicAgent extends ToolAgent{
             description = "{\"toolCode\":\"magicAgentTool_0b3762aa-c3f0-435c-a3cb-f2f56c94f979\",\"toolName\":\"2\",\"toolDesc\":\"桌面新建yjh.docx，输入hello world\"}")
             JSONObject request) {
         MagicAgentUserToolsVo vo = this.objectMapper.convertValue(request, new TypeReference<MagicAgentUserToolsVo>() {});
-        log.info("MagicAgentUserToolsController.updateMagicAgentUserToolByToolCode: 更新MagicAgentUserTools的请求参数为:{]", JSON.toJSON(vo));
+        log.info("MagicDesk.updateMagicAgentUserToolByToolCode: 更新MagicAgentUserTools的请求参数为:{]", JSON.toJSON(vo));
         return magicAgentUserToolsService.updateMagicAgentUserToolByToolCode(vo);
     }
 
@@ -139,11 +139,26 @@ public class MagicAgent extends ToolAgent{
             description = "[\"magicAgentTool_dca95a9b-9076-4fc2-9288-c4fba203f564\",\"magicAgentTool_dca95a9b-9076-4fc2-9288-144748774874\"]")
             JSONArray request) {
         List<String> vo = this.objectMapper.convertValue(request, new TypeReference<>() {});
-        log.info("MagicAgentUserToolsController.updateMagicAgentUserToolByToolCode: 更新MagicAgentUserTools的请求参数为:{]", request);
+        log.info("MagicDesk.updateMagicAgentUserToolByToolCode: 更新MagicAgentUserTools的请求参数为:{]", request);
         return magicAgentUserToolsService.deleteMagicAgentUserToolsByToolCodes(vo);
     }
 
 
-    //TODO 录制、暂停、继续、结束录制方法
+    /**
+     * 调用山歌工具的入口方法
+     * @param method
+     * @param jsonParam
+     * @return
+     */
+    @KLServiceDefinition(code = "invokeMagicDesk", name = "调用MagicDesk服务", description = "调用MagicDesk服务")
+    @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
+    public APIResponse<String> invokeMagicDesk(
+            @KLServiceParameter(code = "method", name = "method", dataType = "STRING", extraInfos = {"isRequired: true"}) String method,
+            @KLServiceParameter(code = "jsonParam", name = "jsonParam", dataType = "JSON", extraInfos = {"isRequired:false"},
+            description = "{\"action\":\"key\",\"name\":\"输入SQL\",\"par\":\"input\",\"val\":\"SELECT * from m_dict\",\"dsc\":\"输入要执行的SQL\",\"timestamp\":\"2025-03-29T02:11:05.407Z\"}")
+            JSONObject jsonParam) {
+        log.info("MagicDesk.invokeMagicDesk的请求参数为:method={},jsonParam={}", method, jsonParam);
+        return magicAgentUserToolsService.invokeMagicDesk(method, jsonParam);
+    }
 
 }

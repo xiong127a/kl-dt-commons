@@ -1,6 +1,7 @@
 package com.zb.kl.kldtskeleton.skeleton.agent.toolservice;
 
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.http.HttpResponse;
 import cn.hutool.http.HttpUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
@@ -73,13 +74,6 @@ public class MagicAgentUserToolsServiceImpl extends ServiceImpl<MagicAgentUserTo
     public APIResponse<String> updateMagicAgentUserToolByToolCode(MagicAgentUserTools vo) {
         magicAgentUserToolsMapper.updateByToolCode(vo);
         return APIResponse.success("更新成功!");
-    }
-
-    public boolean existsByUserIdAndToolName(String userId, String toolName) {
-        LambdaQueryWrapper<MagicAgentUserTools> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(MagicAgentUserTools::getUserId, userId)
-               .eq(MagicAgentUserTools::getToolName, toolName);
-        return count(wrapper) > 0;
     }
 
     @Override
@@ -168,4 +162,90 @@ public class MagicAgentUserToolsServiceImpl extends ServiceImpl<MagicAgentUserTo
 
         return vo;
     }
+
+    /**
+     * 调用MagicDesk服务
+     *
+     * @param method
+     * @param request
+     * @return
+     */
+    @Override
+    public APIResponse<String> invokeMagicDesk(String method, org.json.JSONObject request) {
+        //开始录制
+        if ("startRecord".equalsIgnoreCase(method)){
+            String url = "http://localhost:5000/api/record/0";
+            if (invokeMagicAgentToolGet(url)){
+                return APIResponse.success("开始录制");
+            }
+        }
+        //暂停录制
+        else if ("pauserecord".equalsIgnoreCase(method)){
+            String url = "http://localhost:5000/api/pauserecord";
+            if (invokeMagicAgentToolGet(url)){
+                return APIResponse.success("暂停录制");
+            }
+        }
+        //设置参数
+        else if ("setparm".equalsIgnoreCase(method)){
+            String url = "http://localhost:5000/api/setparm";
+            invokeMagicAgentToolPost(url, request);
+        }
+        //恢复录制
+        else if ("recoveryrecord".equalsIgnoreCase(method)){
+            String url = "http://localhost:5000/api/recoveryrecord";
+            if (invokeMagicAgentToolGet(url)){
+                return APIResponse.success("恢复录制");
+            }
+        }
+        //停止录制
+        else if ("stoprecord".equalsIgnoreCase(method)){
+            String url = "http://localhost:5000/api/stoprecord";
+            if (invokeMagicAgentToolGet(url)){
+                return APIResponse.success("停止录制");
+            }
+        }else {
+            return APIResponse.failure(-1, "方法不存在,请检查入参中method是否正确,目前提供的方法有:startRecord|pauserecord|setparm|recoveryrecord|stoprecord");
+        }
+        return null;
+    }
+
+    public static Boolean invokeMagicAgentToolGet(String url) {
+        try {
+            log.info("invokeMagicAgentToolGet url={}", url);
+            HttpResponse response = HttpUtil.createGet(url).execute();
+            if (response.isOk()) {
+                String result = response.body();
+                log.error("invokeMagicAgentToolGet执完毕,result={}", result);
+            } else {
+                String errorMessage = response.body();
+                log.error("invokeMagicAgentToolGet执行失败,errorMessage={}", errorMessage);
+                return false;
+            }
+        } catch (Exception e) {
+            log.error("invokeMagicAgentToolGet执行异常,e={}", e);
+            return false;
+        }
+        return true;
+    }
+
+    public static Boolean invokeMagicAgentToolPost(String url, org.json.JSONObject jsonParam) {
+        try {
+            log.info("invokeMagicAgentToolPost url={}, jsonParam={}", url, jsonParam);
+            HttpResponse response = HttpUtil.createPost(url).body(jsonParam.toString(), "application/json").execute();
+            if (response.isOk()) {
+                String result = response.body();
+                System.out.println(result);
+            } else {
+                String errorMessage = response.body();
+                log.error("invokeMagicAgentToolPost执行失败,errorMessage={}", errorMessage);
+                return false;
+            }
+        } catch (Exception e) {
+            log.error("invokeMagicAgentToolPost执行异常,e={}", e);
+            return false;
+        }
+        return true;
+    }
+
 }

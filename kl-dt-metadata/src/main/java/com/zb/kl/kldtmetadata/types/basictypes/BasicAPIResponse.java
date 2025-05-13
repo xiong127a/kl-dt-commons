@@ -57,12 +57,12 @@ public class BasicAPIResponse implements IBasicType<BasicAPIResponse, APIRespons
 
     @Override
     public int compareTo(Object value) {
-        return this.getValue().toString().compareTo(value.toString());
+        return this.getValue().getData().toString().compareTo(value.toString());
     }
 
     @Override
     public int compare(BasicAPIResponse o1, BasicAPIResponse o2) {
-        return o1.value.toString().compareTo(o2.value.toString());
+        return o1.value.getData().toString().compareTo(o2.value.getData().toString());
     }
 
 }
