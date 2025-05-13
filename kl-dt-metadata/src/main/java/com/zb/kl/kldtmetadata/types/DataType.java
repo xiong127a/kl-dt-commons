@@ -59,6 +59,7 @@ public enum DataType implements Serializable {
     VIDEO(37, "Video"),
     STREAM(38, "Stream"),
     MONO(39, "Mono"),
+    APIRESPONSE(40, "APIResponse"),
     ;
 
     public static final Map<String, Integer> typeMapping = new HashMap<>();
@@ -272,6 +273,8 @@ public enum DataType implements Serializable {
                     return BasicFlux.convertFromObject(data);
                 case MONO:
                     return BasicMono.convertFromObject(data);
+                case APIRESPONSE:
+                    return BasicAPIResponse.convertFromObject(data);
                 default:
                     return BasicString.convertFromObject(data);
             }

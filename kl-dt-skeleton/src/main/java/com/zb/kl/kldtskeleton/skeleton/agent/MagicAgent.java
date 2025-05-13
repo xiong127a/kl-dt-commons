@@ -1,16 +1,29 @@
 package com.zb.kl.kldtskeleton.skeleton.agent;
 
+import com.alibaba.fastjson.JSON;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.entity.dto.aitools.MagicAgentToolEnhancedResult;
+import com.zb.kl.kldtcommons.entity.vo.MagicAgentUserToolsVo;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.AgentCapabilities;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.AgentCard;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.AgentSkill;
-import com.zb.kl.kldtmetadata.metadata.annotations.*;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
 import com.zb.kl.kldtskeleton.aitools.utils.MagicAgentToolUtils;
+import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
+import com.zb.kl.kldtskeleton.common.PageInfo;
+import com.zb.kl.kldtskeleton.skeleton.agent.toolservice.IMagicAgentUserToolsService;
+import jakarta.annotation.Resource;
 import lombok.AccessLevel;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+import org.json.JSONArray;
 import org.json.JSONObject;
+
 import java.util.Collections;
 import java.util.List;
 
@@ -25,6 +38,12 @@ import java.util.List;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @KLDigitalTwin(code = "MagicAgent", name = "MagicAgent", description = "MagicAgent智能体")
 public class MagicAgent extends ToolAgent{
+
+    @Resource
+    IMagicAgentUserToolsService magicAgentUserToolsService;
+    @Resource
+    ObjectMapper objectMapper;
+
     static final String NAME = "MagicAgent";
     static final String DESCRIPTION = """
                   将本地电脑上录制的鼠标和键盘的操作进行回放执行,可传递参数,将录制的点击事件、输入内容修改后作为参数传入,通过计算机视觉将修改的参数执行,
@@ -70,5 +89,51 @@ public class MagicAgent extends ToolAgent{
         toolResult.setOutput(result);
         return toolResult;
     }
+
+    @KLServiceDefinition(code = "saveMagicAgentUserTool", name = "保存用户制作的工具集", description = "保存用户制作的工具集")
+    @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
+    public APIResponse<String> saveMagicAgentUserTool(
+            @KLServiceParameter(code = "request", name = "request", dataType = "JSON", extraInfos = {"isRequired:true"},
+                    description = "{\"userId\":\"15\",\"entityCode\":\"ENTITY_MAGIC_1904008097568468992\",\"toolId\":\"18\",\"toolName\":\"2\",\"toolDesc\":\"桌面新建yjh.docx，输入hello world\",\"toolType\":\"2\",\"serviceType\":\"1\",\"toolCategory\":\"Word\",\"toolParms\":\"[{\\\"par\\\": \\\"input\\\", \\\"val\\\": \\\"select * from m_dict\\\", \\\"dsc\\\": \\\"要执行的SQL\\\"}]\"}")
+            JSONObject request) {
+        log.info("MagicAgent.saveMagicAgentUserTool:保存MagicAgentUserTools的请求参数为:{}", request);
+        MagicAgentUserToolsVo vo = this.objectMapper.convertValue(request, new TypeReference<MagicAgentUserToolsVo>() {});
+        return magicAgentUserToolsService.saveMagicAgentUserTool(vo);
+    }
+
+    @KLServiceDefinition(code = "findToolsPageByEntiyCodeAndUserId", name = "通过实体code和用户id查询工具列表，分页", description = "通过实体code和用户id查询工具列表，分页")
+    @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
+    public APIResponse<PageInfo<MagicAgentUserToolsVo>> findToolsPageByEntiyCodeAndUserId(
+            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
+            @KLServiceParameter(code = "userId", name = "userId", dataType = "STRING", extraInfos = {"isRequired: true"}) String userId,
+            @KLServiceParameter(code = "pageNo", name = "pageNo", dataType = "LONG", extraInfos = {"isRequired: true"}) Long pageNo,
+            @KLServiceParameter(code = "pageSize", name = "pageSize", dataType = "LONG", extraInfos = {"isRequired: true"}) Long pageSize
+    ) throws Exception {
+        log.info("findToolsPageByEntiyCodeAndUserId入参为:entityCode={},userId={},pageNo={},pageSize={}", entityCode, userId, pageNo, pageSize);
+        return APIResponse.success(magicAgentUserToolsService.findToolsPageByEntiyCodeAndUserId(entityCode, userId, pageNo, pageSize));
+    }
+
+    @KLServiceDefinition(code = "updateMagicAgentUserToolByToolCode", name = "通过工具集code更新工具", description = "通过工具集code更新工具")
+    @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
+    public APIResponse<String> updateMagicAgentUserToolByToolCode(@KLServiceParameter(code = "request", name = "request", dataType = "JSON", extraInfos = {"isRequired:true"},
+            description = "{\"toolCode\":\"magicAgentTool_0b3762aa-c3f0-435c-a3cb-f2f56c94f979\",\"toolName\":\"2\",\"toolDesc\":\"桌面新建yjh.docx，输入hello world\"}")
+            JSONObject request) {
+        MagicAgentUserToolsVo vo = this.objectMapper.convertValue(request, new TypeReference<MagicAgentUserToolsVo>() {});
+        log.info("MagicAgentUserToolsController.updateMagicAgentUserToolByToolCode: 更新MagicAgentUserTools的请求参数为:{]", JSON.toJSON(vo));
+        return magicAgentUserToolsService.updateMagicAgentUserToolByToolCode(vo);
+    }
+
+    @KLServiceDefinition(code = "deleteMagicAgentUserToolsByToolCodes", name = "通过多个工具code批量删除工具", description = "通过多个工具code批量删除工具")
+    @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
+    public APIResponse<String> deleteMagicAgentUserToolsByToolCodes(@KLServiceParameter(code = "condition", name = "condition", dataType = "ARRAY", extraInfos = {"isRequired: false"},
+            description = "[\"magicAgentTool_dca95a9b-9076-4fc2-9288-c4fba203f564\",\"magicAgentTool_dca95a9b-9076-4fc2-9288-144748774874\"]")
+            JSONArray request) {
+        List<String> vo = this.objectMapper.convertValue(request, new TypeReference<>() {});
+        log.info("MagicAgentUserToolsController.updateMagicAgentUserToolByToolCode: 更新MagicAgentUserTools的请求参数为:{]", request);
+        return magicAgentUserToolsService.deleteMagicAgentUserToolsByToolCodes(vo);
+    }
+
+
+    //TODO 录制、暂停、继续、结束录制方法
 
 }

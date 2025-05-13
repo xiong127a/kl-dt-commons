@@ -111,7 +111,7 @@ public class MagicAgentUserTools implements Serializable {
      */
     @Schema(description = "工具状态:0-禁用;1-启用")
     @TableField("TOOL_STATE")
-    private String tooltate;
+    private String toolState;
 
     /**
      * 工具类别

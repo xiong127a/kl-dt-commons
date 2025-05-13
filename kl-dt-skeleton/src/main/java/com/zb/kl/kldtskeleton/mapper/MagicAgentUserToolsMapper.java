@@ -13,9 +13,10 @@ import java.util.List;
 @Mapper
 public interface MagicAgentUserToolsMapper extends BaseMapper<MagicAgentUserTools> {
 
-    /*@Select("SELECT * FROM BUILDER.MAGIC_AGENT_USER_TOOLS WHERE TOOL_CODE IN (${toolCodes}) AND USER_ID = #{userId}")
-    List<MagicAgentUserTools> selectByToolCodesAndUserId(@Param("toolCodes") String toolCodes, @Param("userId") String userId);*/
-
     List<MagicAgentUserTools> selectByToolCodesAndUserId(@Param("toolCodes") List<String> toolCodes, @Param("userId") String userId);
 
+    void deleteByToolCodes(@Param("toolCodes") List<String> toolCodes);
+
+    // 新增方法
+    void updateByToolCode(MagicAgentUserTools vo);
 }
