@@ -615,7 +615,7 @@ public class DigitalTwinEntityService extends ResourceModel {
                     extraInfos = {"isRequired:true"}) Long pageNum,
             @KLServiceParameter(code = "pageSize", name = "每页展示数量", description = "每页展示数量", dataType = "LONG",
                     extraInfos = {"isRequired:true"}) Long pageSize) throws Exception {
-
+        log.info("pageFilter abilityCode:{},organizationCode:{},twinCode:{},selectPropCodes:{},filter:{},sortField:{},recursive:{},pageNum:{},pageSize:{}", abilityCode, organizationCode, twinCode, selectPropCodes, filter, sortField, recursive, pageNum, pageSize);
         List<String> twinCodeList = getTwinCodeList(abilityCode, organizationCode, twinCode);
 
         KVCollection params = getKVCollection(abilityCode, organizationCode, selectPropCodes, filter, 10000, true, recursive);

@@ -3398,6 +3398,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     extraInfos = {"isRequired:false"}) Boolean fillExtraInfo,
             @KLServiceParameter(code = "recursive", name = "是否递归返回下位孪生体实体(默认false)", description = "是否递归返回下位孪生体实体(默认false)", dataType = "BOOLEAN",
                     extraInfos = {"isRequired:false"}) Boolean recursive) throws RuntimeException {
+
+        log.info("filter============== abilityCode:{},organizationCode:{},selectPropCodes:{},filter:{},sortCondition:{},maxResultCount:{},notLimitCount:{},fillExtraInfo:{},recursive:{}",
+                abilityCode, organizationCode, selectPropCodes, filter, sortCondition, maxResultCount, notLimitCount, fillExtraInfo, recursive);
+
         // 如果为null 或者 不限制数量
         if (null == notLimitCount || notLimitCount) {
             if (maxResultCount > 10000) {
@@ -3440,31 +3444,18 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             localStoreInfo.setEntityDataId(entity.getEntityCode());
 
             try (DigitalEntityReserver ignore = new DigitalEntityReserver(localStoreInfo)) {
-
-                if (null != result.filterPropCodes()) {
                     DataSet allValues = getAllValues();
-
-                    System.out.println("allValues = " + allValues.toJSON());
-
                     // 将结果处理成 属性编码#字段编码 格式
                     if (allValues.getData().isEmpty()) {
                         continue;
                     }
-
                     DataSet filterDataSet = getPropFieldDataSet(Objects.requireNonNull(allValues.getData().getFirstRow()));
 
-                    System.out.println("filterPropCodes = " + result.filterPropCodes);
-                    try {
-                        System.out.println(filterDataSet.toJSON());
-                    } catch (Exception e) {
-                        throw new RuntimeException(e);
+                    if (null != result.filterCollection()) {
+                        filterDataSet.filterRows(result.filterCollection());
                     }
-                    System.out.println("filterCollection = "+ result.filterCollection().toJSON());
-
-                    filterDataSet.filterRows(result.filterCollection());
                     // 符合条件，添加到返回结果集
                     if (!filterDataSet.getData().isEmpty()) {
-
                         if (null != fillExtraInfo && fillExtraInfo) {
                             KVCollection collection = allValues.getFirstRow();
                             collection.put("twinCode", new BasicString(entity.getTwinCode()));
@@ -3473,18 +3464,15 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                             dataSet.addRow(collection);
                             continue;
                         }
-
                         dataSet.addRow(allValues.getFirstRow());
                     }
-                } else {
-                    dataSet.addRow(getAllValues().getFirstRow());
-                }
 
                 if (dataSet.getRowCount() >= maxResultCount) {
                     break;
                 }
             } catch (Exception e) {
                 log.error("Filtering failure.", e);
+                throw new StatusCodeException( StatusCode.E_INTERNAL_ERROR, "Filtering failure.", e);
             }
         }
 
