@@ -5,14 +5,14 @@ public class APIResponse<T> {
     private Integer code;
     private Boolean success;
     private Boolean failed;
-    private String msg;
+    private String message;
     private T data;
     public APIResponse() {
     }
 
-    public APIResponse(Integer code, String msg, T data) {
+    public APIResponse(Integer code, String message, T data) {
         this.code = code;
-        this.msg = msg;
+        this.message = message;
         this.data = data;
     }
 
@@ -56,8 +56,8 @@ public class APIResponse<T> {
         this.failed = failed;
     }
 
-    public String getMsg() {
-        return this.msg;
+    public String getMessage() {
+        return this.message;
     }
 
     public Boolean getSuccess() {
@@ -76,8 +76,8 @@ public class APIResponse<T> {
         this.code = code;
     }
 
-    public void setMsg(String msg) {
-        this.msg = msg;
+    public void setMessage(String message) {
+        this.message = message;
     }
 
     public void setData(T data) {
@@ -85,7 +85,7 @@ public class APIResponse<T> {
     }
 
     public String toString() {
-        return "APIResponse(code=" + this.getCode() + ", msg=" + this.getMsg() + ", data=" + this.getData() + ")";
+        return "APIResponse(code=" + this.getCode() + ", msg=" + this.getMessage() + ", data=" + this.getData() + ")";
     }
 
 }
