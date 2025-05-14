@@ -1,7 +1,7 @@
 package com.zb.kl.kldtcommons.entity.vo;
 
 import com.zb.kl.kldtcommons.entity.MagicAgentUserTools;
-import lombok.Data;
+import lombok.*;
 import java.io.Serial;
 import java.util.List;
 import java.util.Map;
@@ -9,6 +9,10 @@ import java.util.Map;
 /**
  * magic agent工具
  */
+@ToString
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 @Data
 public class MagicAgentUserToolsVo extends MagicAgentUserTools {
     @Serial

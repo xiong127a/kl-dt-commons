@@ -123,10 +123,16 @@ public class MagicDesk extends ToolAgent{
 
     @KLServiceDefinition(code = "updateMagicAgentUserToolByToolCode", name = "通过工具集code更新工具", description = "通过工具集code更新工具")
     @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
-    public APIResponse<String> updateMagicAgentUserToolByToolCode(@KLServiceParameter(code = "request", name = "request", dataType = "JSON", extraInfos = {"isRequired:true"},
-            description = "{\"toolCode\":\"magicAgentTool_0b3762aa-c3f0-435c-a3cb-f2f56c94f979\",\"toolName\":\"2\",\"toolDesc\":\"桌面新建yjh.docx，输入hello world\"}")
-            JSONObject request) {
-        MagicAgentUserToolsVo vo = this.objectMapper.convertValue(request, new TypeReference<MagicAgentUserToolsVo>() {});
+    public APIResponse<String> updateMagicAgentUserToolByToolCode(
+          @KLServiceParameter(code = "toolCode", name = "toolCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String toolCode,
+          @KLServiceParameter(code = "toolName", name = "toolName", dataType = "STRING", extraInfos = {"isRequired: true"}) String toolName,
+          @KLServiceParameter(code = "toolDesc", name = "toolDesc", dataType = "STRING", extraInfos = {"isRequired: true"}) String toolDesc
+    ) {
+
+        MagicAgentUserToolsVo vo = new MagicAgentUserToolsVo();
+        vo.setToolCode(toolCode);
+        vo.setToolName(toolName);
+        vo.setToolDesc(toolDesc);
         log.info("MagicDesk.updateMagicAgentUserToolByToolCode: 更新MagicAgentUserTools的请求参数为:{]", JSON.toJSON(vo));
         return magicAgentUserToolsService.updateMagicAgentUserToolByToolCode(vo);
     }
