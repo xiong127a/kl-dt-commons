@@ -16,11 +16,13 @@ import com.zb.kl.kldtcommons.entity.vo.MagicAgentUserToolsVo;
 import com.zb.kl.kldtmetadata.metadata.AiToolsDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceImplementationDefinition;
 import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
+import com.zb.kl.kldtmetadata.types.basictypes.ResponseCode;
 import com.zb.kl.kldtskeleton.common.PageInfo;
 import com.zb.kl.kldtskeleton.mapper.MagicAgentUserToolsMapper;
 import com.zb.kl.kldtskeleton.utils.PageUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -175,80 +177,60 @@ public class MagicAgentUserToolsServiceImpl extends ServiceImpl<MagicAgentUserTo
      */
     @Override
     public APIResponse<String> invokeMagicDesk(String method, org.json.JSONObject request) {
-        //开始录制
-        if ("startRecord".equalsIgnoreCase(method)){
-            String url = "http://localhost:5000/api/record/0";
-            if (invokeMagicAgentToolGet(url)){
-                return APIResponse.success("开始录制");
-            }
+        Map<String, String> methodUrls = Map.of(
+            "startRecord", "http://localhost:5000/api/record/0", //开始录制
+            "pauseRecord", "http://localhost:5000/api/pauserecord", //暂停录制
+            "setParm", "http://localhost:5000/api/setparm", //设置参数
+            "recoveryRecord", "http://localhost:5000/api/recoveryrecord", //恢复录制
+            "stopRecord", "http://localhost:5000/api/stoprecord", //停止录制
+            "saveRecord", "http://localhost:5000/api/agents" //保存录制
+        );
+
+        String url = methodUrls.get(method);
+        if (url == null) {
+            return APIResponse.failure(-1, "方法不存在,请检查入参中method是否正确,目前提供的方法有:" + String.join("|", methodUrls.keySet()));
         }
-        //暂停录制
-        else if ("pauserecord".equalsIgnoreCase(method)){
-            String url = "http://localhost:5000/api/pauserecord";
-            if (invokeMagicAgentToolGet(url)){
-                return APIResponse.success("暂停录制");
-            }
+
+        APIResponse<String> response;
+        //设置参数和保存录制结果时需要传参,其它都是GET请求
+        if (method.equalsIgnoreCase("setParm") || method.equalsIgnoreCase("saveRecord")) {
+            response = invokeMagicAgentTool(url,HttpMethod.POST, request);
+        } else {
+            response = invokeMagicAgentTool(url, HttpMethod.GET, null);
         }
-        //设置参数
-        else if ("setparm".equalsIgnoreCase(method)){
-            String url = "http://localhost:5000/api/setparm";
-            invokeMagicAgentToolPost(url, request);
+
+        if (ResponseCode.SUCCESS.getCode().equals(response.getCode())) {
+            return APIResponse.success("操作成功");
+        } else {
+            return response;
         }
-        //恢复录制
-        else if ("recoveryrecord".equalsIgnoreCase(method)){
-            String url = "http://localhost:5000/api/recoveryrecord";
-            if (invokeMagicAgentToolGet(url)){
-                return APIResponse.success("恢复录制");
-            }
-        }
-        //停止录制
-        else if ("stoprecord".equalsIgnoreCase(method)){
-            String url = "http://localhost:5000/api/stoprecord";
-            if (invokeMagicAgentToolGet(url)){
-                return APIResponse.success("停止录制");
-            }
-        }else {
-            return APIResponse.failure(-1, "方法不存在,请检查入参中method是否正确,目前提供的方法有:startRecord|pauserecord|setparm|recoveryrecord|stoprecord");
-        }
-        return null;
     }
 
-    public static Boolean invokeMagicAgentToolGet(String url) {
+    /**
+     * 调用MagicAgent服务
+     * @param url
+     * @param httpMethod
+     * @param request
+     * @return
+     */
+    private APIResponse<String> invokeMagicAgentTool(String url, HttpMethod httpMethod, org.json.JSONObject request) {
         try {
-            log.info("invokeMagicAgentToolGet url={}", url);
-            HttpResponse response = HttpUtil.createGet(url).execute();
-            if (response.isOk()) {
-                String result = response.body();
-                log.error("invokeMagicAgentToolGet执完毕,result={}", result);
-            } else {
-                String errorMessage = response.body();
-                log.error("invokeMagicAgentToolGet执行失败,errorMessage={}", errorMessage);
-                return false;
-            }
-        } catch (Exception e) {
-            log.error("invokeMagicAgentToolGet执行异常,e={}", e);
-            return false;
-        }
-        return true;
-    }
+            log.info("{} url={}, jsonParam={}", httpMethod, url, request);
+            HttpResponse response = httpMethod == HttpMethod.GET 
+                ? HttpUtil.createGet(url).execute() 
+                : HttpUtil.createPost(url).body(request.toString(), "application/json").execute();
 
-    public static Boolean invokeMagicAgentToolPost(String url, org.json.JSONObject jsonParam) {
-        try {
-            log.info("invokeMagicAgentToolPost url={}, jsonParam={}", url, jsonParam);
-            HttpResponse response = HttpUtil.createPost(url).body(jsonParam.toString(), "application/json").execute();
             if (response.isOk()) {
-                String result = response.body();
-                System.out.println(result);
+                return APIResponse.success();
             } else {
                 String errorMessage = response.body();
-                log.error("invokeMagicAgentToolPost执行失败,errorMessage={}", errorMessage);
-                return false;
+                log.error("调用MagicAgent服务失败, errorMessage={}", errorMessage);
+                return APIResponse.failure(-1, "调用MagicAgent服务失败:" + errorMessage);
             }
         } catch (Exception e) {
-            log.error("invokeMagicAgentToolPost执行异常,e={}", e);
-            return false;
+            log.error("调用MagicAgent服务异常, e={}", e);
+            return APIResponse.failure(-1, "调用MagicAgent服务异常:" + e);
         }
-        return true;
     }
 
 }
