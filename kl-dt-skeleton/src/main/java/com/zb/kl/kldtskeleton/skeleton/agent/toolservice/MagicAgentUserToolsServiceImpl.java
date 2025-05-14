@@ -72,6 +72,9 @@ public class MagicAgentUserToolsServiceImpl extends ServiceImpl<MagicAgentUserTo
 
     @Override
     public APIResponse<String> updateMagicAgentUserToolByToolCode(MagicAgentUserTools vo) {
+        if (StrUtil.isEmpty(vo.getToolCode())){
+            return APIResponse.failure(-1, "toolCode不能为空！");
+        }
         magicAgentUserToolsMapper.updateByToolCode(vo);
         return APIResponse.success("更新成功!");
     }

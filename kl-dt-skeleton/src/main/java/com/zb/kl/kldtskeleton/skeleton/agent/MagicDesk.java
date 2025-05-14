@@ -56,7 +56,7 @@ public class MagicDesk extends ToolAgent{
                 .id(NAME)
                 .name(NAME)
                 .description(DESCRIPTION)
-                .tags(List.of("操作回放", "将用户录制步骤回放"))
+                .tags(List.of("操作回放", "将用户操作录制步骤回放"))
                 .examples(Collections.singletonList("将文件a作为附件发送邮件"))
                 .inputModes(Collections.singletonList("text"))
                 .outputModes(Collections.singletonList("text"))
@@ -64,7 +64,7 @@ public class MagicDesk extends ToolAgent{
         AgentCard agentCard = new AgentCard();
         agentCard.setName(NAME);
         agentCard.setDescription(DESCRIPTION);
-        //agentCard.setUrl("http://127.0.0.1:port");
+        //agentCard.setUrl("http://127.0.0.1:7667/kunlun/dt/api/entity/MagicDesk/Services/【方法名】");
         agentCard.setVersion("1.0.0");
         agentCard.setCapabilities(capabilities);
         agentCard.setSkills(Collections.singletonList(skill));
@@ -101,11 +101,29 @@ public class MagicDesk extends ToolAgent{
     @KLServiceDefinition(code = "saveMagicAgentUserTool", name = "保存用户制作的工具集", description = "保存用户制作的工具集")
     @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
     public APIResponse<String> saveMagicAgentUserTool(
-            @KLServiceParameter(code = "request", name = "request", dataType = "JSON", extraInfos = {"isRequired:true"},
-                    description = "{\"userId\":\"15\",\"entityCode\":\"ENTITY_MAGIC_1904008097568468992\",\"toolId\":\"18\",\"toolName\":\"2\",\"toolDesc\":\"桌面新建yjh.docx，输入hello world\",\"toolType\":\"2\",\"serviceType\":\"1\",\"toolCategory\":\"Word\",\"toolParms\":\"[{\\\"par\\\": \\\"input\\\", \\\"val\\\": \\\"select * from m_dict\\\", \\\"dsc\\\": \\\"要执行的SQL\\\"}]\"}")
-            JSONObject request) {
-        log.info("MagicDesk.saveMagicAgentUserTool:保存MagicAgentUserTools的请求参数为:{}", request);
-        MagicAgentUserToolsVo vo = this.objectMapper.convertValue(request, new TypeReference<>() {});
+            @KLServiceParameter(code = "userId", name = "userId", dataType = "STRING") String userId,
+            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING") String entityCode,
+            @KLServiceParameter(code = "toolId", name = "toolId", dataType = "STRING") String toolId,
+            @KLServiceParameter(code = "toolName", name = "toolName", dataType = "STRING") String toolName,
+            @KLServiceParameter(code = "toolDesc", name = "toolDesc", dataType = "STRING") String toolDesc,
+            @KLServiceParameter(code = "toolType", name = "toolType", dataType = "STRING") String toolType,
+            @KLServiceParameter(code = "serviceType", name = "serviceType", dataType = "STRING") String serviceType,
+            @KLServiceParameter(code = "toolCategory", name = "toolCategory", dataType = "STRING") String toolCategory,
+            @KLServiceParameter(code = "toolParms", name = "toolParms", dataType = "STRING") String toolParms
+    ) {
+        MagicAgentUserToolsVo vo = MagicAgentUserToolsVo.builder()
+                .userId(userId)
+                .entityCode(entityCode)
+                .toolId(toolId)
+                .toolName(toolName)
+                .toolDesc(toolDesc)
+                .toolType(toolType)
+                .serviceType(serviceType)
+                .toolCategory(toolCategory)
+                .toolParms(toolParms)
+                .build();
+
+        log.info("MagicDesk.saveMagicAgentUserTool:保存MagicAgentUserTools的请求参数为:{}", JSON.toJSON(vo));
         return magicAgentUserToolsService.saveMagicAgentUserTool(vo);
     }
 
@@ -124,37 +142,37 @@ public class MagicDesk extends ToolAgent{
     @KLServiceDefinition(code = "updateMagicAgentUserToolByToolCode", name = "通过工具集code更新工具", description = "通过工具集code更新工具")
     @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
     public APIResponse<String> updateMagicAgentUserToolByToolCode(
-          @KLServiceParameter(code = "toolCode", name = "toolCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String toolCode,
-          @KLServiceParameter(code = "toolName", name = "toolName", dataType = "STRING", extraInfos = {"isRequired: true"}) String toolName,
-          @KLServiceParameter(code = "toolDesc", name = "toolDesc", dataType = "STRING", extraInfos = {"isRequired: true"}) String toolDesc
+          @KLServiceParameter(code = "toolCode", name = "toolCode", dataType = "STRING", extraInfos = {"isRequired: false"}) String toolCode,
+          @KLServiceParameter(code = "toolName", name = "toolName", dataType = "STRING", extraInfos = {"isRequired: false"}) String toolName,
+          @KLServiceParameter(code = "toolDesc", name = "toolDesc", dataType = "STRING", extraInfos = {"isRequired: false"}) String toolDesc
     ) {
-
-        MagicAgentUserToolsVo vo = new MagicAgentUserToolsVo();
-        vo.setToolCode(toolCode);
-        vo.setToolName(toolName);
-        vo.setToolDesc(toolDesc);
-        log.info("MagicDesk.updateMagicAgentUserToolByToolCode: 更新MagicAgentUserTools的请求参数为:{]", JSON.toJSON(vo));
+        MagicAgentUserToolsVo vo = MagicAgentUserToolsVo.builder()
+                .toolCode(toolCode)
+                .toolName(toolName)
+                .toolDesc(toolDesc)
+                .build();
+        log.info("MagicDesk.updateMagicAgentUserToolByToolCode的请求参数为:{]", JSON.toJSON(vo));
         return magicAgentUserToolsService.updateMagicAgentUserToolByToolCode(vo);
     }
 
     @KLServiceDefinition(code = "deleteMagicAgentUserToolsByToolCodes", name = "通过多个工具code批量删除工具", description = "通过多个工具code批量删除工具")
     @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
-    public APIResponse<String> deleteMagicAgentUserToolsByToolCodes(@KLServiceParameter(code = "condition", name = "condition", dataType = "ARRAY", extraInfos = {"isRequired: false"},
+    public APIResponse<String> deleteMagicAgentUserToolsByToolCodes(
+            @KLServiceParameter(code = "toolCodes", name = "工具code集合", dataType = "STRING_ARRAY", extraInfos = {"isRequired: false"},
             description = "[\"magicAgentTool_dca95a9b-9076-4fc2-9288-c4fba203f564\",\"magicAgentTool_dca95a9b-9076-4fc2-9288-144748774874\"]")
-            JSONArray request) {
+            List<String> request) {
         List<String> vo = this.objectMapper.convertValue(request, new TypeReference<>() {});
-        log.info("MagicDesk.updateMagicAgentUserToolByToolCode: 更新MagicAgentUserTools的请求参数为:{]", request);
+        log.info("MagicDesk.deleteMagicAgentUserToolsByToolCodes的请求参数为:{]", request);
         return magicAgentUserToolsService.deleteMagicAgentUserToolsByToolCodes(vo);
     }
 
-
     /**
-     * 调用山歌工具的入口方法
+     * 调用MagicDesk服务的入口方法,包含:开始录制、暂停录制、设置参数、恢复录制、停止录制
      * @param method
      * @param jsonParam
      * @return
      */
-    @KLServiceDefinition(code = "invokeMagicDesk", name = "调用MagicDesk服务", description = "调用MagicDesk服务")
+    @KLServiceDefinition(code = "invokeMagicDesk", name = "调用MagicDesk服务的入口方法", description = "调用MagicDesk服务的入口方法,包含:开始录制、暂停录制、设置参数、恢复录制、停止录制")
     @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
     public APIResponse<String> invokeMagicDesk(
             @KLServiceParameter(code = "method", name = "method", dataType = "STRING", extraInfos = {"isRequired: true"}) String method,
