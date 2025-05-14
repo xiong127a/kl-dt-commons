@@ -23,6 +23,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.json.JSONObject;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
 
 import java.util.ArrayList;
@@ -286,28 +287,28 @@ public class ToolAgent extends NewAiAgent implements IReActAbleAgent {
     }
 
     @KLServiceDefinition(code = "executeTaskBlock", name = "阻塞回复用户提问", description = "阻塞回复用户提问")
-    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STRING")
-    public String executeTaskBlock(
+    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "MONO")
+    public Mono<String> executeTaskBlock(
             @KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
             @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
             @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
         log.info("执行任务:{}", task);
 
-        if (null != getAgentState() && !AgentState.IDLE.equals(getAgentState())) {
-            log.error("智能体状态非空闲，请稍后再试");
-            return null;
+        if (!AgentState.IDLE.equals(getAgentState())) {
+            log.error("AiAgent状态非空闲，请稍后再试");
+            return Mono.just("AiAgent状态非空闲，请稍后再试");
         }
 
         LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
         if (storeInfo == null) {
             log.error("线程工具中未存储实体信息，请检查程序");
-            return null;
+            return Mono.just("线程工具中未存储实体信息，请检查程序");
         }
 
         LLMConfiguration llmConfiguration = llmConfigurationMapper.getConfigurationByEntityCode(storeInfo.getEntityCode());
         if (llmConfiguration == null || StringUtils.isBlank(llmConfiguration.getSettingInfo())) {
             log.error("实体[entityCode={}]配置表信息为空，请检查程序", ThreadLocalUtil.getEntityCode());
-            return null;
+            return Mono.just(String.format("实体[entityCode=%s]配置表信息为空，请检查程序", ThreadLocalUtil.getEntityCode()));
         }
 
         List<QASingle> requestMemoryList;
@@ -330,9 +331,10 @@ public class ToolAgent extends NewAiAgent implements IReActAbleAgent {
             saveSession(task, userId, sessionId, finalMemoryList);
         } catch (Exception e) {
             log.error("保存会话失败", e);
+            return Mono.just("保存会话失败");
         }
 
-        String result;
+        String result = "";
         if (null != ThreadLocalUtil.getExtraInfo("result")) {
             result = (String) ThreadLocalUtil.getExtraInfo("result");
         } else {
@@ -341,7 +343,7 @@ public class ToolAgent extends NewAiAgent implements IReActAbleAgent {
 
         log.info("任务执行结束[result={}]", result);
         this.sessioThreadMap.remove(sessionId);
-        return result;
+        return Mono.just(result);
     }
 
     public void buildAndReturn(QASingle qaSingle, Sinks.Many<String> eventSink) {

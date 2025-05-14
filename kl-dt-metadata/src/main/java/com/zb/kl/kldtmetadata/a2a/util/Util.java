@@ -6,11 +6,11 @@ import com.zb.kl.kldtmetadata.a2a.domain.error.ContentTypeNotSupportedError;
 import com.zb.kl.kldtmetadata.a2a.domain.error.UnsupportedOperationError;
 import com.zb.kl.kldtmetadata.a2a.domain.message.JsonRpcRequest;
 import com.zb.kl.kldtmetadata.a2a.domain.message.JsonRpcResponse;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ValidationException;
+import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
 
-import javax.validation.ConstraintViolation;
-import javax.validation.ValidationException;
-import javax.validation.Validator;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
