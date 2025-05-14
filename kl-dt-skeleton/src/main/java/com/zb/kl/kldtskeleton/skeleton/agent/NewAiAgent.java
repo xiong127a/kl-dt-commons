@@ -12,7 +12,7 @@ import com.zb.kl.kldtcommons.entity.LLMConfiguration;
 import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.AgentCard;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.PushNotificationConfig;
-import com.zb.kl.kldtmetadata.a2a.domain.entity.TaskStatus;
+import com.zb.kl.kldtmetadata.a2a.domain.entity.Task;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
@@ -105,14 +105,12 @@ public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
     }
 
     @KLServiceDefinition(code = "cancelTask", name = "取消任务", description = "取消任务")
-    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STREAM")
+    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "BOOLEAN")
     @Override
     public boolean cancelTask(
             @KLServiceParameter(code = "taskId", name = "任务id", description = "任务id", dataType = "STRING", extraInfos = {"isRequired:true"}) String taskId,
-            @KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
-            @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
             @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
-        log.info("取消任务:{} {} {} {}", taskId, task, userId, sessionId);
+        log.info("取消任务:{} {}", taskId, sessionId);
 
         String treadId = this.sessioThreadMap.get(sessionId);
         if (null != treadId) {
@@ -123,29 +121,28 @@ public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
     }
 
     @KLServiceDefinition(code = "executeTaskBlock", name = "阻塞回复用户提问", description = "阻塞回复用户提问")
-    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STRING")
-    public String executeTaskBlock(
+    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "MONO")
+    public Mono<String> executeTaskBlock(
             @KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
             @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
             @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
-
         log.info("执行任务:{}", task);
 
         if (!AgentState.IDLE.equals(getAgentState())) {
             log.error("AiAgent状态非空闲，请稍后再试");
-            return null;
+            return Mono.just("AiAgent状态非空闲，请稍后再试");
         }
 
         LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
         if (storeInfo == null) {
             log.error("线程工具中未存储实体信息，请检查程序");
-            return null;
+            return Mono.just("线程工具中未存储实体信息，请检查程序");
         }
 
         LLMConfiguration llmConfiguration = llmConfigurationMapper.getConfigurationByEntityCode(storeInfo.getEntityCode());
         if (llmConfiguration == null || StringUtils.isBlank(llmConfiguration.getSettingInfo())) {
             log.error("实体[entityCode={}]配置表信息为空，请检查程序", ThreadLocalUtil.getEntityCode());
-            return null;
+            return Mono.just(String.format("实体[entityCode=%s]配置表信息为空，请检查程序", ThreadLocalUtil.getEntityCode()));
         }
 
         // 获取缓存中的记忆
@@ -164,9 +161,9 @@ public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
             saveSession(task, userId, sessionId, finalMemoryList);
             if (result instanceof Boolean) {
                 log.info("任务已取消 {}", task);
-                return null;
+                return Mono.just("任务已取消");
             } else if (null != result) {
-                return (String) result;
+                return Mono.just(result.toString());
             }
             throw new RuntimeException("任务执行失败");
         } catch (Exception e) {
@@ -406,13 +403,12 @@ public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
 
     }
 
-
     protected Message createMessage(String role, DataSet settingInfo, String sign) {
         IBasicType<?, ?> prompt = settingInfo.getData().getRowValue(sign);
         return new Message().setRole(role).setContent(prompt != null ? prompt.getStringValue() : "");
     }
 
-    @KLServiceDefinition(code = "receiveTask", name = "接收任务", description = "接收任务")
+    /*@KLServiceDefinition(code = "receiveTask", name = "接收任务", description = "接收任务")
     @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "MONO")
     @Override
     public Mono<String> receiveTask(@KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
@@ -420,10 +416,10 @@ public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
                                     @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
         log.info("接收[task={}] [userId={}] [sessionId={}]", task, userId, sessionId);
 
-        String result = executeTaskBlock(task, userId, sessionId);
+        Mono<String> result = executeTaskBlock(task, userId, sessionId);
 
         log.info("执行结果[result={}]", result);
-        return Mono.just(result);
+        return result;
     }
 
     @KLServiceDefinition(code = "receiveSubscribe", name = "接收订阅", description = "接收订阅")
@@ -434,7 +430,7 @@ public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
                                          @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
         log.info("接收[task={}] [userId={}] [sessionId={}]", task, userId, sessionId);
         return executeTask(task, userId, sessionId);
-    }
+    }*/
 
     /**
      * 发送订阅通知数据
@@ -490,11 +486,13 @@ public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
      * 获取任务状态
      *
      * @param taskId
+     * @param historyLength
      * @return
      */
     @Override
-    public TaskStatus getTaskStatus(String taskId) {
+    public Task getTask(String taskId, Integer historyLength) {
+        log.info("Getting task {}", taskId);
+
         return null;
     }
-
 }
