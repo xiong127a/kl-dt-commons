@@ -3,6 +3,7 @@ package com.zb.kl.kldtskeleton.skeleton.agent;
 import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zb.kl.kldtcommons.entity.MagicAgentUserTools;
 import com.zb.kl.kldtcommons.entity.dto.aitools.MagicAgentToolEnhancedResult;
 import com.zb.kl.kldtcommons.entity.vo.MagicAgentUserToolsVo;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.AgentCapabilities;
@@ -15,16 +16,18 @@ import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
 import com.zb.kl.kldtskeleton.aitools.utils.MagicAgentToolUtils;
 import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtskeleton.common.PageInfo;
+import com.zb.kl.kldtskeleton.mapper.MagicAgentUserToolsMapper;
+import com.zb.kl.kldtskeleton.service.IMcpServerProvider;
 import com.zb.kl.kldtskeleton.skeleton.agent.toolservice.IMagicAgentUserToolsService;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
+import io.modelcontextprotocol.spec.McpSchema;
 import lombok.AccessLevel;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
 
-import java.util.Collections;
-import java.util.List;
+import java.util.*;
 
 /**
  * MagicDesk智能体提供的服务
@@ -34,7 +37,7 @@ import java.util.List;
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @KLDigitalTwin(code = "MagicDesk", name = "MagicDesk", description = "MagicDesk智能体")
-public class MagicDesk extends ToolAgent{
+public class MagicDesk extends ToolAgent implements IMcpServerProvider {
 
     private static final IMagicAgentUserToolsService magicAgentUserToolsService = SpringContextUtil.getBean(IMagicAgentUserToolsService.class);
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -180,5 +183,80 @@ public class MagicDesk extends ToolAgent{
         APIResponse<JSONObject> jsonObjectAPIResponse = magicAgentUserToolsService.invokeMagicDesk(method, jsonParam);
         return jsonObjectAPIResponse;
     }
+
+
+    /**
+     * @return
+     */
+    @Override
+    public McpSchema.ListToolsResult listTools(
+            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
+            @KLServiceParameter(code = "userId", name = "userId", dataType = "STRING") String userId
+    ){
+        //根据实体code和用户id查询工具
+        List<MagicAgentUserTools> magicAgentUserToolsList = SpringContextUtil.getBean(MagicAgentUserToolsMapper.class).selectByEntityCodeAndUserId(entityCode, userId);
+
+        List<McpSchema.Tool> tools = new ArrayList<>();
+        for (MagicAgentUserTools magicAgentUserTools : magicAgentUserToolsList) {
+            String toolCode = magicAgentUserTools.getToolCode();
+            String toolId = magicAgentUserTools.getToolId();
+            //工具name
+            String toolName = magicAgentUserTools.getToolName();
+            //工具description
+            String toolDescription = magicAgentUserTools.getToolDesc();
+            /**
+             * 工具参数:[{\"par\":\"click\",\"val\":\"kl-dt-models\",\"dsc\":\"点击事件\"},{\"par\":\"input\",\"val\":\"select * from m_dict\",\"dsc\":\"输入SQL\"}]
+             * 其中par是properties中的key,type都是string,dsc是properties中的description
+             */
+            String toolParms = magicAgentUserTools.getToolParms();
+
+            // 解析 toolParms 字符串为 List<Map<String, String>>
+            List<Map<String, String>> parameters = JSON.parseObject(toolParms, List.class);
+
+            // 构建 inputSchema
+            McpSchema.JsonSchema inputSchema = buildInputSchema(parameters);
+
+            // 创建 MCP Tool 对象并加入列表
+            McpSchema.Tool tool = new McpSchema.Tool(toolName, toolDescription, inputSchema);
+            tools.add(tool);
+        }
+
+        return new McpSchema.ListToolsResult(tools, null);
+    }
+
+    private McpSchema.JsonSchema buildInputSchema(List<Map<String, String>> parameters) {
+        Map<String, Object> properties = new HashMap<>();
+
+        for (Map<String, String> param : parameters) {
+            String paramName = param.get("par");
+            //String paramValue = param.get("val");
+            String paramDescription = param.get("dsc");
+
+            // McpSchema.JsonSchema
+            Map<String, Object> propertySchema = new HashMap<>();
+            propertySchema.put("type", "string");
+            propertySchema.put("description", paramDescription);
+            //propertySchema.put("default", paramValue); // 设置默认值
+
+            properties.put(paramName, propertySchema);
+        }
+
+        return new McpSchema.JsonSchema("object", properties, Collections.emptyList(), true);
+    }
+
+
+
+    /**
+     * @param toolCode
+     * @param params
+     * @return
+     */
+    @Override
+    public McpSchema.CallToolResult executeTool(String toolCode, Map<String, Object> params) {
+        //this.execute();
+
+        return IMcpServerProvider.super.executeTool(toolCode, params);
+    }
+
 
 }

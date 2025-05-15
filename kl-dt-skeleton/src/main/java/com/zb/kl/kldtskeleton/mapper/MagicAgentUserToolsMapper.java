@@ -15,6 +15,15 @@ public interface MagicAgentUserToolsMapper extends BaseMapper<MagicAgentUserTool
 
     List<MagicAgentUserTools> selectByToolCodesAndUserId(@Param("toolCodes") List<String> toolCodes, @Param("userId") String userId);
 
+    /**
+     * 根据实体编码和用户ID查询工具列表
+     *
+     * @param entityCode 实体编码
+     * @param userId     用户ID
+     * @return 工具列表
+     */
+    List<MagicAgentUserTools> selectByEntityCodeAndUserId(@Param("entityCode") String entityCode, @Param("userId") String userId);
+
     void deleteByToolCodes(@Param("toolCodes") List<String> toolCodes);
 
     // 新增方法

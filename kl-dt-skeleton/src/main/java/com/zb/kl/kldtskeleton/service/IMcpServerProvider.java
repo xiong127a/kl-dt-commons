@@ -12,7 +12,7 @@ import java.util.Map;
  **/
 public interface IMcpServerProvider {
 
-    default McpSchema.ListToolsResult listTools() {
+    default McpSchema.ListToolsResult listTools(String entityCode, String userId) {
         return null;
     }
 
