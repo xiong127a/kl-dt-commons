@@ -1,5 +1,6 @@
 package com.zb.kl.kldtskeleton.aitools;
 
+import org.json.JSONObject;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLAiToolDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLAiTools;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
@@ -12,7 +13,6 @@ import com.zb.kl.kldtcommons.entity.dto.aitools.BrowserUseResult;
 import com.zb.kl.kldtcommons.entity.dto.aitools.FileSaverResult;
 import com.zb.kl.kldtcommons.entity.dto.aitools.BaiduSearchResult;
 import com.zb.kl.kldtcommons.entity.dto.aitools.TerminateResult;
-import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -55,7 +55,7 @@ public class AiToolsServices extends AiToolsModel {
     @KLAiToolDefinition(code = "magicAgentToolEnhanced", name = "鼠标、键盘操作录屏回放执行工具，增强版，可带参数", serviceType = "1", visibleFlag = false, description = MAGIC_AGENT_TOOL_ENHANCED_DESCRIPTION)
     @KLServiceResult(code = "result", name = "执行结果:true or false", description = "true", dataType = "BOOLEAN")
     public MagicAgentToolEnhancedResult magicAgentToolEnhanced(
-            @KLServiceParameter(code = "parms", name = "执行参数", description = "如:{\"toolId\":\"12\",\"par\":\"click\",\"val\":\"kl-dt-models\",\"dsc\":\"点击事件\"}", dataType = "JSON", extraInfos = {"isRequired: true"}) final JSONObject parms
+            @KLServiceParameter(code = "parms", name = "执行参数", description = "如:{\"toolId\":\"12\",\"par\":\"click\",\"val\":\"kl-dt-models\",\"dsc\":\"点击事件\"}", dataType = "JSON", extraInfos = {"isRequired: true"}) JSONObject parms
     ) throws Exception {
         Boolean result = MagicAgentToolUtils.invokeMagicAgentToolEnhanced(parms);
         MagicAgentToolEnhancedResult toolResult = new MagicAgentToolEnhancedResult();

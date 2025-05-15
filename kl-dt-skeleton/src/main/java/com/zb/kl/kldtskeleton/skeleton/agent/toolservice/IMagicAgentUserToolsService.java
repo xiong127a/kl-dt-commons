@@ -27,5 +27,5 @@ public interface IMagicAgentUserToolsService extends IService<MagicAgentUserTool
 
     APIResponse deleteMagicAgentUserToolsByToolCodes(List<String> toolCodes);
 
-    APIResponse<String> invokeMagicDesk(String method, JSONObject request);
+    APIResponse<JSONObject> invokeMagicDesk(String method, JSONObject request);
 }

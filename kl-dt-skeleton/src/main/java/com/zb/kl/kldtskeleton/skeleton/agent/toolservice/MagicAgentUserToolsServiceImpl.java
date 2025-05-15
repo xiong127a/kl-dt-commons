@@ -4,7 +4,6 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpResponse;
 import cn.hutool.http.HttpUtil;
 import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -16,12 +15,12 @@ import com.zb.kl.kldtcommons.entity.vo.MagicAgentUserToolsVo;
 import com.zb.kl.kldtmetadata.metadata.AiToolsDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceImplementationDefinition;
 import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
-import com.zb.kl.kldtmetadata.types.basictypes.ResponseCode;
 import com.zb.kl.kldtskeleton.common.PageInfo;
 import com.zb.kl.kldtskeleton.mapper.MagicAgentUserToolsMapper;
 import com.zb.kl.kldtskeleton.utils.PageUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.json.JSONObject;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
 
@@ -112,8 +111,8 @@ public class MagicAgentUserToolsServiceImpl extends ServiceImpl<MagicAgentUserTo
         try {
             String respStr = HttpUtil.get(url);
             if (StrUtil.isNotEmpty(respStr)) {
-                JSONObject respObj = JSON.parseObject(respStr);
-                int code = respObj.getIntValue("code");
+                JSONObject respObj = new JSONObject(respStr);
+                int code = respObj.getInt("code");
                 if (code == 0) {
                     String dataStr = respObj.getString("data");
                     List<AiToolsDefinition> aiToolsDefinitions = JSON.parseArray(dataStr, AiToolsDefinition.class);
@@ -176,7 +175,7 @@ public class MagicAgentUserToolsServiceImpl extends ServiceImpl<MagicAgentUserTo
      * @return
      */
     @Override
-    public APIResponse<String> invokeMagicDesk(String method, org.json.JSONObject request) {
+    public APIResponse<JSONObject> invokeMagicDesk(String method, JSONObject request) {
         Map<String, String> methodUrls = Map.of(
             "startRecord", "http://localhost:5000/api/record/0", //开始录制
             "pauseRecord", "http://localhost:5000/api/pauserecord", //暂停录制
@@ -191,7 +190,7 @@ public class MagicAgentUserToolsServiceImpl extends ServiceImpl<MagicAgentUserTo
             return APIResponse.failure(-1, "方法不存在,请检查入参中method是否正确,目前提供的方法有:" + String.join("|", methodUrls.keySet()));
         }
 
-        APIResponse<String> response;
+        APIResponse<JSONObject> response;
         //设置参数和保存录制结果时需要传参,其它都是GET请求
         if (method.equalsIgnoreCase("setParm") || method.equalsIgnoreCase("saveRecord")) {
             response = invokeMagicAgentTool(url,HttpMethod.POST, request);
@@ -199,11 +198,7 @@ public class MagicAgentUserToolsServiceImpl extends ServiceImpl<MagicAgentUserTo
             response = invokeMagicAgentTool(url, HttpMethod.GET, null);
         }
 
-        if (ResponseCode.SUCCESS.getCode().equals(response.getCode())) {
-            return APIResponse.success("操作成功");
-        } else {
-            return response;
-        }
+        return response;
     }
 
     /**
@@ -213,7 +208,7 @@ public class MagicAgentUserToolsServiceImpl extends ServiceImpl<MagicAgentUserTo
      * @param request
      * @return
      */
-    private APIResponse<String> invokeMagicAgentTool(String url, HttpMethod httpMethod, org.json.JSONObject request) {
+    private APIResponse<JSONObject> invokeMagicAgentTool(String url, HttpMethod httpMethod, JSONObject request) {
         try {
             log.info("{} url={}, jsonParam={}", httpMethod, url, request);
             HttpResponse response = httpMethod == HttpMethod.GET 
@@ -221,7 +216,8 @@ public class MagicAgentUserToolsServiceImpl extends ServiceImpl<MagicAgentUserTo
                 : HttpUtil.createPost(url).body(request.toString(), "application/json").execute();
 
             if (response.isOk()) {
-                return APIResponse.success();
+                String body = response.body();
+                return APIResponse.success(new JSONObject(body));
             } else {
                 String errorMessage = response.body();
                 log.error("调用MagicAgent服务失败, errorMessage={}", errorMessage);

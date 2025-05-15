@@ -21,7 +21,6 @@ import lombok.AccessLevel;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
-import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.Collections;
@@ -80,7 +79,7 @@ public class MagicDesk extends ToolAgent{
     @KLServiceDefinition(code = "execute", name = "执行智能体", description = "执行智能体")
     @KLServiceResult(code = "result", name = "执行结果:true or false", description = "true", dataType = "BOOLEAN")
     public MagicAgentToolEnhancedResult execute(
-            @KLServiceParameter(code = "parms", name = "执行参数", description = "如:{\"toolId\":\"12\",\"par\":\"click\",\"val\":\"kl-dt-models\",\"dsc\":\"点击事件\"}", dataType = "JSON", extraInfos = {"isRequired: true"}) final JSONObject parms
+            @KLServiceParameter(code = "parms", name = "执行参数", description = "如:{\"toolId\":\"12\",\"par\":\"click\",\"val\":\"kl-dt-models\",\"dsc\":\"点击事件\"}", dataType = "JSON", extraInfos = {"isRequired: true"}) JSONObject parms
     ) throws Exception {
         Boolean result = MagicAgentToolUtils.invokeMagicAgentToolEnhanced(parms);
         MagicAgentToolEnhancedResult toolResult = new MagicAgentToolEnhancedResult();
@@ -174,13 +173,14 @@ public class MagicDesk extends ToolAgent{
      */
     @KLServiceDefinition(code = "invokeMagicDesk", name = "调用MagicDesk服务的入口方法", description = "调用MagicDesk服务的入口方法,包含:开始录制、暂停录制、设置参数、恢复录制、停止录制")
     @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
-    public APIResponse<String> invokeMagicDesk(
+    public APIResponse<JSONObject> invokeMagicDesk(
             @KLServiceParameter(code = "method", name = "method", dataType = "STRING", extraInfos = {"isRequired: true"}) String method,
             @KLServiceParameter(code = "jsonParam", name = "jsonParam", dataType = "JSON", extraInfos = {"isRequired:false"},
             description = "{\"action\":\"key\",\"name\":\"输入SQL\",\"par\":\"input\",\"val\":\"SELECT * from m_dict\",\"dsc\":\"输入要执行的SQL\",\"timestamp\":\"2025-03-29T02:11:05.407Z\"}")
             JSONObject jsonParam) {
         log.info("MagicDesk.invokeMagicDesk的请求参数为:method={},jsonParam={}", method, jsonParam);
-        return magicAgentUserToolsService.invokeMagicDesk(method, jsonParam);
+        APIResponse<JSONObject> jsonObjectAPIResponse = magicAgentUserToolsService.invokeMagicDesk(method, jsonParam);
+        return jsonObjectAPIResponse;
     }
 
 }

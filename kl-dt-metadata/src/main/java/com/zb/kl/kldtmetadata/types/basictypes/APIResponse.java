@@ -1,7 +1,11 @@
 package com.zb.kl.kldtmetadata.types.basictypes;
 
+import java.io.Serializable;
 
-public class APIResponse<T> {
+public class APIResponse<T> implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
     private Integer code;
     private Boolean success;
     private Boolean failed;
