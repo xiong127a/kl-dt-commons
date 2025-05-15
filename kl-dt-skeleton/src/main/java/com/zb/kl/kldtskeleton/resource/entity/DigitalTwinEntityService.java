@@ -391,7 +391,7 @@ public class DigitalTwinEntityService extends ResourceModel {
             result.put("twinCode", new BasicString(entity.getTwinCode()));
             result.put("twinName", new BasicString(entity.getTwinName()));
             // 获取别名
-            List<DigitalTwinEntityAlias> list = aliasMapper.getEntityAliasList(entity.getId());
+            List<DigitalTwinEntityAlias> list = aliasMapper.getEntityAliasList(entity.getEntityId());
             if (CollUtil.isNotEmpty(list)) {
                 for (DigitalTwinEntityAlias alias : list) {
                     aliasList.add(alias.getAlias());
@@ -595,7 +595,7 @@ public class DigitalTwinEntityService extends ResourceModel {
     }
 
     @KLServiceDefinition(code = "pageFilter", name = "根据孪生体各属性面字段当前值，分页筛选过滤实体")
-    @KLServiceResult(code = "result", name = "过滤结果", dataType = "JSON")
+    @KLServiceResult(code = "result", name = "过滤结果", dataType = "String")
     public String pageFilter(
             @KLServiceParameter(code = "abilityCode", name = "能力中心编码", dataType = "STRING",
                     extraInfos = {"isRequired:true"}) String abilityCode,
@@ -684,8 +684,7 @@ public class DigitalTwinEntityService extends ResourceModel {
         }
 
         result.put("data", data);
-
-        return JSONUtilities.writeJSON(result);
+        return result.toString();
     }
 
     @KLServiceDefinition(code = "count", name = "根据孪生体各属性面字段当前值，统计符合过滤条件的实体数量")

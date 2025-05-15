@@ -38,7 +38,7 @@ public class TestMain {
     private static JavaScriptWrapFactory wrapFactory = new JavaScriptWrapFactory();
 
     public static void main(String[] args) throws Exception {
-        test3();
+        test6();
     }
 
     /**
@@ -290,6 +290,20 @@ public class TestMain {
         IFilter filter = queryParamList.getFilter();
         dataSet.filterRows(filter);
         System.out.println(dataSet.toJSON());
+    }
+
+    public static void test6() throws Exception {
+        Mozilla mozilla = getScope();
+        QueryParamList queryParamList = QueryParamUtilsLibrary.createQueryParamListWithAND(mozilla.context, mozilla.scope, new Object[]{}, null);
+//        QueryParam qp = QueryParamUtilsLibrary.createGreaterEqualQueryParam(mozilla.context, mozilla.scope, new Object[]{"PROP_dateTimeTest#Attr_dateTimeStr", "2025-05-13 11:16:07"}, null);
+//        QueryParam qp1 = QueryParamUtilsLibrary.createLessEqualQueryParam(mozilla.context, mozilla.scope, new Object[]{"PROP_dateTimeTest#Attr_dateTimeStr", "2025-05-14 19:16:07"}, null);
+
+        QueryParam qp1 = QueryParamUtilsLibrary.createBetweenQueryParam(mozilla.context, mozilla.scope, new Object[]{"PROP_dateTimeTest#Attr_dateTimeStr", "2025-05-13 11:16:07", "2025-05-14 19:16:07"}, null);
+
+        QueryParam qp2 = QueryParamUtilsLibrary.createEqualQueryParam(mozilla.context, mozilla.scope, new Object[]{"PROP_dateTimeTest#Attr_guoji", "中国"}, null);
+        queryParamList.addQueryParam(qp1).addQueryParam(qp2);
+        System.out.println(queryParamList.getFilter().toJSON().toString());
+        String jonStr = "{\"filters\":[{\"filters\":[{\"fieldName\":\"PROP_dateTimeTest#Attr_dateTimeStr\",\"type\":\"GE\",\"value\":\"2025-05-13 11:16:07\"},{\"fieldName\":\"PROP_dateTimeTest#Attr_dateTimeStr\",\"type\":\"LE\",\"value\":\"2025-05-14 19:16:07\"}],\"type\":\"AND\"},{\"fieldName\":\"PROP_dateTimeTest#Attr_guoji\",\"type\":\"EQ\",\"value\":\"中国\"}],\"type\":\"AND\"}";
     }
 }
 

@@ -375,11 +375,18 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                                 log.error("getRelationEntityCode[{}]组织实体不存在", orgId);
                                 continue;
                             }
-                            if(!relationCodeArray.contains(Constant.REF_entity_belong_org)){
+                            // 判断 REF_entity_belong_org 关系中是否存在 pOrgEntity.getEntityCode() 组织实体
+                            boolean isExistEntityCode = isExistEntityCode(Constant.REF_entity_belong_org, associationEntities, pOrgEntity.getEntityCode());
+                            if(!isExistEntityCode || !relationCodeArray.contains(Constant.REF_entity_belong_org)){
                                 log.info("getRelationEntityCode REF_entity_belong_org  digitalTwin={}, param={}", digitalTwin.getCode(), Constant.ORGANIZATION+", "+pOrgEntity.getEntityCode());
                                 digitalTwin.setRelationEntityCode(Constant.REF_entity_belong_org, Constant.ORGANIZATION, pOrgEntity.getEntityCode());
                             }
-                            if(!relationCodeArray.contains(Constant.REF_org_include_entity)){
+
+
+                            List<AssociationEntity> orgAssociationEntities = igniteCacheAble.getHashValue(Constant.RELATION_ENTITY_PRE + Constant.ORGANIZATION, pOrgEntity.getEntityCode());
+                            // 判断 REF_org_include_entity 关系中是否存在 preEntityCode 元素实体
+                            boolean isExistOrgEntityCode = isExistEntityCode(Constant.REF_org_include_entity, orgAssociationEntities, preEntityCode);
+                            if(!isExistOrgEntityCode || !relationCodeArray.contains(Constant.REF_org_include_entity)){
                                 //设置上级组织与新建实体的包含关系
                                 LocalStoreInfo newStoreInfo = LocalStoreInfo.builder()
                                         .abilityCode(ThreadLocalUtil.getAbilityCode())
@@ -414,6 +421,27 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Set twin relationship error. Error reason is [%s]", e.getMessage()));
         }
+    }
+
+    /**
+     * 判断关系中是否存在某个实体
+     * @param associationEntities
+     * @param entityCode
+     * @return
+     */
+    private static boolean isExistEntityCode(String relationCode, List<AssociationEntity> associationEntities, String entityCode) {
+        boolean isExistEntityCode = false;
+        for(AssociationEntity associationEntity : associationEntities){
+            if(relationCode.equals(associationEntity.getRelationCode())){
+                for(AssociationEntity.RelatedEntity relatedEntity : associationEntity.getRelatedEntities()){
+                    if(entityCode.equals(relatedEntity.getRelationEntityCode())){
+                        isExistEntityCode = true;
+                        break;
+                    }
+                }
+            }
+        }
+        return isExistEntityCode;
     }
 
     private static void buildAssociationKvCollection(AssociationEntity associationEntity, KVCollectionList kvCollections, String targetTwinCode, Boolean recursive, Boolean includeDeleted) {
@@ -2753,125 +2781,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         Set<String> propCodes = new HashSet<>();
         if (null != filter && !filter.isEmpty()) {
             JSONObject jsonObject = JSONUtilities.readJSON(filter);
-            if (!jsonObject.has("filters") || !jsonObject.has("type")) {
-                log.error("Specify the query attribute face and specify the filter criteria.");
-                throw CommonException.error("Specify the query attribute face and specify the filter criteria.");
-            }
+            filterCollection = parseFilter(jsonObject, filterCollection, propCodes);
+        }
 
-            String conditionType = jsonObject.getString("type");
-
-            if ("AND".equalsIgnoreCase(conditionType)) {
-                filterCollection = new AndFilterCollection();
-            } else if ("OR".equalsIgnoreCase(conditionType)) {
-                filterCollection = new OrFilterCollection();
-            }
-            if (null == filterCollection) {
-                throw CommonException.error("Filtering inter-condition relationships should only be and or OR.");
-            }
-            JSONArray filters = jsonObject.getJSONArray("filters");
-            if (!filters.isEmpty()) {
-                JSONObject filterJsonObject;
-                String filterType;
-                String fieldName;
-                RangeFilter rangeFilter;
-                for (Object filterObj : filters) {
-
-                    filterJsonObject = JSONUtilities.readJSON(filterObj.toString());
-
-                    if (!filterJsonObject.has("type") || !filterJsonObject.has("fieldName")) {
-                        log.error("Specify the filter criteria type or fieldName.");
-                        throw CommonException.error("Specify the filter criteria type or fieldName.");
-                    }
-                    filterType = filterJsonObject.getString("type");
-                    fieldName = filterJsonObject.getString("fieldName");
-                    String[] fieldNameArray = fieldName.split("#");
-                    if(fieldNameArray.length <= 1){
-                        log.error("propCode#fieldName={} format error", fieldName);
-                        throw CommonException.error("propCode#fieldName="+fieldName+" format error");
-                    }
-                    propCodes.add(fieldNameArray[0]);
-
-                    switch (filterType) {
-                        case "LT":
-                            if (filterJsonObject.has("caseSensitive")) {
-                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.LT, filterJsonObject.get("value"), filterJsonObject.getBoolean("caseSensitive"));
-                            } else {
-                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.LT, filterJsonObject.get("value"));
-                            }
-
-                            filterCollection.addFilter(rangeFilter);
-                            break;
-                        case "LE":
-                            if (filterJsonObject.has("caseSensitive")) {
-                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.LE, filterJsonObject.get("value"), filterJsonObject.getBoolean("caseSensitive"));
-                            } else {
-                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.LE, filterJsonObject.get("value"));
-                            }
-
-                            filterCollection.addFilter(rangeFilter);
-                            break;
-                        case "EQ":
-                            if (filterJsonObject.has("caseSensitive")) {
-                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.EQ, filterJsonObject.get("value"), filterJsonObject.getBoolean("caseSensitive"));
-                            } else {
-                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.EQ, filterJsonObject.get("value"));
-                            }
-
-                            filterCollection.addFilter(rangeFilter);
-                            break;
-                        case "GE":
-                            if (filterJsonObject.has("caseSensitive")) {
-                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.GE, filterJsonObject.get("value"), filterJsonObject.getBoolean("caseSensitive"));
-                            } else {
-                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.GE, filterJsonObject.get("value"));
-                            }
-
-                            filterCollection.addFilter(rangeFilter);
-                            break;
-                        case "GT":
-                            if (filterJsonObject.has("caseSensitive")) {
-                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.GT, filterJsonObject.get("value"), filterJsonObject.getBoolean("caseSensitive"));
-                            } else {
-                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.GT, filterJsonObject.get("value"));
-                            }
-
-                            filterCollection.addFilter(rangeFilter);
-                            break;
-                        case "NE":
-                            if (filterJsonObject.has("caseSensitive")) {
-                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.NE, filterJsonObject.get("value"), filterJsonObject.getBoolean("caseSensitive"));
-                            } else {
-                                rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.NE, filterJsonObject.get("value"));
-                            }
-
-                            filterCollection.addFilter(rangeFilter);
-                            break;
-                        case "LIKE":
-                            LikeFilter likeFilter = new LikeFilter(fieldName, "%" + filterJsonObject.get("value") + "%", true, true, false);
-                            filterCollection.addFilter(likeFilter);
-                            break;
-                        case "IN":
-                            if (!filterJsonObject.has("values") || !filterJsonObject.has("inclusive")) {
-                                log.error("Missing data set or inclusive.");
-
-                                throw CommonException.error("Missing data set or inclusive.");
-                            }
-
-                            if (filterJsonObject.has("caseSensitive")) {
-                                filterCollection.addFilter(new SetFilter(fieldName, filterJsonObject.getJSONArray("values").toList(),
-                                        filterJsonObject.getBoolean("inclusive"), filterJsonObject.getBoolean("caseSensitive")));
-                            } else {
-                                filterCollection.addFilter(new SetFilter(fieldName, filterJsonObject.getJSONArray("values").toList(),
-                                        filterJsonObject.getBoolean("inclusive")));
-                            }
-
-                            break;
-                    }
-                }
-                if(!propCodes.isEmpty()){
-                    filterPropCodes = String.join(",", propCodes);
-                }
-            }
+        System.out.println(filterCollection.toJSON());
+        if(!propCodes.isEmpty()){
+            filterPropCodes = String.join(",", propCodes);
         }
         // 判断当前孪生体 是否有过滤条件上的属性
         List<PropertyDefinition> propertyDefinitions = getTwinningDefinition().getProperties()
@@ -2901,6 +2816,128 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         List<DigitalTwinEntity> entityList = digitalTwinEntityMapper.getDigitalTwinEntityList(twinEntityQuery);
         return new DigitalTwin.Result(entityList, filterCollection, filterPropCodes);
+    }
+
+    public FilterCollection parseFilter(JSONObject jsonObject, FilterCollection filterCollection, Set<String> propCodes){
+        if (!jsonObject.has("filters") || !jsonObject.has("type")) {
+            log.error("Specify the query attribute face and specify the filter criteria.");
+            throw CommonException.error("Specify the query attribute face and specify the filter criteria.");
+        }
+
+        String conditionType = jsonObject.getString("type");
+
+        if ("AND".equalsIgnoreCase(conditionType)) {
+            filterCollection = new AndFilterCollection();
+        } else if ("OR".equalsIgnoreCase(conditionType)) {
+            filterCollection = new OrFilterCollection();
+        }
+        if (null == filterCollection) {
+            throw CommonException.error("Filtering inter-condition relationships should only be and or OR.");
+        }
+        JSONArray filters = jsonObject.getJSONArray("filters");
+        if (!filters.isEmpty()) {
+            JSONObject filterJsonObject;
+            String filterType;
+            String fieldName;
+            RangeFilter rangeFilter;
+            for (Object filterObj : filters) {
+
+                filterJsonObject = JSONUtilities.readJSON(filterObj.toString());
+
+                if(filterJsonObject.has("filters")){
+                    FilterCollection fc = parseFilter(filterJsonObject,  null, propCodes);
+                    filterCollection.addFilter(fc);
+                    continue;
+                }else if (!filterJsonObject.has("type") || !filterJsonObject.has("fieldName")) {
+                    log.error("Specify the filter criteria type or fieldName.");
+                    throw CommonException.error("Specify the filter criteria type or fieldName.");
+                }
+                filterType = filterJsonObject.getString("type");
+                fieldName = filterJsonObject.getString("fieldName");
+                String[] fieldNameArray = fieldName.split("#");
+                if(fieldNameArray.length <= 1){
+                    log.error("propCode#fieldName={} format error", fieldName);
+                    throw CommonException.error("propCode#fieldName="+fieldName+" format error");
+                }
+                propCodes.add(fieldNameArray[0]);
+
+                switch (filterType) {
+                    case "LT":
+                        if (filterJsonObject.has("caseSensitive")) {
+                            rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.LT, filterJsonObject.get("value"), filterJsonObject.getBoolean("caseSensitive"));
+                        } else {
+                            rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.LT, filterJsonObject.get("value"));
+                        }
+
+                        filterCollection.addFilter(rangeFilter);
+                        break;
+                    case "LE":
+                        if (filterJsonObject.has("caseSensitive")) {
+                            rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.LE, filterJsonObject.get("value"), filterJsonObject.getBoolean("caseSensitive"));
+                        } else {
+                            rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.LE, filterJsonObject.get("value"));
+                        }
+
+                        filterCollection.addFilter(rangeFilter);
+                        break;
+                    case "EQ":
+                        if (filterJsonObject.has("caseSensitive")) {
+                            rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.EQ, filterJsonObject.get("value"), filterJsonObject.getBoolean("caseSensitive"));
+                        } else {
+                            rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.EQ, filterJsonObject.get("value"));
+                        }
+
+                        filterCollection.addFilter(rangeFilter);
+                        break;
+                    case "GE":
+                        if (filterJsonObject.has("caseSensitive")) {
+                            rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.GE, filterJsonObject.get("value"), filterJsonObject.getBoolean("caseSensitive"));
+                        } else {
+                            rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.GE, filterJsonObject.get("value"));
+                        }
+
+                        filterCollection.addFilter(rangeFilter);
+                        break;
+                    case "GT":
+                        if (filterJsonObject.has("caseSensitive")) {
+                            rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.GT, filterJsonObject.get("value"), filterJsonObject.getBoolean("caseSensitive"));
+                        } else {
+                            rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.GT, filterJsonObject.get("value"));
+                        }
+
+                        filterCollection.addFilter(rangeFilter);
+                        break;
+                    case "NE":
+                        if (filterJsonObject.has("caseSensitive")) {
+                            rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.NE, filterJsonObject.get("value"), filterJsonObject.getBoolean("caseSensitive"));
+                        } else {
+                            rangeFilter = new RangeFilter(fieldName, RangeFilter.Type.NE, filterJsonObject.get("value"));
+                        }
+
+                        filterCollection.addFilter(rangeFilter);
+                        break;
+                    case "LIKE":
+                        LikeFilter likeFilter = new LikeFilter(fieldName, "%" + filterJsonObject.get("value") + "%", true, true, false);
+                        filterCollection.addFilter(likeFilter);
+                        break;
+                    case "IN":
+                        if (!filterJsonObject.has("values") || !filterJsonObject.has("inclusive")) {
+                            log.error("Missing data set or inclusive.");
+
+                            throw CommonException.error("Missing data set or inclusive.");
+                        }
+                        if (filterJsonObject.has("caseSensitive")) {
+                            filterCollection.addFilter(new SetFilter(fieldName, filterJsonObject.getJSONArray("values").toList(),
+                                    filterJsonObject.getBoolean("inclusive"), filterJsonObject.getBoolean("caseSensitive")));
+                        } else {
+                            filterCollection.addFilter(new SetFilter(fieldName, filterJsonObject.getJSONArray("values").toList(),
+                                    filterJsonObject.getBoolean("inclusive")));
+                        }
+                        break;
+                }
+            }
+        }
+        return filterCollection;
     }
 
     private record Result(List<DigitalTwinEntity> entityList, FilterCollection filterCollection,
