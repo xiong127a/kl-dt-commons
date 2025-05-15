@@ -27,11 +27,9 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * @date 2025/4/28 16:26
- * @author chenghuikang
- * @version 1.0
- * @description
- **/
+ * MagicDesk智能体提供的服务
+ * 接口说明见：https://docs.qq.com/sheet/DWFZCdE94T1FOQktQ?electronTabTitle=%E6%99%BA%E8%83%BD%E4%BD%93%E5%B9%B3%E5%8F%B0%E6%8E%A5%E5%8F%A3&isOfflineNewFileFlag=true&tab=y77dy9
+ */
 @Slf4j
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
@@ -48,8 +46,8 @@ public class MagicDesk extends ToolAgent{
              """;
 
     @KLServiceDefinition(code = "agentCard", name = "获取智能体信息", description = "获取智能体信息")
-    @KLServiceResult(code = "result", name = "智能体描述信息", description = "智能体描述信息", dataType = "JSON")
-    public AgentCard agentCard() {
+    @KLServiceResult(code = "result", name = "智能体描述信息", description = "智能体描述信息", dataType = "APIResponse")
+    public APIResponse<JSONObject> agentCard() {
         AgentCapabilities capabilities = new AgentCapabilities();
         AgentSkill skill = AgentSkill.builder()
                 .id(NAME)
@@ -63,11 +61,11 @@ public class MagicDesk extends ToolAgent{
         AgentCard agentCard = new AgentCard();
         agentCard.setName(NAME);
         agentCard.setDescription(DESCRIPTION);
-        //agentCard.setUrl("http://127.0.0.1:7667/kunlun/dt/api/entity/MagicDesk/Services/【方法名】");
+        agentCard.setUrl("http://127.0.0.1:7667/kunlun/dt/api/entity/MagicDesk/Services/【方法名】");
         agentCard.setVersion("1.0.0");
         agentCard.setCapabilities(capabilities);
         agentCard.setSkills(Collections.singletonList(skill));
-        return agentCard;
+        return APIResponse.success(new JSONObject(agentCard));
     }
 
     /**
