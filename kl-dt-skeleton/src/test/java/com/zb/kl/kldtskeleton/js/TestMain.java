@@ -23,8 +23,10 @@ import org.mozilla.javascript.Scriptable;
 import org.mozilla.javascript.ScriptableObject;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * @Author: wyt
@@ -295,15 +297,15 @@ public class TestMain {
     public static void test6() throws Exception {
         Mozilla mozilla = getScope();
         QueryParamList queryParamList = QueryParamUtilsLibrary.createQueryParamListWithAND(mozilla.context, mozilla.scope, new Object[]{}, null);
-//        QueryParam qp = QueryParamUtilsLibrary.createGreaterEqualQueryParam(mozilla.context, mozilla.scope, new Object[]{"PROP_dateTimeTest#Attr_dateTimeStr", "2025-05-13 11:16:07"}, null);
-//        QueryParam qp1 = QueryParamUtilsLibrary.createLessEqualQueryParam(mozilla.context, mozilla.scope, new Object[]{"PROP_dateTimeTest#Attr_dateTimeStr", "2025-05-14 19:16:07"}, null);
+        QueryParam qp = QueryParamUtilsLibrary.createEqualQueryParam(mozilla.context, mozilla.scope, new Object[]{"ABILITY_CODE", "12416551122720"}, null);
+        QueryParam qp1 = QueryParamUtilsLibrary.createEqualQueryParam(mozilla.context, mozilla.scope, new Object[]{"ORGANIZATION_ID", "879028dd-bc98-43dc-b6ed-29690af4ce5b"}, null);
 
-        QueryParam qp1 = QueryParamUtilsLibrary.createBetweenQueryParam(mozilla.context, mozilla.scope, new Object[]{"PROP_dateTimeTest#Attr_dateTimeStr", "2025-05-13 11:16:07", "2025-05-14 19:16:07"}, null);
+//        QueryParam qp1 = QueryParamUtilsLibrary.createBetweenQueryParam(mozilla.context, mozilla.scope, new Object[]{"PROP_dateTimeTest#Attr_dateTimeStr", "2025-05-13 11:16:07", "2025-05-14 19:16:07"}, null);
 
-        QueryParam qp2 = QueryParamUtilsLibrary.createEqualQueryParam(mozilla.context, mozilla.scope, new Object[]{"PROP_dateTimeTest#Attr_guoji", "中国"}, null);
-        queryParamList.addQueryParam(qp1).addQueryParam(qp2);
+//        QueryParam qp2 = QueryParamUtilsLibrary.createEqualQueryParam(mozilla.context, mozilla.scope, new Object[]{"PROP_dateTimeTest#Attr_guoji", "中国"}, null);
+        queryParamList.addQueryParam(qp).addQueryParam(qp1);
         System.out.println(queryParamList.getFilter().toJSON().toString());
-        String jonStr = "{\"filters\":[{\"filters\":[{\"fieldName\":\"PROP_dateTimeTest#Attr_dateTimeStr\",\"type\":\"GE\",\"value\":\"2025-05-13 11:16:07\"},{\"fieldName\":\"PROP_dateTimeTest#Attr_dateTimeStr\",\"type\":\"LE\",\"value\":\"2025-05-14 19:16:07\"}],\"type\":\"AND\"},{\"fieldName\":\"PROP_dateTimeTest#Attr_guoji\",\"type\":\"EQ\",\"value\":\"中国\"}],\"type\":\"AND\"}";
+        String jonStr = "";
     }
 }
 

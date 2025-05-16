@@ -5,7 +5,6 @@ import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.json.JSONUtil;
 import com.google.common.collect.Lists;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
@@ -14,6 +13,8 @@ import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlias;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
 import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
+import com.zb.kl.kldtcommons.jdbckl.KLJdbc;
+import com.zb.kl.kldtcommons.jdbckl.handler.ResultSetHandler;
 import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
@@ -30,7 +31,10 @@ import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.DataSchemaDefinitionFactory;
 import com.zb.kl.kldtmetadata.utils.DataSetInstanceFactory;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
+import com.zb.kl.kldtppp.entity.dto.TwinEntityCreateDto;
+import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
+import com.zb.kl.kldtskeleton.managers.DigitalEntitiesManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityAliasMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
@@ -38,6 +42,8 @@ import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
+import com.zb.kl.kldtskeleton.utils.QueryConverter;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -47,7 +53,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.IOException;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -70,8 +75,10 @@ public class DigitalTwinEntityService extends ResourceModel {
 
     private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
     private static final DigitalTwinEntityRelationMapper entityRelationMapper = SpringContextUtil.getBean(DigitalTwinEntityRelationMapper.class);
-
+    private static final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
     private static final DigitalTwinEntityAliasMapper aliasMapper = SpringContextUtil.getBean(DigitalTwinEntityAliasMapper.class);
+
+    private static final GraphDBOperations graphDBOperations = SpringContextUtil.getBean(GraphDBOperations.class);
 
     @KLServiceDefinition(code = "addOrganizationEntity", name = "添加组织实体", description = "添加组织实体")
     @KLServiceResult(code = "result", name = "添加组织实体操作结果", description = "添加组织实体操作结果", dataType = "DataSet")
@@ -784,7 +791,7 @@ public class DigitalTwinEntityService extends ResourceModel {
     @KLServiceDefinition(code = "organizationLinks", name = "获取实体所有组织链")
     @KLServiceResult(code = "result", name = "组织链", dataType = "JSON")
     public JSONArray organizationLinks(
-            @KLServiceParameter(code = "entityCode", name = "实体code", description = "过滤条件", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode) throws Exception {
+            @KLServiceParameter(code = "entityCode", name = "实体code", description = "实体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode) throws Exception {
         if (entityCode == null || entityCode.isEmpty()) {
             log.error("updateEntityAlias entityCode is null");
             throw new RuntimeException("updateEntityAlias entityCode is null");
@@ -800,7 +807,6 @@ public class DigitalTwinEntityService extends ResourceModel {
         }
         List<DigitalTwinEntity> entities = digitalTwinEntityMapper.getTwinEntityByEntityType(entity.getAbilityCode(), 1, null);
         Map<String, DigitalTwinEntity> map = entities.stream().collect(Collectors.toMap(DigitalTwinEntity::getId, v -> v));
-        System.out.println(JSONUtil.toJsonStr(map));
 
         JSONArray nodeList = new JSONArray();
         String[] organizationIds = entity.getOrganizationId().split(",");
@@ -878,4 +884,88 @@ public class DigitalTwinEntityService extends ResourceModel {
         return currentNode;
     }
 
+    @KLServiceDefinition(code = "deleteEntityByFilter", name = "根据过滤器批量删除实体")
+    @KLServiceResult(code = "result", name = "结果 true为删除成功", dataType = "Boolean")
+    public Boolean deleteEntityByFilter(
+            @KLServiceParameter(code = "filter", name = "过滤条件", description = "过滤条件", dataType = "JSON", extraInfos = {"isRequired:true"}) JSONObject filter) throws Exception {
+        log.info("deleteEntityByFilter filter={}", filter);
+
+        String strFilter = filter.toString();
+        String whereStr = QueryConverter.convertToSqlWhereClause(strFilter, false);
+        List<Object> whereValue = QueryConverter.convertToSqlWhereValue(strFilter);
+        String sql = "select ENTITY_CODE from DIGITAL_TWIN_ENTITY where " + whereStr;
+        log.info("deleteEntityByFilter sql: {}", sql);
+        // 构建查询参数
+        List<Object> values = new ArrayList<>();
+        if(whereValue != null && !whereValue.isEmpty()){
+            values.addAll(whereValue);
+        }
+        List<Map<String, Object>> result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), values);
+        if(result.isEmpty()){
+            log.info("deleteEntityByFilter result is empty");
+            return false;
+        }
+        String entityCodes = result.stream().map(v -> v.get("ENTITY_CODE").toString()).collect(Collectors.joining(","));
+        return deleteEntity(entityCodes);
+    }
+
+    @KLServiceDefinition(code = "deleteEntity", name = "批量删除实体服务")
+    @KLServiceResult(code = "result", name = "结果 true为删除成功", dataType = "Boolean")
+    public Boolean deleteEntity(
+            @KLServiceParameter(code = "entityCodes", name = "实体code", description = "实体code，多个以逗号分割", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCodes) throws Exception {
+        log.info("deleteEntity entityCodes={}", entityCodes);
+        if (entityCodes == null || entityCodes.isEmpty()) {
+            log.error("updateEntityAlias entityCode is null");
+            throw new RuntimeException("updateEntityAlias entityCode is null");
+        }
+        String currEntityCode = null;
+        try{
+            String[] entityCodesArray = entityCodes.split(",");
+            for(String entityCode : entityCodesArray){
+                currEntityCode = entityCode;
+                DigitalTwinEntity entity = digitalTwinEntityMapper.queryEntityByCode(entityCode);
+                if(entity == null){
+                    if(entityRelationMapper.countByEntityCode(entityCode) > 0){
+                        entityRelationMapper.deleteEntityRelation(entityCode, null, null);
+                    }
+                    log.error("updateEntityAlias entityCode not entity object");
+                    continue;
+                }
+
+                DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(entity.getTwinCode());
+                if (digitalTwin == null) {
+                    log.error("deleteEntity The twin entityCode={}，digitalTwin={} nonexistence", entityCode, entity.getTwinCode());
+                    throw new StatusCodeException(StatusCode.E_BAD_REQUEST, String.format("The twin object[%s] nonexistence", entity.getTwinCode()));
+                }
+
+                aliasMapper.deleteByEntityId(entity.getId());
+                entityRelationMapper.deleteEntityRelation(entityCode, entity.getAbilityCode(), null);
+                digitalTwinEntityMapper.deleteById(entity.getId());
+
+                // 删除实体缓存
+                //remove already created entityCode of cache
+                igniteCacheAble.delSetValue(Constant.DIGITAL_TWIN_ENTITY_CODE, entityCode);
+                //remove dbEntityCode mapping entityCode relation
+                igniteCacheAble.delKey(Constant.ENTITY_MAPPING_PRE + entityCode);
+                //remove entityDataId of cache
+                igniteCacheAble.delKey(Constant.DIGITAL_TWIN_ENTITY_PRE + entity.getAbilityCode() + ":" + entity.getTwinName() + ":" + entityCode);
+                // 删除缓存中的实体基本信息
+                igniteCacheAble.delKey(Constant.ENTITY_BASE_INFO_PRE + entity.getEntityCode());
+
+                graphDBOperations.deleteTwinEntity(TwinEntityCreateDto.builder()
+                        .abilityCode(entity.getAbilityCode())
+                        .twinCode(entityCode)
+                        .build());
+
+                // 删除实体事件
+                digitalTwin.deleteTableByEntityCode(entity.getAbilityCode(), entityCode);
+                digitalTwin.twinEntityLifeCycleEvent(entity.getTwinCode(), entityCode, "DESTROY");
+
+                DigitalEntitiesManager.getInstance().remove(entityCode);
+            }
+        }catch (Exception ex){
+            log.error("deleteEntity failed  {}.", currEntityCode);
+        }
+        return true;
+    }
 }

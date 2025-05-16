@@ -2784,7 +2784,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             filterCollection = parseFilter(jsonObject, filterCollection, propCodes);
         }
 
-        System.out.println(filterCollection.toJSON());
         if(!propCodes.isEmpty()){
             filterPropCodes = String.join(",", propCodes);
         }
