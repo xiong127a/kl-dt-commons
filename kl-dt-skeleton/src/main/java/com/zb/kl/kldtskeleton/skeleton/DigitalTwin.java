@@ -13,6 +13,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.google.common.base.Stopwatch;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
@@ -72,6 +73,7 @@ import java.io.IOException;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
@@ -348,6 +350,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     new FieldDefinition("relationTwinId", "relationTwinId", "relationTwinId", DataType.STRING),
                     new FieldDefinition("relationEntities", "relationEntities", "relationEntities", DataType.ARRAY))));
 
+            Stopwatch stopwatch = Stopwatch.createStarted();
             String preEntityCode = ThreadLocalUtil.getEntityCode();
             KVCollectionList kvCollections = new KVCollectionList();
             List<AssociationEntity> associationEntities = igniteCacheAble.getHashValue(Constant.RELATION_ENTITY_PRE + sourceTwinCode, preEntityCode);
@@ -405,16 +408,17 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                         associationEntities = igniteCacheAble.getHashValue(Constant.RELATION_ENTITY_PRE + sourceTwinCode, preEntityCode);
                     }
                 }
+                log.info("getRelationEntityCode[{}] cost {} ms", sourceTwinCode, stopwatch.elapsed(TimeUnit.MILLISECONDS)); // 获取经过的毫秒数
 
                 associationEntities.stream().filter(entityRelation -> {
                     if (CollUtil.isNotEmpty(relationCodes)) {
                         return relationCodes.contains(entityRelation.getRelationCode());
                     }
                     return true;
-                }).forEach(entityRelation -> buildAssociationKvCollection(entityRelation, kvCollections, targetTwinCode, recursive, includeDeleted));
-
+                }).forEach(entityRelation -> buildAssociationKvCollection(entityRelation, kvCollections, targetTwinCode, recursive, includeDeleted, stopwatch));
                 dataSet.setData(kvCollections);
             }
+            log.info("getRelationEntityCode[{}]-finish cost {} ms", sourceTwinCode, stopwatch.elapsed(TimeUnit.MILLISECONDS)); // 获取经过的毫秒数
             return dataSet;
         } catch (Exception e) {
             log.error("Set twin relationship error !", e);
@@ -444,7 +448,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return isExistEntityCode;
     }
 
-    private static void buildAssociationKvCollection(AssociationEntity associationEntity, KVCollectionList kvCollections, String targetTwinCode, Boolean recursive, Boolean includeDeleted) {
+    private static void buildAssociationKvCollection(AssociationEntity associationEntity, KVCollectionList kvCollections, String targetTwinCode, Boolean recursive, Boolean includeDeleted, Stopwatch stopwatch) {
 
         if (targetTwinCode == null || targetTwinCode.isEmpty()) {
             targetTwinCode = associationEntity.getRelationTwinCode();
@@ -479,6 +483,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 filterEntityList.add(relatedEntity);
             }
         }
+        log.info("getRelationEntityCode[{}]-1 cost {} ms", associationEntity.getRelationCode(), stopwatch.elapsed(TimeUnit.MILLISECONDS)); // 获取经过的毫秒数
         if(!filterEntityList.isEmpty()){
             if(recursive){
                 try {
@@ -490,7 +495,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 }
             }
         }
-
+        log.info("getRelationEntityCode[{}]-2 cost {} ms", associationEntity.getRelationCode(), stopwatch.elapsed(TimeUnit.MILLISECONDS)); // 获取经过的毫秒数
         log.info("filterEntityList: {}", JSONUtil.toJsonStr(filterEntityList));
         KVCollection kvCollection = new KVCollection();
         kvCollection.put("relationCode", new BasicString(associationEntity.getRelationCode()));
