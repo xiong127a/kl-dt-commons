@@ -82,13 +82,13 @@ public class MagicDesk extends ToolAgent implements IMcpServerProvider {
      */
     @KLServiceDefinition(code = "execute", name = "执行智能体", description = "执行智能体")
     @KLServiceResult(code = "result", name = "执行结果:true or false", description = "true", dataType = "BOOLEAN")
-    public MagicAgentToolEnhancedResult execute(
+    public Boolean execute(
             @KLServiceParameter(code = "parms", name = "执行参数", description = "如:{\"toolId\":\"12\",\"par\":\"click\",\"val\":\"kl-dt-models\",\"dsc\":\"点击事件\"}", dataType = "JSON", extraInfos = {"isRequired: true"}) JSONObject parms
     ) throws Exception {
         Boolean result = MagicAgentToolUtils.invokeMagicAgentToolEnhanced(parms);
-        MagicAgentToolEnhancedResult toolResult = new MagicAgentToolEnhancedResult();
-        toolResult.setOutput(result);
-        return toolResult;
+        //MagicAgentToolEnhancedResult toolResult = new MagicAgentToolEnhancedResult();
+        //toolResult.setOutput(result);
+        return result;
     }
 
     @KLServiceDefinition(code = "checkToolExistsByEntityCodeAndToolName", name = "校验工具是否存在", description = "通过实体code和工具名称校验工具是否存在")
@@ -231,7 +231,7 @@ public class MagicDesk extends ToolAgent implements IMcpServerProvider {
             McpSchema.JsonSchema inputSchema = buildInputSchema(parameters);
 
             // 创建 MCP Tool 对象并加入列表
-            McpSchema.Tool tool = new McpSchema.Tool(toolName, toolDescription, inputSchema);
+            McpSchema.Tool tool = new McpSchema.Tool(toolId, toolDescription, inputSchema);
             tools.add(tool);
         }
 
@@ -264,16 +264,34 @@ public class MagicDesk extends ToolAgent implements IMcpServerProvider {
 
 
     /**
+     *
      * @param toolCode
      * @param params
      * @return
      */
     @Override
     public McpSchema.CallToolResult executeTool(String toolCode, Map<String, Object> params) {
-        //this.execute();
+        McpSchema.CallToolResult result;
+        try {
+            //@KLServiceParameter(code = "parms", name = "执行参数", description = "如:{\"toolId\":\"12\",\"par\":\"click\",\"val\":\"kl-dt-models\",\"dsc\":\"点击事件\"}", dataType = "JSON", extraInfos = {"isRequired: true"}) JSONObject parms
+            JSONObject jsonObject = new JSONObject();
+            // 先放入 toolId
+            jsonObject.put("toolId", toolCode);
 
-        return IMcpServerProvider.super.executeTool(toolCode, params);
+            // 遍历 params，平铺到顶层
+            for (Map.Entry<String, Object> entry : params.entrySet()) {
+                String key = entry.getKey();
+                Object value = entry.getValue();
+                jsonObject.put(key, value);
+            }
+            if (this.execute(jsonObject)){
+                return new McpSchema.CallToolResult("执行成功", false);
+            }
+        } catch (Exception e) {
+            log.error("executeTool执行异常,e={}", e);
+            throw new RuntimeException(e);
+        }
+        return new McpSchema.CallToolResult("执行失败", true);
     }
-
 
 }
