@@ -1,6 +1,7 @@
 package com.zb.kl.kldtskeleton.skeleton.agent;
 
 import com.alibaba.fastjson.JSON;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.entity.MagicAgentUserTools;
@@ -184,10 +185,11 @@ public class MagicDesk extends ToolAgent implements IMcpServerProvider {
         return jsonObjectAPIResponse;
     }
 
-
     /**
      * @return
      */
+    /*@KLServiceDefinition(code = "listTools", name = "查询工具列表", description = "查询工具列表")
+    @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")*/
     @Override
     public McpSchema.ListToolsResult listTools(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
@@ -210,8 +212,13 @@ public class MagicDesk extends ToolAgent implements IMcpServerProvider {
              */
             String toolParms = magicAgentUserTools.getToolParms();
 
-            // 解析 toolParms 字符串为 List<Map<String, String>>
-            List<Map<String, String>> parameters = JSON.parseObject(toolParms, List.class);
+            // 添加 toolParms 非空判断
+            List<Map<String, String>> parameters = null;
+            if (toolParms != null && !toolParms.isEmpty()) {
+                parameters = JSON.parseObject(toolParms, List.class);
+            } else {
+                parameters = new ArrayList<>();
+            }
 
             // 构建 inputSchema
             McpSchema.JsonSchema inputSchema = buildInputSchema(parameters);
@@ -221,7 +228,10 @@ public class MagicDesk extends ToolAgent implements IMcpServerProvider {
             tools.add(tool);
         }
 
-        return new McpSchema.ListToolsResult(tools, null);
+        // 将 ListToolsResult 转换为 JSON 格式
+        McpSchema.ListToolsResult listToolsResult = new McpSchema.ListToolsResult(tools, null);
+        //return APIResponse.success(listToolsResult);
+        return listToolsResult;
     }
 
     private McpSchema.JsonSchema buildInputSchema(List<Map<String, String>> parameters) {
