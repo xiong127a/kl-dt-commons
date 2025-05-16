@@ -27,6 +27,7 @@ import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
+import org.springframework.stereotype.Component;
 
 import java.util.*;
 
@@ -34,6 +35,7 @@ import java.util.*;
  * MagicDesk智能体提供的服务
  * 接口说明见：https://docs.qq.com/sheet/DWFZCdE94T1FOQktQ?electronTabTitle=%E6%99%BA%E8%83%BD%E4%BD%93%E5%B9%B3%E5%8F%B0%E6%8E%A5%E5%8F%A3&isOfflineNewFileFlag=true&tab=y77dy9
  */
+@Component
 @Slf4j
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
@@ -99,6 +101,10 @@ public class MagicDesk extends ToolAgent implements IMcpServerProvider {
         return APIResponse.success(magicAgentUserToolsService.checkToolExistsByEntityCodeAndToolName(entityCode, toolName));
     }
 
+    /**
+     *
+     * {"code":0,"data":{"filename":"logs/events4.log","name":"测试_0516","description":"测试_0516","id":4,"category":"组合场景","params":"[{\"par\": \"input\", \"val\": \"SELECT * from m_dict\", \"name\": \"输入SQL\", \"action\": \"key\", \"dsc\": \"输入要执行的SQL\"}]"},"message":"请求成功！"}
+     */
     @KLServiceDefinition(code = "saveMagicAgentUserTool", name = "保存用户制作的工具集", description = "保存用户制作的工具集")
     @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
     public APIResponse<String> saveMagicAgentUserTool(
@@ -187,6 +193,7 @@ public class MagicDesk extends ToolAgent implements IMcpServerProvider {
 
     /**
      * @return
+     * {"code":0,"success":true,"failed":false,"msg":"请求成功！","data":{"tools":[{"name":"修改word样式和格式","description":"修改word样式和格式","inputSchema":{"type":"object","properties":{},"required":[],"additionalProperties":true}},{"name":"新建word3","description":"桌面上新建word文档","inputSchema":{"type":"object","properties":{},"required":[],"additionalProperties":true}},{"name":"25.5.14工具","description":"这是工具描述","inputSchema":{"type":"object","properties":{},"required":[],"additionalProperties":true}},{"name":"写日报","description":"打开word，写日报","inputSchema":{"type":"object","properties":{"in2":{"description":"本周日均流量","type":"string"},"in1":{"description":"每日最大流量值","type":"string"}},"required":[],"additionalProperties":true}},{"name":"564","description":"6","inputSchema":{"type":"object","properties":{},"required":[],"additionalProperties":true}},{"name":"烟灰缸","description":"刚刚","inputSchema":{"type":"object","properties":{},"required":[],"additionalProperties":true}},{"name":"2211","description":"2221","inputSchema":{"type":"object","properties":{},"required":[],"additionalProperties":true}},{"name":"发送工时报告","description":"发送工时报告","inputSchema":{"type":"object","properties":{},"required":[],"additionalProperties":true}}]}}
      */
     /*@KLServiceDefinition(code = "listTools", name = "查询工具列表", description = "查询工具列表")
     @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")*/
