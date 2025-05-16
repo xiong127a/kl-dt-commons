@@ -354,13 +354,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             String preEntityCode = ThreadLocalUtil.getEntityCode();
             KVCollectionList kvCollections = new KVCollectionList();
             List<AssociationEntity> associationEntities = igniteCacheAble.getHashValue(Constant.RELATION_ENTITY_PRE + sourceTwinCode, preEntityCode);
-
             if (null != associationEntities) {
                 // 兼容老数据
-                Set<String> relationCodeArray = associationEntities.stream().map(AssociationEntity::getRelationCode).collect(Collectors.toSet());
                 DigitalTwinEntity parentOrgEntity = digitalTwinEntityMapper.queryEntityByCode(ThreadLocalUtil.getEntityCode());
                 // 设置实体与组织关系
-                if(digitalTwin != null && (!relationCodeArray.contains(Constant.REF_entity_belong_org) || !relationCodeArray.contains(Constant.REF_org_include_entity))){
+                if(digitalTwin != null){
                     if(parentOrgEntity != null && StrUtil.isNotEmpty(parentOrgEntity.getOrganizationId())) {
                         DigitalTwin orgDigitalTwin;
                         if (StringUtils.equals(Constant.ORGANIZATION, digitalTwin.getCode())) {
@@ -380,16 +378,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                             }
                             // 判断 REF_entity_belong_org 关系中是否存在 pOrgEntity.getEntityCode() 组织实体
                             boolean isExistEntityCode = isExistEntityCode(Constant.REF_entity_belong_org, associationEntities, pOrgEntity.getEntityCode());
-                            if(!isExistEntityCode || !relationCodeArray.contains(Constant.REF_entity_belong_org)){
+                            if(!isExistEntityCode){
                                 log.info("getRelationEntityCode REF_entity_belong_org  digitalTwin={}, param={}", digitalTwin.getCode(), Constant.ORGANIZATION+", "+pOrgEntity.getEntityCode());
                                 digitalTwin.setRelationEntityCode(Constant.REF_entity_belong_org, Constant.ORGANIZATION, pOrgEntity.getEntityCode());
                             }
-
-
                             List<AssociationEntity> orgAssociationEntities = igniteCacheAble.getHashValue(Constant.RELATION_ENTITY_PRE + Constant.ORGANIZATION, pOrgEntity.getEntityCode());
                             // 判断 REF_org_include_entity 关系中是否存在 preEntityCode 元素实体
                             boolean isExistOrgEntityCode = isExistEntityCode(Constant.REF_org_include_entity, orgAssociationEntities, preEntityCode);
-                            if(!isExistOrgEntityCode || !relationCodeArray.contains(Constant.REF_org_include_entity)){
+                            if(!isExistOrgEntityCode){
                                 //设置上级组织与新建实体的包含关系
                                 LocalStoreInfo newStoreInfo = LocalStoreInfo.builder()
                                         .abilityCode(ThreadLocalUtil.getAbilityCode())
