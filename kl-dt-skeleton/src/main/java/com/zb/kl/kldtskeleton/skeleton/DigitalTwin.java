@@ -54,12 +54,11 @@ import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinMixEntityMapper;
-import com.zb.kl.kldtskeleton.service.IEventObserver;
-import com.zb.kl.kldtskeleton.service.IEventProvider;
-import com.zb.kl.kldtskeleton.service.IPropertyProvider;
-import com.zb.kl.kldtskeleton.service.IServiceProvider;
+import com.zb.kl.kldtskeleton.service.*;
 import com.zb.kl.kldtskeleton.skeleton.option.DigitalTwinOption;
 import com.zb.kl.kldtskeleton.utils.*;
+import io.modelcontextprotocol.spec.McpSchema;
+import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
@@ -69,7 +68,6 @@ import org.json.JSONObject;
 import org.mozilla.javascript.Scriptable;
 import org.slf4j.MDC;
 
-import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -144,7 +142,7 @@ import java.util.stream.Collectors;
                 }),
 })
 @KLDigitalTwin(code = "DigitalTwin")
-public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IPropertyProvider, IEventObserver, IEventProvider {
+public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IPropertyProvider, IEventObserver, IEventProvider, IMcpServerProvider {
 
     @Getter
     @Setter
@@ -246,7 +244,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         objectMapper = new ObjectMapper();
         objectMapper.registerModule(new JavaTimeModule());
     }
-
 
     private static DigitalTwin createDigitalTwinInstance(TwinningDefinition document) throws Exception {
         Class<? extends DigitalTwin> skeleton = getSkeletonClass(document);

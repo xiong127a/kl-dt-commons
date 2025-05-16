@@ -4,6 +4,7 @@ import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
@@ -33,18 +34,22 @@ import com.zb.kl.kldtskeleton.service.IA2AServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
+import io.modelcontextprotocol.spec.McpSchema;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+import okhttp3.*;
 import org.apache.commons.lang3.StringUtils;
 import org.json.JSONObject;
+import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -52,6 +57,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * @date 2025/4/28 16:26
@@ -70,7 +77,10 @@ import java.util.concurrent.Executors;
         }),
         @KLConfigurationTable(code = "datasource", name = "大模型", description = "大模型", hidden = false, multiRow = false, order = 1, items = {
                 @KLFieldDefinition(code = "vllmDatasource", name = "VLLM数据源", dataType = "STRING", description = "VLLM数据源", ordinal = 1)
-        })
+        }),
+        @KLConfigurationTable(code = "datasource", name = "MCP服务配置", description = "大模型", hidden = false, multiRow = false, order = 1, items = {
+                @KLFieldDefinition(code = "vllmDatasource", name = "VLLM数据源", dataType = "STRING", description = "VLLM数据源", ordinal = 1)
+        }),
 })
 @KLDigitalTwin(code = "NewAiAgent", name = "NewAiAgent", description = "通用智能体")
 public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
@@ -95,6 +105,28 @@ public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
     private static final LLMChatMapper llmChatMapper = SpringContextUtil.getBean(LLMChatMapper.class);
     // openTSDB
     protected static final TSDBPersistence tsdbPersistence = SpringContextUtil.getBean(TSDBPersistence.class);
+    final String initializeReqBody = """
+                {
+                    "jsonrpc": "2.0",
+                    "method": "initialize",
+                    "id": "14f19ae0-0",
+                    "params": {
+                        "protocolVersion": "2024-11-05",
+                        "capabilities": {},
+                        "clientInfo": {
+                            "name": "Java SDK MCP Client",
+                            "version": "1.0.0"
+                        }
+                    }
+                }
+            """;
+
+    final String notificationsReqBody = """
+                {
+                    "jsonrpc": "2.0",
+                    "method": "notifications/initialized"
+                }
+            """;
 
     // 初始化LLM和Memory
     void initializeAgent() {
@@ -195,6 +227,180 @@ public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
 
         t.setContent(objectMapper.writeValueAsString(finalMemoryList));
         tsdbPersistence.saveLlmChatHistory(t);
+    }
+
+    @KLServiceDefinition(code = "listTools", name = "查询工具列表", description = "查询工具列表")
+    @KLServiceResult(code = "result", name = "", description = "true", dataType = "LIST_TOOLS_RESULT")
+    @Override
+    public McpSchema.ListToolsResult listTools(
+            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
+            @KLServiceParameter(code = "userId", name = "userId", dataType = "STRING") String userId
+    ) {
+        AtomicReference<String> result = new AtomicReference<>();
+
+        String toolsListReqBody = """
+                    {
+                        "jsonrpc": "2.0",
+                        "method": "tools/list",
+                        "id": "96d57e63-2",
+                        "params": {}
+                    }
+                """;
+        getMcpResult(result, toolsListReqBody);
+
+        // 发送获取工具http 请求，监听sse通道，将该结果组织成结果返回
+        try {
+            Map<String, Object> value = objectMapper.readValue(result.get(), new TypeReference<>() {
+            });
+
+            Map<String, Object> resultMap = (Map<String, Object>) value.get("result");
+
+            McpSchema.ListToolsResult superListToolsResult = super.listTools(entityCode, userId);
+            McpSchema.ListToolsResult thisToolsResult = objectMapper.convertValue(resultMap, McpSchema.ListToolsResult.class);
+            if (null != superListToolsResult) {
+                thisToolsResult.tools().addAll(superListToolsResult.tools());
+            }
+
+            return thisToolsResult;
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @KLServiceDefinition(code = "executeTool", name = "查询工具列表", description = "查询工具列表")
+    @KLServiceResult(code = "result", name = "", description = "true", dataType = "CALL_TOOL_RESULT")
+    @Override
+    public McpSchema.CallToolResult executeTool(
+            @KLServiceParameter(code = "toolCode", name = "toolCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String toolCode,
+            @KLServiceParameter(code = "params", name = "params", dataType = "MAP") Map<String, Object> params
+    ) {
+        McpSchema.ListToolsResult superListToolsResult = super.listTools(ThreadLocalUtil.getEntityCode(), null);
+        if (null != superListToolsResult) {
+            boolean superMatch = superListToolsResult.tools().stream().anyMatch(tool -> tool.name().equalsIgnoreCase(toolCode));
+            if (superMatch) {
+                return super.executeTool(toolCode, params);
+            }
+        }
+
+        McpSchema.ListToolsResult thisListToolsResult = this.listTools(ThreadLocalUtil.getEntityCode(), null);
+        boolean thisMatch = thisListToolsResult.tools().stream().anyMatch(tool -> tool.name().equalsIgnoreCase(toolCode));
+        if (!thisMatch) {
+            log.error("当前实体未配置该MCP Server {}", toolCode);
+            return McpSchema.CallToolResult.builder().content(new ArrayList<>()).isError(true).build();
+        }
+
+        AtomicReference<String> result = new AtomicReference<>();
+        Map<String, Object> paramsMap = new HashMap<>();
+        paramsMap.put("name", toolCode);
+        paramsMap.put("arguments", params);
+
+        McpSchema.JSONRPCRequest jsonrpcRequest = new McpSchema.JSONRPCRequest("2.0", "tools/call", "5df1368d-2", paramsMap);
+
+        try {
+            getMcpResult(result, objectMapper.writeValueAsString(jsonrpcRequest));
+            String resultStr = result.get();
+            if (resultStr.contains("error")) {
+                return McpSchema.CallToolResult.builder().content(new ArrayList<>()).isError(true).build();
+            }
+            Map<String, Object> resultMap = objectMapper.readValue(resultStr, new TypeReference<>() {
+            });
+
+            return objectMapper.convertValue(resultMap.get("result"), McpSchema.CallToolResult.class);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private Flux<String> getServerSentEvents(String url) {
+        return WebClient.create().get()
+                .uri(url)
+                .retrieve()
+                .bodyToFlux(String.class);
+    }
+
+    private void getMcpResult(AtomicReference<String> result, String request) {
+        OkHttpClient okHttpClient = SpringContextUtil.getBean(OkHttpClient.class);
+        AtomicReference<String> messageUrlSuffix = new AtomicReference<>();
+        AtomicInteger count = new AtomicInteger(0);
+
+        // 标准流程
+        // 发送sse链接请求
+        String baseUrl = "https://mcp.amap.com";
+        String customUrl = "/sse?key=8b76c70c33ddb1196a486b5919589c36";
+
+        getServerSentEvents(baseUrl + customUrl).doOnError(throwable -> {
+            log.error("发送SSE链接失败", throwable);
+            result.set("error");
+        }).timeout(Duration.ofSeconds(30)).subscribe(message -> {
+            int current = count.incrementAndGet();
+            // 收到第一个返回，返回值是否为字符串
+            if (1 == current) {
+                messageUrlSuffix.set(message);
+                try (Response initializeResponse = okHttpClient.newCall(createReq(baseUrl + message, initializeReqBody)).execute()) {
+                    if (!initializeResponse.isSuccessful()) {
+                        log.error("往外部MCP Server发送初始化请求失败{},", initializeResponse);
+                        result.set("error");
+                        return;
+                        // todo
+                    }
+                } catch (Exception e) {
+                    log.error("往外部MCP Server发送初始化请求失败,", e);
+                    result.set("error");
+                    return;
+                }
+            }
+
+            if (2 == current) {
+                // 如果请求成功，发送消息通知 http请求
+                try (Response notificationResponse = okHttpClient.newCall(createReq(baseUrl + messageUrlSuffix.get(), notificationsReqBody)).execute()) {
+                    if (!notificationResponse.isSuccessful()) {
+                        log.error("往外部MCP Server发送消息通知请求失败{},", notificationResponse);
+                        result.set("error");
+                        return;
+                    }
+
+                    try (Response toolsListResponse = okHttpClient.newCall(createReq(baseUrl + messageUrlSuffix.get(), request)).execute()) {
+                        if (!toolsListResponse.isSuccessful()) {
+                            log.error("往外部MCP Server发送请求失败{},", toolsListResponse);
+                            result.set("error");
+                            return;
+                        }
+                    } catch (Exception e) {
+                        log.error("往外部MCP Server发送请求失败,", e);
+                        result.set("error");
+                        return;
+                    }
+                } catch (Exception e) {
+                    log.error("往外部MCP Server发送消息通知请求失败,", e);
+                    result.set("error");
+                    return;
+                }
+            }
+
+            if (3 == current) {
+                result.set(message);
+                log.info("返回结果：{}", message);
+            }
+        });
+
+        while (count.get() < 3 && result.get() == null) {
+            try {
+                Thread.sleep(1000);
+            } catch (InterruptedException e) {
+                log.error("线程休眠失败", e);
+            }
+        }
+    }
+
+    private Request createReq(String url, String requestBody) {
+        MediaType mediaType = MediaType.parse("application/json");
+        RequestBody body = RequestBody.create(requestBody, mediaType);
+        log.info("createLlmRequest requestBody={}", requestBody);
+        return new Request.Builder()
+                .url(url)
+                .post(body)
+                .addHeader("Content-Type", "application/json")
+                .build();
     }
 
     @KLServiceDefinition(code = "executeTask", name = "流式回复用户提问", description = "流式回复用户提问")

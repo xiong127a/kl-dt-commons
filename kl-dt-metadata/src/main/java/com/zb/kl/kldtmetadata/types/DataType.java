@@ -60,7 +60,10 @@ public enum DataType implements Serializable {
     STREAM(38, "Stream"),
     MONO(39, "Mono"),
     APIRESPONSE(40, "APIResponse"),
-    ;
+    LIST_TOOLS_RESULT(41, "ListToolsResult"),
+    CALL_TOOL_RESULT(42, "CallToolResult"),
+    MAP(42, "Map");
+
 
     public static final Map<String, Integer> typeMapping = new HashMap<>();
 
@@ -275,6 +278,12 @@ public enum DataType implements Serializable {
                     return BasicMono.convertFromObject(data);
                 case APIRESPONSE:
                     return BasicAPIResponse.convertFromObject(data);
+                case LIST_TOOLS_RESULT:
+                    return BasicListToosResult.convertFromObject(data);
+                case CALL_TOOL_RESULT:
+                    return BasicCallToosResult.convertFromObject(data);
+                case MAP:
+                    return BasicMap.convertFromObject(data);
                 default:
                     return BasicString.convertFromObject(data);
             }
