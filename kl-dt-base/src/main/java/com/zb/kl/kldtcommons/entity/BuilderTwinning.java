@@ -1,16 +1,15 @@
 package com.zb.kl.kldtcommons.entity;
 
-import cn.hutool.core.date.DatePattern;
 import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.fasterxml.jackson.annotation.JsonFormat;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import type.MyLocalDateTimeTypeHandler;
 
-import java.util.Date;
+import java.time.LocalDateTime;
 
 /**
  * @Author: wyt
@@ -24,32 +23,71 @@ import java.util.Date;
 @Builder
 @TableName("builder_twinning")
 public class BuilderTwinning {
-    @TableId("ID")
+
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 主键id
+     */
+    @Schema(description = "主键id")
+    @TableField("id")
     private String id;
-    @TableField("CODE")
+
+    /**
+     * 孪生体名字
+     */
+    @Schema(description = "孪生体编码")
+    @TableField("code")
     private String code;
-    @TableField("PARENT_ID")
+
+    /**
+     * 父孪生体id
+     */
+    @Schema(description = "父孪生体id")
+    @TableField("parent_id")
     private String parentId;
-    @TableField("CENTER")
+
+    /**
+     * 所属能力中心
+     */
+    @Schema(description = "所属能力中心")
+    @TableField("center")
     private String center;
-    @TableField("OWNER")
+
+    /**
+     * 拥有人
+     */
+    @Schema(description = "拥有人")
+    @TableField("owner")
     private String owner;
-    @TableField("VERSION_ID")
+
+    /**
+     * 版本id（版本表主键id）
+     */
+    @Schema(description = "版本id（版本表主键id）")
+    @TableField("version_id")
     private String versionId;
+
     /**
      * 创建时间
      */
-    @JsonFormat(pattern = DatePattern.NORM_DATETIME_PATTERN, timezone = "Asia/Shanghai")
-    @TableField("create_time")
-    private Date createTime;
+    @Schema(description = "创建时间")
+    @TableField(value = "create_time", typeHandler = MyLocalDateTimeTypeHandler.class)
+    private LocalDateTime createTime;
 
     /**
      * 更新时间
      */
-    @JsonFormat(pattern = DatePattern.NORM_DATETIME_PATTERN, timezone = "Asia/Shanghai")
-    @TableField("update_time")
-    private Date updateTime;
-    @TableField("DATA")
+    @Schema(description = "更新时间")
+    @TableField(value = "update_time", typeHandler = MyLocalDateTimeTypeHandler.class)
+    private LocalDateTime updateTime;
+
+    /**
+     * 构建前孪生体数据
+     */
+    @Schema(description = "构建前孪生体数据")
+    @TableField("data")
     private String data;
+
 
 }
