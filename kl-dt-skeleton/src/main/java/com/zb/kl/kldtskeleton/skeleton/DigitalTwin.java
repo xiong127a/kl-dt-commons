@@ -52,14 +52,6 @@ import com.zb.kl.kldtskeleton.managers.BaseManager;
 import com.zb.kl.kldtskeleton.managers.DigitalEntitiesManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.*;
-import com.zb.kl.kldtskeleton.resource.entity.DigitalTwinEntityService;
-import com.zb.kl.kldtskeleton.service.IEventObserver;
-import com.zb.kl.kldtskeleton.service.IEventProvider;
-import com.zb.kl.kldtskeleton.service.IPropertyProvider;
-import com.zb.kl.kldtskeleton.service.IServiceProvider;
-import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
-import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
-import com.zb.kl.kldtskeleton.mapper.DigitalTwinMixEntityMapper;
 import com.zb.kl.kldtskeleton.service.*;
 import com.zb.kl.kldtskeleton.skeleton.option.DigitalTwinOption;
 import com.zb.kl.kldtskeleton.utils.*;
@@ -73,8 +65,6 @@ import org.json.JSONObject;
 import org.mozilla.javascript.Scriptable;
 import org.slf4j.MDC;
 
-import javax.validation.constraints.NotNull;
-import java.io.IOException;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -358,7 +348,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return innerProperties.contains(name);
     }
 
-    public static DataSet getRelationEntityCode(String sourceTwinCode, List<String> relationCodes) throws Exception {
     public static DataSet getRelationEntityCode(String sourceTwinCode, List<String> relationCodes, String targetTwinCode, Boolean recursive, Boolean includeDeleted, DigitalTwin digitalTwin) throws Exception {
         try {
             DataSet dataSet = new DataSet();
@@ -382,8 +371,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 // 兼容老数据
                 DigitalTwinEntity parentOrgEntity = digitalTwinEntityMapper.queryEntityByCode(ThreadLocalUtil.getEntityCode());
                 // 设置实体与组织关系
-                if(digitalTwin != null){
-                    if(parentOrgEntity != null && StrUtil.isNotEmpty(parentOrgEntity.getOrganizationId())) {
+                if (digitalTwin != null) {
+                    if (parentOrgEntity != null && StrUtil.isNotEmpty(parentOrgEntity.getOrganizationId())) {
                         DigitalTwin orgDigitalTwin;
                         if (StringUtils.equals(Constant.ORGANIZATION, digitalTwin.getCode())) {
                             orgDigitalTwin = digitalTwin;
@@ -391,25 +380,25 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                             orgDigitalTwin = DigitalTwinManager.getInstance().getEntity(Constant.ORGANIZATION);
                         }
                         String[] orgIds = parentOrgEntity.getOrganizationId().split(",");
-                        for(String orgId : orgIds){
-                            if(StrUtil.isBlank(orgId)){
+                        for (String orgId : orgIds) {
+                            if (StrUtil.isBlank(orgId)) {
                                 continue;
                             }
                             DigitalTwinEntity pOrgEntity = digitalTwinEntityMapper.selectById(orgId);
-                            if(pOrgEntity == null){
+                            if (pOrgEntity == null) {
                                 log.error("getRelationEntityCode[{}]组织实体不存在", orgId);
                                 continue;
                             }
                             // 判断 REF_entity_belong_org 关系中是否存在 pOrgEntity.getEntityCode() 组织实体
                             boolean isExistEntityCode = isExistEntityCode(Constant.REF_entity_belong_org, associationEntities, pOrgEntity.getEntityCode());
-                            if(!isExistEntityCode){
-                                log.info("getRelationEntityCode REF_entity_belong_org  digitalTwin={}, param={}", digitalTwin.getCode(), Constant.ORGANIZATION+", "+pOrgEntity.getEntityCode());
+                            if (!isExistEntityCode) {
+                                log.info("getRelationEntityCode REF_entity_belong_org  digitalTwin={}, param={}", digitalTwin.getCode(), Constant.ORGANIZATION + ", " + pOrgEntity.getEntityCode());
                                 digitalTwin.setRelationEntityCode(Constant.REF_entity_belong_org, Constant.ORGANIZATION, pOrgEntity.getEntityCode());
                             }
                             List<AssociationEntity> orgAssociationEntities = igniteCacheAble.getHashValue(Constant.RELATION_ENTITY_PRE + Constant.ORGANIZATION, pOrgEntity.getEntityCode());
                             // 判断 REF_org_include_entity 关系中是否存在 preEntityCode 元素实体
                             boolean isExistOrgEntityCode = isExistEntityCode(Constant.REF_org_include_entity, orgAssociationEntities, preEntityCode);
-                            if(!isExistOrgEntityCode){
+                            if (!isExistOrgEntityCode) {
                                 //设置上级组织与新建实体的包含关系
                                 LocalStoreInfo newStoreInfo = LocalStoreInfo.builder()
                                         .abilityCode(ThreadLocalUtil.getAbilityCode())
@@ -419,7 +408,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                                         .build();
                                 try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
                                     // 设置当前孪生体实体关联孪生体实体code
-                                    log.info("getRelationEntityCode REF_org_include_entity  digitalTwin={}, param={}", orgDigitalTwin.getCode(), digitalTwin.getCode()+", "+preEntityCode);
+                                    log.info("getRelationEntityCode REF_org_include_entity  digitalTwin={}, param={}", orgDigitalTwin.getCode(), digitalTwin.getCode() + ", " + preEntityCode);
                                     orgDigitalTwin.setRelationEntityCode(Constant.REF_org_include_entity, digitalTwin.getCode(), preEntityCode);
                                 }
                             }
@@ -455,10 +444,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      */
     private static boolean isExistEntityCode(String relationCode, List<AssociationEntity> associationEntities, String entityCode) {
         boolean isExistEntityCode = false;
-        for(AssociationEntity associationEntity : associationEntities){
-            if(relationCode.equals(associationEntity.getRelationCode())){
-                for(AssociationEntity.RelatedEntity relatedEntity : associationEntity.getRelatedEntities()){
-                    if(entityCode.equals(relatedEntity.getRelationEntityCode())){
+        for (AssociationEntity associationEntity : associationEntities) {
+            if (relationCode.equals(associationEntity.getRelationCode())) {
+                for (AssociationEntity.RelatedEntity relatedEntity : associationEntity.getRelatedEntities()) {
+                    if (entityCode.equals(relatedEntity.getRelationEntityCode())) {
                         isExistEntityCode = true;
                         break;
                     }
@@ -482,7 +471,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         log.info("buildAssociationKvCollection targetTwinCode={}, recursive={}, includeDeleted={}", targetTwinCode, recursive, includeDeleted);
         List<AssociationEntity.RelatedEntity> filterEntityList = new ArrayList<>();
         // 过滤出目标孪生体
-        for(AssociationEntity.RelatedEntity relatedEntity : associationEntity.getRelatedEntities()){
+        for (AssociationEntity.RelatedEntity relatedEntity : associationEntity.getRelatedEntities()) {
             String twinCode = null;
             DigitalTwinEntity entity = digitalTwinEntityMapper.queryEntityByCode(relatedEntity.getRelationEntityCode());
             if (entity != null) {
@@ -495,21 +484,21 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     twinCode = builderTwinning.getCode();
                 }
             }
-            if(StrUtil.isEmpty(twinCode)){
+            if (StrUtil.isEmpty(twinCode)) {
                 continue;
             }
             relatedEntity.setRelationTwinCode(twinCode);
-            if(targetTwinCode.equals(twinCode)){
+            if (targetTwinCode.equals(twinCode)) {
                 filterEntityList.add(relatedEntity);
             }
         }
         log.info("getRelationEntityCode[{}]-1 cost {} ms", associationEntity.getRelationCode(), stopwatch.elapsed(TimeUnit.MILLISECONDS)); // 获取经过的毫秒数
-        if(!filterEntityList.isEmpty()){
-            if(recursive){
+        if (!filterEntityList.isEmpty()) {
+            if (recursive) {
                 try {
                     // 过滤出目标孪生体的所有关联孪生体
                     findRelatedLineagesTwinEntity(associationEntity.getRelatedEntities(), filterEntityList, targetTwinCode, includeDeleted);
-                }catch (Exception e){
+                } catch (Exception e) {
                     log.error("findRelatedLineagesTwinEntity error !", e);
                     throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("findRelatedLineagesTwinEntity error [%s]", e.getMessage()));
                 }
@@ -551,11 +540,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 .build();
         try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
             DataSet dataSet = digitalTwin.getRelationEntityCode(null, twinCode, true, false);
-            if(dataSet != null && dataSet.getRowCount() > 0){
+            if (dataSet != null && dataSet.getRowCount() > 0) {
                 IBasicType basicType = dataSet.getData().getFirstRow().get("relationEntities");
-                if(basicType != null){
+                if (basicType != null) {
                     List<AssociationEntity.RelatedEntity> relatedEntityList = (List<AssociationEntity.RelatedEntity>) basicType.getValue();
-                    if(CollUtil.isNotEmpty(relatedEntityList)){
+                    if (CollUtil.isNotEmpty(relatedEntityList)) {
                         return true;
                     }
                 }
@@ -567,30 +556,30 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     public static void findRelatedLineagesTwinEntity(List<AssociationEntity.RelatedEntity> relatedEntities, List<AssociationEntity.RelatedEntity> filterEntityList, String parentTwinCode, Boolean includeDeleted) throws Exception {
-        for (AssociationEntity.RelatedEntity relatedEntity : relatedEntities){
+        for (AssociationEntity.RelatedEntity relatedEntity : relatedEntities) {
             String twinCode = null;
             DigitalTwinEntity entity = digitalTwinEntityMapper.queryEntityByCode(relatedEntity.getRelationEntityCode());
             if (entity != null) {
                 twinCode = entity.getTwinCode();
                 relatedEntity.setRelationEntityId(entity.getId());
-            }else{
+            } else {
                 BuilderTwinning builderTwinning = builderTwinningMapper.selectById(relatedEntity.getRelationTwinId());
-                if(builderTwinning != null){
+                if (builderTwinning != null) {
                     twinCode = builderTwinning.getCode();
                 }
             }
-            if(parentTwinCode.equals(twinCode)){
+            if (parentTwinCode.equals(twinCode)) {
                 continue;
             }
             relatedEntity.setRelationTwinCode(twinCode);
             // 查询孪生体的血缘
             List<String> targetEntityLineages = getEntityReferences(twinCode, "lineages");
             // 判断血缘中是否包含上级孪生体
-            if(CollUtil.isNotEmpty(targetEntityLineages) && targetEntityLineages.contains(parentTwinCode)){
+            if (CollUtil.isNotEmpty(targetEntityLineages) && targetEntityLineages.contains(parentTwinCode)) {
                 // 是否返回已删除实体 默认false
-                if(!includeDeleted && entity != null){
+                if (!includeDeleted && entity != null) {
                     filterEntityList.add(relatedEntity);
-                }else if(includeDeleted){
+                } else if (includeDeleted) {
                     filterEntityList.add(relatedEntity);
                 }
             }
@@ -1263,7 +1252,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public Object executeService(String serviceCode, KVCollection params) throws Exception {
 
         //check environment
-        if(!"filter".equals(serviceCode) && !"count".equals(serviceCode)){
+        if (!"filter".equals(serviceCode) && !"count".equals(serviceCode)) {
             boolean isAddEntityReq = StringUtils.equals(ADD_TWIN_ENTITY_SERVICE, serviceCode);
             if (!isAddEntityReq) {
 
@@ -2053,53 +2042,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
 
             AtomicReference<String> parentTargetTwinCode = new AtomicReference<>();
-            //校验要设置的关联实体是否存在
-            DigitalTwinEntity dbRelationTwinEntity = digitalTwinEntityMapper.queryEntityByCode(relationEntityCode);
-            if (null == dbRelationTwinEntity) {
-                //                log.error("Relation twin entity [{}] not existed. Please check it.", relationEntityCode);
-
-                throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Relation twin entity [%s] not existed. Please check it.", relationEntityCode));
-            }
-
-            //获取目标实体血缘
-            List<String> targetEntityLineages = null;
-            String targetEntityLineagePath = dbRelationTwinEntity.getLineagesPath();
-            String realTargetTwinCode = dbRelationTwinEntity.getTwinCode();
-            if (null == targetEntityLineagePath || targetEntityLineagePath.isEmpty()) {
-
-                String targetTwinDoc = igniteCacheAble.getString(realTargetTwinCode);
-                if (null == targetTwinDoc || targetTwinDoc.isEmpty()) {
-
-                    throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Relation twin[%s] definition not existed. Please check it.", realTargetTwinCode));
-                }
-
-                Map<String, Object> targetTwinDocMap = objectMapper.readValue(targetTwinDoc, new TypeReference<>() {
-                });
-                TwinningDefinition targetTwinDef = objectMapper.convertValue(targetTwinDocMap.get("twin"), TwinningDefinition.class);
-
-                targetEntityLineages = targetTwinDef.getEntityReferences().getLineages();
-            }
-
-            if (StringUtils.isBlank(targetEntityLineagePath) && (null == targetEntityLineages || targetEntityLineages.isEmpty())) {
-
-                throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Er.....! Relation twin[%s]'s lineage not existed. check it please.", realTargetTwinCode));
-            }
-
-            //校验参数中目标孪生体和目标实体的血缘关系
-            if (null != relationTwinCode && !StringUtils.equals(relationTwinCode, realTargetTwinCode)) {
-
-                if (StringUtils.isNotBlank(targetEntityLineagePath)) {
-
-                    if (!StringUtils.contains(targetEntityLineagePath, "/" + relationTwinCode)) {
-
-                        throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Relation entity[%s]'s lineage[%s] not contains twin code[%s]. check it please.", relationEntityCode, targetEntityLineagePath, relationTwinCode));
-                    }
-                } else if (!targetEntityLineages.contains(relationTwinCode)) {
-
-                    throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Relation entity[%s]'s lineage %s not contains twin code[%s]. check it please.", relationEntityCode, targetEntityLineages, relationTwinCode));
-                }
-            }
-
             //校验当前孪生体是否有这个关系
             final List<String> telas = targetEntityLineages;
             Optional<RelationshipDefinition> any = getTwinningDefinition().getEntityReferences().getReferences()
@@ -2113,23 +2055,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
                         String targetTwinCode = relationshipDefinition.getModelCode();
                         parentTargetTwinCode.set(targetTwinCode);
-                        log.info("setRelationEntityCode relationCode={}, targetEntityLineagePath={}, targetTwinCode={}",relationCode, targetEntityLineagePath, targetTwinCode);
+                        log.info("setRelationEntityCode relationCode={}, targetEntityLineagePath={}, targetTwinCode={}", relationCode, targetEntityLineagePath, targetTwinCode);
                         if (StringUtils.contains(targetEntityLineagePath, "/" + targetTwinCode)) {
-                            return true;
-
-                        if (!StringUtils.equals(relationCode, relationshipDefinition.getCode())) {
-
-                            return false;
-                        }
-
-                        String targetTwinCode = relationshipDefinition.getModelCode();
-                        if (StringUtils.contains(targetEntityLineagePath, "/" + targetTwinCode)) {
-
-                            return true;
-                        }
-
-                        if (null != telas && telas.contains(targetTwinCode)) {
-
                             return true;
                         }
 
@@ -2322,8 +2249,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceDefinition(code = "removeRelationEntityCode", name = "删除当前孪生体实体关联孪生体实体", description = "删除当前孪生体实体关联孪生体实体")
     @KLServiceResult(code = "result", name = "操作结果", description = "操作结果", dataType = "NOTHING")
     public void removeRelationEntityCode(
-            @KLServiceParameter(code = "relationCode", name = "关系编码", description = "关系编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationCode,
-            @KLServiceParameter(code = "relationEntityCode", name = "关联实体编码", description = "关联实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationEntityCode
+            @KLServiceParameter(code = "relationCode", name = "关系编码", description = "关系编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    relationCode,
+            @KLServiceParameter(code = "relationEntityCode", name = "关联实体编码", description = "关联实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    relationEntityCode
     ) throws Exception {
         try {
             String relationCacheKey = Constant.RELATION_ENTITY_PRE + getCode();
@@ -2377,10 +2306,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceDefinition(code = "getRelationEntityCode", name = "获取当前孪生体实体关联孪生体实体信息", description = "获取当前孪生体实体关联孪生体实体信息")
     @KLServiceResult(code = "result", name = "结果", description = "结果", dataType = "DATASET")
     public DataSet getRelationEntityCode(
-            @KLServiceParameter(code = "relationCode", name = "关系编码,多个以逗号分割", description = "关系编码,多个以逗号分割", dataType = "STRING", extraInfos = {"isRequired:false"}) String relationCode,
-            @KLServiceParameter(code = "targetTwinCode", name = "目标孪生体code", description = "目标孪生体code(默认是关系定义的目标孪生体) ", dataType = "STRING", extraInfos = {"isRequired:false"}) String targetTwinCode,
-            @KLServiceParameter(code = "recursive", name = "关是否递归返回下位孪生体实体", description = "关是否递归返回下位孪生体实体", dataType = "Boolean", extraInfos = {"isRequired:false"}) Boolean recursive,
-            @KLServiceParameter(code = "includeDeleted", name = "是否返回已删除实体", description = "是否返回已删除实体", dataType = "Boolean", extraInfos = {"isRequired:false"}) Boolean includeDeleted
+            @KLServiceParameter(code = "relationCode", name = "关系编码,多个以逗号分割", description = "关系编码,多个以逗号分割", dataType = "STRING", extraInfos = {"isRequired:false"}) String
+                    relationCode,
+            @KLServiceParameter(code = "targetTwinCode", name = "目标孪生体code", description = "目标孪生体code(默认是关系定义的目标孪生体) ", dataType = "STRING", extraInfos = {"isRequired:false"}) String
+                    targetTwinCode,
+            @KLServiceParameter(code = "recursive", name = "关是否递归返回下位孪生体实体", description = "关是否递归返回下位孪生体实体", dataType = "Boolean", extraInfos = {"isRequired:false"}) Boolean
+                    recursive,
+            @KLServiceParameter(code = "includeDeleted", name = "是否返回已删除实体", description = "是否返回已删除实体", dataType = "Boolean", extraInfos = {"isRequired:false"}) Boolean
+                    includeDeleted
     ) throws Exception {
         List<String> relationCodes = null;
         if (null != relationCode) {
@@ -2396,9 +2329,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceDefinition(code = "saveEntityRelationIntoGraph", name = "设置孪生体关系时,向图数据库Edge Type中新增一条数据", description = "设置孪生体关系时,向图数据库Edge Type中新增一条数据")
     @KLServiceResult(code = "result", name = "操作结果", description = "操作结果", dataType = "NOTHING")
     public void saveEntityRelationIntoGraph(
-            @KLServiceParameter(code = "relationCode", name = "关系编码", description = "关系编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationCode,
-            @KLServiceParameter(code = "relationTwinCode", name = "关联孪生体编码", description = "关联孪生体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationTwinCode,
-            @KLServiceParameter(code = "relationEntityCode", name = "关联的实体编码", description = "关联的实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationEntityCode,
+            @KLServiceParameter(code = "relationCode", name = "关系编码", description = "关系编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    relationCode,
+            @KLServiceParameter(code = "relationTwinCode", name = "关联孪生体编码", description = "关联孪生体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    relationTwinCode,
+            @KLServiceParameter(code = "relationEntityCode", name = "关联的实体编码", description = "关联的实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    relationEntityCode,
             @KLServiceParameter(code = "relaPropList", name = "关系属性列表", description = "关系属性列表", dataType = "Json_Array", extraInfos = {"isRequired:true"}) List<TwinEntityRelaPropDto> relaPropList
     ) {
         TwinEntityRelaDataInsertDto relaDataInsertDto = TwinEntityRelaDataInsertDto.builder()
@@ -2417,9 +2353,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceDefinition(code = "removeEntityRelationFromGraph", name = "删除孪生体实体关联实体时,从图数据库Edge Type中删除对应数据", description = "删除孪生体实体关联实体时,从图数据库Edge Type中删除对应数据")
     @KLServiceResult(code = "result", name = "操作结果", description = "操作结果", dataType = "NOTHING")
     public void removeEntityRelationFromGraph(
-            @KLServiceParameter(code = "relationCode", name = "关系编码", description = "关系编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationCode,
-            @KLServiceParameter(code = "relationTwinCode", name = "关联孪生体编码", description = "关联孪生体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationTwinCode,
-            @KLServiceParameter(code = "relationEntityCode", name = "关联的实体编码", description = "关联的实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationEntityCode
+            @KLServiceParameter(code = "relationCode", name = "关系编码", description = "关系编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    relationCode,
+            @KLServiceParameter(code = "relationTwinCode", name = "关联孪生体编码", description = "关联孪生体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    relationTwinCode,
+            @KLServiceParameter(code = "relationEntityCode", name = "关联的实体编码", description = "关联的实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    relationEntityCode
     ) {
         //Delete entity relation from nebula graph
         TwinEntityRelaDataDeleteDto relaDataDeleteDto = TwinEntityRelaDataDeleteDto.builder()
@@ -2437,8 +2376,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceDefinition(code = "getRelCodeByRelTwinCodeAndRelName", name = "根据关联孪生体code和关系名称获取关系code", description = "根据关联孪生体code和关系名称获取关系code")
     @KLServiceResult(code = "result", name = "结果", description = "结果", dataType = "DATASET")
     public DataSet getRelCodeByRelTwinCodeAndRelName(
-            @KLServiceParameter(code = "relationTwinCode", name = "关联孪生体code", description = "关联孪生体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationTwinCode,
-            @KLServiceParameter(code = "relationName", name = "关系名称", description = "关系名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String relationName
+            @KLServiceParameter(code = "relationTwinCode", name = "关联孪生体code", description = "关联孪生体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    relationTwinCode,
+            @KLServiceParameter(code = "relationName", name = "关系名称", description = "关系名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    relationName
     ) throws Exception {
         DataSet dataSet = new DataSet(new DataSchemaDefinition(Lists.newArrayList(new FieldDefinition("relationCode", "关系编码", "关系编码", DataType.STRING))));
 
@@ -2466,24 +2407,38 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceDefinition(code = "addTwinEntity", name = "生成孪生体实体", description = "生成孪生体实体")
     @KLServiceResult(code = "result", name = "生成孪生体实体结果", description = "生成孪生体实体成功时返回true", dataType = "BOOLEAN")
     public Boolean addTwinEntity(
-            @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode,
-            @KLServiceParameter(code = "description", name = "描述", description = "描述", dataType = "STRING", extraInfos = {"isRequired:false"}) String description,
-            @KLServiceParameter(code = "entityDataId", name = "entityDataId", description = "实体唯一标识", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityDataId,
-            @KLServiceParameter(code = "entityName", name = "实体名称", description = "实体名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityName,
-            @KLServiceParameter(code = "organizationId", name = "组织id", description = "组织id", dataType = "STRING", extraInfos = {"isRequired:false"}) String organizationId,
-            @KLServiceParameter(code = "abilityCode", name = "能力code", description = "能力code", dataType = "STRING", extraInfos = {"isRequired:false"}) String abilityCode,
+            @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    entityCode,
+            @KLServiceParameter(code = "description", name = "描述", description = "描述", dataType = "STRING", extraInfos = {"isRequired:false"}) String
+                    description,
+            @KLServiceParameter(code = "entityDataId", name = "entityDataId", description = "实体唯一标识", dataType = "STRING", extraInfos = {"isRequired:false"}) String
+                    entityDataId,
+            @KLServiceParameter(code = "entityName", name = "实体名称", description = "实体名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    entityName,
+            @KLServiceParameter(code = "organizationId", name = "组织id", description = "组织id", dataType = "STRING", extraInfos = {"isRequired:false"}) String
+                    organizationId,
+            @KLServiceParameter(code = "abilityCode", name = "能力code", description = "能力code", dataType = "STRING", extraInfos = {"isRequired:false"}) String
+                    abilityCode,
             @KLServiceParameter(code = "entityType", name = "实体类型 1-组织实体;2-元素实体;3-管理中心实体;4-融合实体;", description = "实体类型 1-组织实体;2-元素实体;3-管理中心实体;4-融合实体;",
                     dataType = "INT", extraInfos = {"isRequired:false", "defaultValue:2"}) Integer entityType,
-            @KLServiceParameter(code = "relationCode", name = "关系code", description = "关系code", dataType = "STRING", extraInfos = {"isRequired:false"}) String relationCode,
-            @KLServiceParameter(code = "relationName", name = "关系名称", description = "关系名称", dataType = "STRING", extraInfos = {"isRequired:false"}) String relationName,
-            @KLServiceParameter(code = "entityId", name = "实体id", description = "实体唯一id", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityId,
-            @KLServiceParameter(code = "twinName", name = "孪生体名称", description = "孪生体名称", dataType = "STRING", extraInfos = {"isRequired:false"}) String twinName,
+            @KLServiceParameter(code = "relationCode", name = "关系code", description = "关系code", dataType = "STRING", extraInfos = {"isRequired:false"}) String
+                    relationCode,
+            @KLServiceParameter(code = "relationName", name = "关系名称", description = "关系名称", dataType = "STRING", extraInfos = {"isRequired:false"}) String
+                    relationName,
+            @KLServiceParameter(code = "entityId", name = "实体id", description = "实体唯一id", dataType = "STRING", extraInfos = {"isRequired:false"}) String
+                    entityId,
+            @KLServiceParameter(code = "twinName", name = "孪生体名称", description = "孪生体名称", dataType = "STRING", extraInfos = {"isRequired:false"}) String
+                    twinName,
             @KLServiceParameter(code = "generateType", name = "生成方式: 1-数据驱动生成; 2-用户页面添加;", description = "生成方式: 1-数据驱动生成; 2-用户页面添加; ",
                     dataType = "INT", extraInfos = {"isRequired:false", "defaultValue:1"}) Integer generateType,
-            @KLServiceParameter(code = "primaryEntityCode", name = "主实体code", description = "主实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String primaryEntityCode,
-            @KLServiceParameter(code = "secondaryEntityCode", name = "副实体code", description = "副实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String secondaryEntityCode,
-            @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:false"}) String userId,
-            @KLServiceParameter(code = "userName", name = "用户名称", description = "用户名称", dataType = "STRING", extraInfos = {"isRequired:false"}) String userName
+            @KLServiceParameter(code = "primaryEntityCode", name = "主实体code", description = "主实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String
+                    primaryEntityCode,
+            @KLServiceParameter(code = "secondaryEntityCode", name = "副实体code", description = "副实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String
+                    secondaryEntityCode,
+            @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:false"}) String
+                    userId,
+            @KLServiceParameter(code = "userName", name = "用户名称", description = "用户名称", dataType = "STRING", extraInfos = {"isRequired:false"}) String
+                    userName
     ) throws Exception {
         if (!ThreadLocalUtil.isDigitalTwinInfoIntact()) {
 
@@ -2596,10 +2551,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 if (StrUtil.isNotEmpty(organizationId)) {
                     String[] organizationIds = organizationId.split(",");
                     for (String id : organizationIds) {
-                        if(id == null || "".equals(id.trim())){
+                        if (id == null || "".equals(id.trim())) {
                             continue;
                         }
-                        saveEntityRelation(entityId, entityCode, entityName, entityType, id, abilityCode, dateTime, relationCode, relationName);
                         saveEntityRelation(entityId, entityCode, entityName, entityType, id, abilityCode, dateTime, relationCode, relationName, userId);
                     }
                 } else {
@@ -2697,7 +2651,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     }
 
-    public void saveEntityRelation(String entityId, String entityCode, String entityName, Integer entityType, String organizationId,
+    public void saveEntityRelation(String entityId, String entityCode, String entityName, Integer
+            entityType, String organizationId,
                                    String abilityCode, Date dateTime, String relationCode, String relationName, String userId) {
         DigitalTwinEntityRelation entityRelation = entityRelationMapper.getEntityRelation(entityCode, abilityCode, organizationId);
         if (entityRelation == null) {
@@ -2891,7 +2846,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             filterCollection = parseFilter(jsonObject, filterCollection, propCodes);
         }
 
-        if(!propCodes.isEmpty()){
+        if (!propCodes.isEmpty()) {
             filterPropCodes = String.join(",", propCodes);
         }
         // 判断当前孪生体 是否有过滤条件上的属性
@@ -2903,7 +2858,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     }
                     return true;
                 }).toList();
-        if(propertyDefinitions.isEmpty()){
+        if (propertyDefinitions.isEmpty()) {
             log.info("当前孪生体={}, 没有以上属性={}", this.getCode(), filterPropCodes);
             return null;
         }
@@ -2924,7 +2879,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return new DigitalTwin.Result(entityList, filterCollection, filterPropCodes);
     }
 
-    public FilterCollection parseFilter(JSONObject jsonObject, FilterCollection filterCollection, Set<String> propCodes){
+    public FilterCollection parseFilter(JSONObject jsonObject, FilterCollection
+            filterCollection, Set<String> propCodes) {
         if (!jsonObject.has("filters") || !jsonObject.has("type")) {
             log.error("Specify the query attribute face and specify the filter criteria.");
             throw CommonException.error("Specify the query attribute face and specify the filter criteria.");
@@ -2950,20 +2906,20 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
                 filterJsonObject = JSONUtilities.readJSON(filterObj.toString());
 
-                if(filterJsonObject.has("filters")){
-                    FilterCollection fc = parseFilter(filterJsonObject,  null, propCodes);
+                if (filterJsonObject.has("filters")) {
+                    FilterCollection fc = parseFilter(filterJsonObject, null, propCodes);
                     filterCollection.addFilter(fc);
                     continue;
-                }else if (!filterJsonObject.has("type") || !filterJsonObject.has("fieldName")) {
+                } else if (!filterJsonObject.has("type") || !filterJsonObject.has("fieldName")) {
                     log.error("Specify the filter criteria type or fieldName.");
                     throw CommonException.error("Specify the filter criteria type or fieldName.");
                 }
                 filterType = filterJsonObject.getString("type");
                 fieldName = filterJsonObject.getString("fieldName");
                 String[] fieldNameArray = fieldName.split("#");
-                if(fieldNameArray.length <= 1){
+                if (fieldNameArray.length <= 1) {
                     log.error("propCode#fieldName={} format error", fieldName);
-                    throw CommonException.error("propCode#fieldName="+fieldName+" format error");
+                    throw CommonException.error("propCode#fieldName=" + fieldName + " format error");
                 }
                 propCodes.add(fieldNameArray[0]);
 
@@ -3054,10 +3010,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceDefinition(code = "editTwinEntity", name = "编辑孪生体实体", description = "编辑孪生体实体")
     @KLServiceResult(code = "result", name = "编辑结果", description = "编辑成功时返回true", dataType = "BOOLEAN")
     public Boolean editTwinEntity(
-            @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode,
-            @KLServiceParameter(code = "id", name = "id", description = "id", dataType = "STRING", extraInfos = {"isRequired:true"}) String id,
-            @KLServiceParameter(code = "description", name = "描述", description = "描述", dataType = "STRING", extraInfos = {"isRequired:true"}) String description,
-            @KLServiceParameter(code = "entityName", name = "实体名称", description = "实体名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityName
+            @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    entityCode,
+            @KLServiceParameter(code = "id", name = "id", description = "id", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    id,
+            @KLServiceParameter(code = "description", name = "描述", description = "描述", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    description,
+            @KLServiceParameter(code = "entityName", name = "实体名称", description = "实体名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    entityName
     ) throws Exception {
         if (!igniteCacheAble.isMember(Constant.DIGITAL_TWIN_ENTITY_CODE, entityCode)) {
             log.warn("EntityCode [{}] not exist in Redis !", entityCode);
@@ -3075,7 +3035,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceDefinition(code = "hasTwinEntity", name = "孪生体实体是否已存在", description = "孪生体实体是否已存在")
     @KLServiceResult(code = "result", name = "判断结果", description = "实体存在时返回true", dataType = "BOOLEAN")
     public Boolean hasTwinEntity(
-            @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode
+            @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    entityCode
     ) throws Exception {
         if (null == entityCode || StringUtils.isBlank(entityCode)) {
 
@@ -3093,7 +3054,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceDefinition(code = "saveOrUpdateTwinEntityIntoGraph", name = "生成孪生体实体时,向图数据库TAG中新增一条数据", description = "生成孪生体实体时,向图数据库TAG中新增一条数据")
     @KLServiceResult(code = "result", name = "操作结果", description = "操作结果", dataType = "NOTHING")
     public void saveOrUpdateTwinEntityIntoGraph(
-            @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode,
+            @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    entityCode,
             @KLServiceParameter(code = "propertyList", name = "属性集合", description = "属性集合", dataType = "JSON_ARRAY", extraInfos = {"isRequired:true"}) List<TwinEntityPropertyDto> propertyList
     ) throws Exception {
         DigitalTwinEntity twinEntity = digitalTwinEntityMapper.queryEntityByCode(entityCode);
@@ -3126,7 +3088,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceDefinition(code = "removeTwinEntityFromGraph", name = "删除孪生体实体时,从图数据库TAG中删除对应数据", description = "删除孪生体实体时,从图数据库TAG中删除对应数据")
     @KLServiceResult(code = "result", name = "删除结果", description = "删除结果", dataType = "NOTHING")
     public void removeTwinEntityFromGraph(
-            @KLServiceParameter(code = "", name = "entityCode", description = "实体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode
+            @KLServiceParameter(code = "", name = "entityCode", description = "实体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    entityCode
     ) throws Exception {
 
     }
@@ -3212,10 +3175,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceDefinition(code = "SetPropertyValue", name = "给属性设置当前值和时间戳", description = "给属性设置当前值和时间戳")
     @KLServiceResult(code = "result", name = "设置结果", description = "设置结果", dataType = "NOTHING")
     public void setPropertyValue(
-            @KLServiceParameter(code = "propertyName", name = "孪生体属性名称", description = "孪生体属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String propertyName,
-            @KLServiceParameter(code = "aspectPropName", name = "数字模型字段名称", description = "数字模型字段名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String aspectPropName,
-            @KLServiceParameter(code = "value", name = "属性值", description = "属性值", dataType = "STRING", extraInfos = {"isRequired:true"}) String value,
-            @KLServiceParameter(code = "timestamp", name = "时间戳", description = "时间戳（单位毫秒）", dataType = "TIMESTAMP") Long timestamp
+            @KLServiceParameter(code = "propertyName", name = "孪生体属性名称", description = "孪生体属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    propertyName,
+            @KLServiceParameter(code = "aspectPropName", name = "数字模型字段名称", description = "数字模型字段名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    aspectPropName,
+            @KLServiceParameter(code = "value", name = "属性值", description = "属性值", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    value,
+            @KLServiceParameter(code = "timestamp", name = "时间戳", description = "时间戳（单位毫秒）", dataType = "TIMESTAMP") Long
+                    timestamp
     ) throws Exception {
         if (StringUtils.isBlank(propertyName)) {
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Parameter \"propertyName\" + must be set.");
@@ -3245,9 +3212,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     @KLServiceDefinition(code = "setPropertyValues", name = "给孪生体某个属性的多个数字模型字段赋值", description = "给孪生体某个属性的多个数字模型字段赋值")
     public void setPropertyValues(
-            @KLServiceParameter(code = "propertyName", name = "孪生体属性", description = "孪生体属性", dataType = "STRING", extraInfos = {"isRequired:true"}) String propertyName,
-            @KLServiceParameter(code = "aspectPropValues", name = "数字模型字段", description = SET_ASPECT_PROP_VALUES_DESC, dataType = "JSON", extraInfos = {"isRequired:true"}) JSONObject values,
-            @KLServiceParameter(code = "entityCode", name = "孪生体实体编码", description = "孪生体实体编码", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityCode
+            @KLServiceParameter(code = "propertyName", name = "孪生体属性", description = "孪生体属性", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    propertyName,
+            @KLServiceParameter(code = "aspectPropValues", name = "数字模型字段", description = SET_ASPECT_PROP_VALUES_DESC, dataType = "JSON", extraInfos = {"isRequired:true"}) JSONObject
+                    values,
+            @KLServiceParameter(code = "entityCode", name = "孪生体实体编码", description = "孪生体实体编码", dataType = "STRING", extraInfos = {"isRequired:false"}) String
+                    entityCode
     ) throws Exception {
         boolean chgToOtherEntity = StringUtils.isNotBlank(entityCode);
         if (chgToOtherEntity && !hasTwinEntity(entityCode)) {
@@ -3277,8 +3247,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceDefinition(code = "getIntPropertyValue", name = "获取孪生体某个属性上,数字模型int类型的字段值", description = "获取孪生体某个属性上,数字模型int类型的字段值")
     @KLServiceResult(code = "result", name = "数字模型字段int值", description = "数字模型字段int值", dataType = "INT")
     public Integer getIntPropertyValue(
-            @KLServiceParameter(code = "prop", name = "prop", description = "孪生体属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String prop,
-            @KLServiceParameter(code = "aspect", name = "aspect", description = "数字模型属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String aspect
+            @KLServiceParameter(code = "prop", name = "prop", description = "孪生体属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    prop,
+            @KLServiceParameter(code = "aspect", name = "aspect", description = "数字模型属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    aspect
     ) throws Exception {
         return ((BasicInteger) getPropertyValue(prop, aspect)).getValue();
     }
@@ -3286,8 +3258,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceDefinition(code = "getDouPropertyValue", name = "获取孪生体某个属性上,数字模型double类型的字段值", description = "获取孪生体某个属性上,数字模型double类型的字段值")
     @KLServiceResult(code = "result", name = "数字模型字段double值", description = "数字模型字段double值", dataType = "DOUBLE")
     public Double getDouPropertyValue(
-            @KLServiceParameter(code = "aspect", name = "aspect", description = "数字模型属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String aspect,
-            @KLServiceParameter(code = "prop", name = "prop", description = "孪生体属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String prop
+            @KLServiceParameter(code = "aspect", name = "aspect", description = "数字模型属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    aspect,
+            @KLServiceParameter(code = "prop", name = "prop", description = "孪生体属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    prop
     ) throws Exception {
         return ((BasicDouble) getPropertyValue(prop, aspect)).getValue();
     }
@@ -3295,8 +3269,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceDefinition(code = "getFloPropertyValue", name = "获取孪生体某个属性上,数字模型float类型的字段值", description = "获取孪生体某个属性上,数字模型float类型的字段值")
     @KLServiceResult(code = "result", name = "数字模型字段float值", description = "数字模型字段float值", dataType = "FLOAT")
     public Float getFloPropertyValue(
-            @KLServiceParameter(code = "prop", name = "prop", description = "孪生体属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String prop,
-            @KLServiceParameter(code = "aspect", name = "aspect", description = "数字模型属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String aspect
+            @KLServiceParameter(code = "prop", name = "prop", description = "孪生体属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    prop,
+            @KLServiceParameter(code = "aspect", name = "aspect", description = "数字模型属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    aspect
     ) throws Exception {
         return ((BasicFloat) getPropertyValue(prop, aspect)).getValue();
     }
@@ -3426,8 +3402,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceDefinition(code = "getAspectValues", name = "获取孪生体某个属性上,数字模型多个字段值", description = "获取孪生体某个属性上,数字模型多个字段值")
     @KLServiceResult(code = "result", name = "孪生体某个属性上,数字模型多个属性值", description = "孪生体某个属性上,数字模型多个属性值", dataType = "DATASET")
     public DataSet getAspectValues(
-            @KLServiceParameter(code = "propertyName", name = "孪生体属性名称", description = "孪生体属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String propertyName,
-            @KLServiceParameter(code = "aspectPropertyNames", name = "数字模型字段名称", description = "数字模型字段名称,多个时用英文逗号','分隔;为空时将返回数字模型所有属性的当前值", dataType = "STRING", extraInfos = {}) String aspectPropertyNames
+            @KLServiceParameter(code = "propertyName", name = "孪生体属性名称", description = "孪生体属性名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    propertyName,
+            @KLServiceParameter(code = "aspectPropertyNames", name = "数字模型字段名称", description = "数字模型字段名称,多个时用英文逗号','分隔;为空时将返回数字模型所有属性的当前值", dataType = "STRING", extraInfos = {}) String
+                    aspectPropertyNames
     ) throws Exception {
         if (StringUtils.isBlank(propertyName)) {
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Argument[" + propertyName + "] can't be null or empty.");
@@ -3474,7 +3452,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 BaseAspectModel baseAspectModel = propName2AspectCollection.get(propertyCode);
                 if ("数据表".equals(baseAspectModel.getBaseModelDef().getCategory())) {
                     id = propertyBindingDefinitionMap.get(propertyCode).getAspectId();
-                }else {
+                } else {
                     id = propertyDefinition.getId();
                 }
 
@@ -3554,7 +3532,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         // 查询符合条件的实体集合
         Result result = getResult(abilityCode, organizationCode, filter, recursive);
-        if(result == null){
+        if (result == null) {
             return new DataSet();
         }
 
@@ -3587,35 +3565,35 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             localStoreInfo.setEntityDataId(entity.getEntityCode());
 
             try (DigitalEntityReserver ignore = new DigitalEntityReserver(localStoreInfo)) {
-                    DataSet allValues = getAllValues();
-                    // 将结果处理成 属性编码#字段编码 格式
-                    if (allValues.getData().isEmpty()) {
+                DataSet allValues = getAllValues();
+                // 将结果处理成 属性编码#字段编码 格式
+                if (allValues.getData().isEmpty()) {
+                    continue;
+                }
+                DataSet filterDataSet = getPropFieldDataSet(Objects.requireNonNull(allValues.getData().getFirstRow()));
+
+                if (null != result.filterCollection()) {
+                    filterDataSet.filterRows(result.filterCollection());
+                }
+                // 符合条件，添加到返回结果集
+                if (!filterDataSet.getData().isEmpty()) {
+                    if (null != fillExtraInfo && fillExtraInfo) {
+                        KVCollection collection = allValues.getFirstRow();
+                        collection.put("twinCode", new BasicString(entity.getTwinCode()));
+                        collection.put("entityCode", new BasicString(entity.getEntityCode()));
+                        collection.put("entityId", new BasicString(entity.getId()));
+                        dataSet.addRow(collection);
                         continue;
                     }
-                    DataSet filterDataSet = getPropFieldDataSet(Objects.requireNonNull(allValues.getData().getFirstRow()));
-
-                    if (null != result.filterCollection()) {
-                        filterDataSet.filterRows(result.filterCollection());
-                    }
-                    // 符合条件，添加到返回结果集
-                    if (!filterDataSet.getData().isEmpty()) {
-                        if (null != fillExtraInfo && fillExtraInfo) {
-                            KVCollection collection = allValues.getFirstRow();
-                            collection.put("twinCode", new BasicString(entity.getTwinCode()));
-                            collection.put("entityCode", new BasicString(entity.getEntityCode()));
-                            collection.put("entityId", new BasicString(entity.getId()));
-                            dataSet.addRow(collection);
-                            continue;
-                        }
-                        dataSet.addRow(allValues.getFirstRow());
-                    }
+                    dataSet.addRow(allValues.getFirstRow());
+                }
 
                 if (dataSet.getRowCount() >= maxResultCount) {
                     break;
                 }
             } catch (Exception e) {
                 log.error("Filtering failure.", e);
-                throw new StatusCodeException( StatusCode.E_INTERNAL_ERROR, "Filtering failure.", e);
+                throw new StatusCodeException(StatusCode.E_INTERNAL_ERROR, "Filtering failure.", e);
             }
         }
 
@@ -3664,7 +3642,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "recursive", name = "是否递归返回下位孪生体实体(默认false)", description = "是否递归返回下位孪生体实体(默认false)", dataType = "BOOLEAN",
                     extraInfos = {"isRequired:false"}) Boolean recursive) {
         Result result = getResult(abilityCode, organizationCode, filter, recursive);
-        if(result == null){
+        if (result == null) {
             return 0;
         }
         if (null == result.filterPropCodes) {
@@ -3741,10 +3719,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceDefinition(code = "dataQueryList", name = "数据查询", description = "数据表查询")
     @KLServiceResult(code = "result", name = "数据列表", description = "数据列表", dataType = "Json_Array")
     public JSONArray dataQueryList(
-            @KLServiceParameter(code = "pageNumber", name = "当前页数", description = "table page number，default 1.", dataType = "INT", extraInfos = {"defaultValue:0", "isRequired:true"}) Integer pageNumber,
-            @KLServiceParameter(code = "pageSize", name = "每页条数", description = "pagination size，default 500. max size is 10000.", dataType = "INT", extraInfos = {"defaultValue:500", "isRequired:true"}) Integer pageSize,
-            @KLServiceParameter(code = "whereData", name = "查询条件", description = "查询条件", dataType = "JSON", extraInfos = {"isRequired:false"}) JSONObject whereData,
-            @KLServiceParameter(code = "propCode", name = "孪生体属性code", description = "孪生体属性code", dataType = "String", extraInfos = {"isRequired:false"}) String propCode
+            @KLServiceParameter(code = "pageNumber", name = "当前页数", description = "table page number，default 1.", dataType = "INT", extraInfos = {"defaultValue:0", "isRequired:true"}) Integer
+                    pageNumber,
+            @KLServiceParameter(code = "pageSize", name = "每页条数", description = "pagination size，default 500. max size is 10000.", dataType = "INT", extraInfos = {"defaultValue:500", "isRequired:true"}) Integer
+                    pageSize,
+            @KLServiceParameter(code = "whereData", name = "查询条件", description = "查询条件", dataType = "JSON", extraInfos = {"isRequired:false"}) JSONObject
+                    whereData,
+            @KLServiceParameter(code = "propCode", name = "孪生体属性code", description = "孪生体属性code", dataType = "String", extraInfos = {"isRequired:false"}) String
+                    propCode
     ) throws Exception {
         JSONArray array = new JSONArray();
         if (propCode != null && !propCode.isEmpty()) {
@@ -3776,7 +3758,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceDefinition(code = "addDataTable", name = "数据表添加数据", description = "数据表添加数据")
     @KLServiceResult(code = "result", name = "返回结果", description = "true: 成功，false: 失败", dataType = "Boolean")
     public Boolean addDataTable(
-            @KLServiceParameter(code = "propCode", name = "孪生体属性code", description = "孪生体属性code", dataType = "String", extraInfos = {"isRequired:true"}) String propCode,
+            @KLServiceParameter(code = "propCode", name = "孪生体属性code", description = "孪生体属性code", dataType = "String", extraInfos = {"isRequired:true"}) String
+                    propCode,
             @KLServiceParameter(code = "dataJson", name = "数据", description = "数据", dataType = "JSON_ARRAY", extraInfos = {"isRequired:true"}) List<JSONObject> dataJson
     ) throws Exception {
         BaseAspectModel dataTableModel = propName2AspectCollection.get(propCode);
@@ -3792,8 +3775,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceDefinition(code = "dataTableDelete", name = "删除数据", description = "删除数据")
     @KLServiceResult(code = "result", name = "返回结果", description = "true: 成功，false: 失败", dataType = "Boolean")
     public Boolean dataTableDelete(
-            @KLServiceParameter(code = "propCode", name = "孪生体属性code", description = "孪生体属性code", dataType = "String", extraInfos = {"isRequired:true"}) String propCode,
-            @KLServiceParameter(code = "id", name = "数据表id", description = "数据表id", dataType = "String", extraInfos = {"isRequired:true"}) String id
+            @KLServiceParameter(code = "propCode", name = "孪生体属性code", description = "孪生体属性code", dataType = "String", extraInfos = {"isRequired:true"}) String
+                    propCode,
+            @KLServiceParameter(code = "id", name = "数据表id", description = "数据表id", dataType = "String", extraInfos = {"isRequired:true"}) String
+                    id
     ) throws Exception {
         BaseAspectModel dataTableModel = propName2AspectCollection.get(propCode);
         if (dataTableModel == null) {
@@ -3808,8 +3793,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceDefinition(code = "dataDetails", name = "数据详情", description = "数据详情")
     @KLServiceResult(code = "result", name = "返回结果", description = "key:value", dataType = "JSON")
     public JSONObject dataDetails(
-            @KLServiceParameter(code = "propCode", name = "孪生体属性code", description = "孪生体属性code", dataType = "String", extraInfos = {"isRequired:true"}) String propCode,
-            @KLServiceParameter(code = "id", name = "数据表id", description = "数据表id", dataType = "String", extraInfos = {"isRequired:true"}) String id
+            @KLServiceParameter(code = "propCode", name = "孪生体属性code", description = "孪生体属性code", dataType = "String", extraInfos = {"isRequired:true"}) String
+                    propCode,
+            @KLServiceParameter(code = "id", name = "数据表id", description = "数据表id", dataType = "String", extraInfos = {"isRequired:true"}) String
+                    id
     ) throws Exception {
         BaseAspectModel dataTableModel = propName2AspectCollection.get(propCode);
         if (dataTableModel == null) {
@@ -3860,9 +3847,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceResult(code = "result", name = "发送事件", description = "发送事件", dataType = "NOTHING")
     @Override
     public void fireEvent(
-            @KLServiceParameter(code = "eventCode", name = "事件编码", description = "事件编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String eventCode,
-            @KLServiceParameter(code = "dateTime", name = "事件发生事件", description = "事件发生事件", dataType = "DATETIME", extraInfos = {"isRequired:false"}) DateTime dateTime,
-            @KLServiceParameter(code = "dataSet", name = "事件数据", description = "事件数据", dataType = "DATASET", extraInfos = {"isRequired:true"}) DataSet dataSet
+            @KLServiceParameter(code = "eventCode", name = "事件编码", description = "事件编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String
+                    eventCode,
+            @KLServiceParameter(code = "dateTime", name = "事件发生事件", description = "事件发生事件", dataType = "DATETIME", extraInfos = {"isRequired:false"}) DateTime
+                    dateTime,
+            @KLServiceParameter(code = "dataSet", name = "事件数据", description = "事件数据", dataType = "DATASET", extraInfos = {"isRequired:true"}) DataSet
+                    dataSet
     ) throws Exception {
         EventDefinition eventDefinition = getEventDefinition(eventCode);
 

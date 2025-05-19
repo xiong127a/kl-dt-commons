@@ -1,11 +1,9 @@
 package com.zb.kl.kldtskeleton.skeleton.agent;
 
 import com.alibaba.fastjson.JSON;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.entity.MagicAgentUserTools;
-import com.zb.kl.kldtcommons.entity.dto.aitools.MagicAgentToolEnhancedResult;
 import com.zb.kl.kldtcommons.entity.vo.MagicAgentUserToolsVo;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.AgentCapabilities;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.AgentCard;
@@ -14,8 +12,8 @@ import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
-import com.zb.kl.kldtskeleton.aitools.utils.MagicAgentToolUtils;
 import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
+import com.zb.kl.kldtskeleton.aitools.utils.MagicAgentToolUtils;
 import com.zb.kl.kldtskeleton.common.PageInfo;
 import com.zb.kl.kldtskeleton.mapper.MagicAgentUserToolsMapper;
 import com.zb.kl.kldtskeleton.service.IMcpServerProvider;

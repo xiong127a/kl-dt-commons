@@ -915,6 +915,7 @@ public class DigitalTwinEntityService extends ResourceModel {
             @KLServiceParameter(code = "entityCodes", name = "实体code", description = "实体code，多个以逗号分割", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCodes) throws Exception {
         log.info("deleteEntity entityCodes={}", entityCodes);
         if (entityCodes == null || entityCodes.isEmpty()) {
+
             log.error("updateEntityAlias entityCode is null");
             throw new RuntimeException("updateEntityAlias entityCode is null");
         }
