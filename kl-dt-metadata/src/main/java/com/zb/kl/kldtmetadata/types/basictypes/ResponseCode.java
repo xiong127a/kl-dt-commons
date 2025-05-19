@@ -1,5 +1,8 @@
 package com.zb.kl.kldtmetadata.types.basictypes;
 
+import org.apache.ibatis.type.Alias;
+
+@Alias("ResponseCode2")
 public enum ResponseCode {
     SUCCESS(0, "successful!", "请求成功！"),
     FAILED(1, "failure!", "请求失败！"),

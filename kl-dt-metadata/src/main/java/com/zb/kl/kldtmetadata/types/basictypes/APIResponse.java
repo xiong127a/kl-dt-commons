@@ -1,7 +1,10 @@
 package com.zb.kl.kldtmetadata.types.basictypes;
 
+import org.apache.ibatis.type.Alias;
+
 import java.io.Serializable;
 
+@Alias("APIResponse2")
 public class APIResponse<T> implements Serializable {
 
     private static final long serialVersionUID = 1L;

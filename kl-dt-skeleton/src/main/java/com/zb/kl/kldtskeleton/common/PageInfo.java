@@ -1,9 +1,12 @@
 package com.zb.kl.kldtskeleton.common;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import org.apache.ibatis.type.Alias;
+
 import java.util.Collections;
 import java.util.List;
 
+@Alias("PageInfo2")
 public class PageInfo<T> {
     private List<T> totalList = Collections.emptyList();
     private Long total;

@@ -2,6 +2,7 @@ package com.zb.kl.kldtmetadata.a2a.domain.entity;
 
 import com.zb.kl.kldtmetadata.a2a.domain.Nullable;
 import lombok.*;
+import org.apache.ibatis.type.Alias;
 
 import javax.validation.Valid;
 import javax.validation.constraints.NotEmpty;
@@ -13,6 +14,7 @@ import java.util.Map;
 /**
  * 
  */
+@Alias("Message2")
 @ToString
 @NoArgsConstructor
 @AllArgsConstructor

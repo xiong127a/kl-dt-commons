@@ -3,15 +3,13 @@ package com.zb.kl.kldtskeleton.parser.managers;
 import com.zb.kl.kldtmetadata.metadata.AiToolsDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLAiTools;
 import com.zb.kl.kldtskeleton.parser.InternalAiToolsParser;
-import lombok.extern.slf4j.Slf4j;
-
 import jakarta.annotation.PostConstruct;
-import org.springframework.stereotype.Component;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
 
 @Slf4j
-@Component
+//@Component
 public class InternalAiToolsManager extends InternalModelManager<String, AiToolsDefinition> {
 
     private static InternalAiToolsManager singleton;
