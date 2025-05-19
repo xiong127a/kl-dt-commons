@@ -57,6 +57,7 @@ import com.zb.kl.kldtskeleton.mapper.DigitalTwinMixEntityMapper;
 import com.zb.kl.kldtskeleton.service.*;
 import com.zb.kl.kldtskeleton.skeleton.option.DigitalTwinOption;
 import com.zb.kl.kldtskeleton.utils.*;
+import io.modelcontextprotocol.spec.McpSchema;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
@@ -243,6 +244,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         objectMapper.registerModule(new JavaTimeModule());
     }
 
+
     private static DigitalTwin createDigitalTwinInstance(TwinningDefinition document) throws Exception {
         Class<? extends DigitalTwin> skeleton = getSkeletonClass(document);
 
@@ -251,6 +253,55 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         return skeleton.getDeclaredConstructor().newInstance();
+    }
+
+    @Override
+    public McpSchema.ListToolsResult listTools(String entityCode, String userId) {
+
+        Map<String, ServiceDefinition> serviceDefMap = this.getServiceDefinitionMap();
+        List<McpSchema.Tool> tools = new ArrayList<>();
+        for (ServiceDefinition serviceDefinition : serviceDefMap.values()) {
+            if (OriginType.UserDef.name().equals(serviceDefinition.getSourceType())) {
+                McpSchema.Tool tool = new McpSchema.Tool(serviceDefinition.getCode(), serviceDefinition.getDescription(), parseJsonSchema(serviceDefinition));
+                tools.add(tool);
+            }
+        }
+        return new McpSchema.ListToolsResult(tools, null);
+    }
+
+    private McpSchema.JsonSchema parseJsonSchema(ServiceDefinition serviceDefinition) {
+        String type = "object";
+        Map<String, Object> properties = new HashMap<>();
+        List<String> required = new ArrayList<>();
+        serviceDefinition.getParameters().forEach(parameter -> {
+            JSONObject obj = new JSONObject();
+            obj.put("type", parameter.getDataType());
+            properties.put(parameter.getCode(), obj);
+            required.add(parameter.getCode());
+        });
+        Boolean additionalProperties = false;
+        return new McpSchema.JsonSchema(type, properties, required, additionalProperties);
+    }
+
+    @Override
+    public McpSchema.CallToolResult executeTool(String toolCode, Map<String, Object> params) throws Exception {
+        KVCollection kvCollection = new KVCollection();
+        for (String key : params.keySet()) {
+            Object o = params.get(key);
+            if (o instanceof Long) {
+                kvCollection.setLongValue(key, o);
+            } else if (o instanceof Integer) {
+                kvCollection.setIntegerValue(key, o);
+            } else if (o instanceof Double) {
+                kvCollection.setNumberValue(key, o);
+            } else if (o instanceof Boolean) {
+                kvCollection.setBooleanValue(key, o);
+            } else {
+                kvCollection.setStringValue(key, o);
+            }
+        }
+        Object result = this.executeService(toolCode, kvCollection);
+        return new McpSchema.CallToolResult(JSON.toJSONString(result), false);
     }
 
     private static Class<? extends DigitalTwin> getSkeletonClass(TwinningDefinition document) throws ClassNotFoundException {
