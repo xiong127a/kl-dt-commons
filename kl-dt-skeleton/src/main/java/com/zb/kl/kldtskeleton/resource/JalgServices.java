@@ -14,7 +14,7 @@ import org.opengis.referencing.operation.TransformException;
 
 import java.util.List;
 
-@KLResources(name = "JalgServices", description = "Jalg system services")
+@KLResources(code = "JalgServices", description = "Jalg system services")
 public class JalgServices extends ResourceModel {
 
     /**

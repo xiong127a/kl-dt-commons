@@ -1,13 +1,19 @@
 package com.zb.kl.kldtskeleton.parser;
 
+import cn.hutool.core.util.StrUtil;
+import com.zb.kl.kldtcommons.utils.InstallationUtil;
 import com.zb.kl.kldtmetadata.metadata.*;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.ModelType;
+import com.zb.kl.kldtmetadata.types.OriginType;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.ignite.internal.util.typedef.internal.D;
 import org.reflections.Reflections;
+import org.springframework.core.annotation.AnnotationUtils;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -39,6 +45,9 @@ public class InternalTwinningParser extends AnnotationParser<DigitalTwin, Twinni
         if (annotation == null) {
             return null;
         }
+        if (annotation.disable()) {
+            return null;
+        }
         return super.createInternalShape(entityClass);
     }
 
@@ -48,8 +57,14 @@ public class InternalTwinningParser extends AnnotationParser<DigitalTwin, Twinni
         List<TwinningDefinition> list = new ArrayList<>();
         for (Class<?> clazz : set) {
             System.out.println("KLDigitalTwin annotation scanner => " + clazz.getName());
+            if (!DigitalTwin.class.isAssignableFrom(clazz)) {
+                log.warn("Class {} is not a subclass of DigitalTwin, skipping.", clazz.getName());
+                continue;
+            }
             TwinningDefinition internalShape = createInternalShape((Class<DigitalTwin>) clazz);
-            list.add(internalShape);
+            if (internalShape != null) {
+                list.add(internalShape);
+            }
         }
         return list;
     }
@@ -59,12 +74,25 @@ public class InternalTwinningParser extends AnnotationParser<DigitalTwin, Twinni
     }
 
     @Override
+    public void fillBaseDefinition(TwinningDefinition twinningDocument, Class<? extends DigitalTwin> clazz) {
+//        KLDigitalTwin annotation = clazz.getAnnotation(KLDigitalTwin.class);
+        KLDigitalTwin annotation = AnnotationUtils.getAnnotation(clazz, KLDigitalTwin.class);
+        if (annotation != null) {
+            this.fillBaseFields(clazz,
+                    twinningDocument,
+                    annotation.code(),
+                    annotation.name(),
+                    annotation.description());
+        }
+    }
+
+    @Override
     public void fillParentId(TwinningDefinition document, Class<? extends DigitalTwin> clazz) {
         Class<?> superclass = clazz.getSuperclass();
 
         KLDigitalTwin annotation = superclass.getAnnotation(KLDigitalTwin.class);
         if (null != annotation) {
-            document.setParentId(annotation.name());
+            document.setParentId(StrUtil.isNotEmpty(annotation.code()) ? annotation.code() : annotation.name());
         } else {
             log.error("内置孪生体类[{}]的父类[{}]未识别到孪生体定义标识[@KLDigitalTwin]！", document.getCode(), superclass.getSimpleName());
         }
@@ -72,6 +100,42 @@ public class InternalTwinningParser extends AnnotationParser<DigitalTwin, Twinni
         if (ModelType.DigitalTwin.name().equalsIgnoreCase(document.getName())) {
             document.setLineages(ModelType.DigitalTwin.name());
             document.getEntityReferences().getLineages().add(ModelType.DigitalTwin.name());
+        }
+    }
+
+    @Override
+    public void fillConfigurationTableDefinition(TwinningDefinition baseModelDocument, Class<? extends DigitalTwin> clazz) {
+        KLConfigurationTables configurationTables = clazz.getDeclaredAnnotation(KLConfigurationTables.class);
+        if (Objects.isNull(configurationTables)) {
+            return;
+        }
+        for (KLConfigurationTable configurationTable : configurationTables.definitions()) {
+
+            ConfigurationTableDefinition document = new ConfigurationTableDefinition();
+            document.setName(configurationTable.name());
+            document.setCode(configurationTable.code());
+            document.setDescription(configurationTable.description());
+            document.setOrder(configurationTable.order());
+            document.setHidden(configurationTable.hidden());
+            document.setMultiRow(configurationTable.multiRow());
+            LocalDateTime installTime = InstallationUtil.getLastModified();
+            document.setCreateTime(installTime);
+            document.setUpdateTime(installTime);
+            document.setSourceType(OriginType.Builtin.name());
+            document.setSourceCode(baseModelDocument.getCode());
+            List<FieldDefinition> fields = new ArrayList<>();
+            for (KLFieldDefinition item : configurationTable.items()) {
+                FieldDefinition fieldDefinition = new FieldDefinition();
+                fieldDefinition.setName(item.name());
+                fieldDefinition.setCode(item.code());
+                fieldDefinition.setDescription(item.description());
+                fieldDefinition.setDataType(item.dataType());
+                fieldDefinition.setOrder(item.ordinal());
+                fields.add(fieldDefinition);
+            }
+            document.setItems(fields);
+
+            baseModelDocument.getConfigurationTables().add(document);
         }
     }
 
@@ -106,17 +170,8 @@ public class InternalTwinningParser extends AnnotationParser<DigitalTwin, Twinni
     }
 
     @Override
-    public String getName(Class<? extends DigitalTwin> clazz) {
-        KLDigitalTwin klAspectModel = clazz.getAnnotation(KLDigitalTwin.class);
-        if (Objects.isNull(klAspectModel)) {
-            return null;
-        }
-        return klAspectModel.name();
-    }
-
-    @Override
     public void fillEventDefinition(TwinningDefinition twinningDocument, Class<? extends DigitalTwin> clazz) {
-        List<EventDefinition> eventDefinitionList = baseEventDefinition(clazz);
+        List<EventDefinition> eventDefinitionList = baseEventDefinition(twinningDocument, clazz);
         if(eventDefinitionList == null){
             return;
         }

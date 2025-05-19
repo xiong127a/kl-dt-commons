@@ -19,7 +19,7 @@ import org.mozilla.javascript.EvaluatorException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-@KLResources(name = "ScriptValidate", description = "Script-related services")
+@KLResources(code = "ScriptValidate", description = "Script-related services")
 public class ScriptValidateUtils extends ResourceModel {
 
     private static final String RESULT_TYPE = "GenericResult";

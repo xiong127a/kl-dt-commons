@@ -65,7 +65,7 @@ import java.util.stream.Stream;
 
 
 @Slf4j
-@KLResources(name = "DigitalTwinEntityService", description = "数字孪生体实体服务")
+@KLResources(code = "DigitalTwinEntityService", description = "数字孪生体实体服务")
 public class DigitalTwinEntityService extends ResourceModel {
 
     private static final String STATUS = "status";
@@ -128,7 +128,7 @@ public class DigitalTwinEntityService extends ResourceModel {
         try {
             // 初始化实体属性值，并持久化实体对象
             digitalTwin.addTwinEntity(entityCode, description, null, entityName, organizationId, abilityCode, entityType, null, null, id, twinName, 2,
-                    primaryEntityCode, secondaryEntityCode);
+                    primaryEntityCode, secondaryEntityCode,null,null);
             // 设置实体与组织双向关系
             setEntityRelation(parentOrgEntityList, digitalTwin, abilityCode, twinCode, entityCode);
         } catch (Exception e) {

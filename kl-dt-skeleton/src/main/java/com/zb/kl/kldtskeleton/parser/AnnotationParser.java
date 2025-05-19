@@ -1,6 +1,6 @@
 package com.zb.kl.kldtskeleton.parser;
 
-import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.util.StrUtil;
 import com.zb.kl.kldtcommons.utils.InstallationUtil;
 import com.zb.kl.kldtmetadata.metadata.*;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
@@ -9,9 +9,9 @@ import com.zb.kl.kldtmetadata.types.OriginType;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.ExtraInfoCollection;
 import com.zb.kl.kldtskeleton.skeleton.BaseSkeleton;
-import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
@@ -73,10 +73,9 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
 
         while (clazz != null) {
 
-            //添加名称
-            baseModelDefinition.setName(getName(clazz));
-            baseModelDefinition.setCode(getCode(baseModelDefinition.getName()));
-            baseModelDefinition.setId(baseModelDefinition.getName());
+            //添加基础定义
+//            fillBaseDefinition(baseModelDefinition, clazz);
+            fillBaseDefinition2(baseModelDefinition, clazz);
             // 添加来源类型
             baseModelDefinition.setOriginType(OriginType.Builtin);
 
@@ -98,6 +97,8 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             fillSubscriptionDefinition(baseModelDefinition, clazz);
             // 添加关系
             fillRelationDefinition(baseModelDefinition, clazz);
+            // 添加配置
+            fillConfigurationTableDefinition(baseModelDefinition, clazz);
 
             //TODO:
             if (includeSuperClasses) {
@@ -110,20 +111,49 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
         return baseModelDefinition;
     }
 
+    public abstract D getDefinition();
+
+    // 新增父类公共方法
+    protected void fillBaseFields(Class<? extends BaseSkeleton> clazz, BaseModelDefinition definition,
+                                  String codeFromAnnotation,
+                                  String nameFromAnnotation,
+                                  String descriptionFromAnnotation) {
+        // 处理code默认值逻辑
+        String code = StrUtil.isNotEmpty(codeFromAnnotation) ? codeFromAnnotation : clazz.getSimpleName();
+
+        // 公共字段赋值
+        definition.setCode(code);
+        definition.setName(StrUtil.isNotEmpty(nameFromAnnotation) ? nameFromAnnotation : code);
+        definition.setDescription(descriptionFromAnnotation);
+        definition.setId(code);
+    }
+
+
+    public abstract void fillBaseDefinition(D baseModelDefinition, Class<? extends T> clazz);
+
+    public void fillBaseDefinition2(D baseModelDefinition, Class<? extends T> clazz) {
+//        KLDigitalTwin annotation = clazz.getAnnotation(KLDigitalTwin.class);
+        KLModel annotation = AnnotatedElementUtils.getMergedAnnotation(clazz, KLModel.class);
+        if (annotation != null) {
+            // 处理code默认值逻辑
+            String code = StrUtil.isNotEmpty(annotation.code()) ? annotation.code() : clazz.getSimpleName();
+
+            // 公共字段赋值
+            baseModelDefinition.setCode(code);
+            baseModelDefinition.setName(StrUtil.isNotEmpty(annotation.name()) ? annotation.name() : code);
+            baseModelDefinition.setDescription(annotation.description());
+            baseModelDefinition.setId(code);
+        }
+    }
+
+    public void fillConfigurationTableDefinition(D baseModelDocument, Class<? extends T> clazz) {
+    }
+
     public void fillParentId(D baseModelDocument, Class<? extends T> clazz) {
     }
 
-    public abstract D getDefinition();
-
-
-    public abstract String getName(Class<? extends T> clazz);
-
     public String getSkeleton(Class<? extends T> clazz) {
         return clazz.getName();
-    }
-
-    public String getCode(String code) {
-        return code;
     }
 
     /**
@@ -254,7 +284,76 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
         }
     }
 
-    public List<EventDefinition> baseEventDefinition(Class<? extends T> clazz) {
+    /**
+     * 添加AI工具信息
+     * @param baseModelDocument
+     * @param m
+     */
+    public void fillAiToolsDefinition(D baseModelDocument, Method m) {
+
+        KLAiToolDefinition internalAiToolDefinition = m.getAnnotation(KLAiToolDefinition.class);
+        if (internalAiToolDefinition != null) {
+
+            ServiceDefinition serviceDocument = new ServiceDefinition();
+
+            serviceDocument.setName(internalAiToolDefinition.name());
+            serviceDocument.setCode(internalAiToolDefinition.code());
+            serviceDocument.setDescription(internalAiToolDefinition.description());
+            //serviceDocument.setParameters(internalAiToolDefinition.parameters());
+            LocalDateTime installTime = InstallationUtil.getLastModified();
+            serviceDocument.setCreateTime(installTime);
+            serviceDocument.setUpdateTime(installTime);
+            serviceDocument.setSourceType(OriginType.Builtin.name());
+            serviceDocument.setSourceCode(baseModelDocument.getCode());
+            Annotation[][] parameterAnnotations = m.getParameterAnnotations();
+
+            int ordinal = 0;
+            for (Annotation[] annotations : parameterAnnotations) {
+                for (Annotation annotation : annotations) {
+                    if (annotation instanceof KLServiceParameter paramAnnotation) {
+
+                        FieldDefinition field = new FieldDefinition(paramAnnotation.code(), paramAnnotation.name(), paramAnnotation.description(), DataType.lookup(paramAnnotation.dataType()));
+                        try {
+                            ExtraInfoCollection extraInfoCollection = ExtraInfoCollection.fromArray(paramAnnotation.extraInfos(), DataType.lookup(field.getDataType()));
+                            Map<String, Object> extraInfos = new HashMap<>();
+                            for (String key : extraInfoCollection.keySet()) {
+                                IBasicType iBasicType = extraInfoCollection.get(key);
+                                extraInfos.put(key, iBasicType.getValue());
+                            }
+                            field.setExtraInfos(extraInfos);
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
+                        field.setOrder(Integer.valueOf(ordinal));
+
+                        serviceDocument.getParameters().add(field);
+                        ordinal++;
+                    }
+                }
+            }
+
+            KLServiceResult internalResultDefinition = m.getAnnotation(KLServiceResult.class);
+            if (internalResultDefinition != null) {
+
+                FieldDefinition result = new FieldDefinition(internalResultDefinition.code(), internalResultDefinition.name(), internalResultDefinition.description(), DataType.lookup(internalResultDefinition.dataType()));
+
+                serviceDocument.setResult(result);
+            }
+
+            baseModelDocument.getServices().add(serviceDocument);
+
+            ServiceImplementationDefinition serviceImplementation = new ServiceImplementationDefinition();
+            serviceImplementation.setCode(serviceDocument.getCode());
+            serviceImplementation.setName(serviceDocument.getName());
+            serviceImplementation.setDescription(serviceDocument.getDescription());
+            serviceImplementation.setProcessType("java");
+
+            baseModelDocument.getServiceImplementations().add(serviceImplementation);
+
+        }
+    }
+
+    public List<EventDefinition> baseEventDefinition(BaseModelDefinition baseModelDefinition, Class<? extends T> clazz) {
         KLEventDefinitions eventDefinitions = clazz.getAnnotation(KLEventDefinitions.class);
         if (Objects.isNull(eventDefinitions)) {
             return null;
@@ -269,7 +368,7 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             eventDefinition.setEventType(internalEventDefinition.eventType());
             eventDefinition.setOriginType(internalEventDefinition.originType());
             eventDefinition.setSourceType(OriginType.Builtin.name());
-            eventDefinition.setSourceCode(getName(clazz));
+            eventDefinition.setSourceCode(baseModelDefinition.getCode());
             LocalDateTime installTime = InstallationUtil.getLastModified();
             eventDefinition.setCreateTime(installTime);
             eventDefinition.setUpdateTime(installTime);

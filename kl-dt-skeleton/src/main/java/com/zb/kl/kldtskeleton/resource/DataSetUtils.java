@@ -13,7 +13,7 @@ import org.json.JSONObject;
 
 import java.util.Arrays;
 
-@KLResources(name = "DataSetUtils", description = "DataSet utils")
+@KLResources(code = "DataSetUtils", description = "DataSet utils")
 public class DataSetUtils extends ResourceModel {
     private static final String INVALID_LOG = "Invalid Field Name In Filter: ";
 

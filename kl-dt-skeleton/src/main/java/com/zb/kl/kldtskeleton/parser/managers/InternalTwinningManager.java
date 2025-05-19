@@ -8,7 +8,7 @@ import com.zb.kl.kldtskeleton.parser.InternalTwinningParser;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import javax.annotation.PostConstruct;
+import jakarta.annotation.PostConstruct;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -57,7 +57,7 @@ public class InternalTwinningManager extends InternalModelManager<String, Twinni
 //        }
         List<TwinningDefinition> internalShapes = internalTwinningParser.createInternalShapes(KLDigitalTwin.class);
         for (TwinningDefinition def : internalShapes) {
-            this.put(def.getName(), def);
+            this.put(def.getCode(), def);
         }
         // 内置孪生体模型全部构建并缓存
         Map<String, TwinningDefinition> postBuildMap = new HashMap<>();
@@ -73,7 +73,7 @@ public class InternalTwinningManager extends InternalModelManager<String, Twinni
     }
 
     public void initBuild(Map<String, TwinningDefinition> notBuildMap, Map<String, TwinningDefinition> postBuildMap) {
-        if (notBuildMap.size() == 0) {
+        if (notBuildMap.isEmpty()) {
             return;
         }
         Map<String, TwinningDefinition> notBuildMapTemp = new HashMap<>();
@@ -82,11 +82,15 @@ public class InternalTwinningManager extends InternalModelManager<String, Twinni
                 continue;
             }
             TwinningDefinition twinningDefinition = notBuildMap.get(key);
+            if ("AIAgent".equals(twinningDefinition.getCode())) {
+                System.out.println(twinningDefinition.getCode());
+            }
             TwinningDefinition postBuildDefinition = postBuildMap.get(twinningDefinition.getParentId());
             if (postBuildDefinition == null) {
                 notBuildMapTemp.put(key, twinningDefinition);
             } else {
                 postBuildMap.put(key, this.builtinBuild(twinningDefinition));
+                internalCache = postBuildMap;
             }
         }
         initBuild(notBuildMapTemp, postBuildMap);
@@ -104,6 +108,9 @@ public class InternalTwinningManager extends InternalModelManager<String, Twinni
             return null;
         }
         TwinningDefinition twinningDefinition = this.get(parentId);
+        if ("AIAgent".equals(parentId)) {
+            System.out.println("AIAgent");
+        }
         return currentDefinition.build(twinningDefinition);
     }
 

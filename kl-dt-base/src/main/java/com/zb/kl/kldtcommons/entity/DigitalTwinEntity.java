@@ -1,6 +1,7 @@
 package com.zb.kl.kldtcommons.entity;
 
 import cn.hutool.core.date.DatePattern;
+import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -142,10 +143,16 @@ public class DigitalTwinEntity {
     private String organizationCode;
 
     /**
-     * 血缘完整路径 例如（/DigitalTwin/DT_CSSW/DT_CSXW/）
+     * 血缘完整路径 例如（/DigitalTwin/DT_CSSW/DT_CSXW）
      */
     @TableField("lineages_path")
     private String lineagesPath;
+
+    @TableField("USER_ID")
+    private String userId;
+
+    @TableField("USER_NAME")
+    private String userName;
 
     /**
      * 删除标识: 0-未删除;1-删除;
@@ -186,4 +193,6 @@ public class DigitalTwinEntity {
     private List<String> orgNames;
     @TableField(exist = false)
     private List<Organization> orgList;
+    @TableField(exist = false)
+    private JSONObject settingInfo;
 }

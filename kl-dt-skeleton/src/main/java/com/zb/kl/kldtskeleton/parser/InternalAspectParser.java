@@ -1,8 +1,10 @@
 package com.zb.kl.kldtskeleton.parser;
 
+import cn.hutool.core.util.StrUtil;
 import com.zb.kl.kldtmetadata.metadata.AspectDefinition;
 import com.zb.kl.kldtmetadata.metadata.SubscriptionDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLAspectModel;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLSubscriptionDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLSubscriptionDefinitions;
 import com.zb.kl.kldtmetadata.types.AspectType;
@@ -10,6 +12,7 @@ import com.zb.kl.kldtskeleton.skeleton.AspectModel;
 import com.zb.kl.kldtskeleton.skeleton.DataTableModel;
 import lombok.extern.slf4j.Slf4j;
 import org.reflections.Reflections;
+import org.springframework.core.annotation.AnnotationUtils;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
@@ -27,16 +30,10 @@ public class InternalAspectParser extends AnnotationParser<AspectModel, AspectDe
         return singleton;
     }
 
-    @Override
-    public AspectDefinition createInternalShape(Class<AspectModel> entityClass) {
-        KLAspectModel annotation = entityClass.getAnnotation(KLAspectModel.class);
-        if (annotation == null) {
-            return null;
-        }
-        AspectDefinition aspectDefinition = super.createInternalShape(entityClass);
-        aspectDefinition.setCategory(annotation.category().getName());
-        return aspectDefinition;
-    }
+//    @Override
+//    public AspectDefinition createInternalShape(Class<AspectModel> entityClass) {
+//        return super.createInternalShape(entityClass);
+//    }
 
     public List<AspectDefinition> createInternalShapes(Class<KLAspectModel> annotationClass, String packagePath) {
         Reflections reflections = new Reflections(packagePath);
@@ -60,26 +57,31 @@ public class InternalAspectParser extends AnnotationParser<AspectModel, AspectDe
     }
 
     @Override
-    public String getName(Class<? extends AspectModel> clazz) {
-        KLAspectModel klAspectModel = clazz.getAnnotation(KLAspectModel.class);
-        if (Objects.isNull(klAspectModel)) {
-            return null;
+    public void fillBaseDefinition(AspectDefinition baseModelDefinition, Class<? extends AspectModel> clazz) {
+//        KLAspectModel annotation = clazz.getAnnotation(KLAspectModel.class);
+        KLAspectModel annotation = AnnotationUtils.getAnnotation(clazz, KLAspectModel.class);
+        if (annotation != null) {
+            this.fillBaseFields(clazz,
+                    baseModelDefinition,
+                    annotation.code(),
+                    annotation.name(),
+                    annotation.description());
+            baseModelDefinition.setCategory(annotation.category().getName());
         }
-        return klAspectModel.name();
     }
 
-    public String getSkeleton(Class<? extends AspectModel> entityClass) {
-        KLAspectModel annotation = entityClass.getAnnotation(KLAspectModel.class);
-        if (annotation == null) {
-            return null;
-        }
-        AspectType category = annotation.category();
-        if (category.equals(AspectType.DATA_TABLE)) {
-            return DataTableModel.class.getName();
-        } else {
-            return AspectModel.class.getName();
-        }
-    }
+//    public String getSkeleton(Class<? extends AspectModel> entityClass) {
+//        KLAspectModel annotation = entityClass.getAnnotation(KLAspectModel.class);
+//        if (annotation == null) {
+//            return null;
+//        }
+//        AspectType category = annotation.category();
+//        if (category.equals(AspectType.DATA_TABLE)) {
+//            return DataTableModel.class.getName();
+//        } else {
+//            return AspectModel.class.getName();
+//        }
+//    }
 
     @Override
     public void fillSubscriptionDefinition(AspectDefinition baseModelDocument, Class<? extends AspectModel> clazz) {

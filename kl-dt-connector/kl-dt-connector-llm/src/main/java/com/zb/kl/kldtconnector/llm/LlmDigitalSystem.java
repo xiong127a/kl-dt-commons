@@ -1,5 +1,6 @@
 package com.zb.kl.kldtconnector.llm;
 
+import com.alibaba.fastjson.JSONObject;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.EventCategory;
 import com.zb.kl.kldtmetadata.types.EventType;
@@ -20,7 +21,7 @@ import reactor.core.publisher.Flux;
                         @KLFieldDefinition(code = "llmMessage", name = "llmMessage", dataType = "STRING", ordinal = 0)
                 })
 })
-@KLDigitalSystem(name = "LLM")
+@KLDigitalSystem(code = "LLM")
 public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam> implements ILLMService {
 
     private static final Log logger = LogFactory.getLog(LlmDigitalSystem.class);
@@ -49,7 +50,7 @@ public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam> i
     /**
      *
      * 非流式
-     * @param content 用户提问
+     * @param content 用户提问，格式：[{"role":"user","content":"写一个斐波那契数列"}]
      * @return {"code":100000,"data":"<think>\n你好。","message":"大模型调用成功"}
      */
     @KLServiceDefinition(code = "chatNoStream", name = "chatNoStream", description = "非流式交互")
@@ -60,6 +61,20 @@ public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam> i
         }
 
         return llmServer.chatNoStream(content);
+    }
+
+    /**
+     * @param content，格式：用户提问，格式：[{"role":"user","content":"写一个斐波那契数列"}]
+     * @return
+     */
+    @KLServiceDefinition(code = "chatNoStreamOrigin", name = "chatNoStreamOrigin", description = "非流式交互返回完整数据")
+    @KLServiceResult(code = "result", name = "result", dataType = "JSON", description = "LLM返回结果")
+    public JSONObject chatNoStreamOrigin(@KLServiceParameter(code = "content", name = "content", dataType = "STRING", extraInfos = {"isRequired: true"}) String content,
+                                         @KLServiceParameter(code = "tools", name = "tools", dataType = "STRING", extraInfos = {"isRequired: false"}) String tools) {
+        if (!this.checkParams(content)) {
+            throw new RuntimeException("Parameter content cannot be empty!,e.g. :你好，介绍下你自己 ");
+        }
+        return llmServer.chatNoStreamOrigin(content, tools);
     }
 
     /**

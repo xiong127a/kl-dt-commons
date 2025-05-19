@@ -1,6 +1,8 @@
 package com.zb.kl.kldtskeleton.parser;
 
+import cn.hutool.core.util.StrUtil;
 import com.zb.kl.kldtmetadata.metadata.ResourceDefinition;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLAspectModel;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLResources;
 import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
 import lombok.extern.slf4j.Slf4j;
@@ -22,20 +24,10 @@ public class InternalResourceParser extends AnnotationParser<ResourceModel, Reso
         return singleton;
     }
 
-    @Override
-    public ResourceDefinition createInternalShape(Class<ResourceModel> entityClass) {
-        KLResources annotation = entityClass.getAnnotation(KLResources.class);
-        if (annotation == null) {
-            return null;
-        }
-        ResourceDefinition def = super.createInternalShape(entityClass);
-        def.setId(annotation.name());
-        def.setName(annotation.name());
-        def.setCode(annotation.name());
-        def.setDescription(annotation.description());
-
-        return def;
-    }
+//    @Override
+//    public ResourceDefinition createInternalShape(Class<ResourceModel> entityClass) {
+//        return super.createInternalShape(entityClass);
+//    }
 
     public List<ResourceDefinition> createInternalShapes(Class<KLResources> annotationClass, String packagePath) {
         Reflections reflections = new Reflections(packagePath);
@@ -58,11 +50,16 @@ public class InternalResourceParser extends AnnotationParser<ResourceModel, Reso
         return new ResourceDefinition();
     }
 
-
     @Override
-    public String getName(Class<? extends ResourceModel> clazz) {
-        return clazz.getSimpleName();
+    public void fillBaseDefinition(ResourceDefinition baseModelDefinition, Class<? extends ResourceModel> clazz) {
+        KLResources annotation = clazz.getAnnotation(KLResources.class);
+        if (annotation != null) {
+            this.fillBaseFields(clazz,
+                    baseModelDefinition,
+                    annotation.code(),
+                    annotation.name(),
+                    annotation.description());
+        }
     }
-
 
 }

@@ -75,7 +75,7 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
                 category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.UNKNOWN
         )
 })
-@KLDigitalSystem(name = "NOAH")
+@KLDigitalSystem(code = "NOAH")
 public class NoahDigitalSystem extends AbstractDigitalSystemAdapterProvider<NoahDigitalSystemConnParam> {
 
     private static final Log logger = LogFactory.getLog(NoahDigitalSystem.class);

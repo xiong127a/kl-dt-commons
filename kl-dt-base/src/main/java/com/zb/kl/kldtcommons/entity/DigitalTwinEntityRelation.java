@@ -119,6 +119,9 @@ public class DigitalTwinEntityRelation {
     @TableField("update_time")
     private Date updateTime;
 
+    @TableField("USER_ID")
+    private String userId;
+
 
     @TableField(exist = false)
     private String entityCodeWhere;

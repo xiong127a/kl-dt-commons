@@ -43,7 +43,7 @@ public class InternalResourceManager extends InternalModelManager<String, Resour
 
         List<ResourceDefinition> internalShapes = internalResourceParser.createInternalShapes(KLResources.class);
         for (ResourceDefinition def : internalShapes) {
-            this.put(def.getName(), def);
+            this.put(def.getCode(), def);
         }
     }
 

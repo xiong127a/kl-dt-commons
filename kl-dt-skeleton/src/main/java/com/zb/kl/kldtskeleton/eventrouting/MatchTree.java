@@ -14,10 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.ignite.Ignite;
 import org.apache.ignite.cluster.ClusterGroup;
 
-import java.util.Iterator;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -141,7 +138,7 @@ public class MatchTree {
             }
             List<SubscriptionDefinition> subscribedCodes = objectMapper.readValue(value.toString(), new TypeReference<>() {
             });
-            if (removeSubDef(CollUtil.isEmpty(subscribedCodes), subscribedCodes.iterator(), subDef.getCode())) return;
+            if (removeSubDef(CollUtil.isEmpty(subscribedCodes), subscribedCodes, subDef.getCode())) return;
 
             if (!subscribedCodes.isEmpty()){
                 igniteCacheAble.addHashValue(cacheKey, subDef.getTrigger().getMemberCode(), objectMapper.writeValueAsString(subscribedCodes));
@@ -150,7 +147,7 @@ public class MatchTree {
             }
         } else {
             Set<SubscriptionDefinition> subscribedCodes = igniteCacheAble.getSet(cacheKey);
-            if (removeSubDef(CollUtil.isEmpty(subscribedCodes), subscribedCodes.iterator(), subDef.getCode())) return;
+            if (removeSubDef(CollUtil.isEmpty(subscribedCodes), subscribedCodes == null ? null : new ArrayList<>(subscribedCodes), subDef.getCode())) return;
 
             if (!subscribedCodes.isEmpty()){
                 igniteCacheAble.addSet(cacheKey, subscribedCodes);
@@ -160,10 +157,11 @@ public class MatchTree {
         }
     }
 
-    private static boolean removeSubDef(boolean subscribedCodes, Iterator<SubscriptionDefinition> subDef, String subDefCode) {
-        if (subscribedCodes) {
+    private static boolean removeSubDef(boolean isNull, List<SubscriptionDefinition> subscribedCodes, String subDefCode) {
+        if (isNull) {
             return true;
         }
+        Iterator<SubscriptionDefinition> subDef = subscribedCodes.iterator();
         // 删除该订阅者
         while (subDef.hasNext()) {
             if (subDef.next().getCode().equals(subDefCode)) {

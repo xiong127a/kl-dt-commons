@@ -6,7 +6,7 @@ import com.zb.kl.kldtskeleton.parser.InternalDigitalSystemParser;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import javax.annotation.PostConstruct;
+import jakarta.annotation.PostConstruct;
 import java.util.List;
 
 /**
@@ -51,7 +51,7 @@ public class InternalDigitalSystemManager extends InternalModelManager<String, D
 //        }
         List<DigitalSystemDefinition> internalShapes = internalDigitalSystemParser.createInternalShapes(KLDigitalSystem.class);
         for (DigitalSystemDefinition def : internalShapes) {
-            this.put(def.getName(), def);
+            this.put(def.getCode(), def);
         }
     }
 

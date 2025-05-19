@@ -57,8 +57,13 @@ public enum DataType implements Serializable {
     IMAGE(35, "Image"),
     AUDIO(36, "Audio"),
     VIDEO(37, "Video"),
-    STREAM(38, "Stream")
-    ;
+    STREAM(38, "Stream"),
+    MONO(39, "Mono"),
+    APIRESPONSE(40, "APIResponse"),
+    LIST_TOOLS_RESULT(41, "ListToolsResult"),
+    CALL_TOOL_RESULT(42, "CallToolResult"),
+    MAP(42, "Map");
+
 
     public static final Map<String, Integer> typeMapping = new HashMap<>();
 
@@ -269,6 +274,16 @@ public enum DataType implements Serializable {
                     return BasicEnum.convertFromObject(data);
                 case STREAM:
                     return BasicFlux.convertFromObject(data);
+                case MONO:
+                    return BasicMono.convertFromObject(data);
+                case APIRESPONSE:
+                    return BasicAPIResponse.convertFromObject(data);
+                case LIST_TOOLS_RESULT:
+                    return BasicListToosResult.convertFromObject(data);
+                case CALL_TOOL_RESULT:
+                    return BasicCallToosResult.convertFromObject(data);
+                case MAP:
+                    return BasicMap.convertFromObject(data);
                 default:
                     return BasicString.convertFromObject(data);
             }

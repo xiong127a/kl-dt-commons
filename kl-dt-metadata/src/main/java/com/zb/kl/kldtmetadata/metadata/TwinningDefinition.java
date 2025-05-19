@@ -35,6 +35,7 @@ public class TwinningDefinition extends BaseModelDefinition {
     private String lineages;
 
     private List<PropertyBindingDefinition> propertyBindings = new ArrayList<>();
+    private List<ConfigurationTableDefinition> configurationTables = new ArrayList<>();
 
     public static TwinningDefinition from(String text) {
         return JSON.parseObject(text, TwinningDefinition.class);
@@ -212,6 +213,23 @@ public class TwinningDefinition extends BaseModelDefinition {
                     if (!subscriptionCollect.contains(prop.getName())) {
                         prop.setSourceType(OriginType.Builtin.name().equals(prop.getSourceType()) ? OriginType.Builtin.name() : OriginType.Extension.name());
                         model.getSubscriptions().add(prop);
+                    }
+                });
+            }
+        }
+        // 继承配置
+        if(this.getConfigurationTables() != null){
+            Set<String> confCollect = this.getConfigurationTables().stream().map(ConfigurationTableDefinition::getCode).collect(Collectors.toSet());
+            List<ConfigurationTableDefinition> definitions = this.getConfigurationTables();
+            if (null != definitions && !definitions.isEmpty()) {
+                definitions.parallelStream().forEachOrdered(prop -> model.getConfigurationTables().add(prop));
+            }
+            List<ConfigurationTableDefinition> baseDefinitions = base.getConfigurationTables();
+            if (null != baseDefinitions && !baseDefinitions.isEmpty()) {
+                baseDefinitions.parallelStream().forEachOrdered(prop -> {
+                    if (!confCollect.contains(prop.getCode())) {
+                        prop.setSourceType(OriginType.Builtin.name().equals(prop.getSourceType()) ? OriginType.Builtin.name() : OriginType.Extension.name());
+                        model.getConfigurationTables().add(prop);
                     }
                 });
             }

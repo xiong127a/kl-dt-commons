@@ -19,7 +19,7 @@ import java.util.List;
  * @date: 2024/5/29 15:05
  * @description: dameng digital system
  */
-@KLDigitalSystem(name = "DAMENG")
+@KLDigitalSystem(code = "DAMENG")
 public class DamengDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnParam> {
 
     private static final Log logger = LogFactory.getLog(DamengDigitalSystem.class);

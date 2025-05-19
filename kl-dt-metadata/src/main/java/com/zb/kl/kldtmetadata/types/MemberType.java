@@ -1,6 +1,5 @@
 package com.zb.kl.kldtmetadata.types;
 
-import javax.management.relation.Relation;
 
 /**
  * 成员类型

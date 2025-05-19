@@ -1,0 +1,387 @@
+package com.zb.kl.kldtskeleton.service;
+
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
+import com.alibaba.fastjson.JSON;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
+import com.zb.kl.kldtcommons.entity.MagicAgentUserTools;
+import com.zb.kl.kldtcommons.entity.dto.aitools.ToolResult;
+import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
+import com.zb.kl.kldtmetadata.types.collections.KVCollection;
+import com.zb.kl.kldtmetadata.utils.JSONUtilities;
+import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
+import com.zb.kl.kldtskeleton.entity.AgentState;
+import com.zb.kl.kldtskeleton.llm.Message;
+import com.zb.kl.kldtskeleton.llm.tool.Function;
+import com.zb.kl.kldtskeleton.llm.tool.QASingle;
+import com.zb.kl.kldtskeleton.managers.AiToolsManager;
+import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
+import com.zb.kl.kldtskeleton.mapper.MagicAgentUserToolsMapper;
+import com.zb.kl.kldtskeleton.skeleton.agent.ToolAgent;
+import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
+import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import reactor.core.publisher.Sinks;
+
+import java.util.*;
+import java.util.stream.Collectors;
+
+/**
+ * @date 2025/4/28 17:15
+ * @author chenghuikang
+ * @version 1.0
+ * @description
+ **/
+public interface IReActAbleAgent extends ICallToolAbleAgent {
+    Logger log = LoggerFactory.getLogger(IReActAbleAgent.class);
+    String next_step_prompt = "";
+
+    int max_steps = 1; //默认1
+    int current_step = 0; //默认0
+    int duplicate_threshold = 2;
+
+    default boolean think(List<QASingle> copyQASingles, String llmCode, DataSet settingInfo, String userId,
+                          QASingle qaSingle, Sinks.Many<String> eventSink, ToolAgent toolAgent) {
+        DigitalSystem<?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
+        if (llmDigitalSystem == null) {
+            throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("数据源实例[id=%s]不存在", llmCode));
+        }
+        List<Message> allMessages = new ArrayList<>();
+        IBasicType<?, ?> prompt = settingInfo.getData().getRowValue("systemPrompt");
+        Message sysMessage = new Message().setRole("system").setContent(prompt != null ? prompt.getStringValue() : "");
+        allMessages.add(sysMessage);
+        for (QASingle qa : copyQASingles) {
+            List<Message> messages = qa.getMessages();
+            if (messages != null && !messages.isEmpty()) {
+                allMessages.addAll(BeanUtil.copyToList(messages, Message.class));
+            }
+        }
+        allMessages.addAll(BeanUtil.copyToList(qaSingle.getMessages(), Message.class));
+        DataSet dataSet;
+        try {
+            KVCollection params = new KVCollection();
+            params.setStringValue("content", JSON.toJSONString(allMessages));
+            /*
+             * 生成大模型function call的tools定义
+             *
+             * toolCodesMap:工具code,结构为：
+             * {
+             * 	"internalTools":["123", "6456"],//内置工具code集合
+             * 	"customTools":["gfdsgger5435", "5435435435bfggsg"]//自定义工具code集合
+             *    }
+             */
+            List<Map<String, Object>> toolsList = generateFunctionCallTools(settingInfo, userId);
+            params.setStringValue("tools", JSON.toJSONString(toolsList));
+
+            if (toolAgent.getCurrentThreadCancelState()) {
+                log.info("任务已取消");
+                return true;
+            }
+            dataSet = (DataSet) llmDigitalSystem.executeService("chatNoStreamOrigin", params);
+            if (toolAgent.getCurrentThreadCancelState()) {
+                log.info("任务已取消");
+                return true;
+            }
+
+            if (dataSet == null) {
+                throw new IllegalStateException("大模型返回数据集为空");
+            }
+        } catch (Exception e) {
+            log.error("请求大模型错误", e);
+            throw StatusCodeException.error(StatusCode.E_SERVICE_UNAVAILABLE, "请求大模型错误", e);
+        }
+
+        if (null == dataSet.getFirstRow() || dataSet.getFirstRow().isEmpty()) {
+            log.error("AIAgent思考出错，大模型返回数据为空\\n");
+            throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "AIAgent思考出错，大模型返回数据为空");
+        }
+        Object value = dataSet.getFirstRow().getValue("result");
+        if (value == null) {
+            throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "大模型返回结果字段为空");
+        }
+        JSONObject llmResponseJSON = JSONUtilities.readJSON(value.toString());
+        log.info("大模型返回数据{}", llmResponseJSON.toString());
+
+        JSONObject choice = llmResponseJSON.optJSONArray("choices")
+                .optJSONObject(0);
+        if (choice == null) { // 新增choice校验
+            throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "大模型返回choice格式异常");
+        }
+
+        JSONObject messageJSONObject = choice.optJSONObject("message");
+        ThreadLocalUtil.setExtraInfo("finish_reason", choice.optString("finish_reason"));
+        JSONArray functionsJsonArray = messageJSONObject.optJSONArray("tool_calls");
+        String content = messageJSONObject.optString("content");
+
+        // 优化判断逻辑顺序
+        boolean hasFunctions = functionsJsonArray != null && !functionsJsonArray.isEmpty();
+        boolean hasContent = content != null && !content.isEmpty();
+
+        if (!hasFunctions && !hasContent) {
+            log.warn("大模型返回方法调用集合为空，并且内容为空，没有需要调用的工具");
+            return false;
+        }
+
+        if (hasContent) {
+            // think下去掉一个换行符
+            String aiThink = content.replace("\n</think>\n\n", "\n</think>\n")
+                    // 返回前端数据换行符转译
+                    .replace("\n", "\\n");
+            // 去掉```xml及其以后得内容
+            if (aiThink.contains("```xml")) {
+                aiThink = aiThink.substring(0, aiThink.indexOf("```xml"));
+            }
+
+            if (null != eventSink) eventSink.tryEmitNext("AIAgent 的思考:" + aiThink);
+        }
+        if (hasFunctions) {
+            StringBuilder toolMsg = new StringBuilder("AIAgent选择了")
+                    .append(functionsJsonArray.length())
+                    .append("个工具，工具准备中：\\n");
+            if (null != eventSink) eventSink.tryEmitNext(toolMsg.toString());
+
+            for (Object o : functionsJsonArray) {
+                if (!(o instanceof JSONObject functionJson)) { // 增加类型检查
+                    log.warn("非法的工具调用格式: {}", o);
+                    continue;
+                }
+                JSONObject funcInfo = functionJson.optJSONObject("function");
+                if (funcInfo == null) {
+                    log.warn("缺失function节点: {}", functionJson);
+                    continue;
+                }
+
+                String name = funcInfo.getString("name");
+                String arguments = funcInfo.getString("arguments");
+                qaSingle.addMessage(new Message().setRole("assistant")
+                        .setContent(content)
+                        .setFunctionCall(new Function().setName(name).setArguments(arguments)));
+
+                if (null != eventSink) eventSink.tryEmitNext("* `" + name + "`\\n");
+            }
+            return true;
+        }
+
+        // 去掉```xml及其以后得内容
+        String qaContent;
+        if (!content.contains("```xml")) {
+            qaContent = content;
+        } else {
+            qaContent = content.substring(0, content.indexOf("```xml"));
+        }
+        qaSingle.addMessage(new Message().setRole("assistant").setContent(qaContent));
+        return true;
+    }
+
+    default boolean act(QASingle qaSingle, Sinks.Many<String> eventSink, ToolAgent toolAgent) throws Exception {
+        // 根据记忆判断规划迭代是否生成了工具调用信息
+        if ("stop".equals(ThreadLocalUtil.getExtraInfo("finish_reason"))) {
+            log.info("大模型建议停止，取记忆中最后一条数据作为结果返回");
+            toolAgent.setAgentState(AgentState.FINISHED);
+            toolAgent.buildAndReturn(qaSingle, eventSink);
+            return true;
+        }
+
+        Function functionCall = qaSingle.getLastMessage().getFunctionCall();
+        if (null == functionCall) {
+            toolAgent.setAgentState(AgentState.FINISHED);
+            log.warn("返回function为空，取记忆中最后一条数据作为结果返回");
+            return false;
+        }
+
+        // 递归遍历规划结果包含的待执行工具集合
+        List<Message> messages = qaSingle.getMessages();
+        List<Message> copyMessages = BeanUtil.copyToList(messages, Message.class);
+        String functionName;
+        Function function;
+        for (Message copyMessage : copyMessages) {
+            if ("user".equals(copyMessage.getRole())) {
+                continue;
+            }
+            function = copyMessage.getFunctionCall();
+            if (function == null) {
+                log.warn("消息中functionCall为空，跳过处理");
+                continue;
+            }
+            functionName = function.getName();
+            if (null != eventSink) eventSink.tryEmitNext("* 激活工具 `" + functionName + "`\\n");
+
+            if (toolAgent.getCurrentThreadCancelState()) {
+                log.info("任务已取消");
+                return true;
+            }
+
+            ToolResult<?> toolResult = executeTool(functionName, function.getArguments());
+
+            String formatResult = toolResult.formatResult();
+            if (null != eventSink) eventSink.tryEmitNext("* `" + functionName + "执行完成`" + formatResult);
+            if ("terminate".equals(functionName)) {
+                toolAgent.setAgentState(AgentState.FINISHED);
+                toolAgent.buildAndReturn(qaSingle, eventSink);
+            }
+            qaSingle.addMessage(new Message().setRole("tool")
+                    .setName(functionName)
+                    .setContent(formatResult));
+            log.warn("执行结果{}", formatResult);
+        }
+        return true;
+    }
+
+    ;
+
+    default void step(Sinks.Many<String> sink, QASingle qa, List<QASingle> requestMemoryList, DataSet settingInfo, Message nextStepPrompt, String userId, ToolAgent toolAgent) throws Exception {
+        // 系统提示词
+        IBasicType<?, ?> prompt = settingInfo.getData().getRowValue("systemPrompt");
+        new Message().setRole("system").setContent(prompt != null ? prompt.getStringValue() : "");
+
+        // VLLM数据源
+        IBasicType<?, ?> vllmDatasource = settingInfo.getData().getRowValue("vllmDatasource");
+
+        qa.addMessage(nextStepPrompt);
+
+        if (null == vllmDatasource) {
+            log.error("数据源实例[id={}]不存在", settingInfo.getFirstRow().toString());
+            throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("数据源实例[id=%s]不存在", settingInfo.getFirstRow().toString()));
+        }
+
+        if (!think(requestMemoryList, vllmDatasource.getStringValue(), settingInfo, userId, qa, sink, toolAgent)) {
+            log.warn("think返回false，模型未返回需要调用的工具");
+            if (null != sink) sink.tryEmitNext("步骤执行结束-不需要执行任何工具。\\n");
+            return;
+        }
+
+        if (!act(qa, sink, toolAgent)) {
+            toolAgent.buildAndReturn(qa, sink);
+            log.warn("act返回false {}", qa.getLastMessage().getContent());
+        }
+    }
+
+    ; //依次调用 think() 和 act()
+
+//    void handle_stuck_state();
+
+    default boolean isStuck(QASingle qaSingle) {
+        List<Message> messages = qaSingle.getMessages();
+        List<Message> copyMessages = BeanUtil.copyToList(messages, Message.class);
+        Collections.reverse(copyMessages);
+
+        // 记忆中消息长度<2
+        if (qaSingle.getMessages().size() < 2) {
+            return false;
+        }
+
+        //  记忆中最后一条消息为空
+        String content = qaSingle.getLastMessage().getContent();
+        if (null == content || content.isEmpty()) {
+            return false;
+        }
+
+        // 将消息倒排序，统计assistant类型的消息，与最后一条消息内容重复的次数
+        long count = copyMessages.stream().filter(message -> "assistant".equals(message.getRole()) && content.equals(message.getContent())).count();
+
+        return count >= 2;
+    } //判断是否答不上来
+
+    default List<Map<String, Object>> generateFunctionCallTools(DataSet settingInfo, String userId) {
+        // 工具编码集合
+        IBasicType<?, ?> toolCodeArray = settingInfo.getData().getRowValue("toolCodeArray");
+        JSONObject toolCodeArrayValue = (JSONObject) toolCodeArray.getValue();
+        Map<String, List<String>> toolCodesMap = new HashMap<>();
+        if (toolCodeArrayValue.has("internalTools")) {
+            List<String> list = toolCodeArrayValue.getJSONArray("internalTools").toList().stream()
+                    .map(Object::toString)
+                    .collect(Collectors.toList());
+            toolCodesMap.put("internalTools", list);
+        }
+        if (toolCodeArrayValue.has("customTools")) {
+            List<String> list = toolCodeArrayValue.getJSONArray("customTools").toList().stream()
+                    .map(Object::toString)
+                    .collect(Collectors.toList());
+            toolCodesMap.put("customTools", list);
+        }
+
+        //所有工具定义,包括自定义和内置的
+        List<Map<String, Object>> toolsList = new ArrayList<>();
+
+        Map<String, Map<String, Object>> internalToolsDefineMap = AiToolsManager.aiToolDefinitions;
+        //===================1.组装内置工具的tools定义==========================
+        boolean terminalFlag = false;
+
+        if (CollUtil.isNotEmpty(toolCodesMap) && toolCodesMap.containsKey("internalTools")) {
+            List<String> internalToolsCodes = toolCodesMap.get("internalTools");
+            for (String toolCode : internalToolsCodes) {
+                if (internalToolsDefineMap.containsKey(toolCode)) {
+                    if (internalToolsCodes.contains("terminate")) {
+                        terminalFlag = true;
+                    }
+                    toolsList.add(internalToolsDefineMap.get(toolCode));
+                }
+            }
+        }
+
+        //=========================2.组装自定义工具的tools定义===========================
+        if (CollUtil.isNotEmpty(toolCodesMap) && toolCodesMap.containsKey("customTools")) {
+            List<String> customToolsCode = toolCodesMap.get("customTools");
+            if (CollUtil.isNotEmpty(customToolsCode)) {
+                //查询工具信息,组装大模型tools中内容
+                List<MagicAgentUserTools> magicAgentUserToolsList = SpringContextUtil.getBean(MagicAgentUserToolsMapper.class).selectByToolCodesAndUserId(customToolsCode, userId);
+                for (MagicAgentUserTools magicAgentUserTools : magicAgentUserToolsList) {
+                    String toolCode = magicAgentUserTools.getToolCode();
+                    String toolId = magicAgentUserTools.getToolId();
+                    String toolName = magicAgentUserTools.getToolName();
+                    String toolDescription = magicAgentUserTools.getToolDesc();
+                    //工具参数:
+                    String toolParms = magicAgentUserTools.getToolParms();
+
+                    Map<String, Object> toolDefinition = new HashMap<>();
+                    Map<String, Object> function = new HashMap<>();
+                    Map<String, Object> parameters = new HashMap<>();
+                    Map<String, Object> properties = new HashMap<>();
+                    //入参:toolId
+                    properties.put("toolId", Map.of("type", "string", "description", "工具id", "default", toolId));
+                    //必须的参数
+                    parameters.put("required", List.of("toolId"));
+
+                    //录制的参数:[{\"par\":\"click\",\"val\":\"kl-dt-models\",\"dsc\":\"点击事件\"},{\"par\":\"input\",\"val\":\"select * from m_dict\",\"dsc\":\"输入SQL\"}]
+                    if (StrUtil.isNotEmpty(toolParms)) {
+                        try {
+                            List<Map<String, String>> toolParmsList = JSON.parseObject(toolParms, List.class);
+                            for (Map<String, String> toolParmsMap : toolParmsList) {
+                                properties.put(toolParmsMap.get("par"), Map.of("type", "string", "description", toolParmsMap.get("dsc")));
+                            }
+                        } catch (Exception e) {
+                            log.error("generateFunctionCallTools解析自定义工具参数异常", e);
+                        }
+                        //有参数时使用带参数的工具
+                        function.put("name", "magicAgentToolEnhanced");
+                    } else {
+                        function.put("name", "magicAgentTool");
+                    }
+
+                    parameters.put("properties", properties);
+
+                    function.put("description", toolDescription);
+                    function.put("parameters", parameters);
+
+                    toolDefinition.put("type", "function");
+                    toolDefinition.put("function", function);
+
+                    toolsList.add(toolDefinition);
+                }
+            }
+        }
+
+        //terminate终止任务工具所有场景下都要加上
+        if (!terminalFlag) {
+            toolsList.add(internalToolsDefineMap.get("terminate"));
+        }
+
+        return toolsList;
+    }
+}

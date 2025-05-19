@@ -33,7 +33,7 @@ import java.util.Objects;
 @Getter
 @Setter(AccessLevel.PACKAGE)
 @Accessors(chain = true)
-@KLAspectModel(name = "llm", category = AspectType.LLM)
+@KLAspectModel(code = "llm", category = AspectType.LLM)
 public class LLMModel extends AspectModel {
 
     public static LLMModel fromDocument(final AspectDefinition document) throws Exception {

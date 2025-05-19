@@ -1,7 +1,6 @@
 package com.zb.kl.kldtppp.entity.dto;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -17,22 +16,22 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Data
-@ApiModel(value = "孪生体实体数据保存入参", description = "孪生体实体数据保存入参")
+@Schema(title = "孪生体实体数据保存入参", description = "孪生体实体数据保存入参")
 public class TwinEntityDataInsertDto implements Serializable {
 
-    @ApiModelProperty(value = "能力中心code")
+    @Schema(description = "能力中心code")
     private String abilityCode;
 
-    @ApiModelProperty(value = "孪生体code")
+    @Schema(description = "孪生体code")
     private String twinCode;
 
-    @ApiModelProperty(value = "孪生体实体编码")
+    @Schema(description = "孪生体实体编码")
     private String entityCode;
 
-    @ApiModelProperty(value = "孪生体实体名称")
+    @Schema(description = "孪生体实体名称")
     private String entityName;
 
-    @ApiModelProperty(value = "孪生体属性列表")
+    @Schema(description = "孪生体属性列表")
     private List<TwinEntityPropertyDto> propertyList;
 
 }

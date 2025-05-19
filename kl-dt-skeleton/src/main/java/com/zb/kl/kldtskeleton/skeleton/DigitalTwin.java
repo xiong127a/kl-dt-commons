@@ -57,8 +57,13 @@ import com.zb.kl.kldtskeleton.service.IEventObserver;
 import com.zb.kl.kldtskeleton.service.IEventProvider;
 import com.zb.kl.kldtskeleton.service.IPropertyProvider;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinMixEntityMapper;
+import com.zb.kl.kldtskeleton.service.*;
 import com.zb.kl.kldtskeleton.skeleton.option.DigitalTwinOption;
 import com.zb.kl.kldtskeleton.utils.*;
+import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
@@ -79,10 +84,10 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @KLPropertyDefinitions(properties = {
-        @KLPropertyDefinition(code = "name", name = "孪生体名称", description = "DigitalTwin name", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
-        @KLPropertyDefinition(code = "showName", name = "展示名称", description = "DigitalTwin show name", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
-        @KLPropertyDefinition(code = "description", name = "描述", description = "DigitalTwin description", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
-        @KLPropertyDefinition(code = "parentName", name = "父孪生体名称", description = "Parent name of the DigitalTwin", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"})
+        @KLPropertyDefinition(code = "code", name = "编码", description = "编码", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
+        @KLPropertyDefinition(code = "name", name = "名称", description = "名称", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
+        @KLPropertyDefinition(code = "description", name = "描述", description = "描述", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
+        @KLPropertyDefinition(code = "parentName", name = "父智能体名称", description = "父智能体名称", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"})
 })
 @KLEventDefinitions(events = {
         @KLEventDefinition(code = Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT, name = "实体属性变化事件",
@@ -149,8 +154,8 @@ import java.util.stream.Collectors;
                 modelId = "a2c8d521d473471ba2aece630b8e9845", modelCode = "DT_organization", modelName = "组织", modelType = ModelType.DigitalTwin,
                 memberName = "孪生体属于某个组织", memberType = MemberType.Relation, relationshipType = RelationshipType.ASSOCIATION, sourceCode = "DigitalTwin", sourceType = OriginType.Builtin),
 })
-@KLDigitalTwin(name = "DigitalTwin")
-public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IPropertyProvider, IEventObserver, IEventProvider {
+@KLDigitalTwin(code = "DigitalTwin")
+public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IPropertyProvider, IEventObserver, IEventProvider, IMcpServerProvider {
 
     @Getter
     @Setter
@@ -191,6 +196,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     private Map<String, PropertyDefinition> propertyDefinitionMap;
     @Getter
     protected Map<String, PropertyBindingDefinition> propertyBindingDefinitionMap;
+    @Getter
+    protected Map<String, ConfigurationTableDefinition> configurationTableDefinitionMap;
     @Getter
     @Setter
     private Map<String, DigitalTwinProperty> propertyCollection;
@@ -256,7 +263,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         objectMapper.registerModule(new JavaTimeModule());
     }
 
-
     private static DigitalTwin createDigitalTwinInstance(TwinningDefinition document) throws Exception {
         Class<? extends DigitalTwin> skeleton = getSkeletonClass(document);
 
@@ -308,6 +314,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         entity.setTwinningDefinition(document);
         entity.setTemplateName(document.getParentId());
         entity.setSubscriptionDefinitionMap(document.getSubscriptions());
+        entity.setConfigurationTableDefinitionMap(document.getConfigurationTables());
         // 事件定义
         entity.option(DigitalTwinOption.EVENT_DEFINITION_MAP, entity.setEventDefinitionMap(document.getEvents()));
 
@@ -315,6 +322,18 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         entity.setHostAddress(hostAddress);
 
         return entity;
+    }
+
+    private void setConfigurationTableDefinitionMap(List<ConfigurationTableDefinition> configurationTables) {
+        if (null == configurationTables || configurationTables.isEmpty()) {
+            return;
+        }
+
+        this.configurationTableDefinitionMap = configurationTables.stream().collect(Collectors.toMap(ConfigurationTableDefinition::getCode, p -> p));
+    }
+
+    private void setConfigurationTableDefinitionMap(Map<String, ConfigurationTableDefinition> configurationTableDefinitionMap) {
+        this.configurationTableDefinitionMap = configurationTableDefinitionMap;
     }
 
     /**
@@ -335,6 +354,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return eventDefinitionMap;
     }
 
+    public static boolean isInnerProperty(String name) {
+        return innerProperties.contains(name);
+    }
+
+    public static DataSet getRelationEntityCode(String sourceTwinCode, List<String> relationCodes) throws Exception {
     public static DataSet getRelationEntityCode(String sourceTwinCode, List<String> relationCodes, String targetTwinCode, Boolean recursive, Boolean includeDeleted, DigitalTwin digitalTwin) throws Exception {
         try {
             DataSet dataSet = new DataSet();
@@ -591,10 +615,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         Integer twinStatus = igniteCacheAble.getHashValue(twinCodeCacheKey, hostAddress);
         if (null == twinStatus) {
             this.setStatus(DigitalTwinStatus.INITIALIZE.getCode());
-            igniteCacheAble.addHashValue(twinCodeCacheKey, hostAddress, DigitalTwinStatus.INITIALIZE.getCode());
+            if (!"edge".equals(ymlPropConfig.getIgniteExecuteModel())) {
+                igniteCacheAble.addHashValue(twinCodeCacheKey, hostAddress, DigitalTwinStatus.INITIALIZE.getCode());
 
-            log.info("Add twin cache [twinCodeCacheKey={}] [ip={}] [twinStatus={}].",
-                    twinCodeCacheKey, hostAddress, DigitalTwinStatus.INITIALIZE.getStatus());
+                log.info("Add twin cache [twinCodeCacheKey={}] [ip={}] [twinStatus={}].",
+                        twinCodeCacheKey, hostAddress, DigitalTwinStatus.INITIALIZE.getStatus());
+            }
         } else {
             this.setStatus(twinStatus);
         }
@@ -620,6 +646,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             String status = "ONLINE";
             goOnlineAndGoOffline(status);
         } else {
+
+            if ("edge".equals(ymlPropConfig.getIgniteExecuteModel())) {
+                twinStatus = DigitalTwinStatus.INITIALIZE.getCode();
+            }
             this.setStatus(twinStatus);
         }
     }
@@ -627,7 +657,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public void stopDigitalTwin() {
         this.setStatus(DigitalTwinStatus.DISABLE.getCode());
         String twinCodeCacheKey = getTwinCodeCacheKey();
-        igniteCacheAble.addHashValue(twinCodeCacheKey, hostAddress, DigitalTwinStatus.DISABLE.getCode());
+        if (!"edge".equals(ymlPropConfig.getIgniteExecuteModel())) {
+            igniteCacheAble.addHashValue(twinCodeCacheKey, hostAddress, DigitalTwinStatus.DISABLE.getCode());
+        }
 
         // 下线事件
         String status = "OFFLINE";
@@ -1510,10 +1542,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     BaseAspectModel baseAspectModel;
                     if (AspectType.DATA_TABLE.getName().equals(aspectDefinition.getCategory())) {
                         baseAspectModel = DataTableModel.fromDocument((AspectDefinition) aspectDefinition);
-                    }else if (AspectType.LLM.getName().equals(aspectDefinition.getCategory())) {
-                        if(aspectDefinition.getLlmType().equals(LLMType.CHAT)){
+                    } else if (AspectType.LLM.getName().equals(aspectDefinition.getCategory())) {
+                        if (aspectDefinition.getLlmType().equals(LLMType.CHAT)) {
                             baseAspectModel = ChatModel.fromDocument((AspectDefinition) aspectDefinition);
-                        }else{
+                        } else {
                             baseAspectModel = LLMModel.fromDocument((AspectDefinition) aspectDefinition);
                         }
                     } else {
@@ -1528,7 +1560,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                             baseAspectModel instanceof ChatModel chatModel &&
                             aspectDefinition.getLlmType().equals(LLMType.CHAT)) {
                         chatModel.initialize();
-                    }else{
+                    } else {
                         baseAspectModel.initializeEntity();
                     }
 
@@ -1711,7 +1743,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                                 .serviceCode(ruleCode)
                                 .build());
 
-                        MDC.put("traceId",UUID.randomUUID().toString());
+                        MDC.put("traceId", UUID.randomUUID().toString());
 
                         try {
                             //TODO 获取入参
@@ -1913,7 +1945,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             IServiceHandler eventHandler = eventHandlerCollection.get(subDef.getCode());
             try {
-                MDC.put("traceId",UUID.randomUUID().toString());
+                MDC.put("traceId", UUID.randomUUID().toString());
                 DataSet resultDataSet = (DataSet) eventHandler.processService(this, dtEvent.getPayload());
             } catch (Exception e) {
                 log.error("DigitalTwin[" + getCode() + "] handler Event[" + dtEvent.getEventCode() + "] failed!", e);
@@ -2021,6 +2053,53 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
 
             AtomicReference<String> parentTargetTwinCode = new AtomicReference<>();
+            //校验要设置的关联实体是否存在
+            DigitalTwinEntity dbRelationTwinEntity = digitalTwinEntityMapper.queryEntityByCode(relationEntityCode);
+            if (null == dbRelationTwinEntity) {
+                //                log.error("Relation twin entity [{}] not existed. Please check it.", relationEntityCode);
+
+                throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Relation twin entity [%s] not existed. Please check it.", relationEntityCode));
+            }
+
+            //获取目标实体血缘
+            List<String> targetEntityLineages = null;
+            String targetEntityLineagePath = dbRelationTwinEntity.getLineagesPath();
+            String realTargetTwinCode = dbRelationTwinEntity.getTwinCode();
+            if (null == targetEntityLineagePath || targetEntityLineagePath.isEmpty()) {
+
+                String targetTwinDoc = igniteCacheAble.getString(realTargetTwinCode);
+                if (null == targetTwinDoc || targetTwinDoc.isEmpty()) {
+
+                    throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Relation twin[%s] definition not existed. Please check it.", realTargetTwinCode));
+                }
+
+                Map<String, Object> targetTwinDocMap = objectMapper.readValue(targetTwinDoc, new TypeReference<>() {
+                });
+                TwinningDefinition targetTwinDef = objectMapper.convertValue(targetTwinDocMap.get("twin"), TwinningDefinition.class);
+
+                targetEntityLineages = targetTwinDef.getEntityReferences().getLineages();
+            }
+
+            if (StringUtils.isBlank(targetEntityLineagePath) && (null == targetEntityLineages || targetEntityLineages.isEmpty())) {
+
+                throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Er.....! Relation twin[%s]'s lineage not existed. check it please.", realTargetTwinCode));
+            }
+
+            //校验参数中目标孪生体和目标实体的血缘关系
+            if (null != relationTwinCode && !StringUtils.equals(relationTwinCode, realTargetTwinCode)) {
+
+                if (StringUtils.isNotBlank(targetEntityLineagePath)) {
+
+                    if (!StringUtils.contains(targetEntityLineagePath, "/" + relationTwinCode)) {
+
+                        throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Relation entity[%s]'s lineage[%s] not contains twin code[%s]. check it please.", relationEntityCode, targetEntityLineagePath, relationTwinCode));
+                    }
+                } else if (!targetEntityLineages.contains(relationTwinCode)) {
+
+                    throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, String.format("Relation entity[%s]'s lineage %s not contains twin code[%s]. check it please.", relationEntityCode, targetEntityLineages, relationTwinCode));
+                }
+            }
+
             //校验当前孪生体是否有这个关系
             final List<String> telas = targetEntityLineages;
             Optional<RelationshipDefinition> any = getTwinningDefinition().getEntityReferences().getReferences()
@@ -2036,6 +2115,21 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                         parentTargetTwinCode.set(targetTwinCode);
                         log.info("setRelationEntityCode relationCode={}, targetEntityLineagePath={}, targetTwinCode={}",relationCode, targetEntityLineagePath, targetTwinCode);
                         if (StringUtils.contains(targetEntityLineagePath, "/" + targetTwinCode)) {
+                            return true;
+
+                        if (!StringUtils.equals(relationCode, relationshipDefinition.getCode())) {
+
+                            return false;
+                        }
+
+                        String targetTwinCode = relationshipDefinition.getModelCode();
+                        if (StringUtils.contains(targetEntityLineagePath, "/" + targetTwinCode)) {
+
+                            return true;
+                        }
+
+                        if (null != telas && telas.contains(targetTwinCode)) {
+
                             return true;
                         }
 
@@ -2387,7 +2481,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "generateType", name = "生成方式: 1-数据驱动生成; 2-用户页面添加;", description = "生成方式: 1-数据驱动生成; 2-用户页面添加; ",
                     dataType = "INT", extraInfos = {"isRequired:false", "defaultValue:1"}) Integer generateType,
             @KLServiceParameter(code = "primaryEntityCode", name = "主实体code", description = "主实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String primaryEntityCode,
-            @KLServiceParameter(code = "secondaryEntityCode", name = "副实体code", description = "副实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String secondaryEntityCode
+            @KLServiceParameter(code = "secondaryEntityCode", name = "副实体code", description = "副实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String secondaryEntityCode,
+            @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:false"}) String userId,
+            @KLServiceParameter(code = "userName", name = "用户名称", description = "用户名称", dataType = "STRING", extraInfos = {"isRequired:false"}) String userName
     ) throws Exception {
         if (!ThreadLocalUtil.isDigitalTwinInfoIntact()) {
 
@@ -2475,6 +2571,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 //                    .relationName(relationName)
                     .lineagesPath(lineagesPathBuilder.toString())
                     .build();
+            if (StrUtil.isNotEmpty(userId)) {
+                digitalTwinEntity.setUserId(userId);
+            }
+            if (StrUtil.isNotEmpty(userName)) {
+                digitalTwinEntity.setUserName(userName);
+            }
             digitalTwinEntityMapper.save(digitalTwinEntity);
 
             // 融合实体入库
@@ -2498,10 +2600,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                             continue;
                         }
                         saveEntityRelation(entityId, entityCode, entityName, entityType, id, abilityCode, dateTime, relationCode, relationName);
+                        saveEntityRelation(entityId, entityCode, entityName, entityType, id, abilityCode, dateTime, relationCode, relationName, userId);
                     }
                 } else {
                     // organizationId为null 说明该实体为根节点组织实体
-                    saveEntityRelation(entityId, entityCode, entityName, entityType, organizationId, abilityCode, dateTime, relationCode, relationName);
+                    saveEntityRelation(entityId, entityCode, entityName, entityType, organizationId, abilityCode, dateTime, relationCode, relationName, userId);
                 }
                 // 实体code：实体基本信息（编码、名称、描述、组织树、血缘链）
                 Map<String, Object> baseInfo = getBaseInfo(entityCode, lineages);
@@ -2595,7 +2698,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     public void saveEntityRelation(String entityId, String entityCode, String entityName, Integer entityType, String organizationId,
-                                   String abilityCode, Date dateTime, String relationCode, String relationName) {
+                                   String abilityCode, Date dateTime, String relationCode, String relationName, String userId) {
         DigitalTwinEntityRelation entityRelation = entityRelationMapper.getEntityRelation(entityCode, abilityCode, organizationId);
         if (entityRelation == null) {
             entityRelation = new DigitalTwinEntityRelation();
@@ -2614,6 +2717,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     .setRelationName(relationName)
                     .setCreateTime(dateTime)
                     .setUpdateTime(dateTime);
+            if (StrUtil.isNotEmpty(userId)) {
+                entityRelation.setUserId(userId);
+            }
             entityRelationMapper.save(entityRelation);
         } else {
             log.warn("实体关系数据已存在 entityRelation = " + entityRelation);
@@ -3372,7 +3478,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     id = propertyDefinition.getId();
                 }
 
-                FieldDefinition fieldDefinition = new FieldDefinition(id, propertyCode, propertyDefinition.getName(), propertyDefinition.getDescription(), DataType.DATASET);
+                FieldDefinition fieldDefinition = new FieldDefinition(propertyDefinition.getId(), propertyCode, propertyDefinition.getName(), propertyDefinition.getDescription(), DataType.DATASET);
                 fieldDefinition.setExtraInfos(new TreeMap<>() {
                     {
                         put("category", propName2AspectCollection.get(propertyCode).getCategory());
@@ -3653,7 +3759,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         } else {
             for (Map.Entry<String, BaseAspectModel> aspectModelEntry : propName2AspectCollection.entrySet()) {
                 BaseAspectModel baseAspectModel = aspectModelEntry.getValue();
-                if (!"数据表".equals(baseAspectModel.getBaseModelDef().getCategory())){
+                if (!"数据表".equals(baseAspectModel.getBaseModelDef().getCategory())) {
                     continue;
                 }
                 DataTableModel aspectModel = (DataTableModel) baseAspectModel;
@@ -3718,7 +3824,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public void deleteTableByEntityCode(String abilityCode, String entityCode) {
         for (Map.Entry<String, BaseAspectModel> aspectModelEntry : propName2AspectCollection.entrySet()) {
             BaseAspectModel baseAspectModel = aspectModelEntry.getValue();
-            if (!"数据表".equals(baseAspectModel.getBaseModelDef().getCategory())){
+            if (!"数据表".equals(baseAspectModel.getBaseModelDef().getCategory())) {
                 continue;
             }
             DataTableModel aspectModel = (DataTableModel) baseAspectModel;

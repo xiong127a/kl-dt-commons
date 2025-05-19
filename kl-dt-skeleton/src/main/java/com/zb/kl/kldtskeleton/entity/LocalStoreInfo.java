@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -28,6 +29,8 @@ public class LocalStoreInfo implements Cloneable {
     private String twinCode;
 
     private String abilityCode;
+
+    private Map<String,Object> extraInfo;
 
     public boolean isIntact() {
 

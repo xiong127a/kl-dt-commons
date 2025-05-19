@@ -1,6 +1,9 @@
 package com.zb.kl.kldtconnector.llm;
 
+import cn.hutool.core.util.StrUtil;
+import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
@@ -8,7 +11,7 @@ import okhttp3.*;
 import okio.BufferedSource;
 import reactor.core.publisher.Flux;
 
-import javax.annotation.Resource;
+import jakarta.annotation.Resource;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -26,6 +29,7 @@ public class LlmServer {
     private OkHttpClient okHttpClient;
     @Resource
     private IgniteCacheAble igniteCacheAble;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     public LlmServer(String id, String dbType, LlmCustomParam customParam) {
         this.id = id;
@@ -35,29 +39,80 @@ public class LlmServer {
         this.okHttpClient = new OkHttpClient.Builder()
                 .connectionPool(new ConnectionPool(100, 5, TimeUnit.MINUTES)) // 设置连接池
                 .connectTimeout(30, TimeUnit.SECONDS) // 连接超时时间
-                .readTimeout(60, TimeUnit.SECONDS) // 读取超时时间
+                .readTimeout(300, TimeUnit.SECONDS) // 读取超时时间
                 .writeTimeout(60, TimeUnit.SECONDS) // 写入超时时间
                 .build();
 
+    }
+
+    private Request createLlmRequest(String urlString, Boolean streamFlag, String content) {
+        return createLlmRequest(urlString, streamFlag, content, null);
     }
 
     /**
      * 创建大模型数据源连接http请求
      * @param urlString
      * @param streamFlag 是否流式
-     * @param content {\"role\":\"user\",\"content\":\"" + content + "\"}
+     * @param content 格式：[{\"role\":\"user\",\"content\":\"" + content + "\"}]
      * @return
      */
-    private Request createLlmRequest(String urlString, Boolean streamFlag, String content) {
+    private Request createLlmRequest(String urlString, Boolean streamFlag, String content, String tools) {
         try {
             //默认为非流式
             if (streamFlag == null) {
                 streamFlag = false;
             }
-            String requestBody = String.format("{\"stream\": %b,\"temperature\": %s, \"top_p\": %s, \"max_tokens\": %s, \"model\": \"%s\", \"messages\": %s}",
-                    streamFlag, customParam.getTemperature(), customParam.getTopP(), customParam.getMaxTokens(), customParam.getModel(), content);
+
+            // 构建请求体，判断参数是否为空
+            StringBuilder requestBodyBuilder = new StringBuilder();
+            requestBodyBuilder.append("{\"stream\": ").append(streamFlag).append(", ");
+            if (StrUtil.isNotEmpty(customParam.getTemperature())) {
+                requestBodyBuilder.append("\"temperature\": ").append(customParam.getTemperature()).append(", ");
+            }
+            if (StrUtil.isNotEmpty(customParam.getTopP())) {
+                requestBodyBuilder.append("\"top_p\": ").append(customParam.getTopP()).append(", ");
+            }
+            if (StrUtil.isNotEmpty(customParam.getMaxTokens())) {
+                requestBodyBuilder.append("\"max_tokens\": ").append(customParam.getMaxTokens()).append(", ");
+            }
+            if (null != tools) {
+                requestBodyBuilder.append("\"tools\": ").append(tools).append(", ");
+            }
+            requestBodyBuilder.append("\"model\": \"").append(customParam.getModel()).append("\", ");
+            requestBodyBuilder.append("\"messages\": ").append(content).append("}");
+
+            String requestBody = requestBodyBuilder.toString();
             MediaType mediaType = MediaType.parse("application/json");
             RequestBody body = RequestBody.create(requestBody, mediaType);
+            log.info("createLlmRequest requestBody={}", requestBody);
+            return new Request.Builder()
+                    .url(urlString)
+                    .post(body)
+                    .addHeader("Content-Type", "application/json")
+                    .addHeader("Authorization", customParam.getSecretKey())
+                    .build();
+        } catch (Exception e) {
+            log.error("createLlmRequest error,e={}", e);
+            return null;
+        }
+    }
+
+    private Request createQWLlmRequest(String urlString, Boolean streamFlag, String content) {
+        try {
+            //默认为非流式
+//            if (streamFlag == null) {
+//                streamFlag = false;
+//            }
+
+            JSONObject jsonObject = JSON.parseObject(content);
+            // 添加上以后一直给函数调用建议
+//            jsonObject.put("stream", streamFlag);
+//            jsonObject.put("temperature", customParam.getTemperature());
+//            jsonObject.put("top_p", customParam.getTopP());
+//            jsonObject.put("max_tokens", customParam.getMaxTokens());
+            MediaType mediaType = MediaType.parse("application/json");
+            //RequestBody body = RequestBody.create(jsonObject.toJSONString(), mediaType);
+            RequestBody body = RequestBody.create(objectMapper.writeValueAsString(jsonObject), mediaType);
             return new Request.Builder()
                     .url(urlString)
                     .post(body)
@@ -71,6 +126,29 @@ public class LlmServer {
     }
 
     /**
+     * 构建大模型请求url
+     * @param host
+     * @param port
+     * @param path
+     * @return
+     */
+    private String buildChatUrlString(String host, Integer port, String path) {
+        String baseUrl;
+        // 判断是否以http://或https://开头，没有时默认使用http协议
+        if (host.startsWith("http://") || host.startsWith("https://")) {
+            baseUrl = host;
+        } else {
+            baseUrl = "http://" + host;
+        }
+        // 判断端口是否为空
+        if (port == null) {
+            return String.format("%s/%s", baseUrl, path);
+        } else {
+            return String.format("%s:%d/%s", baseUrl, port, path);
+        }
+    }
+
+    /**
      * 会话-非流式
      * @param content
      * @return
@@ -78,8 +156,13 @@ public class LlmServer {
     public String chatNoStream(String content) {
         JSONObject jsonObject;
 
-        //e.g. http://192.168.20.67:3000/v1/chat/completions
-        String chatUrlString = String.format("http://%s:%d/%s", customParam.getHost(), customParam.getPort(), customParam.getPath());
+        String chatUrlString;
+        String host = customParam.getHost();
+        Integer port = customParam.getPort();
+        String path = customParam.getPath();
+        chatUrlString = buildChatUrlString(host, port, path);
+        System.out.println(chatUrlString);
+
         //当前用户提问
 //        String currentUserContent = "{\"role\":\"user\",\"content\":\"" + content + "\"}";
         Request request = createLlmRequest(chatUrlString, false, content);
@@ -103,13 +186,51 @@ public class LlmServer {
     }
 
     /**
+     * 会话-非流式
+     * @param content
+     * @return
+     */
+    public JSONObject chatNoStreamOrigin(String content, String tools) {
+        JSONObject jsonObject;
+
+        String chatUrlString;
+        String host = customParam.getHost();
+        Integer port = customParam.getPort();
+        String path = customParam.getPath();
+        chatUrlString = buildChatUrlString(host, port, path);
+
+        //当前用户提问
+//        String currentUserContent = "{\"role\":\"user\",\"content\":\"" + content + "\"}";
+        Request request = createLlmRequest(chatUrlString, false, content, tools);
+        if (request == null) {
+            log.error("创建llm请求失败");
+            return null;
+        }
+        try (Response response = okHttpClient.newCall(request).execute()) {
+            if (response.isSuccessful()) {
+                String responseBody = response.body().string();
+                jsonObject = JSONObject.parseObject(responseBody);
+                return jsonObject;
+            } else {
+                return null;
+            }
+        } catch (Exception e) {
+            log.error("okHttpClient请求大模型异常,", e);
+            return null;
+        }
+    }
+
+    /**
      * 会话-流式
      * @param content
      * @return
      */
     public Flux<String> chatStream(String content) {
-        //e.g. http://192.168.20.67:3000/v1/chat/completions
-        String chatUrlString = String.format("http://%s:%d/%s", customParam.getHost(), customParam.getPort(), customParam.getPath());
+        String chatUrlString;
+        String host = customParam.getHost();
+        Integer port = customParam.getPort();
+        String path = customParam.getPath();
+        chatUrlString = buildChatUrlString(host, port, path);
 
         //当前用户提问
 //        String currentUserContent = "{\"role\":\"user\",\"content\":\"" + content + "\"}";

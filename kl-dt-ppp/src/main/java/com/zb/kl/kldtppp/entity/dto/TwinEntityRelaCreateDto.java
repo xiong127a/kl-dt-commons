@@ -1,7 +1,6 @@
 package com.zb.kl.kldtppp.entity.dto;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -17,22 +16,22 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Data
-@ApiModel(value = "创建孪生体实体关系表入参", description = "创建孪生体实体关系表入参")
+@Schema(title = "创建孪生体实体关系表入参", description = "创建孪生体实体关系表入参")
 public class TwinEntityRelaCreateDto implements Serializable {
 
-    @ApiModelProperty(value = "能力中心code")
+    @Schema(description = "能力中心code")
     private String abilityCode;
 
-    @ApiModelProperty(value = "孪生体code")
+    @Schema(description = "孪生体code")
     private String twinCode;
 
-    @ApiModelProperty(value = "要关联的孪生体code")
+    @Schema(description = "要关联的孪生体code")
     private String relaTwinCode;
 
-    @ApiModelProperty(value = "孪生体关联code,注意不是实体关联code")
+    @Schema(description = "孪生体关联code,注意不是实体关联code")
     private String twinRelationCode;
 
-    @ApiModelProperty(value = "孪生体关联属性列表")
+    @Schema(description = "孪生体关联属性列表")
     private List<TwinEntityRelaPropDto> relaPropList;
 
 }

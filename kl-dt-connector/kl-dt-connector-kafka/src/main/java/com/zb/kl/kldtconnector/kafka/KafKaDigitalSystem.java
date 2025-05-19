@@ -33,7 +33,7 @@ import java.util.concurrent.Executors;
                         @KLFieldDefinition(code = "kafkaMessage", name = "kafkaMessage", dataType = "STRING", ordinal = 0)
                 })
 })
-@KLDigitalSystem(name = "KAFKA")
+@KLDigitalSystem(code = "KAFKA")
 public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnParam> {
     private static final String KAFKA_MESSAGE_RECEIVED_EVENT = "EVENT_KafkaMessageReceivedEvent";
 
