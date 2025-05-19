@@ -21,6 +21,7 @@ import com.zb.kl.kldtskeleton.mapper.MagicAgentUserToolsMapper;
 import com.zb.kl.kldtskeleton.service.IMcpServerProvider;
 import com.zb.kl.kldtskeleton.skeleton.agent.toolservice.IMagicAgentUserToolsService;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
+import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import io.modelcontextprotocol.spec.McpSchema;
 import lombok.AccessLevel;
 import lombok.experimental.Accessors;
@@ -273,6 +274,15 @@ public class MagicDesk extends ToolAgent implements IMcpServerProvider {
     public McpSchema.CallToolResult executeTool(String toolCode, Map<String, Object> params) {
         McpSchema.CallToolResult result;
         try {
+            //先查询上级是否有该工具，有的话调用父类的executeTool
+            McpSchema.ListToolsResult superListToolsResult = super.listTools(ThreadLocalUtil.getEntityCode(), null);
+            if (null != superListToolsResult) {
+                boolean superMatch = superListToolsResult.tools().stream().anyMatch(tool -> tool.name().equalsIgnoreCase(toolCode));
+                if (superMatch) {
+                    return super.executeTool(toolCode, params);
+                }
+            }
+
             //@KLServiceParameter(code = "parms", name = "执行参数", description = "如:{\"toolId\":\"12\",\"par\":\"click\",\"val\":\"kl-dt-models\",\"dsc\":\"点击事件\"}", dataType = "JSON", extraInfos = {"isRequired: true"}) JSONObject parms
             JSONObject jsonObject = new JSONObject();
             // 先放入 toolId
