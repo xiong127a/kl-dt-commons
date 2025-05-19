@@ -57,7 +57,6 @@ import com.zb.kl.kldtskeleton.mapper.DigitalTwinMixEntityMapper;
 import com.zb.kl.kldtskeleton.service.*;
 import com.zb.kl.kldtskeleton.skeleton.option.DigitalTwinOption;
 import com.zb.kl.kldtskeleton.utils.*;
-import io.modelcontextprotocol.spec.McpSchema;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
@@ -230,7 +229,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
     private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool();
     private final TSDBPersistence tsdbPersistence = SpringContextUtil.getBean(TSDBPersistence.class);
-
     public DigitalTwin() {
     }
 
