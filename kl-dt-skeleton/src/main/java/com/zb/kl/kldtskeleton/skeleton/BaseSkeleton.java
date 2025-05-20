@@ -179,7 +179,7 @@ public abstract class BaseSkeleton implements AttrOptionDynamic {
                     handlers.put(serviceImplCode, handler);
                 }
             } catch (Exception e) {
-                log.error("Aspect model[aspectCode={}] handler[serviceCode={}] initialized failed.", getCode(), serviceImplCode);
+                log.error("Aspect model[aspectCode={}] handler[serviceCode={}] initialized failed.", getCode(), serviceImplCode, e);
             }
         });
 

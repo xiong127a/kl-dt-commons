@@ -2,6 +2,8 @@ package com.zb.kl.kldtskeleton.utils;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.Marker;
+import org.slf4j.MDC;
 
 /**
  *
@@ -15,16 +17,16 @@ public final class LoggerUtils {
   private LoggerUtils() {
   }
 
-  public static Logger getScriptLogger(Class<?> logClass) {
+  public static JsLogger getScriptLogger(Class<?> logClass) {
 
     return getScriptLogger(logClass.getName());
   }
 
-  public static Logger getScriptLogger(String logName) {
+  public static JsLogger getScriptLogger(String logName) {
 
     String effectiveLogName = String.format("%s.%s", "script", logName);
 
-    return LoggerFactory.getLogger(effectiveLogName);
+    return new JsLogger(LoggerFactory.getLogger(effectiveLogName));
   }
 
 }
