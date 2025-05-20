@@ -4,7 +4,6 @@ import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
@@ -235,15 +234,15 @@ public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
             @KLServiceParameter(code = "userId", name = "userId", dataType = "STRING") String userId
     ) {
-        List<Map<String, String>> mcps = getMcps();
+        List<JSONObject> mcps = getMcps();
         if (mcps == null) return null;
 
         AtomicReference<McpSchema.ListToolsResult> result = new AtomicReference<>();
         CountDownLatch count = new CountDownLatch(1);
         fixedThreadPool.execute(() -> {
-            for (Map<String, String> urlMap : mcps) {
+            for (JSONObject jsonObject : mcps) {
 
-                var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl(urlMap.get("url")));
+                var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl(jsonObject.getString("url")));
                 try (var client = McpClient.sync(transport).build()) {
                     client.initialize();
 
@@ -277,22 +276,19 @@ public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
     }
 
     @Nullable
-    private List<Map<String, String>> getMcps() {
-        LLMConfiguration configuration = llmConfigurationMapper.getConfigurationByEntityId(ThreadLocalUtil.getEntityCode());
+    private List<JSONObject> getMcps() {
+        LLMConfiguration configuration = llmConfigurationMapper.getConfigurationByEntityCode(ThreadLocalUtil.getEntityCode());
         if (null == configuration || null == configuration.getSettingInfo()) {
             log.error("实体[entityCode={}]配置表信息为空，请检查程序", ThreadLocalUtil.getEntityCode());
             return null;
         }
 
-        Map<String, Object> setting;
         try {
-            setting = objectMapper.readValue(configuration.getSettingInfo(), new TypeReference<>() {
-            });
-        } catch (JsonProcessingException e) {
+            DataSet settingInfo = DataSet.fromJSON(new JSONObject(configuration.getSettingInfo()));
+            return (List<JSONObject>) settingInfo.getFirstRow().getValue("mcp");
+        } catch (Exception e) {
             throw new RuntimeException(e);
         }
-
-        return (List<Map<String, String>>) setting.get("mcp");
     }
 
     @KLServiceDefinition(code = "executeTool", name = "查询工具列表", description = "查询工具列表")
@@ -312,10 +308,10 @@ public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
 
         CountDownLatch count = new CountDownLatch(1);
         AtomicReference<McpSchema.CallToolResult> result = new AtomicReference<>();
-        List<Map<String, String>> mcps = getMcps();
+        List<JSONObject> mcps = getMcps();
         fixedThreadPool.execute(() -> {
-            for (Map<String, String> mcp : mcps) {
-                var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl(mcp.get("url")));
+            for (JSONObject jsonObject : mcps) {
+                var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl(jsonObject.getString("url")));
                 try (var client = McpClient.sync(transport).build()) {
                     client.initialize();
 
