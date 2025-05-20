@@ -13,7 +13,7 @@ import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.entity.MagicAgentUserTools;
 import com.zb.kl.kldtcommons.entity.vo.MagicAgentUserToolsVo;
 import com.zb.kl.kldtmetadata.metadata.AiToolsDefinition;
-import com.zb.kl.kldtmetadata.metadata.ServiceImplementationDefinition;
+import com.zb.kl.kldtmetadata.metadata.AiToolsServiceDefinition;
 import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtskeleton.common.PageInfo;
 import com.zb.kl.kldtskeleton.mapper.MagicAgentUserToolsMapper;
@@ -111,14 +111,17 @@ public class MagicAgentUserToolsServiceImpl extends ServiceImpl<MagicAgentUserTo
         try {
             String respStr = HttpUtil.get(url);
             if (StrUtil.isNotEmpty(respStr)) {
-                JSONObject respObj = new JSONObject(respStr);
-                int code = respObj.getInt("code");
+                com.alibaba.fastjson.JSONObject jsonObject = JSON.parseObject(respStr);
+                int code = jsonObject.getInteger("code");
                 if (code == 0) {
-                    String dataStr = respObj.getString("data");
-                    List<AiToolsDefinition> aiToolsDefinitions = JSON.parseArray(dataStr, AiToolsDefinition.class);
+                    List<AiToolsDefinition> aiToolsDefinitions = JSON.parseArray(jsonObject.getString("data"), AiToolsDefinition.class);
                     if (aiToolsDefinitions != null && !aiToolsDefinitions.isEmpty()) {
                         AiToolsDefinition aiToolsDefinition = aiToolsDefinitions.get(0);
-                        for (ServiceImplementationDefinition service : aiToolsDefinition.getServiceImplementations()) {
+                        for (AiToolsServiceDefinition service : aiToolsDefinition.getAiToolsServices()) {
+                            //不可见时跳过
+                            if (!service.getVisibleFlag()){
+                                continue;
+                            }
                             MagicAgentUserToolsVo magicAgentUserTools = new MagicAgentUserToolsVo();
                             magicAgentUserTools.setToolCode(service.getCode());
                             magicAgentUserTools.setToolName(service.getName());
