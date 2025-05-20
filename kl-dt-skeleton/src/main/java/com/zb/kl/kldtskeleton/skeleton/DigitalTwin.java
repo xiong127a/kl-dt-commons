@@ -431,6 +431,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      */
     private static boolean isExistEntityCode(String relationCode, List<AssociationEntity> associationEntities, String entityCode) {
         boolean isExistEntityCode = false;
+        if(associationEntities == null){
+            return true;
+        }
         for(AssociationEntity associationEntity : associationEntities){
             if(relationCode.equals(associationEntity.getRelationCode())){
                 for(AssociationEntity.RelatedEntity relatedEntity : associationEntity.getRelatedEntities()){
