@@ -21,7 +21,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @Data
 @Builder
-@TableName("builder_twinning")
+@TableName(value = "builder_twinning", autoResultMap = true)
 public class BuilderTwinning {
 
     private static final long serialVersionUID = 1L;
