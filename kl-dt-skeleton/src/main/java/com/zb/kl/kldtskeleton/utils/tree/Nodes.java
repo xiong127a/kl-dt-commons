@@ -1,20 +1,17 @@
 package com.zb.kl.kldtskeleton.utils.tree;
 
-import cn.hutool.core.bean.BeanUtil;
 import com.alibaba.fastjson.JSONObject;
-import io.swagger.annotations.ApiModel;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import lombok.experimental.Accessors;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 @ToString
 @Builder
 @Data
 @Accessors(chain = true)
-@ApiModel(value = "树形节点对象",description = "树形节点对象")
+@Schema(title = "树形节点对象")
 public class Nodes implements TreeNodes<Nodes> {
         private String id;
         private String parentId;
