@@ -41,6 +41,8 @@ public final class DataSchemaDefinitionFactory {
     public static final String TWIN_ENTITY_SERVICE_EVENT = "twinEntityServiceEvent";
     public static final String TWIN_ENTITY_LIFE_CYCLE_EVENT = "twinEntityLifeCycleEvent";
 
+    public static final String TWIN_ENTITY_ADD_OR_REMOVE_EVENT = "twinEntityAddOrRemoveEvent";
+
     public static final String ABILITY_ENTITY = "abilityEntity";
 
     private static final Map<String, DataSchemaDefinition> DATA_SCHEMA_DEFINITION_MAP = new HashMap<>();

@@ -933,6 +933,28 @@ public class DigitalTwinEntityService extends ResourceModel {
                     continue;
                 }
 
+                List<DigitalTwinEntityRelation> list = entityRelationMapper.getTwinEntityByEntityType(entity.getAbilityCode(), 1, null);
+                if (list.isEmpty()) {
+                    return false;
+                }
+                Set<String> idSet = new HashSet<>();
+                buildChileTreeByRelation(entity.getId(), list, idSet);
+                if (!idSet.isEmpty()) {
+                    if (entityRelationMapper.countTwinEntityByRelation(new ArrayList<>(idSet)) > 0L) {
+                        return false;
+                    }
+                }
+                //判断要删除的节点下是否还有元素
+                DigitalTwinEntity twinEntity=new DigitalTwinEntity();
+                twinEntity.setEntityType(1);
+                idSet.add(entity.getId());
+                twinEntity.setOrgIds(new ArrayList<>(idSet));
+                Long countPage = entityRelationMapper.countPage(twinEntity);
+                if(countPage>0){
+                    log.error("该组织下还有实体元素，故不允许删除!");
+                    throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "该组织下还有实体元素，故不允许删除!");
+                }
+
                 DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(entity.getTwinCode());
                 if (digitalTwin == null) {
                     log.error("deleteEntity The twin entityCode={}，digitalTwin={} nonexistence", entityCode, entity.getTwinCode());

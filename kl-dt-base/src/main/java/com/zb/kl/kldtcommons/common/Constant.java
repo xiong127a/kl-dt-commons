@@ -74,6 +74,9 @@ public class Constant {
     // 孪生体实体生命周期事件
     public static final String DIGITAL_TWIN_ENTITY_LIFE_CYCLE_EVENT = "EVENT_digitalTwinEntityLifeCycle";
 
+    // 孪生体实体事件
+    public static final String ORGANIZATION_SUBENTITY_CHANGED_EVENT = "EVENT_addOrgEntity";
+
     public static final String ORGANIZATION = "DT_organization";
 
     public static final String REF_entity_belong_org = "REF_entity_belong_org";
