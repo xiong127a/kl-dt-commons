@@ -11,6 +11,7 @@ import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.entity.AssociationEntity;
 import com.zb.kl.kldtskeleton.service.IServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
+//import com.zb.kl.kldtskeleton.utils.JsLogger;
 import com.zb.kl.kldtskeleton.utils.LoggerUtils;
 import org.mozilla.javascript.Context;
 import org.mozilla.javascript.Scriptable;
@@ -29,7 +30,7 @@ import java.util.Map;
  */
 public abstract class AbstractServiceHandler implements IServiceHandler {
     private static final Logger LOG = LoggerFactory.getLogger(AbstractServiceHandler.class);
-    private static final Logger SCRIPT_LOG = LoggerUtils.getScriptLogger(AbstractServiceHandler.class);
+    private static final Logger SCRIPT_LOG = LoggerUtils.getScriptLogger(AbstractServiceHandler.class).getNativeLogger();
 
     private ServiceDefinition serviceDef;
 
