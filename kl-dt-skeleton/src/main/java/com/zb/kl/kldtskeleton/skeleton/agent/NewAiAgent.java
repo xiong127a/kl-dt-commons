@@ -301,7 +301,7 @@ public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
     public McpSchema.CallToolResult executeTool(
             @KLServiceParameter(code = "toolCode", name = "toolCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String toolCode,
             @KLServiceParameter(code = "params", name = "params", dataType = "MAP") Map<String, Object> params
-    ) {
+    ) throws Exception {
         McpSchema.ListToolsResult superListToolsResult = super.listTools(ThreadLocalUtil.getEntityCode(), null);
         if (null != superListToolsResult) {
             boolean superMatch = superListToolsResult.tools().stream().anyMatch(tool -> tool.name().equalsIgnoreCase(toolCode));

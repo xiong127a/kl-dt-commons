@@ -19,6 +19,7 @@ import com.zb.kl.kldtskeleton.mapper.MagicAgentUserToolsMapper;
 import com.zb.kl.kldtskeleton.service.IMcpServerProvider;
 import com.zb.kl.kldtskeleton.skeleton.agent.toolservice.IMagicAgentUserToolsService;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
+import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import io.modelcontextprotocol.spec.McpSchema;
 import lombok.AccessLevel;
 import lombok.experimental.Accessors;
@@ -199,10 +200,17 @@ public class MagicDesk extends ToolAgent implements IMcpServerProvider {
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
             @KLServiceParameter(code = "userId", name = "userId", dataType = "STRING") String userId
     ){
+
+        List<McpSchema.Tool> allToolsList = new ArrayList<>();
+
+        //查询上级的工具列表
+        McpSchema.ListToolsResult superListTools = super.listTools(ThreadLocalUtil.getEntityCode(), null);
+        allToolsList.addAll(superListTools.tools());
+
         //根据实体code和用户id查询工具
         List<MagicAgentUserTools> magicAgentUserToolsList = SpringContextUtil.getBean(MagicAgentUserToolsMapper.class).selectByEntityCodeAndUserId(entityCode, userId);
 
-        List<McpSchema.Tool> tools = new ArrayList<>();
+        List<McpSchema.Tool> magicAgentTools = new ArrayList<>();
         for (MagicAgentUserTools magicAgentUserTools : magicAgentUserToolsList) {
             String toolCode = magicAgentUserTools.getToolCode();
             String toolId = magicAgentUserTools.getToolId();
@@ -229,13 +237,13 @@ public class MagicDesk extends ToolAgent implements IMcpServerProvider {
 
             // 创建 MCP Tool 对象并加入列表
             McpSchema.Tool tool = new McpSchema.Tool(toolId, toolDescription, inputSchema);
-            tools.add(tool);
+            magicAgentTools.add(tool);
         }
 
+        allToolsList.addAll(magicAgentTools);
+
         // 将 ListToolsResult 转换为 JSON 格式
-        McpSchema.ListToolsResult listToolsResult = new McpSchema.ListToolsResult(tools, null);
-        //return APIResponse.success(listToolsResult);
-        return listToolsResult;
+        return new McpSchema.ListToolsResult(allToolsList, null);
     }
 
     private McpSchema.JsonSchema buildInputSchema(List<Map<String, String>> parameters) {
@@ -270,6 +278,15 @@ public class MagicDesk extends ToolAgent implements IMcpServerProvider {
     public McpSchema.CallToolResult executeTool(String toolCode, Map<String, Object> params) {
         McpSchema.CallToolResult result;
         try {
+            //先查询上级是否有该工具，有的话调用父类的executeTool
+            McpSchema.ListToolsResult superListToolsResult = super.listTools(ThreadLocalUtil.getEntityCode(), null);
+            if (null != superListToolsResult) {
+                boolean superMatch = superListToolsResult.tools().stream().anyMatch(tool -> tool.name().equalsIgnoreCase(toolCode));
+                if (superMatch) {
+                    return super.executeTool(toolCode, params);
+                }
+            }
+
             //@KLServiceParameter(code = "parms", name = "执行参数", description = "如:{\"toolId\":\"12\",\"par\":\"click\",\"val\":\"kl-dt-models\",\"dsc\":\"点击事件\"}", dataType = "JSON", extraInfos = {"isRequired: true"}) JSONObject parms
             JSONObject jsonObject = new JSONObject();
             // 先放入 toolId
