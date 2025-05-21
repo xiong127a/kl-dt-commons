@@ -56,7 +56,7 @@ import static com.zb.kl.kldtskeleton.utils.tree.CompleteTreeUtils.*;
                 modelId = "DigitalTwin", modelCode = "DigitalTwin", modelName = "对象", modelType = ModelType.DigitalTwin,
                 memberName = "组织包含某些实体", memberType = MemberType.Relation, relationshipType = RelationshipType.ASSOCIATION, sourceCode = "DT_organization", sourceType = OriginType.Builtin),
 })
-@KLDigitalTwin(name = "组织", code = "DT_organization", description = "组织孪生体")
+@KLDigitalTwin(id = "a2c8d521d473471ba2aece630b8e9845", name = "组织", code = "DT_organization", description = "组织孪生体")
 public class OrganizationModel extends DigitalTwin {
 
     private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);

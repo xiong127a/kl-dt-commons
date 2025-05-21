@@ -15,6 +15,8 @@ import java.lang.annotation.Target;
 @KLModel
 public @interface KLDigitalTwin {
 
+    @AliasFor(annotation = KLModel.class)
+    String id() default "";
     @AliasFor(annotation = KLModel.class, attribute = "value")
     String value() default "";
     @AliasFor(annotation = KLModel.class, attribute = "code")

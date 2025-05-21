@@ -8,7 +8,7 @@ import java.lang.annotation.*;
 @Retention(RetentionPolicy.RUNTIME)
 @Inherited
 public @interface KLModel {
-
+    String id() default "";
     @AliasFor("code")
     String value() default "";
     @AliasFor("value")

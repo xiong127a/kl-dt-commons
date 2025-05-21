@@ -142,7 +142,7 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             baseModelDefinition.setCode(code);
             baseModelDefinition.setName(StrUtil.isNotEmpty(annotation.name()) ? annotation.name() : code);
             baseModelDefinition.setDescription(annotation.description());
-            baseModelDefinition.setId(code);
+            baseModelDefinition.setId(StrUtil.isNotEmpty(annotation.id()) ? annotation.id() : code);
         }
     }
 
