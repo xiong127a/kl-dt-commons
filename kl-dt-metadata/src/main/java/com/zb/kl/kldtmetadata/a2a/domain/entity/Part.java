@@ -8,7 +8,6 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
-import javax.validation.constraints.NotBlank;
 import java.io.Serializable;
 import java.util.Map;
 
@@ -32,8 +31,8 @@ import java.util.Map;
 @AllArgsConstructor
 @Data
 public class Part implements Serializable {
-    @NotBlank
-    protected String type;
+//    @NotBlank
+//    protected String type;
     @Nullable
     protected Map<String, Object> metadata;
 }

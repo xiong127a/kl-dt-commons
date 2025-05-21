@@ -62,6 +62,31 @@ public class InMemoryTaskManager extends AbstractTaskManager {
 
     @Override
     public Flux<StreamData> onSendTaskSubscribe(SendTaskStreamingRequest request) {
+        log.debug("onSendTaskSubscribe request: {}", request);
+        TaskSendParams ps = request.getParams();
+        String taskId = ps.getId();
+
+        // 1. check
+        JsonRpcResponse<Object> error = this.validRequest(request);
+        if (error != null) {
+//            return new SendTaskResponse(request.getId(), error.getError());
+        }
+        // 2. check and set pushNotification
+        if (ps.getPushNotification() != null) {
+            boolean verified = this.verifyPushNotificationInfo(ps.getPushNotification());
+            if (!verified) {
+//                return new SendTaskResponse(request.getId(), new InvalidParamsError("Push notification URL is invalid"));
+            }
+        }
+
+        // 3. save
+        this.upsertTask(ps);
+        Task taskWorking = this.updateStore(taskId, new TaskStatus(TaskState.WORKING), null);
+        this.sendTaskNotification(taskWorking);
+
+        // 4. init event queue
+        this.initEventQueue(taskId, false);
+
         return agentInvoker.invokeStream(request);
 
         /*return Mono.fromCallable(() -> {

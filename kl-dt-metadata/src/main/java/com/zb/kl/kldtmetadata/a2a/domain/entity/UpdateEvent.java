@@ -15,7 +15,7 @@ import java.util.Map;
 @JsonTypeInfo(
         use = JsonTypeInfo.Id.NAME,
         include = JsonTypeInfo.As.PROPERTY,
-        property = "_type"
+        property = "type"
 )
 @JsonSubTypes({
         @JsonSubTypes.Type(value = TaskStatusUpdateEvent.class, name = "status"),

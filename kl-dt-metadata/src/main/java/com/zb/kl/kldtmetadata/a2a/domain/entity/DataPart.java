@@ -9,7 +9,7 @@ import java.io.Serializable;
 import java.util.Map;
 
 /**
- * 
+ *
  */
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = true)
@@ -19,11 +19,12 @@ public class DataPart extends Part implements Serializable {
     private Map<String, Object> data;
 
     public DataPart() {
-        super.setType("data");
+//        super.setType("data");
     }
 
     public DataPart(String type, Map<String, Object> metadata, Map<String, Object> data) {
-        super(type, metadata);
+//        super(type, metadata);
+        super(metadata);
         this.data = data;
     }
 }
