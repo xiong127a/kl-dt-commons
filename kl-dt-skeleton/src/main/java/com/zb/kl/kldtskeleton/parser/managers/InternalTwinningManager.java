@@ -58,6 +58,7 @@ public class InternalTwinningManager extends InternalModelManager<String, Twinni
         List<TwinningDefinition> internalShapes = internalTwinningParser.createInternalShapes(KLDigitalTwin.class);
         for (TwinningDefinition def : internalShapes) {
             this.put(def.getCode(), def);
+            this.put(def.getId(), def);
         }
         // 内置孪生体模型全部构建并缓存
         Map<String, TwinningDefinition> postBuildMap = new HashMap<>();
