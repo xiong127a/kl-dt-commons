@@ -95,8 +95,8 @@ public class TwinningDefinition extends BaseModelDefinition {
         Set<String> collectRelationshipSet = references.stream().map(RelationshipDefinition::getModelCode).collect(Collectors.toSet());
         if (!references.isEmpty()) {
             references.parallelStream().forEachOrdered(e -> {
-                e.setSourceType(OriginType.UserDef.name());
-                e.setSourceCode(model.getCode());
+//                e.setSourceType(OriginType.UserDef.name());
+//                e.setSourceCode(model.getCode());
                 model.getEntityReferences().getReferences().add(e);
             });
         }
@@ -185,8 +185,8 @@ public class TwinningDefinition extends BaseModelDefinition {
             List<EventDefinition> eventDefinitions = this.getEvents();
             if (null != eventDefinitions && !eventDefinitions.isEmpty()) {
                 eventDefinitions.parallelStream().forEachOrdered(prop -> {
-                    prop.setSourceCode(model.getCode());
-                    prop.setSourceType(OriginType.UserDef.name());
+//                    prop.setSourceCode(model.getCode());
+//                    prop.setSourceType(OriginType.UserDef.name());
                     model.getEvents().add(prop);
                 });
             }
