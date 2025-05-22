@@ -25,17 +25,15 @@ import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
-import org.springframework.context.annotation.Lazy;
-import org.springframework.stereotype.Component;
-
 import java.util.*;
 
 /**
  * MagicDesk智能体提供的服务
  * 接口说明见：https://docs.qq.com/sheet/DWFZCdE94T1FOQktQ?electronTabTitle=%E6%99%BA%E8%83%BD%E4%BD%93%E5%B9%B3%E5%8F%B0%E6%8E%A5%E5%8F%A3&isOfflineNewFileFlag=true&tab=y77dy9
+ * 获取该实例方法：MagicAgent magicAgent = (MagicAgent) DigitalTwinManager.getInstance().getEntity("MagicAgent");
  */
-@Lazy
-@Component
+/*@Lazy
+@Component*/
 @Slf4j
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
@@ -45,7 +43,7 @@ public class MagicAgent extends ToolAgent {
     private static final IMagicAgentUserToolsService magicAgentUserToolsService = SpringContextUtil.getBean(IMagicAgentUserToolsService.class);
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    static final String NAME = "MagicDesk";
+    static final String NAME = "MagicAgent";
     static final String DESCRIPTION = """
                   将本地电脑上录制的鼠标和键盘的操作进行回放执行,可传递参数,将录制的点击事件、输入内容修改后作为参数传入,通过计算机视觉将修改的参数执行,
                   如录制时输入的内容为aaa,参数传递的是bbb，则回放执行时会输入bbb
