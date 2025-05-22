@@ -1,20 +1,17 @@
 package com.zb.kl.kldtskeleton.aitools;
 
-import org.json.JSONObject;
+import com.zb.kl.kldtcommons.entity.dto.aitools.*;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLAiToolDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLAiTools;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
 import com.zb.kl.kldtskeleton.aitools.utils.*;
 import com.zb.kl.kldtskeleton.skeleton.AiToolsModel;
-import com.zb.kl.kldtcommons.entity.dto.aitools.MagicAgentToolResult;
-import com.zb.kl.kldtcommons.entity.dto.aitools.MagicAgentToolEnhancedResult;
-import com.zb.kl.kldtcommons.entity.dto.aitools.BrowserUseResult;
-import com.zb.kl.kldtcommons.entity.dto.aitools.FileSaverResult;
-import com.zb.kl.kldtcommons.entity.dto.aitools.BaiduSearchResult;
-import com.zb.kl.kldtcommons.entity.dto.aitools.TerminateResult;
+import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.util.List;
 
 /**
  * AI 工具类
@@ -159,6 +156,80 @@ public class AiToolsServices extends AiToolsModel {
         BrowserUseResult toolResult = new BrowserUseResult();
         toolResult.setOutput(result);
         return toolResult;
+    }
+
+    private static final String PLANNING_TOOL_DESCRIPTION = "A planning tool that allows the agent to create and manage plans for solving complex tasks.The tool provides functionality for creating plans, updating plan steps, and tracking progress.";
+    private static final String PLANNING_TOOL_PARAMETERS = """
+        {
+            "type": "object",
+            "properties": {
+                "command": {
+                    "description": "The command to execute. Available commands: create, update, list, get, setActive, markStep, delete.",
+                    "enum": [
+                        "create",
+                        "update",
+                        "list",
+                        "get",
+                        "setActive",
+                        "markStep",
+                        "delete"
+                    ],
+                    "type": "string"
+                },
+                "planId": {
+                    "description": "Unique identifier for the plan. Required for create, update, setActive, and delete commands. Optional for get and markStep (uses active plan if not specified).",
+                    "type": "string"
+                },
+                "title": {
+                    "description": "Title for the plan. Required for create command, optional for update command.",
+                    "type": "string"
+                },
+                "steps": {
+                    "description": "List of plan steps. Required for create command, optional for update command.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "stepIndex": {
+                    "description": "Index of the step to update (0-based). Required for markStep command.",
+                    "type": "integer"
+                },
+                "stepStatus": {
+                    "description": "Status to set for a step. Used with markStep command.",
+                    "enum": ["not_started", "in_progress", "completed", "blocked"],
+                    "type": "string"
+                },
+                "stepNotes": {
+                    "description": "Additional notes for a step. Optional for markStep command.",
+                    "type": "string"
+                }
+            },
+            "required": ["command"],
+            "additionalProperties": false
+        }
+            """;
+
+    /**
+     * 调用planning工具
+     * @return
+     * @throws Exception
+     */
+    @KLAiToolDefinition(code = "planning", name = "planning工具", serviceType = "1", description = PLANNING_TOOL_DESCRIPTION, parameters = PLANNING_TOOL_PARAMETERS)
+    @KLServiceResult(code = "result", name = "执行结果,json字符串", description = "执行结果,json字符串", dataType = "STRING")
+    public PlanningResult planning(
+            @KLServiceParameter(code = "command", name = "command", description = "The command to execute. Available commands: create, update, list, get, setActive, markStep, delete.", dataType = "STRING", extraInfos = {"isRequired: true"}) final String command,
+            @KLServiceParameter(code = "planId", name = "planId", description = "Unique identifier for the plan. Required for create, update, setActive, and delete commands. Optional for get and markStep (uses active plan if not specified).", dataType = "STRING") final String planId,
+            @KLServiceParameter(code = "title", name = "title", description = "Title for the plan. Required for create command, optional for update command.", dataType = "STRING") final String title,
+            @KLServiceParameter(code = "steps", name = "steps", description = "List of plan steps. Required for create command, optional for update command.", dataType = "STRING_ARRAY") final List<String> steps,
+            @KLServiceParameter(code = "stepIndex", name = "stepIndex", description = "Index of the step to update (0-based). Required for markStep command.", dataType = "INT") final Integer stepIndex,
+            @KLServiceParameter(code = "stepStatus", name = "stepStatus", description = "Status to set for a step. Used with markStep command.", dataType = "STRING") final String stepStatus,
+            @KLServiceParameter(code = "stepNotes", name = "stepNotes", description = "Additional notes for a step. Optional for markStep command.", dataType = "STRING") final String stepNotes
+    ) throws Exception {
+        String result = PlanningToolUtils.invokePlanningTool(command, planId, title, steps, stepIndex, stepStatus, stepNotes);
+        PlanningResult planningResult = new PlanningResult();
+        planningResult.setOutput(result);
+        return planningResult;
     }
 
     /**

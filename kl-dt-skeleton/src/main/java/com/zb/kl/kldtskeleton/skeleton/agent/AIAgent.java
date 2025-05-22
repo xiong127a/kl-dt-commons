@@ -425,33 +425,11 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         if (null != threadId) {
             this.threadCancelMap.remove(threadId);
         }
-        sink.tryEmitNext(msg);
-        sink.tryEmitComplete();
+        if (null != sink) {
+            sink.tryEmitNext(msg);
+            sink.tryEmitComplete();
+        }
         log.warn("任务处理中断结束，智能体置为空闲状态。");
-    }
-
-    // TODO
-    public void addTask(String task, String userId, String sessionId, DataSet settingInfo,
-                        List<Map<String, Object>> toolsList, Sinks.Many<String> eventSink, List<QASingle> finalMemoryList) {
-        List<QASingle> requestMemoryList = new ArrayList<>();
-        try {
-//            react(task, settingInfo, requestMemoryList, toolsList, eventSink);
-        } catch (Exception e) {
-            log.error("reAct出错", e);
-//            interruptExecutionReturn(eventSink, "reAct出错\\n");
-            try {
-                saveSession(task, userId, sessionId, finalMemoryList);
-            } catch (Exception e1) {
-                log.error("保存会话失败", e1);
-            }
-            throw e;
-        }
-        try {
-            saveSession(task, userId, sessionId, finalMemoryList);
-        } catch (Exception e) {
-            log.error("保存会话失败", e);
-        }
-
     }
 
     Object run(DataSet settingInfo, QASingle qaSingle) {

@@ -22,14 +22,14 @@ import java.util.List;
  * @description
  **/
 @Component
-public class NewAiAgentInvoker implements AgentInvoker {
-    private DigitalTwin newAiAgent;
+public class AIAgentInvoker implements AgentInvoker {
+    private DigitalTwin aiAgent;
 
     @Override
     public Mono<List<Artifact>> invoke(SendTaskRequest request) {
         String userQuery = this.extractUserQuery(request.getParams());
-        if (null == newAiAgent) {
-            newAiAgent = DigitalTwinManager.getInstance().getEntity("NewAiAgent");
+        if (null == aiAgent) {
+            aiAgent = DigitalTwinManager.getInstance().getEntity("AIAgent");
         }
 
         KVCollection kvCollection = new KVCollection();
@@ -38,7 +38,7 @@ public class NewAiAgentInvoker implements AgentInvoker {
         kvCollection.put("sessionId", new BasicString("sessionId"));
 
         try {
-            Mono<String> executeResult = (Mono<String>) newAiAgent.executeService("executeTaskBlock", kvCollection);
+            Mono<String> executeResult = (Mono<String>) aiAgent.executeService("executeTaskBlock", kvCollection);
             return executeResult.map(text -> {
                 Artifact artifact = Artifact.builder().name("answer").parts(List.of(new TextPart(text))).build();
                 return List.of(artifact);
@@ -52,8 +52,8 @@ public class NewAiAgentInvoker implements AgentInvoker {
     @Override
     public Flux<StreamData> invokeStream(SendTaskStreamingRequest request) {
         String userQuery = this.extractUserQuery(request.getParams());
-        if (null == newAiAgent) {
-            newAiAgent = DigitalTwinManager.getInstance().getEntity("NewAiAgent");
+        if (null == aiAgent) {
+            aiAgent = DigitalTwinManager.getInstance().getEntity("AIAgent");
         }
 
         KVCollection kvCollection = new KVCollection();
@@ -62,7 +62,7 @@ public class NewAiAgentInvoker implements AgentInvoker {
         kvCollection.put("sessionId", new BasicString("sessionId"));
 
         try {
-            Flux<String> executeResult = (Flux<String>) newAiAgent.executeService("executeTask", kvCollection);
+            Flux<String> executeResult = (Flux<String>) aiAgent.executeService("executeTask", kvCollection);
             return executeResult .map(text -> {
                         Message message = Message.builder().role(Role.AGENT).parts(List.of(new TextPart(text))).build();
                         return StreamData.builder().state(TaskState.WORKING).message(message).endStream(false).build();

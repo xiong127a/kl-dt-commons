@@ -17,11 +17,10 @@ import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.entity.AgentState;
 import com.zb.kl.kldtskeleton.llm.Message;
-import com.zb.kl.kldtskeleton.llm.tool.QASingle;
 import com.zb.kl.kldtskeleton.managers.AiToolsManager;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.skeleton.AiToolsModel;
-import com.zb.kl.kldtskeleton.skeleton.agent.AIAgent;
+import com.zb.kl.kldtskeleton.skeleton.agent.ToolAgent;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.Data;
 import lombok.Getter;
@@ -315,8 +314,8 @@ public class PlanningToolUtils {
         return repeated.toString();
     }
 
-    public void execute(String task, String userId, String sessionId, DataSet settingInfo, List<Map<String, Object>> toolsList,
-                        Sinks.Many<String> eventSink, List<QASingle> finalMemoryList, AIAgent aiAgent) {
+    public void execute(String task, String userId, String sessionId, DataSet settingInfo,
+                        Sinks.Many<String> eventSink, ToolAgent toolAgent) {
         try {
             if (task != null && !task.isEmpty()) {
                 activePlanId = "plan_" + System.currentTimeMillis() / 1000;
@@ -342,15 +341,15 @@ public class PlanningToolUtils {
                     if (null != eventSink) eventSink.tryEmitNext("没有计划可执行");
                     break;
                 }
-                String stepResult = executeStep(aiAgent, stepInfo, userId, sessionId, settingInfo, toolsList, eventSink, finalMemoryList);
+                String stepResult = executeStep(toolAgent, stepInfo, userId, sessionId, settingInfo, eventSink);
                 if (null != eventSink) eventSink.tryEmitNext(stepResult.replace("\n", "\\n"));
             }
 
             if (null != eventSink) eventSink.tryEmitComplete();
-            aiAgent.setAgentState(AgentState.IDLE);
+            toolAgent.setAgentState(AgentState.IDLE);
         } catch (Exception e) {
             log.error("Error in PlanningFlow", e);
-            if (null != eventSink) aiAgent.interruptExecutionReturn(eventSink, e.getMessage(),sessionId);
+            if (null != eventSink) toolAgent.interruptExecutionReturn(eventSink, e.getMessage(), sessionId);
         }
     }
 
@@ -382,8 +381,8 @@ public class PlanningToolUtils {
         }
     }
 
-    public String executeStep(AIAgent aiAgent, Map<String, String> stepInfo, String userId, String sessionId,
-                              DataSet settingInfo, List<Map<String, Object>> toolsList, Sinks.Many<String> eventSink, List<QASingle> finalMemoryList) {
+    public String executeStep(ToolAgent toolAgent, Map<String, String> stepInfo, String userId, String sessionId,
+                              DataSet settingInfo, Sinks.Many<String> eventSink) {
         try {
             String planStatus = getPlan(activePlanId);
             String stepText = stepInfo.getOrDefault("text", "Step " + currentStepIndex);
@@ -394,8 +393,7 @@ public class PlanningToolUtils {
             );
 
             try {
-                aiAgent.addTask(stepPrompt, userId, sessionId, settingInfo, toolsList, eventSink, finalMemoryList);
-
+                toolAgent.reActAndSaveSession(stepPrompt, userId, sessionId, settingInfo, eventSink,true);
                 return markStepCompleted();
             } catch (Exception e) {
                 log.error("Error executing step " + currentStepIndex + ": " + e.getMessage());
@@ -434,7 +432,6 @@ public class PlanningToolUtils {
             plannings.add(planning);
             reqLLMCollection.setStringValue("tools", JSON.toJSONString(plannings));
 
-            log.info("请求大模型的数据{}", JSON.toJSONString(reqLLMCollection));
             DataSet dataSet = (DataSet) llmDigitalSystem.executeService("chatNoStreamOrigin", reqLLMCollection);
             if (dataSet != null) {
                 if (null == dataSet.getFirstRow() || dataSet.getFirstRow().isEmpty()) {

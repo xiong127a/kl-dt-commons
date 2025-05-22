@@ -84,7 +84,8 @@ public class LlmServer {
             String requestBody = requestBodyBuilder.toString();
             MediaType mediaType = MediaType.parse("application/json");
             RequestBody body = RequestBody.create(requestBody, mediaType);
-            log.info("createLlmRequest requestBody={}", requestBody);
+            log.info("请求大模型的数据= {}", requestBody);
+
             return new Request.Builder()
                     .url(urlString)
                     .post(body)

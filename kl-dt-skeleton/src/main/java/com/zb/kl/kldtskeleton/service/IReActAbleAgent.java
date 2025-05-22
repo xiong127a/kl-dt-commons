@@ -235,7 +235,8 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
 
     ;
 
-    default void step(Sinks.Many<String> sink, QASingle qa, List<QASingle> requestMemoryList, DataSet settingInfo, Message nextStepPrompt, String userId, ToolAgent toolAgent) throws Exception {
+    default void step(Sinks.Many<String> sink, QASingle qa, List<QASingle> requestMemoryList, DataSet settingInfo,
+                      Message nextStepPrompt, String userId, ToolAgent toolAgent, boolean withPlan) throws Exception {
         // 系统提示词
         IBasicType<?, ?> prompt = settingInfo.getData().getRowValue("systemPrompt");
         new Message().setRole("system").setContent(prompt != null ? prompt.getStringValue() : "");

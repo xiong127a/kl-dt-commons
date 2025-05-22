@@ -13,6 +13,7 @@ import com.zb.kl.kldtskeleton.llm.tool.Memory;
 import com.zb.kl.kldtskeleton.llm.tool.QASingle;
 import com.zb.kl.kldtskeleton.llm.tool.ToolCall;
 import com.zb.kl.kldtskeleton.managers.AiToolsManager;
+import com.zb.kl.kldtskeleton.service.IPlanAbleAgent;
 import com.zb.kl.kldtskeleton.service.IReActAbleAgent;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
@@ -47,7 +48,7 @@ import java.util.*;
         })
 })
 @KLDigitalTwin(code = "ToolAgent", name = "工具智能体", description = "工具智能体")
-public class ToolAgent extends AIAgent implements IReActAbleAgent {
+public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgent {
 
     private String name = "toolcall";
     private String description = "an agent that can execute tool calls";
@@ -85,8 +86,10 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent {
     public Flux<String> executeTask(
             @KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
             @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
-            @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
-        log.info("执行任务:{}", task);
+            @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId,
+            @KLServiceParameter(code = "withPlan", name = "是否使用规划功能", description = "是否使用规划功能：是-true，否-false", dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) Boolean withPlan
+    ) {
+        log.info("执行任务:task={} userId={} sessionId={} withPlan={}", task, userId, sessionId, withPlan);
 
         // 创建一个 Sink，用于发布实时数据流
         Sinks.Many<String> eventSink = Sinks.many().multicast().onBackpressureBuffer();
@@ -113,28 +116,15 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent {
             eventSink.tryEmitNext("开始处理您的任务...\\n");
             final LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo();
             executorService.execute(() -> {
-                this.sessioThreadMap.put(sessionId, String.valueOf(Thread.currentThread().getId()));
-                List<QASingle> requestMemoryList = new ArrayList<>();
-                try {
-                    ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
-                    requestMemoryList = reAct(task, settingInfo, eventSink, userId);
-                    String threadId = this.sessioThreadMap.remove(sessionId);
-                    if (null != threadId) {
-                        this.threadCancelMap.remove(threadId);
-                    }
-                } catch (Exception e) {
-                    log.error("reAct出错", e);
-                    interruptExecutionReturn(eventSink, "reAct出错\\n", sessionId);
-                }
 
-                try {
-                    // 获取缓存中的记忆
-                    Memory memory = memoryMap.computeIfAbsent(userId, k -> new Memory());
-                    List<QASingle> finalMemoryList = memory.getQASingles(sessionId, tsdbPersistence);
-                    finalMemoryList.addAll(requestMemoryList);
-                    saveSession(task, userId, sessionId, finalMemoryList);
-                } catch (Exception e) {
-                    log.error("保存会话失败", e);
+                this.sessioThreadMap.put(sessionId, String.valueOf(Thread.currentThread().getId()));
+                ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
+
+                if (Boolean.TRUE.equals(withPlan)){
+                    SpringContextUtil.getBean(PlanningToolUtils.class)
+                            .execute(task, userId, sessionId, settingInfo, eventSink, this);
+                }else {
+                    reActAndSaveSession(task, userId, sessionId, settingInfo, eventSink, false);
                 }
             });
 
@@ -146,12 +136,32 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent {
         }
     }
 
-    @KLServiceDefinition(code = "executeTaskWithPlan", name = "带规划的执行任务", description = "带规划的执行任务")
-    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STREAM")
-    public Flux<String> executeTaskWithPlan(@KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
-                                            @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
-                                            @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
-        log.info("执行任务:{}", task);
+    public void reActAndSaveSession(String task, String userId, String sessionId, DataSet settingInfo, Sinks.Many<String> eventSink, boolean withPlan) {
+        List<QASingle> requestMemoryList = new ArrayList<>();
+        try {
+            requestMemoryList = reAct(task, settingInfo, eventSink, userId, withPlan);
+            String threadId = this.sessioThreadMap.remove(sessionId);
+            if (null != threadId) {
+                this.threadCancelMap.remove(threadId);
+            }
+        } catch (Exception e) {
+            log.error("reAct出错", e);
+            interruptExecutionReturn(eventSink, "reAct出错\\n", sessionId);
+        }
+
+        try {
+            // 获取缓存中的记忆
+            Memory memory = memoryMap.computeIfAbsent(userId, k -> new Memory());
+            List<QASingle> finalMemoryList = memory.getQASingles(sessionId, tsdbPersistence);
+            finalMemoryList.addAll(requestMemoryList);
+            saveSession(task, userId, sessionId, finalMemoryList);
+        } catch (Exception e) {
+            log.error("保存会话失败", e);
+        }
+    }
+
+    public Flux<String> executeTaskWithPlan(String task, String userId, String sessionId) {
+        log.info("带规划执行任务:{}", task);
 
         // 创建一个 Sink，用于发布实时数据流
         Sinks.Many<String> eventSink = Sinks.many().multicast().onBackpressureBuffer();
@@ -174,27 +184,16 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent {
                 return eventSink.asFlux();
             }
             DataSet settingInfo = DataSet.fromJSON(new JSONObject(llmConfiguration.getSettingInfo()));
-            /*
-             * 生成大模型function call的tools定义
-             *
-             * toolCodesMap:工具code,结构为：
-             * {
-             * 	"internalTools":["123", "6456"],//内置工具code集合
-             * 	"customTools":["gfdsgger5435", "5435435435bfggsg"]//自定义工具code集合
-             *    }
-             */
-            List<Map<String, Object>> toolsList = generateFunctionCallTools(settingInfo, userId);
 
             // 获取缓存中的记忆
             Memory memory = memoryMap.computeIfAbsent(userId, k -> new Memory());
-            List<QASingle> finalMemoryList = memory.getQASingles(sessionId, tsdbPersistence);
             eventSink.tryEmitNext("开始处理您的任务...\\n");
 
             final LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo();
             executorService.execute(() -> {
                 ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
                 SpringContextUtil.getBean(PlanningToolUtils.class)
-                        .execute(task, userId, sessionId, settingInfo, toolsList, eventSink, finalMemoryList, this);
+                        .execute(task, userId, sessionId, settingInfo, eventSink, this);
             });
 
             return eventSink.asFlux();
@@ -209,7 +208,7 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent {
         return super.threadCancelMap.getOrDefault(String.valueOf(Thread.currentThread().getId()), false);
     }
 
-    private List<QASingle> reAct(String task, DataSet settingInfo, Sinks.Many<String> eventSink, String userId) {
+    private List<QASingle> reAct(String task, DataSet settingInfo, Sinks.Many<String> eventSink, String userId, boolean withPlan) {
         List<QASingle> requestMemoryList = new ArrayList<>();
         int currentStep = 0;
         QASingle qaSingle;
@@ -223,9 +222,10 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent {
                     if (currentStep == 0) {
                         qaSingle.addMessage(new Message().setRole("user").setContent(task));
                     }
-                    if (null != eventSink)
+                    if (null != eventSink && !withPlan) {
                         eventSink.tryEmitNext(String.format(STEP_FORMAT, currentStep + 1, MAX_STEPS));
-                    step(eventSink, qaSingle, requestMemoryList, settingInfo, nextStepPrompt, userId, this);
+                    }
+                    step(eventSink, qaSingle, requestMemoryList, settingInfo, nextStepPrompt, userId, this, withPlan);
                 } catch (Exception e) {
                     log.error("Step execution failed", e);
                     if (null != eventSink) {
@@ -247,7 +247,7 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent {
                 currentStep++;
             }
         } finally {
-            handleCompletion(eventSink, currentStep);
+            handleCompletion(eventSink, currentStep, withPlan);
         }
         return requestMemoryList;
     }
@@ -259,13 +259,13 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent {
         return null;
     }
 
-    private void handleCompletion(Sinks.Many<String> sink, int steps) {
+    private void handleCompletion(Sinks.Many<String> sink, int steps, boolean withPlan) {
         if (steps >= MAX_STEPS) {
             if (null != sink) sink.tryEmitNext("最多规划" + MAX_STEPS + "次\\n");
             log.warn("达到最大规划次数");
         }
 
-        if (null != sink) {
+        if (null != sink && !withPlan) {
             String threadId = String.valueOf(Thread.currentThread().getId());
             if (super.threadCancelMap.getOrDefault(threadId, false)) {
                 sink.tryEmitNext("任务已取消。\\n");
@@ -276,7 +276,7 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent {
         }
 
         setAgentState(AgentState.IDLE);
-        if (null != sink) sink.tryEmitComplete();
+        if (null != sink && !withPlan) sink.tryEmitComplete();
     }
 
     private boolean shouldTerminate(QASingle qa, List<QASingle> requestMemoryList) {
@@ -308,28 +308,17 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent {
             return Mono.just(String.format("实体[entityCode=%s]配置表信息为空，请检查程序", ThreadLocalUtil.getEntityCode()));
         }
 
-        List<QASingle> requestMemoryList;
         try {
             DataSet settingInfo = DataSet.fromJSON(new JSONObject(llmConfiguration.getSettingInfo()));
-
             this.sessioThreadMap.put(sessionId, String.valueOf(Thread.currentThread().getId()));
-            requestMemoryList = reAct(task, settingInfo, null, sessionId);
+
+            reActAndSaveSession(task, userId, sessionId, settingInfo, null, false);
         } catch (Exception e) {
             log.error("reAct出错", e);
             this.sessioThreadMap.remove(sessionId);
-            return null;
+            return Mono.just("reAct出错");
         }
 
-        try {
-            // 获取缓存中的记忆
-            Memory memory = memoryMap.computeIfAbsent(userId, k -> new Memory());
-            List<QASingle> finalMemoryList = memory.getQASingles(sessionId, tsdbPersistence);
-            finalMemoryList.addAll(requestMemoryList);
-            saveSession(task, userId, sessionId, finalMemoryList);
-        } catch (Exception e) {
-            log.error("保存会话失败", e);
-            return Mono.just("保存会话失败");
-        }
 
         String result;
         if (null != ThreadLocalUtil.getExtraInfo("result")) {
