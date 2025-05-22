@@ -26,6 +26,7 @@ import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
@@ -34,12 +35,13 @@ import java.util.*;
  * MagicDesk智能体提供的服务
  * 接口说明见：https://docs.qq.com/sheet/DWFZCdE94T1FOQktQ?electronTabTitle=%E6%99%BA%E8%83%BD%E4%BD%93%E5%B9%B3%E5%8F%B0%E6%8E%A5%E5%8F%A3&isOfflineNewFileFlag=true&tab=y77dy9
  */
+@Lazy
 @Component
 @Slf4j
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @KLDigitalTwin(code = "MagicDesk", name = "MagicAgent", description = "MagicAgent")
-public class MagicDesk extends ToolAgent implements IMcpServerProvider {
+public class MagicDesk extends ToolAgent {
 
     private static final IMagicAgentUserToolsService magicAgentUserToolsService = SpringContextUtil.getBean(IMagicAgentUserToolsService.class);
     private final ObjectMapper objectMapper = new ObjectMapper();
