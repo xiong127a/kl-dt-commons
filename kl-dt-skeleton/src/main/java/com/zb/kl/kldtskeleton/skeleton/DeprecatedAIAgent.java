@@ -85,8 +85,9 @@ import java.util.stream.Collectors;
                 @KLFieldDefinition(code = "toolCodeArray", name = "工具编码集合", dataType = "STRING_ARRAY", description = "当前智能体可用的工具编码集合", ordinal = 1)
         })
 })
-@KLDigitalTwin(code = "AIAgent", name = "AIAgent", description = "通用智能体")
-public class AIAgent extends DigitalTwin {
+@Deprecated
+//@KLDigitalTwin(code = "AIAgent", name = "AIAgent", description = "通用智能体")
+public class DeprecatedAIAgent extends DigitalTwin {
     // key: userId value: 对话记忆
     HashMap<String, Memory> memoryMap = new HashMap<>();
     // 雪花算法

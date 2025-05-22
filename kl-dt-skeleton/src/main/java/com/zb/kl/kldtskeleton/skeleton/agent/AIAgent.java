@@ -79,8 +79,8 @@ import java.util.concurrent.atomic.AtomicReference;
                 @KLFieldDefinition(code = "url", name = "MCP服务路径配置", dataType = "STRING", description = "MCP服务路径配置", ordinal = 1)
         }),
 })
-@KLDigitalTwin(code = "NewAiAgent", name = "NewAiAgent", description = "通用智能体")
-public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
+@KLDigitalTwin(code = "AIAgent", name = "智能体", description = "智能体")
+public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
     String system_prompt;
     DigitalSystem<?> digitalSystem;
     // key: userId value: 对话记忆

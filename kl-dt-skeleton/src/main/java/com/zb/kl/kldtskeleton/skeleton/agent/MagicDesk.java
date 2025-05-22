@@ -38,7 +38,7 @@ import java.util.*;
 @Slf4j
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@KLDigitalTwin(code = "MagicDesk", name = "MagicDesk", description = "MagicDesk智能体")
+@KLDigitalTwin(code = "MagicDesk", name = "MagicAgent", description = "MagicAgent")
 public class MagicDesk extends ToolAgent implements IMcpServerProvider {
 
     private static final IMagicAgentUserToolsService magicAgentUserToolsService = SpringContextUtil.getBean(IMagicAgentUserToolsService.class);
