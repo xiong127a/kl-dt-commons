@@ -16,7 +16,6 @@ import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtskeleton.aitools.utils.MagicAgentToolUtils;
 import com.zb.kl.kldtskeleton.common.PageInfo;
 import com.zb.kl.kldtskeleton.mapper.MagicAgentUserToolsMapper;
-import com.zb.kl.kldtskeleton.service.IMcpServerProvider;
 import com.zb.kl.kldtskeleton.skeleton.agent.toolservice.IMagicAgentUserToolsService;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
@@ -40,8 +39,8 @@ import java.util.*;
 @Slf4j
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@KLDigitalTwin(code = "MagicDesk", name = "MagicAgent", description = "MagicAgent")
-public class MagicDesk extends ToolAgent {
+@KLDigitalTwin(code = "MagicAgent", name = "MagicAgent", description = "MagicAgent")
+public class MagicAgent extends ToolAgent {
 
     private static final IMagicAgentUserToolsService magicAgentUserToolsService = SpringContextUtil.getBean(IMagicAgentUserToolsService.class);
     private final ObjectMapper objectMapper = new ObjectMapper();
