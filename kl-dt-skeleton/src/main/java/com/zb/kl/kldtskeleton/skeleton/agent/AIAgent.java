@@ -218,7 +218,6 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
             return listToolsResult;
         }
 
-        AtomicReference<McpSchema.ListToolsResult> result = new AtomicReference<>();
         CountDownLatch count = new CountDownLatch(1);
         fixedThreadPool.execute(() -> {
             for (JSONObject jsonObject : mcps) {
@@ -231,16 +230,8 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
                     client.ping();
 
                     McpSchema.ListToolsResult toolsList = client.listTools();
-                    System.out.println(toolsList);
-                    if (null == result.get()) {
-                        result.set(toolsList);
-                        client.closeGracefully();
-                        continue;
-                    }
-
-                    result.get().tools().addAll(toolsList.tools());
-
-
+                    listToolsResult.tools().addAll(toolsList.tools());
+                    client.closeGracefully();
                 } catch (Exception e) {
                     log.error("Error", e);
                 }
@@ -250,13 +241,11 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
 
         try {
             boolean ignore = count.await(15, TimeUnit.SECONDS);
-            if (null != listToolsResult && !listToolsResult.tools().isEmpty()){
-                listToolsResult.tools().addAll(result.get().tools());
-                return listToolsResult;
-            }
-            return result.get(); // Return the future
+
+            return listToolsResult; // Return the future
         } catch (InterruptedException e) {
-            throw new RuntimeException(e);
+            log.error("Error", e);
+            return listToolsResult;
         }
     }
 
@@ -319,12 +308,12 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         });
 
         try {
-            count.await(10, TimeUnit.SECONDS);
+            var ignore = count.await(15, TimeUnit.SECONDS);
             return result.get(); // Return the futu
         } catch (InterruptedException e) {
-            throw new RuntimeException(e);
+            log.error("Error", e);
+            return new McpSchema.CallToolResult("", true);
         }
-
     }
 
     @KLServiceDefinition(code = "executeTask", name = "流式回复用户提问", description = "流式回复用户提问")
