@@ -82,10 +82,7 @@ public class MagicAgent extends ToolAgent {
     public Boolean execute(
             @KLServiceParameter(code = "parms", name = "执行参数", description = "如:{\"toolId\":\"12\",\"par\":\"click\",\"val\":\"kl-dt-models\",\"dsc\":\"点击事件\"}", dataType = "JSON", extraInfos = {"isRequired: true"}) JSONObject parms
     ) throws Exception {
-        Boolean result = MagicAgentToolUtils.invokeMagicAgentToolEnhanced(parms);
-        //MagicAgentToolEnhancedResult toolResult = new MagicAgentToolEnhancedResult();
-        //toolResult.setOutput(result);
-        return result;
+        return MagicAgentToolUtils.invokeMagicAgentToolEnhanced(parms);
     }
 
     @KLServiceDefinition(code = "checkToolExistsByEntityCodeAndToolName", name = "校验工具是否存在", description = "通过实体code和工具名称校验工具是否存在")
@@ -294,16 +291,18 @@ public class MagicAgent extends ToolAgent {
             jsonObject.put("toolId", toolCode);
 
             // 遍历 params，平铺到顶层
-            for (Map.Entry<String, Object> entry : params.entrySet()) {
-                String key = entry.getKey();
-                Object value = entry.getValue();
-                jsonObject.put(key, value);
+            if (params != null){
+                for (Map.Entry<String, Object> entry : params.entrySet()) {
+                    String key = entry.getKey();
+                    Object value = entry.getValue();
+                    jsonObject.put(key, value);
+                }
             }
             if (this.execute(jsonObject)){
                 return new McpSchema.CallToolResult("执行成功", false);
             }
         } catch (Exception e) {
-            log.error("executeTool执行异常,e={}", e);
+            log.error("MagicAgent.executeTool执行异常,e={}", e);
             throw new RuntimeException(e);
         }
         return new McpSchema.CallToolResult("执行失败", true);

@@ -114,9 +114,15 @@ public final class MagicAgentToolUtils {
 
             // 发送POST请求并设置请求体
             LOG.info("调用invokeMagicAgentToolEnhanced入参为:{}", requestBody.toString());
-            HttpResponse response = HttpUtil.createPost(url)
-                                          .body(requestBody.toString(), "application/json")
-                                          .execute();
+            HttpResponse response = null;
+            try {
+                response = HttpUtil.createPost(url)
+                                              .body(requestBody.toString(), "application/json")
+                                              .execute();
+            } catch (Exception e) {
+                LOG.error("调用invokeMagicAgentToolEnhanced异常,e={}", e);
+                return false;
+            }
             if (response.isOk()) {
                 String result = response.body();
                 System.out.println(result);
