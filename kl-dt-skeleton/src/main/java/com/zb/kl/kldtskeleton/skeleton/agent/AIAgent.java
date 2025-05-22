@@ -79,8 +79,8 @@ import java.util.concurrent.atomic.AtomicReference;
                 @KLFieldDefinition(code = "url", name = "MCP服务路径配置", dataType = "STRING", description = "MCP服务路径配置", ordinal = 1)
         }),
 })
-@KLDigitalTwin(code = "NewAiAgent", name = "NewAiAgent", description = "通用智能体")
-public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
+@KLDigitalTwin(code = "AIAgent", name = "智能体", description = "智能体")
+public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
     String system_prompt;
     DigitalSystem<?> digitalSystem;
     // key: userId value: 对话记忆
@@ -103,28 +103,6 @@ public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
     // openTSDB
     protected static final TSDBPersistence tsdbPersistence = SpringContextUtil.getBean(TSDBPersistence.class);
     private final ExecutorService fixedThreadPool = Executors.newFixedThreadPool(1);
-    final String initializeReqBody = """
-                {
-                    "jsonrpc": "2.0",
-                    "method": "initialize",
-                    "id": "14f19ae0-0",
-                    "params": {
-                        "protocolVersion": "2024-11-05",
-                        "capabilities": {},
-                        "clientInfo": {
-                            "name": "Java SDK MCP Client",
-                            "version": "1.0.0"
-                        }
-                    }
-                }
-            """;
-
-    final String notificationsReqBody = """
-                {
-                    "jsonrpc": "2.0",
-                    "method": "notifications/initialized"
-                }
-            """;
 
     // 初始化LLM和Memory
     void initializeAgent() {
@@ -234,10 +212,12 @@ public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
             @KLServiceParameter(code = "userId", name = "userId", dataType = "STRING") String userId
     ) {
+        McpSchema.ListToolsResult listToolsResult = super.listTools(entityCode, userId);
         List<JSONObject> mcps = getMcps();
-        if (mcps == null) return null;
+        if (mcps == null) {
+            return listToolsResult;
+        }
 
-        AtomicReference<McpSchema.ListToolsResult> result = new AtomicReference<>();
         CountDownLatch count = new CountDownLatch(1);
         fixedThreadPool.execute(() -> {
             for (JSONObject jsonObject : mcps) {
@@ -250,16 +230,8 @@ public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
                     client.ping();
 
                     McpSchema.ListToolsResult toolsList = client.listTools();
-                    System.out.println(toolsList);
-                    if (null == result.get()) {
-                        result.set(toolsList);
-                        client.closeGracefully();
-                        continue;
-                    }
-
-                    result.get().tools().addAll(toolsList.tools());
-
-
+                    listToolsResult.tools().addAll(toolsList.tools());
+                    client.closeGracefully();
                 } catch (Exception e) {
                     log.error("Error", e);
                 }
@@ -269,9 +241,11 @@ public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
 
         try {
             boolean ignore = count.await(15, TimeUnit.SECONDS);
-            return result.get(); // Return the future
+
+            return listToolsResult; // Return the future
         } catch (InterruptedException e) {
-            throw new RuntimeException(e);
+            log.error("Error", e);
+            return listToolsResult;
         }
     }
 
@@ -292,7 +266,7 @@ public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
     }
 
     @KLServiceDefinition(code = "executeTool", name = "查询工具列表", description = "查询工具列表")
-    @KLServiceResult(code = "result", name = "", description = "true", dataType = "CALL_TOOL_RESULT")
+    @KLServiceResult(code = "result", name = "工具执行结果", description = "工具执行结果", dataType = "CALL_TOOL_RESULT")
     @Override
     public McpSchema.CallToolResult executeTool(
             @KLServiceParameter(code = "toolCode", name = "toolCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String toolCode,
@@ -334,12 +308,12 @@ public class NewAiAgent extends DigitalTwin implements IA2AServiceProvider {
         });
 
         try {
-            count.await(10, TimeUnit.SECONDS);
+            var ignore = count.await(15, TimeUnit.SECONDS);
             return result.get(); // Return the futu
         } catch (InterruptedException e) {
-            throw new RuntimeException(e);
+            log.error("Error", e);
+            return new McpSchema.CallToolResult("", true);
         }
-
     }
 
     @KLServiceDefinition(code = "executeTask", name = "流式回复用户提问", description = "流式回复用户提问")

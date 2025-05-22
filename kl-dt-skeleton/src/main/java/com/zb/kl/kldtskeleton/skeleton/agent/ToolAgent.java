@@ -26,10 +26,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 /**
  * 工具智能体
@@ -49,8 +46,8 @@ import java.util.Optional;
                 @KLFieldDefinition(code = "toolCodeArray", name = "工具编码集合", dataType = "STRING_ARRAY", description = "当前智能体可用的工具编码集合", ordinal = 1)
         })
 })
-@KLDigitalTwin(code = "ToolAgent", name = "ToolAgent", description = "工具智能体")
-public class ToolAgent extends NewAiAgent implements IReActAbleAgent {
+@KLDigitalTwin(code = "ToolAgent", name = "工具智能体", description = "工具智能体")
+public class ToolAgent extends AIAgent implements IReActAbleAgent {
 
     private String name = "toolcall";
     private String description = "an agent that can execute tool calls";
@@ -334,7 +331,7 @@ public class ToolAgent extends NewAiAgent implements IReActAbleAgent {
             return Mono.just("保存会话失败");
         }
 
-        String result = "";
+        String result;
         if (null != ThreadLocalUtil.getExtraInfo("result")) {
             result = (String) ThreadLocalUtil.getExtraInfo("result");
         } else {
@@ -343,7 +340,7 @@ public class ToolAgent extends NewAiAgent implements IReActAbleAgent {
 
         log.info("任务执行结束[result={}]", result);
         this.sessioThreadMap.remove(sessionId);
-        return Mono.just(result);
+        return Mono.just(Objects.requireNonNull(result));
     }
 
     public void buildAndReturn(QASingle qaSingle, Sinks.Many<String> eventSink) {

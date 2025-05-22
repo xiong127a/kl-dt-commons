@@ -21,7 +21,7 @@ import com.zb.kl.kldtskeleton.llm.tool.QASingle;
 import com.zb.kl.kldtskeleton.managers.AiToolsManager;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.skeleton.AiToolsModel;
-import com.zb.kl.kldtskeleton.skeleton.agent.NewAiAgent;
+import com.zb.kl.kldtskeleton.skeleton.agent.AIAgent;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.Data;
 import lombok.Getter;
@@ -316,7 +316,7 @@ public class PlanningToolUtils {
     }
 
     public void execute(String task, String userId, String sessionId, DataSet settingInfo, List<Map<String, Object>> toolsList,
-                        Sinks.Many<String> eventSink, List<QASingle> finalMemoryList, NewAiAgent aiAgent) {
+                        Sinks.Many<String> eventSink, List<QASingle> finalMemoryList, AIAgent aiAgent) {
         try {
             if (task != null && !task.isEmpty()) {
                 activePlanId = "plan_" + System.currentTimeMillis() / 1000;
@@ -382,7 +382,7 @@ public class PlanningToolUtils {
         }
     }
 
-    public String executeStep(NewAiAgent aiAgent, Map<String, String> stepInfo, String userId, String sessionId,
+    public String executeStep(AIAgent aiAgent, Map<String, String> stepInfo, String userId, String sessionId,
                               DataSet settingInfo, List<Map<String, Object>> toolsList, Sinks.Many<String> eventSink, List<QASingle> finalMemoryList) {
         try {
             String planStatus = getPlan(activePlanId);
