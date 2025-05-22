@@ -92,7 +92,7 @@ public class TwinningDefinition extends BaseModelDefinition {
         // 继承关系定义（排除隐式关系 如属性相关的数字模型）
         List<RelationshipDefinition> references = this.getEntityReferences().getReferences();
         List<RelationshipDefinition> baseReferences = base.getEntityReferences().getReferences();
-        Set<String> collectRelationshipSet = references.stream().map(RelationshipDefinition::getModelCode).collect(Collectors.toSet());
+        Set<String> collectRelationshipSet = references.stream().map(RelationshipDefinition::getCode).collect(Collectors.toSet());
         if (!references.isEmpty()) {
             references.parallelStream().forEachOrdered(e -> {
 //                e.setSourceType(OriginType.UserDef.name());
@@ -102,7 +102,7 @@ public class TwinningDefinition extends BaseModelDefinition {
         }
         if (null != baseReferences && !baseReferences.isEmpty()) {
             baseReferences.parallelStream().forEachOrdered(e -> {
-                if (!collectRelationshipSet.contains(e.getModelCode())) {
+                if (!collectRelationshipSet.contains(e.getCode())) {
                     e.setSourceType(OriginType.Extension.name());
                     model.getEntityReferences().getReferences().add(e);
                 }

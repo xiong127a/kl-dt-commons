@@ -49,8 +49,8 @@ import java.util.Optional;
                 @KLFieldDefinition(code = "toolCodeArray", name = "工具编码集合", dataType = "STRING_ARRAY", description = "当前智能体可用的工具编码集合", ordinal = 1)
         })
 })
-@KLDigitalTwin(code = "ToolAgent", name = "ToolAgent", description = "工具智能体")
-public class ToolAgent extends NewAiAgent implements IReActAbleAgent {
+@KLDigitalTwin(code = "ToolAgent", name = "工具智能体", description = "工具智能体")
+public class ToolAgent extends AIAgent implements IReActAbleAgent {
 
     private String name = "toolcall";
     private String description = "an agent that can execute tool calls";

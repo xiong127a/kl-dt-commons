@@ -130,6 +130,10 @@ public class DigitalEntityReserver implements Closeable {
 
     @Override
     public void close() throws IOException {
-        ThreadLocalUtil.setLocalStoreInfo(origin);
+        if(origin != null){
+            ThreadLocalUtil.setLocalStoreInfo(origin);
+        }else if(current != null){
+            ThreadLocalUtil.setLocalStoreInfo(current);
+        }
     }
 }
