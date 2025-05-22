@@ -18,7 +18,6 @@ import com.zb.kl.kldtskeleton.common.PageInfo;
 import com.zb.kl.kldtskeleton.mapper.MagicAgentUserToolsMapper;
 import com.zb.kl.kldtskeleton.skeleton.agent.toolservice.IMagicAgentUserToolsService;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
-import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import io.modelcontextprotocol.spec.McpSchema;
 import lombok.AccessLevel;
 import lombok.experimental.Accessors;
@@ -277,15 +276,15 @@ public class MagicAgent extends ToolAgent {
      * @return
      */
     @Override
-    public McpSchema.CallToolResult executeTool(String toolCode, Map<String, Object> params) {
+    public McpSchema.CallToolResult executeTool(String entityCode, String toolCode, Map<String, Object> params) {
         McpSchema.CallToolResult result;
         try {
             //先查询上级是否有该工具，有的话调用父类的executeTool
-            McpSchema.ListToolsResult superListToolsResult = super.listTools(ThreadLocalUtil.getEntityCode(), null);
+            McpSchema.ListToolsResult superListToolsResult = super.listTools(entityCode, null);
             if (null != superListToolsResult) {
                 boolean superMatch = superListToolsResult.tools().stream().anyMatch(tool -> tool.name().equalsIgnoreCase(toolCode));
                 if (superMatch) {
-                    return super.executeTool(toolCode, params);
+                    return super.executeTool(entityCode, toolCode, params);
                 }
             }
 

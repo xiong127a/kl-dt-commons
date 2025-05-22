@@ -269,6 +269,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
     @KLServiceResult(code = "result", name = "工具执行结果", description = "工具执行结果", dataType = "CALL_TOOL_RESULT")
     @Override
     public McpSchema.CallToolResult executeTool(
+            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
             @KLServiceParameter(code = "toolCode", name = "toolCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String toolCode,
             @KLServiceParameter(code = "params", name = "params", dataType = "MAP") Map<String, Object> params
     ) throws Exception {
@@ -276,7 +277,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         if (null != superListToolsResult) {
             boolean superMatch = superListToolsResult.tools().stream().anyMatch(tool -> tool.name().equalsIgnoreCase(toolCode));
             if (superMatch) {
-                return super.executeTool(toolCode, params);
+                return super.executeTool(entityCode, toolCode, params);
             }
         }
 

@@ -294,7 +294,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     @Override
-    public McpSchema.CallToolResult executeTool(String toolCode, Map<String, Object> params) throws Exception {
+    public McpSchema.CallToolResult executeTool(String entityCode, String toolCode, Map<String, Object> params) throws Exception {
         KVCollection kvCollection = new KVCollection();
         for (String key : params.keySet()) {
             Object o = params.get(key);
