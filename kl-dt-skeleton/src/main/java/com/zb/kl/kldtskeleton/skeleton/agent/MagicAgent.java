@@ -204,8 +204,10 @@ public class MagicAgent extends ToolAgent {
         List<McpSchema.Tool> allToolsList = new ArrayList<>();
 
         //查询上级的工具列表
-        McpSchema.ListToolsResult superListTools = super.listTools(ThreadLocalUtil.getEntityCode(), null);
-        allToolsList.addAll(superListTools.tools());
+        McpSchema.ListToolsResult superListTools = super.listTools(entityCode, null);
+        if (superListTools != null){
+            allToolsList.addAll(superListTools.tools());
+        }
 
         //根据实体code和用户id查询工具
         List<MagicAgentUserTools> magicAgentUserToolsList = SpringContextUtil.getBean(MagicAgentUserToolsMapper.class).selectByEntityCodeAndUserId(entityCode, userId);
