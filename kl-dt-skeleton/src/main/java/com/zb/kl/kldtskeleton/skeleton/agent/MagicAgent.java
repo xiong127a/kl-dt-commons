@@ -28,7 +28,7 @@ import org.json.JSONObject;
 import java.util.*;
 
 /**
- * MagicDesk智能体提供的服务
+ * MagicAgent智能体提供的服务
  * 接口说明见：https://docs.qq.com/sheet/DWFZCdE94T1FOQktQ?electronTabTitle=%E6%99%BA%E8%83%BD%E4%BD%93%E5%B9%B3%E5%8F%B0%E6%8E%A5%E5%8F%A3&isOfflineNewFileFlag=true&tab=y77dy9
  * 获取该实例方法：MagicAgent magicAgent = (MagicAgent) DigitalTwinManager.getInstance().getEntity("MagicAgent");
  */
@@ -65,7 +65,7 @@ public class MagicAgent extends ToolAgent {
         AgentCard agentCard = new AgentCard();
         agentCard.setName(NAME);
         agentCard.setDescription(DESCRIPTION);
-        agentCard.setUrl("http://127.0.0.1:7667/kunlun/dt/api/entity/MagicDesk/Services/【方法名】");
+        agentCard.setUrl("http://127.0.0.1:7667/kunlun/dt/api/entity/MagicAgent/Services/【方法名】");
         agentCard.setVersion("1.0.0");
         agentCard.setCapabilities(capabilities);
         agentCard.setSkills(Collections.singletonList(skill));
@@ -128,7 +128,7 @@ public class MagicAgent extends ToolAgent {
                 .toolParms(toolParms)
                 .build();
 
-        log.info("MagicDesk.saveMagicAgentUserTool:保存MagicAgentUserTools的请求参数为:{}", JSON.toJSON(vo));
+        log.info("MagicAgent.saveMagicAgentUserTool:保存MagicAgentUserTools的请求参数为:{}", JSON.toJSON(vo));
         return magicAgentUserToolsService.saveMagicAgentUserTool(vo);
     }
 
@@ -140,7 +140,7 @@ public class MagicAgent extends ToolAgent {
             @KLServiceParameter(code = "pageNo", name = "pageNo", dataType = "LONG", extraInfos = {"isRequired: true"}) Long pageNo,
             @KLServiceParameter(code = "pageSize", name = "pageSize", dataType = "LONG", extraInfos = {"isRequired: true"}) Long pageSize
     ) throws Exception {
-        log.info("MagicDesk.findToolsPageByEntiyCodeAndUserId入参为:entityCode={},userId={},pageNo={},pageSize={}", entityCode, userId, pageNo, pageSize);
+        log.info("MagicAgent.findToolsPageByEntiyCodeAndUserId入参为:entityCode={},userId={},pageNo={},pageSize={}", entityCode, userId, pageNo, pageSize);
         return APIResponse.success(magicAgentUserToolsService.findToolsPageByEntiyCodeAndUserId(entityCode, userId, pageNo, pageSize));
     }
 
@@ -156,7 +156,7 @@ public class MagicAgent extends ToolAgent {
                 .toolName(toolName)
                 .toolDesc(toolDesc)
                 .build();
-        log.info("MagicDesk.updateMagicAgentUserToolByToolCode的请求参数为:{]", JSON.toJSON(vo));
+        log.info("MagicAgent.updateMagicAgentUserToolByToolCode的请求参数为:{]", JSON.toJSON(vo));
         return magicAgentUserToolsService.updateMagicAgentUserToolByToolCode(vo);
     }
 
@@ -167,12 +167,12 @@ public class MagicAgent extends ToolAgent {
             description = "[\"magicAgentTool_dca95a9b-9076-4fc2-9288-c4fba203f564\",\"magicAgentTool_dca95a9b-9076-4fc2-9288-144748774874\"]")
             List<String> request) {
         List<String> vo = this.objectMapper.convertValue(request, new TypeReference<>() {});
-        log.info("MagicDesk.deleteMagicAgentUserToolsByToolCodes的请求参数为:{]", request);
+        log.info("MagicAgent.deleteMagicAgentUserToolsByToolCodes的请求参数为:{]", request);
         return magicAgentUserToolsService.deleteMagicAgentUserToolsByToolCodes(vo);
     }
 
     /**
-     * 调用MagicDesk服务的入口方法,包含:开始录制、暂停录制、设置参数、恢复录制、停止录制
+     * 调用MagicAgent服务的入口方法,包含:开始录制、暂停录制、设置参数、恢复录制、停止录制
      * @param method
      * @param jsonParam
      * @return
@@ -184,7 +184,7 @@ public class MagicAgent extends ToolAgent {
             @KLServiceParameter(code = "jsonParam", name = "jsonParam", dataType = "JSON", extraInfos = {"isRequired:false"},
             description = "{\"action\":\"key\",\"name\":\"输入SQL\",\"par\":\"input\",\"val\":\"SELECT * from m_dict\",\"dsc\":\"输入要执行的SQL\",\"timestamp\":\"2025-03-29T02:11:05.407Z\"}")
             JSONObject jsonParam) {
-        log.info("MagicDesk.invokeMagicDesk的请求参数为:method={},jsonParam={}", method, jsonParam);
+        log.info("MagicAgent.invokeMagicDesk的请求参数为:method={},jsonParam={}", method, jsonParam);
         APIResponse<JSONObject> jsonObjectAPIResponse = magicAgentUserToolsService.invokeMagicDesk(method, jsonParam);
         return jsonObjectAPIResponse;
     }
