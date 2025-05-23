@@ -63,6 +63,26 @@ public class OrganizationModel extends DigitalTwin {
 
 
     /**
+     * 获取组织机构树的实体code
+     * @return
+     */
+    public String getOrgTreeEntityCode(){
+        String entityCode="";
+        List<DigitalTwinEntity> list = digitalTwinEntityMapper.getParentEntityCodeByEntityCodeAndAbilityCode(ThreadLocalUtil.getEntityCode(), ThreadLocalUtil.getAbilityCode(), 2);
+        if(CollectionUtils.isEmpty(list)){
+            return entityCode;
+        }
+        log.info("获取实体对象的集合为：{}", JSONObject.toJSONString(list));
+        DigitalTwinEntity twinEntity = list.get(0);
+        if(ObjectUtil.isEmpty(twinEntity)){
+            return entityCode;
+        }
+        entityCode=twinEntity.getEntityCode();
+        return entityCode;
+    }
+
+
+    /**
      * 获取组织机构树的集合
      *
      * @return
@@ -77,7 +97,7 @@ public class OrganizationModel extends DigitalTwin {
         if (CollectionUtils.isEmpty(list)) {
             return nodes;
         }
-
+        log.info("获取组织机构树数据：{}", JSONObject.toJSONString(list));
         List<Nodes> organization = list.stream().map(v -> {
             Nodes node = Nodes.builder()
                     .id(v.getId())
@@ -145,7 +165,7 @@ public class OrganizationModel extends DigitalTwin {
     @KLServiceDefinition(code = "getParentOrgEntityPath", name = "获取当前组织实体的上位组织实体路径", description = "获取当前组织实体的上位组织实体路径（从根节点一直追踪到当前节点）")
     @KLServiceResult(code = "result", name = "result", description = "获取当前组织实体的上位组织实体路径（从根节点一直追踪到当前节点）", dataType = "STRING")
     public String getParentOrgEntityPath() throws Exception {
-        String entityCode = ThreadLocalUtil.getEntityCode();  //获取实体的编码
+        String entityCode = getOrgTreeEntityCode();  //获取实体的编码
         if (StrUtil.isBlank(entityCode)) {
             return null;
         }
@@ -164,7 +184,7 @@ public class OrganizationModel extends DigitalTwin {
     @KLServiceDefinition(code = "getSubOrganizations", name = "获取当前组织的直接下位组织", description = "获取当前组织实体的直接下位组织实体集合(不做递归)")
     @KLServiceResult(code = "result", name = "result", description = "获取当前组织实体的直接下位组织实体code集合(不做递归)", dataType = "DataSet")
     public DataSet getSubOrganizations() throws Exception {
-        String entityCode = ThreadLocalUtil.getEntityCode();  //获取实体的编码
+        String entityCode = getOrgTreeEntityCode();  //获取实体的编码
         if (StrUtil.isBlank(entityCode)) {
             return null;
         }
@@ -199,7 +219,7 @@ public class OrganizationModel extends DigitalTwin {
     @KLServiceDefinition(code = "getParentOrganization", name = "获取上位组织实体编码", description = "获取当前组织实体的父（上位）组织实体code")
     @KLServiceResult(code = "result", name = "result", description = "获取当前组织实体的父（上位）组织实体code；无上级组织时返回null", dataType = "STRING")
     public String getParentOrganization() throws Exception {
-        String entityCode = ThreadLocalUtil.getEntityCode();  //获取实体的编码
+        String entityCode = getOrgTreeEntityCode();  //获取实体的编码
         if (StrUtil.isBlank(entityCode)) {
             return null;
         }
@@ -217,7 +237,7 @@ public class OrganizationModel extends DigitalTwin {
             @KLServiceParameter(code = "twinCode", name = "twinCode", description = "下位实体的本体编码", dataType = "STRING", extraInfos = {"isRequired:false"}) String twinCode,
             @KLServiceParameter(code = "recursive", name = "recursive", description = "是否递归(默认不做递归)", dataType = "BOOLEAN", extraInfos = {"isRequired:false", "defaultValue:false"}) Boolean recursive
                                      ) throws Exception {
-        String entityCode = ThreadLocalUtil.getEntityCode();  //获取实体的编码
+        String entityCode = getOrgTreeEntityCode();  //获取实体的编码
         if (StrUtil.isBlank(entityCode)) {
             return null;
         }

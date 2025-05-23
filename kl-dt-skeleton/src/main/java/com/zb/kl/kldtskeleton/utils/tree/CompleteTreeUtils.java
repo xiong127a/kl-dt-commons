@@ -500,7 +500,7 @@ public class CompleteTreeUtils {
         System.out.println("=== 从平面列表构建树 ===");
         List<Nodes> flatList = new ArrayList<>();
 
-        flatList.add(new Nodes("1", "", "公司","company", "组织"));
+      /*  flatList.add(new Nodes("1", "", "公司","company", "组织"));
         flatList.add(new Nodes("2", "1", "财务部","finance", "部门"));
         flatList.add(new Nodes("3", "1", "研发部","rd", "部门"));
         flatList.add(new Nodes("4", "1", "人事部","hr", "部门"));
@@ -509,11 +509,26 @@ public class CompleteTreeUtils {
         flatList.add(new Nodes("7", "4", "招聘组","zp", "小组"));
         flatList.add(new Nodes("8", "4", "培训组","px", "小组"));
         flatList.add(new Nodes("9", "7", "校招","xz", "团队"));
-        flatList.add(new Nodes("10", "7", "社招","sz", "团队"));
+        flatList.add(new Nodes("10", "7", "社招","sz", "团队"));*/
 
-        Nodes company = buildTree(flatList, " ");
+        flatList.add(new Nodes("b98ed028-3fb6-47ce-85ad-b976baad4407", "", "组织测试下位666","ENTITY_org_test666", "organization"));
+        flatList.add(new Nodes("40247010-f89b-43df-8d35-0662e82126a6", "b98ed028-3fb6-47ce-85ad-b976baad4407", "组织测试下位666_二级","ENTITY_org_test666_2", "organization"));
+        flatList.add(new Nodes("5ef07ead-610e-4715-865d-0fef0acbe31b", "b98ed028-3fb6-47ce-85ad-b976baad4407", "实体测试888","ENTITY_stcs888", "organization"));
+
+
+        Nodes company = buildTree(flatList, "");
         System.out.println("公司节点: " + JSONObject.toJSONString(company));
 
+        List<Nodes> pathToRoot = getPathToRoot(findFirstNode(company, node -> node.getCode().equals("ENTITY_stcs888")),company);
+        JSONArray jsonArray = new JSONArray();
+        pathToRoot.forEach(v -> {
+            Map<String, Object> map = new HashMap<>();
+            BeanUtil.copyProperties(v, map);
+            map.remove("children");
+            jsonArray.add(map);
+        });
+        System.out.println("组织测试下位666节点到根节点的路径: " + JSONObject.toJSONString(jsonArray));
+/*
         List<Nodes> children = company.getChildren();
         System.out.println("公司节点的子节点: " + JSONObject.toJSONString(children));
 
@@ -644,6 +659,6 @@ public class CompleteTreeUtils {
                 findNodes(company, node -> node.getType().equals("小组")));
         System.out.println("树中节点总数: " + countNodes(company));
         System.out.println("查找第一个财务部相关节点: " +
-                findFirstNode(company, node -> node.getName().contains("财务部")));
+                findFirstNode(company, node -> node.getName().contains("财务部")));*/
     }
 }
