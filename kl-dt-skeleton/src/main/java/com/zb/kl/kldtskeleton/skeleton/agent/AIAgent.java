@@ -213,7 +213,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
             @KLServiceParameter(code = "userId", name = "userId", dataType = "STRING") String userId
     ) {
         McpSchema.ListToolsResult listToolsResult = super.listTools(entityCode, userId);
-        List<JSONObject> mcps = getMcps();
+        List<JSONObject> mcps = getMcps(entityCode);
         if (mcps == null) {
             return listToolsResult;
         }
@@ -250,10 +250,10 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
     }
 
     @Nullable
-    private List<JSONObject> getMcps() {
-        LLMConfiguration configuration = llmConfigurationMapper.getConfigurationByEntityCode(ThreadLocalUtil.getEntityCode());
+    private List<JSONObject> getMcps(String entityCode) {
+        LLMConfiguration configuration = llmConfigurationMapper.getConfigurationByEntityCode(entityCode);
         if (null == configuration || null == configuration.getSettingInfo()) {
-            log.error("实体[entityCode={}]配置表信息为空，请检查程序", ThreadLocalUtil.getEntityCode());
+            log.error("实体[entityCode={}]配置表信息为空，请检查程序", entityCode);
             return null;
         }
 
@@ -283,7 +283,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
 
         CountDownLatch count = new CountDownLatch(1);
         AtomicReference<McpSchema.CallToolResult> result = new AtomicReference<>();
-        List<JSONObject> mcps = getMcps();
+        List<JSONObject> mcps = getMcps(entityCode);
         fixedThreadPool.execute(() -> {
             for (JSONObject jsonObject : mcps) {
                 var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl(jsonObject.getString("url")));
