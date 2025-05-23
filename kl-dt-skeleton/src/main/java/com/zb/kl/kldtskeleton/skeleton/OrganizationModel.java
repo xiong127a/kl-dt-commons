@@ -303,8 +303,8 @@ public class OrganizationModel extends DigitalTwin {
     @KLServiceDefinition(code = "addSubEntity", name = "新增下位组织或元素实体", description = "为当前实体添加下位组织或元素实体")
     @KLServiceResult(code = "result", name = "操作结果", description = "操作结果", dataType = "DataSet")
     public DataSet addSubEntity(
-            @KLServiceParameter(code = "entityName", name = "实体名称", description = "实体名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityName,
-            @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode,
+            @KLServiceParameter(code = "newEntityName", name = "新增的实体名称", description = "实体名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String newEntityName,
+            @KLServiceParameter(code = "newEntityCode", name = "新增的实体编码", description = "实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String newEntityCode,
             @KLServiceParameter(code = "twinCode", name = "孪生体code", description = "孪生体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String twinCode,
             @KLServiceParameter(code = "twinName", name = "孪生体名称", description = "孪生体名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String twinName,
             @KLServiceParameter(code = "description", name = "描述", description = "描述", dataType = "STRING", extraInfos = {"isRequired:false"}) String description
@@ -323,8 +323,8 @@ public class OrganizationModel extends DigitalTwin {
 
 
         KVCollection kvCollection=new KVCollection();
-        kvCollection.put("entityName", new BasicString(entityName));
-        kvCollection.put("entityCode", new BasicString(entityCode));
+        kvCollection.put("entityName", new BasicString(newEntityName));
+        kvCollection.put("entityCode", new BasicString(newEntityCode));
         kvCollection.put("twinCode", new BasicString(twinCode));
         kvCollection.put("twinName", new BasicString(twinName));
         kvCollection.put("organizationId", new BasicString(orgId));
@@ -338,7 +338,7 @@ public class OrganizationModel extends DigitalTwin {
         ResourceModel entityService = ResourceManager.getInstance().getEntity("DigitalTwinEntityService");
         DataSet entity = (DataSet) entityService.executeService("addOrganizationEntity", kvCollection);
 
-        twinEntityAddOrRemoveEvent(twinCode, entityCode,"ADD");
+        twinEntityAddOrRemoveEvent(twinCode, newEntityCode,"ADD");
         return  entity;
     }
     @KLServiceDefinition(code = "removeSubEntity", name = "删除当前组织实体下位的组织或元素实体", description = "删除当前组织实体的直接下位组织或元素实体")
