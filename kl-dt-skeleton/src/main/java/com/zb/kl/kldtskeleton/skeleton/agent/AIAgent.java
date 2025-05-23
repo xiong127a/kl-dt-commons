@@ -576,7 +576,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
      * @return
      */
     @KLServiceDefinition(code = "agentCard", name = "获取智能体信息", description = "获取智能体信息")
-    @KLServiceResult(code = "result", name = "智能体描述信息", description = "智能体描述信息", dataType = "APIResponse")
+    @KLServiceResult(code = "result", name = "智能体描述信息", description = "智能体描述信息", dataType = "AgentCard")
     @Override
     public AgentCard getAgentCard() {
         return null;
