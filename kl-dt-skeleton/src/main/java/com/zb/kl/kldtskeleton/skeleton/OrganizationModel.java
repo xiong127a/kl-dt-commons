@@ -69,10 +69,10 @@ public class OrganizationModel extends DigitalTwin {
     public String getOrgTreeEntityCode(){
         String entityCode="";
         List<DigitalTwinEntity> list = digitalTwinEntityMapper.getParentEntityCodeByEntityCodeAndAbilityCode(ThreadLocalUtil.getEntityCode(), ThreadLocalUtil.getAbilityCode(), 2);
+        log.info("获取实体对象的集合为：{}", JSONObject.toJSONString(list));
         if(CollectionUtils.isEmpty(list)){
             return entityCode;
         }
-        log.info("获取实体对象的集合为：{}", JSONObject.toJSONString(list));
         DigitalTwinEntity twinEntity = list.get(0);
         if(ObjectUtil.isEmpty(twinEntity)){
             return entityCode;
@@ -94,10 +94,10 @@ public class OrganizationModel extends DigitalTwin {
             return nodes;
         }
         List<DigitalTwinEntity> list = digitalTwinEntityMapper.selectList(Wrappers.lambdaQuery(DigitalTwinEntity.class).eq(DigitalTwinEntity::getEntityType, 1).eq(DigitalTwinEntity::getAbilityCode, abilityCode));
+        log.info("获取组织机构树的数据：{}", JSONObject.toJSONString(list));
         if (CollectionUtils.isEmpty(list)) {
             return nodes;
         }
-        log.info("获取组织机构树数据：{}", JSONObject.toJSONString(list));
         List<Nodes> organization = list.stream().map(v -> {
             Nodes node = Nodes.builder()
                     .id(v.getId())
