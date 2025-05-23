@@ -261,10 +261,14 @@ public class OrganizationModel extends DigitalTwin {
             });
         }else {
             Nodes firstNode = findFirstNode(nodes, node -> node.getCode().equals(entityCode));
-            idSets.add(firstNode.getParentId());
+            String parentId = firstNode.getParentId();
+            if(StrUtil.isNotBlank(parentId)){
+                idSets.add(parentId);
+            }
         }
 
         LambdaQueryWrapper<DigitalTwinEntity> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.in(DigitalTwinEntity::getAbilityCode, ThreadLocalUtil.getAbilityCode());
         if(!CollectionUtils.isEmpty(idSets)){
             queryWrapper.in(DigitalTwinEntity::getOrganizationId, idSets);
         }

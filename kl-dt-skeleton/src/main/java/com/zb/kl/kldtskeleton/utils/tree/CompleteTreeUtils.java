@@ -519,7 +519,10 @@ public class CompleteTreeUtils {
         Nodes company = buildTree(flatList, "");
         System.out.println("公司节点: " + JSONObject.toJSONString(company));
 
-        List<Nodes> pathToRoot = getPathToRoot(findFirstNode(company, node -> node.getCode().equals("ENTITY_stcs888")),company);
+        List<Nodes> pathToRoot = getChildren(findFirstNode(company, node -> node.getCode().equals("ENTITY_org_test666")), true);
+//        Map<String, Object> map = new HashMap<>();
+//        BeanUtil.copyProperties(pathToRoot, map);
+//        map.remove("children");
         JSONArray jsonArray = new JSONArray();
         pathToRoot.forEach(v -> {
             Map<String, Object> map = new HashMap<>();
