@@ -51,9 +51,10 @@ public class FieldDefinition extends BaseObject implements Cloneable {
     public FieldDefinition(String code, String name, String description, DataType dataType) {
         super(code, name, description);
         this.setDataType(dataType.name());
+
     }
 
-    public FieldDefinition(String id,String code, String name, String description, DataType dataType) {
+    public FieldDefinition(String id, String code, String name, String description, DataType dataType) {
         super(id, code, name, description);
         this.setDataType(dataType.name());
     }
@@ -72,7 +73,7 @@ public class FieldDefinition extends BaseObject implements Cloneable {
 
         FieldDefinition field = new FieldDefinition();
         field.setCode(jsonObj.getString("code").trim());
-        if (jsonObj.has("name")){
+        if (jsonObj.has("name")) {
             field.setName(jsonObj.getString("name").trim());
         }
         field.setDescription(jsonObj.optString("description", ""));

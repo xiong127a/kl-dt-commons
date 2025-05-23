@@ -4,6 +4,7 @@ import com.zb.kl.kldtmetadata.a2a.domain.entity.Artifact;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.Part;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.TaskSendParams;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.TextPart;
+import com.zb.kl.kldtmetadata.a2a.domain.message.CancelTaskRequest;
 import com.zb.kl.kldtmetadata.a2a.domain.message.SendTaskRequest;
 import com.zb.kl.kldtmetadata.a2a.domain.message.SendTaskStreamingRequest;
 import reactor.core.publisher.Flux;
@@ -40,18 +41,26 @@ public interface AgentInvoker {
     /**
      * invoke agent: agent will handle request and return Artifact list
      *
-     * @param request SendTaskRequest
+     * @param request     SendTaskRequest
+     * @param abilityCode
+     * @param entityCode
+     * @param userId
      * @return Artifact list
      */
-    Mono<List<Artifact>> invoke(SendTaskRequest request);
+    Mono<List<Artifact>> invoke(SendTaskRequest request, String abilityCode, String entityCode, String userId);
 
     /**
      * invoke agent: agent will handle request and return StreamData one by one
      *
-     * @param request SendTaskStreamingRequest
+     * @param request     SendTaskStreamingRequest
+     * @param abilityCode
+     * @param entityCode
+     * @param userId
      * @return flux StreamData
      */
-    Flux<StreamData> invokeStream(SendTaskStreamingRequest request);
+    Flux<StreamData> invokeStream(SendTaskStreamingRequest request, String abilityCode, String entityCode, String userId);
+
+    void cancelTask(CancelTaskRequest cancelTaskRequest);
 
     default String extractUserQuery(TaskSendParams ps) {
         List<Part> parts = ps.getMessage().getParts();

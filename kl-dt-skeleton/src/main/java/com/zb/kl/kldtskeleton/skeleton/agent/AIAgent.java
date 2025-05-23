@@ -310,7 +310,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
 
         try {
             var ignore = count.await(15, TimeUnit.SECONDS);
-            return result.get(); // Return the futu
+            return result.get(); // Return the future
         } catch (InterruptedException e) {
             log.error("Error", e);
             return new McpSchema.CallToolResult("", true);
@@ -388,36 +388,6 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
             return eventSink.asFlux();
         }
     }
-
-    // 阻塞式执行任务
-//    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "SEND_TASK_RESPONSE")
-//    @KLServiceDefinition(code = "receiveTaskRequest", name = "阻塞式执行任务", description = "阻塞式执行任务")
-//    public SendTaskResponse receiveTaskRequest(
-//            @KLServiceParameter(code = "taskRequest", name = "任务请求", description = "任务请求", dataType = "SEND_TASK_REQUEST") SendTaskRequest taskRequest){
-//        return new SendTaskResponse();
-//    }
-
-    // 流式执行任务
-//    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "TASK_UPDATE_EVENT")
-//    @KLServiceDefinition(code = "receiveTaskRequest", name = "流式执行任务", description = "流式执行任务")
-//    public TaskUpdateEvent<?> receiveTaskStreamRequest(
-//            @KLServiceParameter(code = "taskRequest", name = "任务请求", description = "任务请求", dataType = "SEND_TASK_REQUEST") SendTaskRequest taskRequest){
-//        return new TaskStatusUpdateEvent();
-//    }
-
-    // 分发任务
-//    @KLServiceResult(code = "result", name = "分发任务", description = "分发任务", dataType = "NOTHING")
-//    @KLServiceDefinition(code = "taskRequest", name = "分发任务", description = "分发任务")
-//    public Object dispatchTask(SendTaskRequest taskRequest) {
-//        return null;
-//    }
-
-    // 发送请求
-//    @KLServiceResult(code = "result", name = "发送请求", description = "发送请求", dataType = "NOTHING")
-//    @KLServiceDefinition(code = "sendRequest", name = "发送请求", description = "发送请求")
-//    public void sendRequest(){
-//
-//    }
 
     public void interruptExecutionReturn(Sinks.Many<String> sink, String msg, String sessionId) {
         setAgentState(AgentState.IDLE);
@@ -506,30 +476,6 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         return new Message().setRole(role).setContent(prompt != null ? prompt.getStringValue() : "");
     }
 
-    /*@KLServiceDefinition(code = "receiveTask", name = "接收任务", description = "接收任务")
-    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "MONO")
-    @Override
-    public Mono<String> receiveTask(@KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
-                                    @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
-                                    @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
-        log.info("接收[task={}] [userId={}] [sessionId={}]", task, userId, sessionId);
-
-        Mono<String> result = executeTaskBlock(task, userId, sessionId);
-
-        log.info("执行结果[result={}]", result);
-        return result;
-    }
-
-    @KLServiceDefinition(code = "receiveSubscribe", name = "接收订阅", description = "接收订阅")
-    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STREAM")
-    @Override
-    public Flux<String> receiveSubscribe(@KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
-                                         @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
-                                         @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
-        log.info("接收[task={}] [userId={}] [sessionId={}]", task, userId, sessionId);
-        return executeTask(task, userId, sessionId);
-    }*/
-
     /**
      * 发送订阅通知数据
      *
@@ -576,7 +522,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
      * @return
      */
     @KLServiceDefinition(code = "agentCard", name = "获取智能体信息", description = "获取智能体信息")
-    @KLServiceResult(code = "result", name = "智能体描述信息", description = "智能体描述信息", dataType = "AgentCard")
+    @KLServiceResult(code = "result", name = "智能体描述信息", description = "智能体描述信息", dataType = "STRING")
     @Override
     public AgentCard getAgentCard() {
         return null;

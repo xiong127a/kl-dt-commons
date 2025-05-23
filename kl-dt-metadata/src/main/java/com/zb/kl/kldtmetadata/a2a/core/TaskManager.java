@@ -10,11 +10,11 @@ import reactor.core.publisher.Mono;
  */
 public interface TaskManager {
     Mono<GetTaskResponse> onGetTask(GetTaskRequest request);
-    Mono<SendTaskResponse> onSendTask(SendTaskRequest request);
+    Mono<SendTaskResponse> onSendTask(SendTaskRequest request, String abilityCode, String entityCode, String userId);
 
     Mono<CancelTaskResponse> onCancelTask(CancelTaskRequest request);
 
-    Flux<StreamData> onSendTaskSubscribe(SendTaskStreamingRequest request);
+    Mono<? extends JsonRpcResponse<?>> onSendTaskSubscribe(SendTaskStreamingRequest request, String abilityCode, String entityCode, String userId);
 
     Mono<? extends JsonRpcResponse<?>> onResubscribeTask(TaskResubscriptionRequest request);
 

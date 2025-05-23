@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.experimental.Accessors;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.Map;
@@ -15,6 +16,7 @@ import java.util.Objects;
  * @version 1.0
  * @description
  **/
+@Accessors(chain = true)
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder

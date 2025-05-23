@@ -4,7 +4,6 @@ import com.zb.kl.kldtmetadata.a2a.domain.ValueError;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.*;
 import com.zb.kl.kldtmetadata.a2a.domain.error.InternalError;
 import com.zb.kl.kldtmetadata.a2a.domain.error.InvalidParamsError;
-import com.zb.kl.kldtmetadata.a2a.domain.error.TaskNotCancelableError;
 import com.zb.kl.kldtmetadata.a2a.domain.error.TaskNotFoundError;
 import com.zb.kl.kldtmetadata.a2a.domain.message.*;
 import com.zb.kl.kldtmetadata.a2a.util.Util;
@@ -123,7 +122,8 @@ public abstract class AbstractTaskManager implements TaskManager {
             if (task == null) {
                 return new CancelTaskResponse(request.getId(), new TaskNotFoundError());
             }
-            return new CancelTaskResponse(request.getId(), new TaskNotCancelableError());
+            agentInvoker.cancelTask(request);
+            return new CancelTaskResponse(request.getId(), new Task());
         });
     }
 
