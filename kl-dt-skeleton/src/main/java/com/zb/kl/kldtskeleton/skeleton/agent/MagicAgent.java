@@ -48,9 +48,11 @@ public class MagicAgent extends ToolAgent {
                   如录制时输入的内容为aaa,参数传递的是bbb，则回放执行时会输入bbb
              """;
 
-    @KLServiceDefinition(code = "agentCard", name = "获取智能体信息", description = "获取智能体信息")
-    @KLServiceResult(code = "result", name = "智能体描述信息", description = "智能体描述信息", dataType = "APIResponse")
-    public APIResponse<JSONObject> agentCard() {
+    /**
+     * 获取智能体卡片信息
+     * @return
+     */
+    public AgentCard getAgentCard() {
         AgentCapabilities capabilities = new AgentCapabilities();
         AgentSkill skill = AgentSkill.builder()
                 .id(NAME)
@@ -68,7 +70,7 @@ public class MagicAgent extends ToolAgent {
         agentCard.setVersion("1.0.0");
         agentCard.setCapabilities(capabilities);
         agentCard.setSkills(Collections.singletonList(skill));
-        return APIResponse.success(new JSONObject(agentCard));
+        return agentCard;
     }
 
     /**
