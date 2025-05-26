@@ -1,8 +1,13 @@
 package com.zb.kl.kldtskeleton.skeleton.agent;
 
+import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zb.kl.kldtcommons.common.Constant;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.MagicAgentUserTools;
 import com.zb.kl.kldtcommons.entity.vo.MagicAgentUserToolsVo;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.AgentCapabilities;
@@ -12,17 +17,30 @@ import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
+import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
+import com.zb.kl.kldtmetadata.types.basictypes.BasicBoolean;
+import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
+import com.zb.kl.kldtmetadata.types.collections.KVCollection;
+import com.zb.kl.kldtmetadata.utils.DataSchemaDefinitionFactory;
+import com.zb.kl.kldtmetadata.utils.DataSetInstanceFactory;
 import com.zb.kl.kldtskeleton.aitools.utils.MagicAgentToolUtils;
 import com.zb.kl.kldtskeleton.common.PageInfo;
+import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
+import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.mapper.MagicAgentUserToolsMapper;
+import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.skeleton.agent.toolservice.IMagicAgentUserToolsService;
+import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
+import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import io.modelcontextprotocol.spec.McpSchema;
 import lombok.AccessLevel;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.json.JSONObject;
 import java.util.*;
 
@@ -39,7 +57,10 @@ import java.util.*;
 @KLDigitalTwin(code = "MagicAgent", name = "MagicAgent", description = "MagicAgent")
 public class MagicAgent extends ToolAgent {
 
+    private static final String STATUS = "status";
+    private static final String MESSAGE = "message";
     private static final IMagicAgentUserToolsService magicAgentUserToolsService = SpringContextUtil.getBean(IMagicAgentUserToolsService.class);
+    private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     static final String NAME = "MagicAgent";
@@ -47,6 +68,65 @@ public class MagicAgent extends ToolAgent {
                   将本地电脑上录制的鼠标和键盘的操作进行回放执行,可传递参数,将录制的点击事件、输入内容修改后作为参数传入,通过计算机视觉将修改的参数执行,
                   如录制时输入的内容为aaa,参数传递的是bbb，则回放执行时会输入bbb
              """;
+
+    @KLServiceDefinition(code = "addOrganizationEntity", name = "添加组织实体", description = "添加组织实体")
+    @KLServiceResult(code = "result", name = "添加组织实体操作结果", description = "添加组织实体操作结果", dataType = "DataSet")
+    public DataSet addOrganizationEntity(
+            @KLServiceParameter(code = "entityName", name = "实体名称", description = "实体名称", dataType = "STRING") String entityName,
+            @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING") String entityCode,
+            @KLServiceParameter(code = "twinCode", name = "孪生体code", description = "孪生体code", dataType = "STRING") String twinCode,
+            @KLServiceParameter(code = "twinName", name = "孪生体名称", description = "孪生体名称", dataType = "STRING") String twinName,
+            @KLServiceParameter(code = "organizationId", name = "上级组织id", description = "上级组织id", dataType = "STRING") String organizationId,
+            @KLServiceParameter(code = "description", name = "描述", description = "描述", dataType = "STRING") String description,
+            @KLServiceParameter(code = "abilityCode", name = "能力code", description = "能力code", dataType = "STRING") String abilityCode,
+            @KLServiceParameter(code = "entityType", name = "实体类型 1-组织实体;2-孪生体实体", description = "实体类型 1-组织实体;2-元素实体;3-管理中心实体;4-融合实体;", dataType = "INT") Integer entityType,
+            @KLServiceParameter(code = "relationCode", name = "关系code", description = "关系code", dataType = "STRING") String relationCode,
+            @KLServiceParameter(code = "relationName", name = "关系名称", description = "关系名称", dataType = "STRING") String relationName,
+            @KLServiceParameter(code = "primaryEntityCode", name = "主实体code", description = "主实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String primaryEntityCode,
+            @KLServiceParameter(code = "secondaryEntityCode", name = "副实体code", description = "副实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String secondaryEntityCode) throws Exception {
+
+        final DataSet dataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.CHECK_SCRIPT_RESULT);
+
+        if (digitalTwinEntityMapper.countByCode(entityCode) > 0) {
+            dataSet.addRow(buildResult(false, "entityCode = " + entityCode + " 已存在"));
+            return dataSet;
+        }
+//        if (digitalTwinEntityMapper.countByName(entityName) > 0) {
+//            dataSet.addRow(buildResult(false, "entityName = " + entityName + " 已存在"));
+//            return dataSet;
+//        }
+        String id = UUID.randomUUID().toString();
+        DigitalTwin digitalTwin = verificationData(entityName, entityCode, twinCode);
+
+        //获取当前实体的上级组织
+        List<DigitalTwinEntity> parentOrgEntityList = new ArrayList<>();
+        if(StrUtil.isNotEmpty(organizationId)) {
+            String[] orgIds = organizationId.split(",");
+            for(String orgId : orgIds){
+                if(StrUtil.isBlank(orgId)){
+                    continue;
+                }
+                DigitalTwinEntity parentOrgEntity = digitalTwinEntityMapper.selectById(orgId);
+                if(parentOrgEntity == null){
+                    throw new StatusCodeException(StatusCode.E_BAD_REQUEST, String.format("addOrganizationEntity[%s]组织实体不存在", orgId));
+                }
+                parentOrgEntityList.add(parentOrgEntity);
+            }
+        }
+
+        try {
+            // 初始化实体属性值，并持久化实体对象
+            digitalTwin.addTwinEntity(entityCode, description, null, entityName, organizationId, abilityCode, entityType, null, null, id, twinName, 2,
+                    primaryEntityCode, secondaryEntityCode,null,null);
+            // 设置实体与组织双向关系
+            setEntityRelation(parentOrgEntityList, digitalTwin, abilityCode, twinCode, entityCode);
+        } catch (Exception e) {
+            log.error("addOrganizationEntity 添加组织孪生体程序异常", e);
+            throw new RuntimeException("addOrganizationEntity 添加组织孪生体程序异常", e);
+        }
+        dataSet.addRow(buildResult(true, id));
+        return dataSet;
+    }
 
     /**
      * 获取智能体卡片信息
@@ -308,6 +388,75 @@ public class MagicAgent extends ToolAgent {
             throw new RuntimeException(e);
         }
         return new McpSchema.CallToolResult("执行失败", true);
+    }
+
+    public DigitalTwin verificationData(String entityName, String entityCode, String twinCode) {
+        if (StringUtils.isEmpty(entityName)) {
+            throw new RuntimeException("addOrganizationEntity entityName 参数不能为null");
+        }
+        if (StringUtils.isEmpty(entityCode)) {
+            throw new RuntimeException("addOrganizationEntity entityCode 参数不能为null");
+        }
+        if (StringUtils.isEmpty(twinCode)) {
+            throw new RuntimeException("addOrganizationEntity twinCode 参数不能为null");
+        }
+//        if (StringUtils.isEmpty(abilityCode)) {
+//            throw new RuntimeException("addOrganizationEntity abilityCode 参数不能为null");
+//        }
+        DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
+        if (null == digitalTwin) {
+            log.error("没有当前孪生体 {}", twinCode);
+            throw new RuntimeException("没有当前孪生体 " + twinCode);
+        }
+        return digitalTwin;
+    }
+
+    private KVCollection buildResult(final boolean status, final String msg) {
+        final KVCollection result = new KVCollection();
+        result.put(STATUS, new BasicBoolean(status));
+        result.put(MESSAGE, new BasicString(msg));
+        return result;
+    }
+
+    /**
+     * 设置实体与组织双向关系
+     * @param parentOrgEntityList
+     * @param digitalTwin
+     * @param abilityCode
+     * @param twinCode
+     * @param entityCode
+     * @throws Exception
+     */
+    public static void setEntityRelation(List<DigitalTwinEntity> parentOrgEntityList, DigitalTwin digitalTwin, String abilityCode, String twinCode, String entityCode) throws Exception {
+        if (!parentOrgEntityList.isEmpty()) {
+            DigitalTwin orgDigitalTwin;
+            if (StringUtils.equals(Constant.ORGANIZATION, digitalTwin.getCode())) {
+                orgDigitalTwin = digitalTwin;
+            } else {
+                orgDigitalTwin = DigitalTwinManager.getInstance().getEntity(Constant.ORGANIZATION);
+            }
+            for(DigitalTwinEntity parentOrgEntity : parentOrgEntityList){
+                if(parentOrgEntity.getEntityType() != 1){
+                    continue;
+                }
+                // 绑定实体与组织实体的属于关系
+                log.info("REF_entity_belong_org  digitalTwin={}, param={}", digitalTwin.getCode(), Constant.ORGANIZATION+", "+parentOrgEntity.getEntityCode());
+                digitalTwin.setRelationEntityCode(Constant.REF_entity_belong_org, Constant.ORGANIZATION, parentOrgEntity.getEntityCode());
+
+                //设置上级组织与新建实体的包含关系
+                LocalStoreInfo newStoreInfo = LocalStoreInfo.builder()
+                        .abilityCode(abilityCode)
+                        .twinCode(Constant.ORGANIZATION)
+                        .entityCode(parentOrgEntity.getEntityCode())
+                        .entityDataId(parentOrgEntity.getEntityCode())
+                        .build();
+                try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
+                    // 设置当前孪生体实体关联孪生体实体code
+                    log.info("REF_org_include_entity  digitalTwin={}, param={}", orgDigitalTwin.getCode(), twinCode+", "+entityCode);
+                    orgDigitalTwin.setRelationEntityCode(Constant.REF_org_include_entity, twinCode, entityCode);
+                }
+            }
+        }
     }
 
 }
