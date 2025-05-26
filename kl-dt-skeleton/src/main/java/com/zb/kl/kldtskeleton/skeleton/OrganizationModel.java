@@ -2,14 +2,19 @@ package com.zb.kl.kldtskeleton.skeleton;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.google.common.collect.Lists;
 import com.zb.kl.kldtcommons.common.Constant;
+import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.EventDefinition;
@@ -22,11 +27,14 @@ import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.DataSchemaDefinitionFactory;
 import com.zb.kl.kldtmetadata.utils.DataSetInstanceFactory;
+import com.zb.kl.kldtmetadata.utils.EntityUtilities;
+import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import com.zb.kl.kldtskeleton.eventrouting.EventRouter;
 import com.zb.kl.kldtskeleton.managers.BaseManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.managers.ResourceManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import com.zb.kl.kldtskeleton.utils.tree.Nodes;
@@ -61,6 +69,40 @@ public class OrganizationModel extends DigitalTwin {
 
     private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
 
+    private static final ObjectMapper objectMapper;
+
+    private static final IgniteCacheAble igniteCacheAble;
+
+    static {
+        objectMapper = new ObjectMapper();
+        objectMapper.registerModule(new JavaTimeModule());
+
+        igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
+    }
+
+
+    /**
+     * 判断本体是否是组织
+     * @param twinCode
+     * @return
+     */
+    public boolean isOrganization(String twinCode){
+        boolean flag = false;
+        try{
+            String value = igniteCacheAble.getString(Convert.toStr(twinCode));
+            if (null != value) {
+                Map<String, Object> map = objectMapper.readValue(value, new TypeReference<>() {
+                });
+                TwinningDefinition twinningDefinition = objectMapper.convertValue(map.get("twin"), TwinningDefinition.class);
+                flag = EntityUtilities.isOrganization(twinningDefinition);
+            }
+
+        }catch (Exception e){
+            log.error("从缓存中获取组织信息失败，本体的编码为：[twinCode={}]", twinCode, e);
+            throw CommonException.error(String.format("从缓存中获取组织信息失败，本体的编码为：[twinCode={}]", twinCode), e);
+        }
+        return flag;
+    }
 
     /**
      * 获取组织机构树的实体code
@@ -114,18 +156,6 @@ public class OrganizationModel extends DigitalTwin {
         return nodes;
     }
 
-    /**
-     * 判断当前是否是组织机构
-     * @return
-     */
-    public boolean isOrganization() {
-        String lineages = this.getTwinningDefinition().getLineages(); //获取当前组织的血缘关系
-        if (StringUtils.isBlank(lineages)) {
-            return false;
-        }
-
-        return StringUtils.contains(lineages, "DT_organization");
-    }
 
     /**
      * 实体创建/删除事件
@@ -303,11 +333,11 @@ public class OrganizationModel extends DigitalTwin {
     @KLServiceDefinition(code = "addSubEntity", name = "新增下位组织或元素实体", description = "为当前实体添加下位组织或元素实体")
     @KLServiceResult(code = "result", name = "操作结果", description = "操作结果", dataType = "DataSet")
     public DataSet addSubEntity(
-            @KLServiceParameter(code = "newEntityName", name = "新增的实体名称", description = "实体名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String newEntityName,
-            @KLServiceParameter(code = "newEntityCode", name = "新增的实体编码", description = "实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String newEntityCode,
-            @KLServiceParameter(code = "twinCode", name = "孪生体code", description = "孪生体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String twinCode,
-            @KLServiceParameter(code = "twinName", name = "孪生体名称", description = "孪生体名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String twinName,
-            @KLServiceParameter(code = "description", name = "描述", description = "描述", dataType = "STRING", extraInfos = {"isRequired:false"}) String description
+            @KLServiceParameter(code = "newEntityName", name = "实体名称", description = "新增实体名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String newEntityName,
+            @KLServiceParameter(code = "newEntityCode", name = "实体编码", description = "新增实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String newEntityCode,
+            @KLServiceParameter(code = "twinCode", name = "本体code", description = "新增实体的本体code", dataType = "STRING", extraInfos = {"isRequired:true"}) String twinCode,
+            @KLServiceParameter(code = "twinName", name = "本体名称", description = "新增实体的本体名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String twinName,
+            @KLServiceParameter(code = "description", name = "描述", description = "新增实体的描述信息", dataType = "STRING", extraInfos = {"isRequired:false"}) String description
              ) throws Exception {
 
         DigitalTwinEntity parentOrgEntity = digitalTwinEntityMapper.queryEntityByCode(ThreadLocalUtil.getEntityCode());
@@ -316,7 +346,7 @@ public class OrganizationModel extends DigitalTwin {
         if(ObjectUtil.isNotEmpty(parentOrgEntity)){
             orgId=parentOrgEntity.getId();
         }
-        boolean organizationFlag = isOrganization();
+        boolean organizationFlag = isOrganization(twinCode);
         if(organizationFlag){
             entityType=1;
         }
@@ -343,7 +373,7 @@ public class OrganizationModel extends DigitalTwin {
     }
     @KLServiceDefinition(code = "removeSubEntity", name = "删除当前组织实体下位的组织或元素实体", description = "删除当前组织实体的直接下位组织或元素实体")
     @KLServiceResult(code = "result", name = "返回结果", description = "true: 成功，false: 失败", dataType = "Boolean")
-    public Object removeSubEntity(
+    public Boolean removeSubEntity(
             @KLServiceParameter(code = "entityCodes", name = "实体code", description = "实体code，多个以逗号分割", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCodes
     ) throws Exception {
 
@@ -351,8 +381,9 @@ public class OrganizationModel extends DigitalTwin {
         KVCollection kvCollection = new KVCollection();
         kvCollection.put("entityCodes", new BasicString(entityCodes));
         resourceModel.executeService("deleteEntity",kvCollection);
+        Boolean result = (Boolean) resourceModel.executeService("deleteEntity",kvCollection);
         twinEntityAddOrRemoveEvent(ThreadLocalUtil.getTwinCode(), entityCodes,"REMOVE");
-        return resourceModel;
+        return result;
     }
 
 }

@@ -2,6 +2,7 @@ package com.zb.kl.kldtmetadata.utils;
 
 import com.zb.kl.kldtcommons.common.RESTAPIConstants;
 import com.zb.kl.kldtcommons.common.exceptions.InvalidRequestException;
+import com.zb.kl.kldtmetadata.metadata.TwinningDefinition;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.regex.Matcher;
@@ -64,5 +65,19 @@ public class EntityUtilities {
 
     public static void validateMemberName(String name) throws InvalidRequestException {
         validateMemberName(name, LEGAL_MEMBER_PATTERN, true);
+    }
+
+
+    /**
+     * 判断是否是组织本体
+     * @return
+     */
+    public static boolean isOrganization(TwinningDefinition twinDef) {
+        String lineages = twinDef.getLineages(); //获取当前组织的血缘关系
+        if (StringUtils.isBlank(lineages)) {
+            return false;
+        }
+
+        return StringUtils.contains(lineages, "DT_organization");
     }
 }
