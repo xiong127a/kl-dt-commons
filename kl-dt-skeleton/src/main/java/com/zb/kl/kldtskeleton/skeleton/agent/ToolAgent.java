@@ -45,6 +45,9 @@ import java.util.*;
         }),
         @KLConfigurationTable(code = "toolList", name = "工具集合", description = "当前智能体可用的工具集合", hidden = false, multiRow = false, order = 2, items = {
                 @KLFieldDefinition(code = "toolCodeArray", name = "工具编码集合", dataType = "STRING_ARRAY", description = "当前智能体可用的工具编码集合", ordinal = 1)
+        }),
+        @KLConfigurationTable(code = "reAct", name = "reAct配置", description = "reAct配置", order = 3, items = {
+                @KLFieldDefinition(code = "maxSteps", name = "反思最大执行次数", dataType = "STRING", description = "反思最大执行次数", ordinal = 1)
         })
 })
 @KLDigitalTwin(code = "ToolAgent", name = "工具智能体", description = "工具智能体")
@@ -59,7 +62,7 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
     private List<ToolCall> tool_calls;
     private int max_steps = 30; // 默认 30
     private int current_step; // 默认 0
-    private static final int MAX_STEPS = 30;// 默认 30
+    //    private static final int MAX_STEPS = 30;// 默认 30
     private static final String STEP_FORMAT = "执行步骤 %d/%d\\n";
     private static final String STUCK_PROMPT = "Observed duplicate responses. Consider new strategies and avoid repeating ineffective paths already attempted.\\n";
     private final AiToolsManager aiToolsManager = AiToolsManager.getInstance();
@@ -120,10 +123,10 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
                 this.sessioThreadMap.put(sessionId, String.valueOf(Thread.currentThread().getId()));
                 ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
 
-                if (Boolean.TRUE.equals(withPlan)){
+                if (Boolean.TRUE.equals(withPlan)) {
                     SpringContextUtil.getBean(PlanningToolUtils.class)
                             .execute(task, userId, sessionId, settingInfo, eventSink, this);
-                }else {
+                } else {
                     reActAndSaveSession(task, userId, sessionId, settingInfo, eventSink, false);
                 }
             });
@@ -214,8 +217,11 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
         QASingle qaSingle;
         setAgentState(AgentState.RUNNING);
         Message nextStepPrompt = createMessage("user", settingInfo, "nextStepPrompt");
+        String maxSteps = settingInfo.getFirstRow().getStringValue("maxSteps");
+        int steps = Integer.parseInt(maxSteps) + 1;
         try {
-            while (currentStep < MAX_STEPS && !AgentState.FINISHED.equals(getAgentState()) && !super.threadCancelMap.getOrDefault(String.valueOf(Thread.currentThread().getId()), false)) {
+            while (currentStep < steps && !AgentState.FINISHED.equals(getAgentState()) &&
+                    !super.threadCancelMap.getOrDefault(String.valueOf(Thread.currentThread().getId()), false)) {
                 qaSingle = new QASingle();
                 try {
 
@@ -223,7 +229,7 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
                         qaSingle.addMessage(new Message().setRole("user").setContent(task));
                     }
                     if (null != eventSink && !withPlan) {
-                        eventSink.tryEmitNext(String.format(STEP_FORMAT, currentStep + 1, MAX_STEPS));
+                        eventSink.tryEmitNext(String.format(STEP_FORMAT, currentStep + 1, steps));
                     }
                     step(eventSink, qaSingle, requestMemoryList, settingInfo, nextStepPrompt, userId, this, withPlan);
                 } catch (Exception e) {
@@ -247,7 +253,7 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
                 currentStep++;
             }
         } finally {
-            handleCompletion(eventSink, currentStep, withPlan);
+            handleCompletion(eventSink, currentStep, withPlan, steps);
         }
         return requestMemoryList;
     }
@@ -259,9 +265,9 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
         return null;
     }
 
-    private void handleCompletion(Sinks.Many<String> sink, int steps, boolean withPlan) {
-        if (steps >= MAX_STEPS) {
-            if (null != sink) sink.tryEmitNext("最多规划" + MAX_STEPS + "次\\n");
+    private void handleCompletion(Sinks.Many<String> sink, int currentStep, boolean withPlan, int steps) {
+        if (currentStep >= steps) {
+            if (null != sink) sink.tryEmitNext("最多规划" + steps + "次\\n");
             log.warn("达到最大规划次数");
         }
 
