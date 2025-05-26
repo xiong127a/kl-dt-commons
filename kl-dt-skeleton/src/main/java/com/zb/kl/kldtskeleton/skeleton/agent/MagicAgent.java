@@ -132,6 +132,9 @@ public class MagicAgent extends ToolAgent {
      * 获取智能体卡片信息
      * @return
      */
+    @KLServiceDefinition(code = "agentCard", name = "获取智能体信息", description = "获取智能体信息")
+    @KLServiceResult(code = "result", name = "智能体描述信息", description = "智能体描述信息", dataType = "STRING")
+    @Override
     public AgentCard getAgentCard() {
         AgentCapabilities capabilities = new AgentCapabilities();
         AgentSkill skill = AgentSkill.builder()
@@ -271,13 +274,13 @@ public class MagicAgent extends ToolAgent {
      * @return
      * {"code":0,"success":true,"failed":false,"msg":"请求成功！","data":{"tools":[{"name":"修改word样式和格式","description":"修改word样式和格式","inputSchema":{"type":"object","properties":{},"required":[],"additionalProperties":true}},{"name":"新建word3","description":"桌面上新建word文档","inputSchema":{"type":"object","properties":{},"required":[],"additionalProperties":true}},{"name":"25.5.14工具","description":"这是工具描述","inputSchema":{"type":"object","properties":{},"required":[],"additionalProperties":true}},{"name":"写日报","description":"打开word，写日报","inputSchema":{"type":"object","properties":{"in2":{"description":"本周日均流量","type":"string"},"in1":{"description":"每日最大流量值","type":"string"}},"required":[],"additionalProperties":true}},{"name":"564","description":"6","inputSchema":{"type":"object","properties":{},"required":[],"additionalProperties":true}},{"name":"烟灰缸","description":"刚刚","inputSchema":{"type":"object","properties":{},"required":[],"additionalProperties":true}},{"name":"2211","description":"2221","inputSchema":{"type":"object","properties":{},"required":[],"additionalProperties":true}},{"name":"发送工时报告","description":"发送工时报告","inputSchema":{"type":"object","properties":{},"required":[],"additionalProperties":true}}]}}
      */
-    /*@KLServiceDefinition(code = "listTools", name = "查询工具列表", description = "查询工具列表")
-    @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")*/
+    @KLServiceDefinition(code = "listTools", name = "查询工具列表", description = "查询工具列表")
+    @KLServiceResult(code = "result", name = "result", description = "true", dataType = "LIST_TOOLS_RESULT")
     @Override
     public McpSchema.ListToolsResult listTools(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
             @KLServiceParameter(code = "userId", name = "userId", dataType = "STRING") String userId
-    ){
+    ) {
 
         List<McpSchema.Tool> allToolsList = new ArrayList<>();
 
@@ -354,8 +357,14 @@ public class MagicAgent extends ToolAgent {
      * @param params
      * @return
      */
+    @KLServiceDefinition(code = "executeTool", name = "查询工具列表", description = "查询工具列表")
+    @KLServiceResult(code = "result", name = "工具执行结果", description = "工具执行结果", dataType = "CALL_TOOL_RESULT")
     @Override
-    public McpSchema.CallToolResult executeTool(String entityCode, String toolCode, Map<String, Object> params) {
+    public McpSchema.CallToolResult executeTool(
+            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
+            @KLServiceParameter(code = "toolCode", name = "toolCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String toolCode,
+            @KLServiceParameter(code = "params", name = "params", dataType = "MAP") Map<String, Object> params
+    ) throws Exception {
         McpSchema.CallToolResult result;
         try {
             //先查询上级是否有该工具，有的话调用父类的executeTool
