@@ -81,7 +81,9 @@ import java.util.concurrent.atomic.AtomicReference;
                 @KLFieldDefinition(code = "vllmDatasource", name = "VLLM数据源", dataType = "STRING", description = "VLLM数据源", ordinal = 1)
         }),
         @KLConfigurationTable(code = "mcp", name = "MCP服务配置", description = "MCP服务配置", hidden = false, multiRow = true, order = 2, items = {
-                @KLFieldDefinition(code = "url", name = "MCP服务路径配置", dataType = "STRING", description = "MCP服务路径配置", ordinal = 1)
+                @KLFieldDefinition(code = "url", name = "MCP服务路径配置", dataType = "STRING", description = "MCP服务路径配置", ordinal = 1),
+                @KLFieldDefinition(code = "name", name = "MCP服务名称", dataType = "STRING", description = "MCP服务名称", ordinal = 2),
+                @KLFieldDefinition(code = "description", name = "MCP服务描述", dataType = "STRING", description = "MCP服务描述", ordinal = 3)
         }),
 })
 @KLDigitalTwin(code = "AIAgent", name = "智能体", description = "智能体")
