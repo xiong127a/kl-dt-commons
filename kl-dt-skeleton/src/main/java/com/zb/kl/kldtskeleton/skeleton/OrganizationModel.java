@@ -34,6 +34,7 @@ import com.zb.kl.kldtskeleton.managers.BaseManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.managers.ResourceManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
+import com.zb.kl.kldtskeleton.resource.entity.DigitalTwinEntityService;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
@@ -377,13 +378,10 @@ public class OrganizationModel extends DigitalTwin {
             @KLServiceParameter(code = "entityCodes", name = "实体code", description = "实体code，多个以逗号分割", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCodes
     ) throws Exception {
 
-        ResourceModel resourceModel = ResourceManager.getInstance().getEntity("DigitalTwinEntityService");
-        KVCollection kvCollection = new KVCollection();
-        kvCollection.put("entityCodes", new BasicString(entityCodes));
-        resourceModel.executeService("deleteEntity",kvCollection);
-        Boolean result = (Boolean) resourceModel.executeService("deleteEntity",kvCollection);
+        DigitalTwinEntityService resourceModel = (DigitalTwinEntityService)ResourceManager.getInstance().getEntity("DigitalTwinEntityService");
+        Boolean deleteEntity = resourceModel.deleteEntity(entityCodes);
         twinEntityAddOrRemoveEvent(ThreadLocalUtil.getTwinCode(), entityCodes,"REMOVE");
-        return result;
+        return deleteEntity;
     }
 
 }
