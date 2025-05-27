@@ -1,7 +1,6 @@
 package com.zb.kl.kldtskeleton.skeleton.agent;
 
 import com.alibaba.fastjson.JSON;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.AgentCapabilities;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.AgentCard;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.AgentSkill;
@@ -220,5 +219,73 @@ public class BrowserUseAgent extends ToolAgent {
         }
         return new McpSchema.CallToolResult("执行失败", true);
     }
+
+    /*public McpSchema.CallToolResult run(String toolInput) {
+        log.info("BrowserUseTool toolInput:" + toolInput);
+
+        // 直接将JSON字符串解析为BrowserRequestVO对象
+        BrowserRequestVO requestVO = JSON.parseObject(toolInput, BrowserRequestVO.class);
+
+        // 从RequestVO中获取参数
+        String action = requestVO.getAction();
+        try {
+            if (action == null) {
+                return new ToolExecuteResult("Action parameter is required");
+            }
+            switch (action) {
+                case "navigate": {
+                    return new NavigateAction(this).execute(requestVO);
+                }
+                case "click": {
+                    return new ClickByElementAction(this).execute(requestVO);
+                }
+                case "input_text": {
+                    return new InputTextAction(this).execute(requestVO);
+                }
+                case "key_enter": {
+                    return new KeyEnterAction(this).execute(requestVO);
+                }
+                case "screenshot": {
+                    return new ScreenShotAction(this).execute(requestVO);
+                }
+                case "get_html": {
+                    return new GetHtmlAction(this).execute(requestVO);
+                }
+                case "get_text": {
+                    return new GetTextAction(this).execute(requestVO);
+                }
+                case "execute_js": {
+                    return new ExecuteJsAction(this).execute(requestVO);
+                }
+                case "scroll": {
+                    return new ScrollAction(this).execute(requestVO);
+                }
+                case "new_tab": {
+                    return new NewTabAction(this).execute(requestVO);
+                }
+                case "close_tab": {
+                    return new CloseTabAction(this).execute(requestVO);
+                }
+                case "switch_tab": {
+                    return new SwitchTabAction(this).execute(requestVO);
+                }
+                case "refresh": {
+                    return new RefreshAction(this).execute(requestVO);
+                }
+                case "get_element_position": {
+                    return new GetElementPositionByNameAction(this).execute(requestVO);
+                }
+                case "move_to_and_click": {
+                    return new MoveToAndClickAction(this).execute(requestVO);
+                }
+                default:
+                    return new ToolExecuteResult("Unknown action: " + action);
+            }
+        }
+        catch (Exception e) {
+            log.error("Browser action '" + action + "' failed", e);
+            return new ToolExecuteResult("Browser action '" + action + "' failed: " + e.getMessage());
+        }
+    }*/
 
 }

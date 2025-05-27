@@ -381,6 +381,12 @@
                 <artifactId>spring-boot-starter-data-redis</artifactId>
                 <version>3.4.5</version>
             </dependency>
+            <!-- Playwright 用于浏览器自动化-browserUse使用 -->
+            <dependency>
+                <groupId>com.microsoft.playwright</groupId>
+                <artifactId>playwright</artifactId>
+                <version>1.52.0</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
