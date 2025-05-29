@@ -27,6 +27,8 @@ import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 import java.util.*;
 
@@ -53,9 +55,9 @@ public class MagicAgent extends ToolAgent {
 
     static final String NAME = "MagicAgent";
     static final String DESCRIPTION = """
-                  将本地电脑上录制的鼠标和键盘的操作进行回放执行,可传递参数,将录制的点击事件、输入内容修改后作为参数传入,通过计算机视觉将修改的参数执行,
-                  如录制时输入的内容为aaa,参数传递的是bbb，则回放执行时会输入bbb
-             """;
+                 将本地电脑上录制的鼠标和键盘的操作进行回放执行,可传递参数,将录制的点击事件、输入内容修改后作为参数传入,通过计算机视觉将修改的参数执行,
+                 如录制时输入的内容为aaa,参数传递的是bbb，则回放执行时会输入bbb
+            """;
 
     @KLServiceDefinition(code = "addOrganizationEntity", name = "添加组织实体", description = "添加组织实体")
     @KLServiceResult(code = "result", name = "添加组织实体操作结果", description = "添加组织实体操作结果", dataType = "DataSet")
@@ -193,9 +195,9 @@ public class MagicAgent extends ToolAgent {
     @KLServiceDefinition(code = "updateMagicAgentUserToolByToolCode", name = "通过工具集code更新工具", description = "通过工具集code更新工具")
     @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
     public APIResponse<String> updateMagicAgentUserToolByToolCode(
-          @KLServiceParameter(code = "toolCode", name = "toolCode", dataType = "STRING", extraInfos = {"isRequired: false"}) String toolCode,
-          @KLServiceParameter(code = "toolName", name = "toolName", dataType = "STRING", extraInfos = {"isRequired: false"}) String toolName,
-          @KLServiceParameter(code = "toolDesc", name = "toolDesc", dataType = "STRING", extraInfos = {"isRequired: false"}) String toolDesc
+            @KLServiceParameter(code = "toolCode", name = "toolCode", dataType = "STRING", extraInfos = {"isRequired: false"}) String toolCode,
+            @KLServiceParameter(code = "toolName", name = "toolName", dataType = "STRING", extraInfos = {"isRequired: false"}) String toolName,
+            @KLServiceParameter(code = "toolDesc", name = "toolDesc", dataType = "STRING", extraInfos = {"isRequired: false"}) String toolDesc
     ) {
         MagicAgentUserToolsVo vo = MagicAgentUserToolsVo.builder()
                 .toolCode(toolCode)
@@ -210,9 +212,10 @@ public class MagicAgent extends ToolAgent {
     @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
     public APIResponse<String> deleteMagicAgentUserToolsByToolCodes(
             @KLServiceParameter(code = "toolCodes", name = "工具code集合", dataType = "STRING_ARRAY", extraInfos = {"isRequired: false"},
-            description = "[\"magicAgentTool_dca95a9b-9076-4fc2-9288-c4fba203f564\",\"magicAgentTool_dca95a9b-9076-4fc2-9288-144748774874\"]")
+                    description = "[\"magicAgentTool_dca95a9b-9076-4fc2-9288-c4fba203f564\",\"magicAgentTool_dca95a9b-9076-4fc2-9288-144748774874\"]")
             List<String> request) {
-        List<String> vo = this.objectMapper.convertValue(request, new TypeReference<>() {});
+        List<String> vo = this.objectMapper.convertValue(request, new TypeReference<>() {
+        });
         log.info("MagicAgent.deleteMagicAgentUserToolsByToolCodes的请求参数为:{]", request);
         return magicAgentUserToolsService.deleteMagicAgentUserToolsByToolCodes(vo);
     }
@@ -228,7 +231,7 @@ public class MagicAgent extends ToolAgent {
     public APIResponse<JSONObject> invokeMagicDesk(
             @KLServiceParameter(code = "method", name = "method", dataType = "STRING", extraInfos = {"isRequired: true"}) String method,
             @KLServiceParameter(code = "jsonParam", name = "jsonParam", dataType = "JSON", extraInfos = {"isRequired:false"},
-            description = "{\"action\":\"key\",\"name\":\"输入SQL\",\"par\":\"input\",\"val\":\"SELECT * from m_dict\",\"dsc\":\"输入要执行的SQL\",\"timestamp\":\"2025-03-29T02:11:05.407Z\"}")
+                    description = "{\"action\":\"key\",\"name\":\"输入SQL\",\"par\":\"input\",\"val\":\"SELECT * from m_dict\",\"dsc\":\"输入要执行的SQL\",\"timestamp\":\"2025-03-29T02:11:05.407Z\"}")
             JSONObject jsonParam) {
         log.info("MagicAgent.invokeMagicDesk的请求参数为:method={},jsonParam={}", method, jsonParam);
         APIResponse<JSONObject> jsonObjectAPIResponse = magicAgentUserToolsService.invokeMagicDesk(method, jsonParam);
@@ -251,7 +254,7 @@ public class MagicAgent extends ToolAgent {
 
         //查询上级的工具列表
         McpSchema.ListToolsResult superListTools = super.listTools(entityCode, null);
-        if (superListTools != null){
+        if (superListTools != null) {
             allToolsList.addAll(superListTools.tools());
         }
 
@@ -314,7 +317,25 @@ public class MagicAgent extends ToolAgent {
         return new McpSchema.JsonSchema("object", properties, Collections.emptyList(), true);
     }
 
+    @KLServiceDefinition(code = "executeTask", name = "流式回复用户提问", description = "流式回复用户提问")
+    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STREAM")
+    public Flux<String> executeTask(
+            @KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
+            @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
+            @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId,
+            @KLServiceParameter(code = "withPlan", name = "是否使用规划功能", description = "是否使用规划功能：是-true，否-false", dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) Boolean withPlan
+    ) {
+        return super.executeTask(task, userId, sessionId, withPlan);
+    }
 
+    @KLServiceDefinition(code = "executeTaskBlock", name = "阻塞回复用户提问", description = "阻塞回复用户提问")
+    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "MONO")
+    public Mono<String> executeTaskBlock(
+            @KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
+            @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
+            @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
+        return super.executeTaskBlock(task, userId, sessionId);
+    }
 
     /**
      *
@@ -347,14 +368,14 @@ public class MagicAgent extends ToolAgent {
             jsonObject.put("toolId", toolCode);
 
             // 遍历 params，平铺到顶层
-            if (params != null){
+            if (params != null) {
                 for (Map.Entry<String, Object> entry : params.entrySet()) {
                     String key = entry.getKey();
                     Object value = entry.getValue();
                     jsonObject.put(key, value);
                 }
             }
-            if (this.execute(jsonObject)){
+            if (this.execute(jsonObject)) {
                 return new McpSchema.CallToolResult("执行成功", false);
             }
         } catch (Exception e) {
