@@ -64,6 +64,14 @@ public class MagicAgentUserTools implements Serializable {
     private Date createTime;
 
     /**
+     * 更新时间
+     */
+    @Schema(description = "更新时间")
+    @TableField(value = "UPDATE_TIME")
+    @JsonFormat(pattern = DatePattern.NORM_DATETIME_PATTERN, timezone = "Asia/Shanghai")
+    private Date updateTime;
+
+    /**
      * 工具类型
      */
     @Schema(description = "工具类型:1-内置;2-自定义")
