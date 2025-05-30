@@ -95,6 +95,15 @@ public class MagicAgent extends ToolAgent {
         return super.updateOrganizationEntity(entityId, entityName, entityCode, organizationId, description, relationCode, relationName, settingInfo);
     }
 
+    @KLServiceDefinition(code = "cancelTask", name = "取消任务", description = "取消任务")
+    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "BOOLEAN")
+    @Override
+    public boolean cancelTask(
+            @KLServiceParameter(code = "taskId", name = "任务id", description = "任务id", dataType = "STRING", extraInfos = {"isRequired:false"}) String taskId,
+            @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
+        return super.cancelTask(taskId, sessionId);
+    }
+
     /**
      * 获取智能体卡片信息
      * @return

@@ -13,9 +13,7 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.*;
 import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
-import com.zb.kl.kldtmetadata.a2a.domain.entity.AgentCard;
-import com.zb.kl.kldtmetadata.a2a.domain.entity.PushNotificationConfig;
-import com.zb.kl.kldtmetadata.a2a.domain.entity.Task;
+import com.zb.kl.kldtmetadata.a2a.domain.entity.*;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicBoolean;
@@ -116,6 +114,10 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
     private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
     // 实体别名
     private static final DigitalTwinEntityAliasMapper aliasMapper = SpringContextUtil.getBean(DigitalTwinEntityAliasMapper.class);
+    static final String NAME = "AIAgent";
+    static final String DESCRIPTION = """
+            AIAgent
+               """;
 
     // 初始化LLM和Memory
     void initializeAgent() {
@@ -337,7 +339,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
     @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "BOOLEAN")
     @Override
     public boolean cancelTask(
-            @KLServiceParameter(code = "taskId", name = "任务id", description = "任务id", dataType = "STRING", extraInfos = {"isRequired:true"}) String taskId,
+            @KLServiceParameter(code = "taskId", name = "任务id", description = "任务id", dataType = "STRING", extraInfos = {"isRequired:false"}) String taskId,
             @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
         log.info("取消任务:{} {}", taskId, sessionId);
 
@@ -435,8 +437,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
     @Override
     public McpSchema.ListToolsResult listTools(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
-            @KLServiceParameter(code = "userId", name = "userId", dataType = "STRING") String userId
-    ) {
+            @KLServiceParameter(code = "userId", name = "userId", dataType = "STRING") String userId) {
         McpSchema.ListToolsResult listToolsResult = super.listTools(entityCode, userId);
         List<JSONObject> mcps = getMcps(entityCode);
         if (mcps == null) {
@@ -750,7 +751,24 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
     @KLServiceResult(code = "result", name = "智能体描述信息", description = "智能体描述信息", dataType = "STRING")
     @Override
     public AgentCard getAgentCard() {
-        return null;
+        AgentCapabilities capabilities = new AgentCapabilities();
+        AgentSkill skill = AgentSkill.builder()
+                .id(NAME)
+                .name(NAME)
+                .description(DESCRIPTION)
+                .tags(List.of("操作回放", "将用户操作录制步骤回放"))
+                .examples(Collections.singletonList("将文件a作为附件发送邮件"))
+                .inputModes(Collections.singletonList("text"))
+                .outputModes(Collections.singletonList("text"))
+                .build();
+        AgentCard agentCard = new AgentCard();
+        agentCard.setName(NAME);
+        agentCard.setDescription(DESCRIPTION);
+        agentCard.setUrl("http://127.0.0.1:7667/kunlun/dt/api/entity/MagicAgent/Services/【方法名】");
+        agentCard.setVersion("1.0.0");
+        agentCard.setCapabilities(capabilities);
+        agentCard.setSkills(Collections.singletonList(skill));
+        return agentCard;
     }
 
     /**
@@ -765,15 +783,6 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         log.info("Getting task {}", taskId);
 
         return null;
-    }
-
-    private static void buildResult(String content) {
-        String[] split = content.split("\n</think>\n\n");
-        log.warn("构建任务处理最后结果{}", content);
-        if (split.length > 1) {
-            String replaced = split[1].replace("\n", "\\n");
-            ThreadLocalUtil.setExtraInfo("result", replaced);
-        }
     }
 
     private KVCollection buildResult(final boolean status, final String msg) {
