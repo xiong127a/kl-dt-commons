@@ -343,7 +343,7 @@ public class MagicAgent extends ToolAgent {
      * @param params
      * @return
      */
-    @KLServiceDefinition(code = "executeTool", name = "查询工具列表", description = "查询工具列表")
+    @KLServiceDefinition(code = "executeTool", name = "执行工具", description = "执行工具")
     @KLServiceResult(code = "result", name = "工具执行结果", description = "工具执行结果", dataType = "CALL_TOOL_RESULT")
     @Override
     public McpSchema.CallToolResult executeTool(

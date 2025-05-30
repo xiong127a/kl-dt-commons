@@ -267,8 +267,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return skeleton.getDeclaredConstructor().newInstance();
     }
 
+
+    @KLServiceDefinition(code = "listTools", name = "查询工具列表", description = "查询工具列表")
+    @KLServiceResult(code = "result", name = "result", description = "true", dataType = "LIST_TOOLS_RESULT")
     @Override
-    public McpSchema.ListToolsResult listTools(String entityCode, String userId) {
+    public McpSchema.ListToolsResult listTools(
+            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
+            @KLServiceParameter(code = "userId", name = "userId", dataType = "STRING") String userId) {
 
         Map<String, ServiceDefinition> serviceDefMap = this.getServiceDefinitionMap();
         List<McpSchema.Tool> tools = new ArrayList<>();
@@ -295,8 +300,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return new McpSchema.JsonSchema(type, properties, required, additionalProperties);
     }
 
+    @KLServiceDefinition(code = "executeTool", name = "执行工具", description = "执行工具")
+    @KLServiceResult(code = "result", name = "工具执行结果", description = "工具执行结果", dataType = "CALL_TOOL_RESULT")
     @Override
-    public McpSchema.CallToolResult executeTool(String entityCode, String toolCode, Map<String, Object> params) throws Exception {
+    public McpSchema.CallToolResult executeTool(
+            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
+            @KLServiceParameter(code = "toolCode", name = "toolCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String toolCode,
+            @KLServiceParameter(code = "params", name = "params", dataType = "MAP") Map<String, Object> params) throws Exception {
         KVCollection kvCollection = new KVCollection();
         for (String key : params.keySet()) {
             Object o = params.get(key);
@@ -466,8 +476,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 // 兼容老数据
                 DigitalTwinEntity parentOrgEntity = digitalTwinEntityMapper.queryEntityByCode(ThreadLocalUtil.getEntityCode());
                 // 设置实体与组织关系
-                if(digitalTwin != null){
-                    if(parentOrgEntity != null && StrUtil.isNotEmpty(parentOrgEntity.getOrganizationId())) {
+                if (digitalTwin != null) {
+                    if (parentOrgEntity != null && StrUtil.isNotEmpty(parentOrgEntity.getOrganizationId())) {
                         DigitalTwin orgDigitalTwin;
                         if (StringUtils.equals(Constant.ORGANIZATION, digitalTwin.getCode())) {
                             orgDigitalTwin = digitalTwin;
@@ -475,25 +485,25 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                             orgDigitalTwin = DigitalTwinManager.getInstance().getEntity(Constant.ORGANIZATION);
                         }
                         String[] orgIds = parentOrgEntity.getOrganizationId().split(",");
-                        for(String orgId : orgIds){
-                            if(StrUtil.isBlank(orgId)){
+                        for (String orgId : orgIds) {
+                            if (StrUtil.isBlank(orgId)) {
                                 continue;
                             }
                             DigitalTwinEntity pOrgEntity = digitalTwinEntityMapper.selectById(orgId);
-                            if(pOrgEntity == null){
+                            if (pOrgEntity == null) {
                                 log.error("getRelationEntityCode[{}]组织实体不存在", orgId);
                                 continue;
                             }
                             // 判断 REF_entity_belong_org 关系中是否存在 pOrgEntity.getEntityCode() 组织实体
                             boolean isExistEntityCode = isExistEntityCode(Constant.REF_entity_belong_org, associationEntities, pOrgEntity.getEntityCode());
-                            if(!isExistEntityCode){
-                                log.info("getRelationEntityCode REF_entity_belong_org  digitalTwin={}, param={}", digitalTwin.getCode(), Constant.ORGANIZATION+", "+pOrgEntity.getEntityCode());
+                            if (!isExistEntityCode) {
+                                log.info("getRelationEntityCode REF_entity_belong_org  digitalTwin={}, param={}", digitalTwin.getCode(), Constant.ORGANIZATION + ", " + pOrgEntity.getEntityCode());
                                 digitalTwin.setRelationEntityCode(Constant.REF_entity_belong_org, Constant.ORGANIZATION, pOrgEntity.getEntityCode());
                             }
                             List<AssociationEntity> orgAssociationEntities = igniteCacheAble.getHashValue(Constant.RELATION_ENTITY_PRE + Constant.ORGANIZATION, pOrgEntity.getEntityCode());
                             // 判断 REF_org_include_entity 关系中是否存在 preEntityCode 元素实体
                             boolean isExistOrgEntityCode = isExistEntityCode(Constant.REF_org_include_entity, orgAssociationEntities, preEntityCode);
-                            if(!isExistOrgEntityCode){
+                            if (!isExistOrgEntityCode) {
                                 //设置上级组织与新建实体的包含关系
                                 LocalStoreInfo newStoreInfo = LocalStoreInfo.builder()
                                         .abilityCode(ThreadLocalUtil.getAbilityCode())
@@ -503,7 +513,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                                         .build();
                                 try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
                                     // 设置当前孪生体实体关联孪生体实体code
-                                    log.info("getRelationEntityCode REF_org_include_entity  digitalTwin={}, param={}", orgDigitalTwin.getCode(), digitalTwin.getCode()+", "+preEntityCode);
+                                    log.info("getRelationEntityCode REF_org_include_entity  digitalTwin={}, param={}", orgDigitalTwin.getCode(), digitalTwin.getCode() + ", " + preEntityCode);
                                     orgDigitalTwin.setRelationEntityCode(Constant.REF_org_include_entity, digitalTwin.getCode(), preEntityCode);
                                 }
                             }
@@ -539,13 +549,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      */
     private static boolean isExistEntityCode(String relationCode, List<AssociationEntity> associationEntities, String entityCode) {
         boolean isExistEntityCode = false;
-        if(associationEntities == null){
+        if (associationEntities == null) {
             return isExistEntityCode;
         }
-        for(AssociationEntity associationEntity : associationEntities){
-            if(relationCode.equals(associationEntity.getRelationCode())){
-                for(AssociationEntity.RelatedEntity relatedEntity : associationEntity.getRelatedEntities()){
-                    if(entityCode.equals(relatedEntity.getRelationEntityCode())){
+        for (AssociationEntity associationEntity : associationEntities) {
+            if (relationCode.equals(associationEntity.getRelationCode())) {
+                for (AssociationEntity.RelatedEntity relatedEntity : associationEntity.getRelatedEntities()) {
+                    if (entityCode.equals(relatedEntity.getRelationEntityCode())) {
                         isExistEntityCode = true;
                         break;
                     }
@@ -2932,7 +2942,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             filterCollection = parseFilter(jsonObject, filterCollection, propCodes);
         }
 
-        if(!propCodes.isEmpty()){
+        if (!propCodes.isEmpty()) {
             filterPropCodes = String.join(",", propCodes);
         }
         // 判断当前孪生体 是否有过滤条件上的属性
@@ -2944,7 +2954,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     }
                     return true;
                 }).toList();
-        if(propertyDefinitions.isEmpty()){
+        if (propertyDefinitions.isEmpty()) {
             log.info("当前孪生体={}, 没有以上属性={}", this.getCode(), filterPropCodes);
             return null;
         }
@@ -2992,20 +3002,20 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
                 filterJsonObject = JSONUtilities.readJSON(filterObj.toString());
 
-                if(filterJsonObject.has("filters")){
-                    FilterCollection fc = parseFilter(filterJsonObject,  null, propCodes);
+                if (filterJsonObject.has("filters")) {
+                    FilterCollection fc = parseFilter(filterJsonObject, null, propCodes);
                     filterCollection.addFilter(fc);
                     continue;
-                }else if (!filterJsonObject.has("type") || !filterJsonObject.has("fieldName")) {
+                } else if (!filterJsonObject.has("type") || !filterJsonObject.has("fieldName")) {
                     log.error("Specify the filter criteria type or fieldName.");
                     throw CommonException.error("Specify the filter criteria type or fieldName.");
                 }
                 filterType = filterJsonObject.getString("type");
                 fieldName = filterJsonObject.getString("fieldName");
                 String[] fieldNameArray = fieldName.split("#");
-                if(fieldNameArray.length <= 1){
+                if (fieldNameArray.length <= 1) {
                     log.error("propCode#fieldName={} format error", fieldName);
-                    throw CommonException.error("propCode#fieldName="+fieldName+" format error");
+                    throw CommonException.error("propCode#fieldName=" + fieldName + " format error");
                 }
                 propCodes.add(fieldNameArray[0]);
 
@@ -3516,7 +3526,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 BaseAspectModel baseAspectModel = propName2AspectCollection.get(propertyCode);
                 if ("数据表".equals(baseAspectModel.getBaseModelDef().getCategory())) {
                     id = propertyBindingDefinitionMap.get(propertyCode).getAspectId();
-                }else {
+                } else {
                     id = propertyDefinition.getId();
                 }
 
@@ -3596,7 +3606,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         // 查询符合条件的实体集合
         Result result = getResult(abilityCode, organizationCode, filter, recursive);
-        if(result == null){
+        if (result == null) {
             return new DataSet();
         }
 
@@ -3706,7 +3716,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "recursive", name = "是否递归返回下位孪生体实体(默认false)", description = "是否递归返回下位孪生体实体(默认false)", dataType = "BOOLEAN",
                     extraInfos = {"isRequired:false"}) Boolean recursive) {
         Result result = getResult(abilityCode, organizationCode, filter, recursive);
-        if(result == null){
+        if (result == null) {
             return 0;
         }
         if (null == result.filterPropCodes) {
