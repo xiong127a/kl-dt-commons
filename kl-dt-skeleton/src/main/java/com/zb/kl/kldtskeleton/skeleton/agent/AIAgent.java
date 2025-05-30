@@ -402,28 +402,32 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
     }
 
     protected void saveSession(String task, String userId, String sessionId, List<QASingle> finalMemoryList) throws JsonProcessingException {
-        // openTSDB 存储
-        TSDBLlmSaveDto t = new TSDBLlmSaveDto();
-        // 将用户提问保存至记忆（user）
-        t.setSessionId("llmChatHistory_" + sessionId.trim());
-        t.setAbilityCode(ThreadLocalUtil.getAbilityCode());
+        try {
+            // openTSDB 存储
+            TSDBLlmSaveDto t = new TSDBLlmSaveDto();
+            // 将用户提问保存至记忆（user）
+            t.setSessionId("llmChatHistory_" + sessionId.trim());
+            t.setAbilityCode(ThreadLocalUtil.getAbilityCode());
 
-        // 会话列表
-        LLMChat llmChat = llmChatMapper.getLLMChatByUserAndSessionId(userId, sessionId);
-        if (llmChat == null && !finalMemoryList.isEmpty()) {
-            llmChat = new LLMChat();
-            DateTime dateTime = DateUtil.date();
-            llmChat.setId(idWorker.nextId() + "").setUserId(userId).setSessionId(sessionId)
-                    .setChatName(task.substring(0, Math.min(task.length(), 50)))
-                    .setChatContent(finalMemoryList.get(finalMemoryList.size() - 1).generateSummary())
-                    .setEntityCode(ThreadLocalUtil.getEntityCode())
-                    .setCreateTime(dateTime).setUpdateTime(dateTime);
-            llmChatMapper.insert(llmChat);
-            log.warn("记录会话{}", JSON.toJSONString(llmChat));
+            // 会话列表
+            LLMChat llmChat = llmChatMapper.getLLMChatByUserAndSessionId(userId, sessionId);
+            if (llmChat == null && !finalMemoryList.isEmpty()) {
+                llmChat = new LLMChat();
+                DateTime dateTime = DateUtil.date();
+                llmChat.setId(idWorker.nextId() + "").setUserId(userId).setSessionId(sessionId)
+                        .setChatName(task.substring(0, Math.min(task.length(), 50)))
+                        .setChatContent(finalMemoryList.get(finalMemoryList.size() - 1).generateSummary())
+                        .setEntityCode(ThreadLocalUtil.getEntityCode())
+                        .setCreateTime(dateTime).setUpdateTime(dateTime);
+                llmChatMapper.insert(llmChat);
+                log.warn("记录会话{}", JSON.toJSONString(llmChat));
+            }
+
+            t.setContent(objectMapper.writeValueAsString(finalMemoryList));
+            tsdbPersistence.saveLlmChatHistory(t);
+        } catch (Exception e) {
+            log.error("保存会话失败,e={}", e);
         }
-
-        t.setContent(objectMapper.writeValueAsString(finalMemoryList));
-        tsdbPersistence.saveLlmChatHistory(t);
     }
 
     @KLServiceDefinition(code = "listTools", name = "查询工具列表", description = "查询工具列表")

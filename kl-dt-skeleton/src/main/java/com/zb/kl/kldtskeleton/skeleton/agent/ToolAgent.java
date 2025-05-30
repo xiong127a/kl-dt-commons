@@ -217,7 +217,7 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
         QASingle qaSingle;
         setAgentState(AgentState.RUNNING);
         Message nextStepPrompt = createMessage("user", settingInfo, "nextStepPrompt");
-        String maxSteps = settingInfo.getFirstRow().getStringValue("maxSteps") == null ? "19" : settingInfo.getFirstRow().getStringValue("maxSteps");
+        String maxSteps = settingInfo.getFirstRow().getStringValue("maxSteps") == null ? "2" : settingInfo.getFirstRow().getStringValue("maxSteps");
         int steps = Integer.parseInt(maxSteps) + 1;
         try {
             while (currentStep < steps && !AgentState.FINISHED.equals(getAgentState()) &&
