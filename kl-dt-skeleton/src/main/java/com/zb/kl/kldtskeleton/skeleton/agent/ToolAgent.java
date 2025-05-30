@@ -231,7 +231,7 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
                     if (null != eventSink && !withPlan) {
                         eventSink.tryEmitNext(String.format(STEP_FORMAT, currentStep + 1, steps));
                     }
-                    step(eventSink, qaSingle, requestMemoryList, settingInfo, nextStepPrompt, userId, this, withPlan);
+                    step(eventSink, qaSingle, requestMemoryList, settingInfo, nextStepPrompt, userId, this);
                 } catch (Exception e) {
                     log.error("Step execution failed", e);
                     if (null != eventSink) {
