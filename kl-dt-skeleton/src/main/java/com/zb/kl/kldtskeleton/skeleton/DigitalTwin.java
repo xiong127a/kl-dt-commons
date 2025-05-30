@@ -8,6 +8,7 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSON;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -146,7 +147,7 @@ import java.util.stream.Collectors;
                 memberName = "孪生体属于某个组织", memberType = MemberType.Relation, relationshipType = RelationshipType.ASSOCIATION, sourceCode = "DigitalTwin", sourceType = OriginType.Builtin),
 })
 @KLDigitalTwin(code = "DigitalTwin")
-public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IPropertyProvider, IEventObserver, IEventProvider, IMcpServerProvider {
+public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IPropertyProvider, IEventObserver, IEventProvider, IMcpServerProvider, IConfigurableProvider {
 
     @Getter
     @Setter
@@ -230,6 +231,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     private static final BuilderTwinningMapper builderTwinningMapper = SpringContextUtil.getBean(BuilderTwinningMapper.class);
     private static final DigitalTwinMixEntityMapper digitalTwinMixEntityMapper = SpringContextUtil.getBean(DigitalTwinMixEntityMapper.class);
     private static final DigitalTwinEntityRelationMapper entityRelationMapper = SpringContextUtil.getBean(DigitalTwinEntityRelationMapper.class);
+    private static final DigitalTwinEntityConfigMapper entityConfigMapper = SpringContextUtil.getBean(DigitalTwinEntityConfigMapper.class);
     private static final GraphDBOperations graphDBOperations = SpringContextUtil.getBean(GraphDBOperations.class);
     private static final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
     private static final YmlPropConfig ymlPropConfig = SpringContextUtil.getBean(YmlPropConfig.class);
@@ -375,6 +377,48 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     private void setConfigurationTableDefinitionMap(Map<String, ConfigurationTableDefinition> configurationTableDefinitionMap) {
         this.configurationTableDefinitionMap = configurationTableDefinitionMap;
+    }
+
+    @KLServiceDefinition(code = "getConfigurationData", name = "获取当前孪生体实体的配置内容", description = "获取当前孪生体实体的配置内容")
+    @KLServiceResult(code = "result", name = "配置内容", description = "当前孪生体实体的配置内容", dataType = "DATASET")
+    @Override
+    public DataSet getConfigurationData() {
+        return IConfigurableProvider.super.getConfigurationData();
+    }
+
+    @KLServiceDefinition(code = "setConfigurationData", name = "设置当前孪生体实体的配置信息", description = "设置当前孪生体实体的配置信息")
+    @KLServiceResult(code = "result", name = "操作结果", description = "操作结果", dataType = "NOTHING")
+    @Override
+    public void setConfigurationData(
+            @KLServiceParameter(code = "entityId", name = "实体id", description = "实体id", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityId,
+            @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode,
+            @KLServiceParameter(code = "configInfo", name = "配置信息", description = "配置信息", dataType = "DATASET", extraInfos = {"isRequired:true"}) DataSet configInfo) {
+        LambdaQueryWrapper<DigitalTwinEntity> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(DigitalTwinEntity::getId, entityId);
+        wrapper.eq(DigitalTwinEntity::getEntityCode, entityCode);
+        DigitalTwinEntity entity = digitalTwinEntityMapper.selectOne(wrapper);
+        if (entity == null) {
+            throw new StatusCodeException(StatusCode.E_NOT_FOUND, "对应实体不存在");
+        }
+        if (configInfo != null && configInfo.getLength() > 0) {
+            DateTime dateTime = DateUtil.date();
+            DigitalTwinEntityConfig entityConfig = new DigitalTwinEntityConfig().setId(idWorker.nextId() + "").setEntityId(entityId).setEntityCode(entityCode).setConfigInfo(configInfo.toString()).setCreateTime(dateTime).setUpdateTime(dateTime);
+            entityConfigMapper.insert(entityConfig);
+        }
+    }
+
+    @KLServiceDefinition(code = "getConfigurationTableDefinitions", name = "获取当前孪生体实体的配置定义", description = "获取当前孪生体实体的配置定义")
+    @KLServiceResult(code = "result", name = "配置定义", description = "当前孪生体实体的配置定义", dataType = "DATASET")
+    @Override
+    public List<ConfigurationTableDefinition> getConfigurationTableDefinitions() {
+        return this.configurationTableDefinitionMap.values().stream().collect(Collectors.toList());
+    }
+
+//    @KLServiceDefinition(code = "setConfigurationTableDefinitions", name = "设置当前孪生体实体的配置定义", description = "设置当前孪生体实体的配置定义")
+//    @KLServiceResult(code = "result", name = "操作结果", description = "操作结果", dataType = "NOTHING")
+    @Override
+    public void setConfigurationTableDefinitions(List<ConfigurationTableDefinition> confDefinitionList) {
+        this.setConfigurationTableDefinitionMap(confDefinitionList);
     }
 
     /**

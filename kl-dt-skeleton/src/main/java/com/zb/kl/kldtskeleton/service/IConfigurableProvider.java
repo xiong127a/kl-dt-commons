@@ -1,5 +1,10 @@
 package com.zb.kl.kldtskeleton.service;
 
+import com.zb.kl.kldtmetadata.metadata.ConfigurationTableDefinition;
+import com.zb.kl.kldtmetadata.types.DataSet;
+
+import java.util.List;
+
 /**
  * @date 2025/4/28 17:40
  * @author chenghuikang
@@ -7,11 +12,11 @@ package com.zb.kl.kldtskeleton.service;
  * @description
  **/
 public interface IConfigurableProvider {
-//    ConfigurationTableCollection getConfigurationData();
+    default DataSet getConfigurationData() { return null; }
 
-//    void setConfigurationData(final ConfigurationTableCollection configs);
+    default void setConfigurationData(String entityId, String entityCode, DataSet configs) {}
 
-//    ConfigurationTableDefinitionCollection getConfigurationTableDefinitions();
+    default List<ConfigurationTableDefinition> getConfigurationTableDefinitions() { return null; }
 
-//    void setConfigurationTableDefinitions(final ConfigurationTableDefinitionCollection confDefinitions);
+    default void setConfigurationTableDefinitions(final List<ConfigurationTableDefinition> confDefinitionList) {}
 }
