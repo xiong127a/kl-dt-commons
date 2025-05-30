@@ -292,6 +292,16 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
     default List<Map<String, Object>> generateFunctionCallTools(DataSet settingInfo, String userId) {
         // 工具编码集合
         IBasicType<?, ?> toolCodeArray = settingInfo.getData().getRowValue("toolCodeArray");
+        //所有工具定义,包括自定义和内置的
+        List<Map<String, Object>> toolsList = new ArrayList<>();
+        Map<String, Map<String, Object>> internalToolsDefineMap = AiToolsManager.aiToolDefinitions;
+
+        //一个工具也没选时加上terminate终止任务工具
+        if (toolCodeArray == null) {
+            toolsList.add(internalToolsDefineMap.get("terminate"));
+            return toolsList;
+        }
+
         JSONObject toolCodeArrayValue = (JSONObject) toolCodeArray.getValue();
         Map<String, List<String>> toolCodesMap = new HashMap<>();
         if (toolCodeArrayValue.has("internalTools")) {
@@ -307,10 +317,6 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
             toolCodesMap.put("customTools", list);
         }
 
-        //所有工具定义,包括自定义和内置的
-        List<Map<String, Object>> toolsList = new ArrayList<>();
-
-        Map<String, Map<String, Object>> internalToolsDefineMap = AiToolsManager.aiToolDefinitions;
         //===================1.组装内置工具的tools定义==========================
         boolean terminalFlag = false;
 
