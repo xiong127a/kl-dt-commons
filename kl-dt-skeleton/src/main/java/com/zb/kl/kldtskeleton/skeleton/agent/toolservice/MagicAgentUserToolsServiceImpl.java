@@ -196,7 +196,15 @@ public class MagicAgentUserToolsServiceImpl extends ServiceImpl<MagicAgentUserTo
         APIResponse<JSONObject> response;
         //设置参数和保存录制结果时需要传参,其它都是GET请求
         if (method.equalsIgnoreCase("setParm") || method.equalsIgnoreCase("saveRecord")) {
-            response = invokeMagicAgentTool(url,HttpMethod.POST, request);
+            response = invokeMagicAgentTool(url, HttpMethod.POST, request);
+        } else if (method.equalsIgnoreCase("stopRecord")) {
+            response = invokeMagicAgentTool(url, HttpMethod.GET, null);
+            try {
+                // 前端会在调用停止录制成功后立即启用保存接口，若停止调用的太快可能数据还没入库，导致保存时返回参数为空，此处加个等待避免这种情况
+                Thread.sleep(500);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
         } else {
             response = invokeMagicAgentTool(url, HttpMethod.GET, null);
         }
@@ -206,6 +214,7 @@ public class MagicAgentUserToolsServiceImpl extends ServiceImpl<MagicAgentUserTo
 
     /**
      * 调用MagicAgent服务
+     *
      * @param url
      * @param httpMethod
      * @param request
@@ -214,9 +223,11 @@ public class MagicAgentUserToolsServiceImpl extends ServiceImpl<MagicAgentUserTo
     private APIResponse<JSONObject> invokeMagicAgentTool(String url, HttpMethod httpMethod, JSONObject request) {
         try {
             log.info("{} url={}, jsonParam={}", httpMethod, url, request);
-            HttpResponse response = httpMethod == HttpMethod.GET 
-                ? HttpUtil.createGet(url).execute() 
-                : HttpUtil.createPost(url).body(request.toString(), "application/json").execute();
+            HttpResponse response = httpMethod == HttpMethod.GET
+                    ? HttpUtil.createGet(url).execute()
+                    : HttpUtil.createPost(url).body(request.toString(), "application/json").execute();
+
+            log.info("invokeMagicAgentTool-{} url={}, response={}", httpMethod, url, response);
 
             if (response.isOk()) {
                 String body = response.body();
