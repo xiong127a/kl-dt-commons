@@ -8,7 +8,6 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSON;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -29,6 +28,7 @@ import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.*;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
+import com.zb.kl.kldtmetadata.model.ConfigurationTableDataSet;
 import com.zb.kl.kldtmetadata.types.*;
 import com.zb.kl.kldtmetadata.types.basictypes.*;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
@@ -147,7 +147,7 @@ import java.util.stream.Collectors;
                 memberName = "孪生体属于某个组织", memberType = MemberType.Relation, relationshipType = RelationshipType.ASSOCIATION, sourceCode = "DigitalTwin", sourceType = OriginType.Builtin),
 })
 @KLDigitalTwin(code = "DigitalTwin")
-public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IPropertyProvider, IEventObserver, IEventProvider, IMcpServerProvider, IConfigurableProvider {
+public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IPropertyProvider, IEventObserver, IEventProvider, IMcpServerProvider,  IConfigurableProvider {
 
     @Getter
     @Setter
@@ -387,48 +387,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     private void setConfigurationTableDefinitionMap(Map<String, ConfigurationTableDefinition> configurationTableDefinitionMap) {
         this.configurationTableDefinitionMap = configurationTableDefinitionMap;
-    }
-
-    @KLServiceDefinition(code = "getConfigurationData", name = "获取当前孪生体实体的配置内容", description = "获取当前孪生体实体的配置内容")
-    @KLServiceResult(code = "result", name = "配置内容", description = "当前孪生体实体的配置内容", dataType = "DATASET")
-    @Override
-    public DataSet getConfigurationData() {
-        return IConfigurableProvider.super.getConfigurationData();
-    }
-
-    @KLServiceDefinition(code = "setConfigurationData", name = "设置当前孪生体实体的配置信息", description = "设置当前孪生体实体的配置信息")
-    @KLServiceResult(code = "result", name = "操作结果", description = "操作结果", dataType = "NOTHING")
-    @Override
-    public void setConfigurationData(
-            @KLServiceParameter(code = "entityId", name = "实体id", description = "实体id", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityId,
-            @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode,
-            @KLServiceParameter(code = "configInfo", name = "配置信息", description = "配置信息", dataType = "DATASET", extraInfos = {"isRequired:true"}) DataSet configInfo) {
-        LambdaQueryWrapper<DigitalTwinEntity> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(DigitalTwinEntity::getId, entityId);
-        wrapper.eq(DigitalTwinEntity::getEntityCode, entityCode);
-        DigitalTwinEntity entity = digitalTwinEntityMapper.selectOne(wrapper);
-        if (entity == null) {
-            throw new StatusCodeException(StatusCode.E_NOT_FOUND, "对应实体不存在");
-        }
-        if (configInfo != null && configInfo.getLength() > 0) {
-            DateTime dateTime = DateUtil.date();
-            DigitalTwinEntityConfig entityConfig = new DigitalTwinEntityConfig().setId(idWorker.nextId() + "").setEntityId(entityId).setEntityCode(entityCode).setConfigInfo(configInfo.toString()).setCreateTime(dateTime).setUpdateTime(dateTime);
-            entityConfigMapper.insert(entityConfig);
-        }
-    }
-
-    @KLServiceDefinition(code = "getConfigurationTableDefinitions", name = "获取当前孪生体实体的配置定义", description = "获取当前孪生体实体的配置定义")
-    @KLServiceResult(code = "result", name = "配置定义", description = "当前孪生体实体的配置定义", dataType = "DATASET")
-    @Override
-    public List<ConfigurationTableDefinition> getConfigurationTableDefinitions() {
-        return this.configurationTableDefinitionMap.values().stream().collect(Collectors.toList());
-    }
-
-//    @KLServiceDefinition(code = "setConfigurationTableDefinitions", name = "设置当前孪生体实体的配置定义", description = "设置当前孪生体实体的配置定义")
-//    @KLServiceResult(code = "result", name = "操作结果", description = "操作结果", dataType = "NOTHING")
-    @Override
-    public void setConfigurationTableDefinitions(List<ConfigurationTableDefinition> confDefinitionList) {
-        this.setConfigurationTableDefinitionMap(confDefinitionList);
     }
 
     /**
@@ -2071,6 +2029,91 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             return null;
         }
         return eventDefinitionMap.get(eventCode);
+    }
+
+
+    @KLServiceDefinition(code = "getConfigurationData", name = "获取当前孪生体实体的配置内容", description = "获取当前孪生体实体的配置内容")
+    @KLServiceResult(code = "result", name = "配置内容", description = "当前孪生体实体的配置内容", dataType = "ARRAY")
+    @Override
+    public BasicArray<ConfigurationTableDataSet> getConfigurationData() throws Exception {
+        String entityCode = ThreadLocalUtil.getEntityCode();
+        DigitalTwinEntityConfig configuration = entityConfigMapper.getByEntityCode(entityCode);
+        if(configuration == null){
+            return null;
+        }
+        String settingInfo = configuration.getConfigInfo();
+        if(settingInfo == null){
+            return null;
+        }
+        // 变更标识
+        boolean isChange = false;
+        DataSchemaDefinition ds;
+        List<ConfigurationTableDataSet> configs = new ArrayList<>();
+        JSONObject jsonObject = new JSONObject(settingInfo);
+        for (Iterator<String> it = jsonObject.keys(); it.hasNext(); ) {
+            String key = it.next();
+            ConfigurationTableDefinition definition = configurationTableDefinitionMap.get(key);
+            if(definition == null){
+                isChange = true;
+                it.remove();
+                continue;
+            }
+            ConfigurationTableDataSet config = new ConfigurationTableDataSet();
+            config.setCode(definition.getCode()).setName(definition.getName()).setDescription(definition.getDescription())
+                    .setHidden(definition.getHidden()).setMultiRow(definition.getMultiRow()).setOrder(definition.getOrder());
+            // 添加Schema字段定义
+            ds = new DataSchemaDefinition();
+            Map<String, FieldDefinition> fieldMap = new HashMap<>();
+            for(FieldDefinition field : definition.getItems()){
+                ds.addFieldDefinition(field);
+                fieldMap.put(field.getCode(), field);
+            }
+            config.setSchema(ds);
+            // 添加数据行
+            JSONArray itemJson = jsonObject.getJSONArray(key);
+            for(int i = 0; i < itemJson.length(); i++){
+                JSONObject item = itemJson.getJSONObject(i);
+                KVCollection result = new KVCollection();
+                for(Iterator<String> field = item.keys(); field.hasNext();){
+                    String fieldCode = field.next();
+                    if(!fieldMap.containsKey(fieldCode)){
+                        isChange = true;
+                        field.remove();
+                        continue;
+                    }
+                    result.put(fieldCode, DataType.convertToPrimitive(item.get(fieldCode), fieldMap.get(fieldCode).getDataType()));
+                }
+                config.addRow(result);
+            }
+            configs.add(config);
+        }
+        if(isChange){
+            configuration.setConfigInfo(jsonObject.toString()).setUpdateTime(new DateTime());
+            entityConfigMapper.updateById(configuration);
+        }
+
+        return BasicArray.convertFromObject(configs, DataType.DATASET,  ConfigurationTableDataSet.class);
+    }
+
+    @KLServiceDefinition(code = "setConfigurationData", name = "设置当前孪生体实体的配置", description = "设置当前孪生体实体的配置")
+    @KLServiceResult(code = "result", name = "执行结果", description = "设置当前孪生体实体的配置内容", dataType = "NOTHING")
+    @Override
+    public void setConfigurationData(@KLServiceParameter(code = "configs", name = "实体配置信息", description = "实体配置信息", dataType = "STRING", extraInfos = {"isRequired:true"}) String configs) {
+        DigitalTwinEntityConfig configuration = entityConfigMapper.getByEntityCode(ThreadLocalUtil.getEntityCode());
+        DateTime dateTime  = DateTime.now();
+        if(configuration == null){
+            DigitalTwinEntity entity = digitalTwinEntityMapper.queryEntityByCode(ThreadLocalUtil.getEntityCode());
+            if(entity == null){
+                throw new StatusCodeException(StatusCode.E_NOT_FOUND, "实体不存在");
+            }
+            configuration = new DigitalTwinEntityConfig();
+            configuration.setId(idWorker.nextId()+"").setEntityId(entity.getId()).setEntityCode(entity.getEntityCode())
+                    .setConfigInfo(configs).setCreateTime(dateTime).setUpdateTime(dateTime);
+            entityConfigMapper.insert(configuration);
+            return;
+        }
+        configuration.setConfigInfo(configs).setUpdateTime(dateTime);
+        entityConfigMapper.updateById(configuration);
     }
 
     private interface JSONPropertyValueParser<T1, T2, T3, T4, R> {

@@ -1,24 +1,25 @@
 package com.zb.kl.kldtskeleton;
 
-import cn.hutool.json.JSONUtil;
-import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zb.kl.kldtmetadata.metadata.ConfigurationTableDefinition;
+import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
+import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
+import com.zb.kl.kldtmetadata.model.ConfigurationTableDataSet;
+import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicJSON;
-import com.zb.kl.kldtmetadata.utils.JSONUtilities;
+import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.handlers.adapters.JavaScriptWrapFactory;
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Ignore;
 import org.junit.Test;
 import org.mozilla.javascript.Context;
-import org.mozilla.javascript.NativeObject;
 import org.mozilla.javascript.Scriptable;
 import org.mozilla.javascript.ScriptableObject;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * @Author: wyt
@@ -272,5 +273,172 @@ public class MainTestWyt {
 
         // 输出结果
         System.out.println(Context.toString(result)); // 输出 Alibaba
+    }
+
+    private static final ObjectMapper objectMapper = new ObjectMapper();
+    @Test
+    public void test3() throws Exception {
+        String json = """
+                [
+                	{
+                		"code": "prompt",
+                		"description": "提示词",
+                		"hidden": false,
+                		"items": [
+                			{
+                				"code": "systemPrompt",
+                				"dataType": "STRING",
+                				"description": "系统提示词",
+                				"extraInfos": {},
+                				"name": "系统提示词",
+                				"order": 1
+                			},
+                			{
+                				"code": "userPrompt",
+                				"dataType": "STRING",
+                				"description": "用户提示词",
+                				"extraInfos": {},
+                				"name": "用户提示词",
+                				"order": 2
+                			}
+                		],
+                		"multiRow": false,
+                		"name": "提示词",
+                		"order": 0,
+                		"sourceCode": "AIAgent",
+                		"sourceType": "Builtin"
+                	},
+                	{
+                		"code": "datasource",
+                		"description": "大模型",
+                		"hidden": false,
+                		"items": [
+                			{
+                				"code": "vllmDatasource",
+                				"dataType": "STRING",
+                				"description": "VLLM数据源",
+                				"extraInfos": {},
+                				"name": "VLLM数据源",
+                				"order": 1
+                			}
+                		],
+                		"multiRow": false,
+                		"name": "大模型",
+                		"order": 1,
+                		"sourceCode": "AIAgent",
+                		"sourceType": "Builtin"
+                	},
+                	{
+                		"code": "mcp",
+                		"description": "MCP服务配置",
+                		"hidden": false,
+                		"items": [
+                			{
+                				"code": "url",
+                				"dataType": "STRING",
+                				"description": "MCP服务路径配置",
+                				"extraInfos": {},
+                				"name": "MCP服务路径配置",
+                				"order": 1
+                			},
+                			{
+                				"code": "name",
+                				"dataType": "STRING",
+                				"description": "MCP服务名称",
+                				"extraInfos": {},
+                				"name": "MCP服务名称",
+                				"order": 2
+                			},
+                			{
+                				"code": "description",
+                				"dataType": "STRING",
+                				"description": "MCP服务描述",
+                				"extraInfos": {},
+                				"name": "MCP服务描述",
+                				"order": 3
+                			}
+                		],
+                		"multiRow": true,
+                		"name": "MCP服务配置",
+                		"order": 2,
+                		"sourceCode": "AIAgent",
+                		"sourceType": "Builtin"
+                	}
+                ]
+                """;
+        List<ConfigurationTableDefinition> configList = objectMapper.readValue(json, new TypeReference<>() {});
+        Map<String, ConfigurationTableDefinition> configurationTableDefinitionMap = configList.stream().collect(Collectors.toMap(ConfigurationTableDefinition::getCode, p -> p));
+
+        String settingInfo = """
+                {
+                	"prompt": [
+                		{
+                			"systemPrompt": "你是个英雄联盟智能AI，上知天文，下知地理",
+                			"userPrompt": "宇宙有多大"
+                		}
+                	],
+                	"datasource": [
+                		{
+                			"vllmDatasource": "1124"
+                		}
+                	],
+                	"mcp": [
+                		{
+                			"url": "http://localhost:8080",
+                			"name": "提莫",
+                			"description": "体型并不能说明一切"
+                		},
+                		{
+                			"url": "http://localhost:8089",
+                			"name": "时间刺客艾克",
+                			"description": "时间不在于你拥有多少,而在于你怎样使用"
+                		}
+                	]
+                }
+                """;
+        boolean isChange = false;
+        DataSchemaDefinition ds;
+        List<ConfigurationTableDataSet> configs = new ArrayList<>();
+        JSONObject jsonObject = new JSONObject(settingInfo);
+        for (Iterator<String> it = jsonObject.keys(); it.hasNext(); ) {
+            String key = it.next();
+            ConfigurationTableDefinition definition = configurationTableDefinitionMap.get(key);
+            if(definition == null){
+                isChange = true;
+                it.remove();
+                continue;
+            }
+            ConfigurationTableDataSet config = new ConfigurationTableDataSet();
+            config.setCode(definition.getCode()).setName(definition.getName()).setDescription(definition.getDescription())
+                    .setHidden(definition.getHidden()).setMultiRow(definition.getMultiRow()).setOrder(definition.getOrder());
+            // 添加Schema字段定义
+            ds = new DataSchemaDefinition();
+            Map<String, FieldDefinition> fieldMap = new HashMap<>();
+            for(FieldDefinition field : definition.getItems()){
+                ds.addFieldDefinition(field);
+                fieldMap.put(field.getCode(), field);
+            }
+            config.setSchema(ds);
+            JSONArray itemJson = jsonObject.getJSONArray(key);
+            for(int i = 0; i < itemJson.length(); i++){
+                JSONObject item = itemJson.getJSONObject(i);
+                KVCollection result = new KVCollection();
+                for(Iterator<String> field = item.keys(); field.hasNext();){
+                    String fieldCode = field.next();
+                    if(!fieldMap.containsKey(fieldCode)){
+                        isChange = true;
+                        field.remove();
+                        continue;
+                    }
+                    result.put(fieldCode, DataType.convertToPrimitive(item.get(fieldCode), fieldMap.get(fieldCode).getDataType()));
+                }
+                config.addRow(result);
+            }
+            configs.add(config);
+        }
+        if(isChange){
+            System.out.println(jsonObject);
+        }
+        System.out.println(configs);
     }
 }

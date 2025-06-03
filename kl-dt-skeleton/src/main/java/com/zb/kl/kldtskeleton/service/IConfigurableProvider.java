@@ -1,9 +1,7 @@
 package com.zb.kl.kldtskeleton.service;
 
-import com.zb.kl.kldtmetadata.metadata.ConfigurationTableDefinition;
-import com.zb.kl.kldtmetadata.types.DataSet;
-
-import java.util.List;
+import com.zb.kl.kldtmetadata.model.ConfigurationTableDataSet;
+import com.zb.kl.kldtmetadata.types.basictypes.BasicArray;
 
 /**
  * @date 2025/4/28 17:40
@@ -12,11 +10,14 @@ import java.util.List;
  * @description
  **/
 public interface IConfigurableProvider {
-    default DataSet getConfigurationData() { return null; }
-
-    default void setConfigurationData(String entityId, String entityCode, DataSet configs) {}
-
-    default List<ConfigurationTableDefinition> getConfigurationTableDefinitions() { return null; }
-
-    default void setConfigurationTableDefinitions(final List<ConfigurationTableDefinition> confDefinitionList) {}
+    /**
+     * 获取配置数据
+     * @return
+     */
+    BasicArray<ConfigurationTableDataSet> getConfigurationData() throws Exception;
+    /**
+     * 设置配置数据
+     * @param configs
+     */
+    void setConfigurationData(String configs);
 }
