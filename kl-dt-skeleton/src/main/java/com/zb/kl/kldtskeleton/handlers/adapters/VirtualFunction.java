@@ -18,6 +18,7 @@ import org.json.JSONObject;
 import org.mozilla.javascript.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import reactor.core.publisher.Mono;
 
 import java.util.List;
 
@@ -153,7 +154,7 @@ public final class VirtualFunction implements Function {
             }
 
             /*2. execute service*/
-            DataSet serviceResult;
+            Object serviceResult;
             if (target instanceof DigitalTwin digitalTwin) {
 
                 // 支持在js服务中调用不同领域下其他实体服务（两个实体间没有关联关系）
@@ -167,21 +168,26 @@ public final class VirtualFunction implements Function {
                             .build();
 
                     try (DigitalEntityReserver ignore = new DigitalEntityReserver(localStoreInfo)) {
-                        serviceResult = (DataSet) target.executeService(name, values);
+                        serviceResult = target.executeService(name, values);
                     }
                 } else {
                     // 支持在js服务中调用其他实体服务（两个实体间有关联关系）
                     try (DigitalEntityReserver ignore = new DigitalEntityReserver(digitalTwin, relationCode, name, values)) {
 
-                        serviceResult = (DataSet) target.executeService(name, values);
+                        serviceResult = target.executeService(name, values);
                     }
                 }
             } else {
 
-                serviceResult = (DataSet) target.executeService(name, values);
+                serviceResult = target.executeService(name, values);
             }
 
             /*3. process the result*/
+
+            if (null == serviceResult) {
+                return null;
+            }
+
             FieldDefinition fd = serviceDefinition.getResult();
             if (LOG.isDebugEnabled()) {
                 LOG.debug("Service [{}] on [{}] has a return type of [{}]",
@@ -203,7 +209,18 @@ public final class VirtualFunction implements Function {
                 return cx.getWrapFactory().wrap(cx, scope, serviceResult, null);
             }
 
-            int rows = serviceResult.getRowCount();
+
+            if (DataType.fromFriendlyName(fd.getDataType()) == DataType.MONO) {
+
+                if (serviceResult instanceof Mono<?> mono) {
+                    serviceResult = mono.block();
+                }
+
+                return cx.getWrapFactory().wrap(cx, scope, serviceResult, null);
+            }
+
+            DataSet dataSetResult = (DataSet) serviceResult;
+            int rows = dataSetResult.getRowCount();
             if (rows <= 0) {
 
                 if (LOG.isDebugEnabled()) {
@@ -215,7 +232,7 @@ public final class VirtualFunction implements Function {
                 return null;
             }
 
-            KVCollection returnValues = serviceResult.getRow(0);
+            KVCollection returnValues = dataSetResult.getRow(0);
             IBasicType returnValuePrimitives = returnValues.get(fd.getCode());
             if (null == returnValuePrimitives) {
 
