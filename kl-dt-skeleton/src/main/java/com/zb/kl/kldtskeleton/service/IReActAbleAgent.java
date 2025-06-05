@@ -76,7 +76,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
              * 	"customTools":["gfdsgger5435", "5435435435bfggsg"]//自定义工具code集合
              *    }
              */
-            List<Map<String, Object>> toolsList = generateFunctionCallTools(settingInfo, userId);
+            List<Map<String, Object>> toolsList = generateFunctionCallTools(settingInfo, userId, toolAgent);
             params.setStringValue("tools", JSON.toJSONString(toolsList));
 
             if (toolAgent.getCurrentThreadCancelState()) {
@@ -287,7 +287,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
         return count >= 2;
     } //判断是否答不上来
 
-    default List<Map<String, Object>> generateFunctionCallTools(DataSet settingInfo, String userId) {
+    default List<Map<String, Object>> generateFunctionCallTools(DataSet settingInfo, String userId, ToolAgent toolAgent) {
         // 工具编码集合
         IBasicType<?, ?> toolCodeArray = settingInfo.getData().getRowValue("toolCodeArray");
         //所有工具定义,包括自定义和内置的

@@ -72,16 +72,16 @@ import java.util.concurrent.atomic.AtomicReference;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @KLConfigurationTables(definitions = {
         @KLConfigurationTable(code = "prompt", name = "提示词", description = "提示词", hidden = false, multiRow = false, order = 0, items = {
-                @KLFieldDefinition(code = "systemPrompt", name = "系统提示词", dataType = "STRING", description = "系统提示词", ordinal = 1),
-                @KLFieldDefinition(code = "userPrompt", name = "用户提示词", dataType = "STRING", description = "用户提示词", ordinal = 2)
+                @KLFieldDefinition(code = "systemPrompt", name = "系统提示词", dataType = "STRING", description = "系统提示词", ordinal = 1)
         }),
         @KLConfigurationTable(code = "datasource", name = "大模型", description = "大模型", hidden = false, multiRow = false, order = 1, items = {
                 @KLFieldDefinition(code = "vllmDatasource", name = "VLLM数据源", dataType = "STRING", description = "VLLM数据源", ordinal = 1)
         }),
         @KLConfigurationTable(code = "mcp", name = "MCP服务配置", description = "MCP服务配置", hidden = false, multiRow = true, order = 2, items = {
-                @KLFieldDefinition(code = "url", name = "MCP服务路径配置", dataType = "STRING", description = "MCP服务路径配置", ordinal = 1),
-                @KLFieldDefinition(code = "name", name = "MCP服务名称", dataType = "STRING", description = "MCP服务名称", ordinal = 2),
-                @KLFieldDefinition(code = "description", name = "MCP服务描述", dataType = "STRING", description = "MCP服务描述", ordinal = 3)
+                @KLFieldDefinition(code = "code", name = "MCP服务编码", dataType = "STRING", description = "MCP服务编码", ordinal = 1),
+                @KLFieldDefinition(code = "url", name = "MCP服务路径配置", dataType = "STRING", description = "MCP服务路径配置", ordinal = 2),
+                @KLFieldDefinition(code = "name", name = "MCP服务名称", dataType = "STRING", description = "MCP服务名称", ordinal = 3),
+                @KLFieldDefinition(code = "description", name = "MCP服务描述", dataType = "STRING", description = "MCP服务描述", ordinal = 4)
         }),
 })
 @KLDigitalTwin(code = "AIAgent", name = "智能体", description = "智能体")
@@ -630,8 +630,6 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
 
     Object run(DataSet settingInfo, QASingle qaSingle) {
         setAgentState(AgentState.RUNNING);
-        // 步骤提示词
-        Message nextStepPrompt = createMessage("user", settingInfo, "nextStepPrompt");
         // 系统提示词
         Message systemMessage = createMessage("system", settingInfo, "systemPrompt");
         // VLLM数据源
@@ -651,7 +649,6 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         List<Message> allMessages = new ArrayList<>();
         allMessages.add(systemMessage);
         allMessages.add(qaSingle.getLastMessage());
-        allMessages.add(nextStepPrompt);
         DataSet dataSet;
         try {
             KVCollection params = new KVCollection();
