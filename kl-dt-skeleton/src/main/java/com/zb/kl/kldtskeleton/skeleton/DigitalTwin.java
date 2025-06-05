@@ -291,7 +291,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         Map<String, Object> properties = new HashMap<>();
         List<String> required = new ArrayList<>();
         serviceDefinition.getParameters().forEach(parameter -> {
-            JSONObject obj = new JSONObject();
+            //不要用org.gson，否则序列化时会出现"empty": false
+            com.alibaba.fastjson.JSONObject obj = new com.alibaba.fastjson.JSONObject();
             obj.put("type", parameter.getDataType());
             obj.put("description", parameter.getDescription());
             properties.put(parameter.getCode(), obj);
