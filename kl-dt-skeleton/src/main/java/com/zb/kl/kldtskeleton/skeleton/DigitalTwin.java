@@ -293,8 +293,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         serviceDefinition.getParameters().forEach(parameter -> {
             JSONObject obj = new JSONObject();
             obj.put("type", parameter.getDataType());
+            obj.put("description", parameter.getDescription());
             properties.put(parameter.getCode(), obj);
-            required.add(parameter.getCode());
+            //必填参数
+            if (parameter.isRequired()){
+                required.add(parameter.getCode());
+            }
         });
         Boolean additionalProperties = false;
         return new McpSchema.JsonSchema(type, properties, required, additionalProperties);
