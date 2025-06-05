@@ -3171,7 +3171,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceResult(code = "result", name = "判断结果", description = "实体存在时返回true", dataType = "BOOLEAN")
     public Boolean hasTwinEntity(
             @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode
-    ) throws Exception {
+    ) {
         if (null == entityCode || StringUtils.isBlank(entityCode)) {
 
             return false;
