@@ -509,11 +509,11 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
                     client.ping();
 
                     McpSchema.ListToolsResult toolsList = client.listTools();
-
+                    List<McpSchema.Tool> tools = new ArrayList<>();
                     toolsList.tools().forEach(tool -> {
-                        listToolsResult.tools().add(new McpSchema.Tool(jsonObject.getString("code") + "#" + tool.name(), tool.description(), tool.inputSchema()));
+                        tools.add(new McpSchema.Tool(code + "#" + tool.name(), tool.description(), tool.inputSchema()));
                     });
-                    toolsMap.put(code, toolsList.tools());
+                    toolsMap.put(code, tools);
                     client.closeGracefully();
                 } catch (Exception e) {
                     log.error("Error", e);
