@@ -9,10 +9,12 @@ import com.zb.kl.kldtcommons.entity.dto.aitools.ToolResult;
 import com.zb.kl.kldtcommons.enums.ToolTypeEnum;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
+import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicJSON;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicMap;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
+import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.managers.AiToolsManager;
@@ -121,9 +123,10 @@ public interface ICallToolAbleAgent {
                     kvCollection.setValue(param, value, DataType.lookup(fieldDefinition.getDataType()));
                 }
 
-                McpSchema.CallToolResult callToolResult = (McpSchema.CallToolResult) digitalTwin.executeService(split[1], kvCollection);
+                DataSet dataSet = (DataSet) digitalTwin.executeService(split[1], kvCollection);
+                IBasicType<?,?> iBasicType = dataSet.getFirstRow().get("result");
                 DtJsResult dtJsResult = new DtJsResult();
-                dtJsResult.setOutput(new JSONObject(callToolResult.content()));
+                dtJsResult.setOutput(iBasicType.getStringValue());
                 return dtJsResult;
             }
             return null;
