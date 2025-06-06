@@ -53,6 +53,7 @@ import com.zb.kl.kldtskeleton.managers.BaseManager;
 import com.zb.kl.kldtskeleton.managers.DigitalEntitiesManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.*;
+import com.zb.kl.kldtskeleton.parser.managers.InternalAiToolsManager;
 import com.zb.kl.kldtskeleton.service.*;
 import com.zb.kl.kldtskeleton.skeleton.option.DigitalTwinOption;
 import com.zb.kl.kldtskeleton.utils.*;
@@ -238,6 +239,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
     private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool();
     private final TSDBPersistence tsdbPersistence = SpringContextUtil.getBean(TSDBPersistence.class);
+    private final InternalAiToolsManager internalAiToolsManager = SpringContextUtil.getBean(InternalAiToolsManager.class);
 
     public DigitalTwin() {
     }
@@ -267,6 +269,29 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return skeleton.getDeclaredConstructor().newInstance();
     }
 
+    @KLServiceDefinition(code = "listAllTools", name = "查询工具列表(含内置工具)", description = "查询工具列表(含内置工具)")
+    @KLServiceResult(code = "result", name = "result", description = "true", dataType = "Json_Array")
+    public JSONObject listAllTools(
+            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode
+    ) {
+        JSONObject jsonObject = new JSONObject();
+        // 内置工具
+        List<McpSchema.Tool> tools = new ArrayList<>();
+        List<AiToolsDefinition> builtinTools = new ArrayList<>(internalAiToolsManager.values());
+        List<AiToolsServiceDefinition> services = new ArrayList<>(builtinTools.stream()
+                .flatMap(aiToolsDefinition -> aiToolsDefinition.getAiToolsServices().stream())
+                .toList());
+        List<AiToolsServiceDefinition> list = new ArrayList<>(services.stream().filter(e -> (e.getVisibleFlag() == null) || e.getVisibleFlag()).toList());
+        for (ServiceDefinition serviceDefinition : list) {
+            McpSchema.Tool tool = new McpSchema.Tool(serviceDefinition.getCode(), serviceDefinition.getDescription(), parseJsonSchema(serviceDefinition));
+            tools.add(tool);
+        }
+        jsonObject.put("internalTools", tools);
+        // js服务工具
+        McpSchema.ListToolsResult listToolsResult = this.listTools(entityCode, null);
+        jsonObject.put("jsTools", listToolsResult.tools());
+        return jsonObject;
+    }
 
     @KLServiceDefinition(code = "listTools", name = "查询工具列表", description = "查询工具列表")
     @KLServiceResult(code = "result", name = "result", description = "true", dataType = "LIST_TOOLS_RESULT")

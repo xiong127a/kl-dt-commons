@@ -247,6 +247,17 @@ public class MagicAgent extends ToolAgent {
         return jsonObjectAPIResponse;
     }
 
+    @KLServiceDefinition(code = "listAllTools", name = "查询工具列表(含内置工具)", description = "查询工具列表(含内置工具)")
+    @KLServiceResult(code = "result", name = "result", description = "true", dataType = "JSON")
+    public JSONObject listAllTools(
+            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode
+    ) {
+        JSONObject jsonObject = super.listAllTools(entityCode);
+        List<McpSchema.Tool> tools = this.magicTools(entityCode, null);
+        jsonObject.put("customTools", tools);
+        return jsonObject;
+    }
+
     /**
      * @return
      * {"code":0,"success":true,"failed":false,"msg":"请求成功！","data":{"tools":[{"name":"修改word样式和格式","description":"修改word样式和格式","inputSchema":{"type":"object","properties":{},"required":[],"additionalProperties":true}},{"name":"新建word3","description":"桌面上新建word文档","inputSchema":{"type":"object","properties":{},"required":[],"additionalProperties":true}},{"name":"25.5.14工具","description":"这是工具描述","inputSchema":{"type":"object","properties":{},"required":[],"additionalProperties":true}},{"name":"写日报","description":"打开word，写日报","inputSchema":{"type":"object","properties":{"in2":{"description":"本周日均流量","type":"string"},"in1":{"description":"每日最大流量值","type":"string"}},"required":[],"additionalProperties":true}},{"name":"564","description":"6","inputSchema":{"type":"object","properties":{},"required":[],"additionalProperties":true}},{"name":"烟灰缸","description":"刚刚","inputSchema":{"type":"object","properties":{},"required":[],"additionalProperties":true}},{"name":"2211","description":"2221","inputSchema":{"type":"object","properties":{},"required":[],"additionalProperties":true}},{"name":"发送工时报告","description":"发送工时报告","inputSchema":{"type":"object","properties":{},"required":[],"additionalProperties":true}}]}}
@@ -267,6 +278,14 @@ public class MagicAgent extends ToolAgent {
             allToolsList.addAll(superListTools.tools());
         }
 
+        List<McpSchema.Tool> tools = magicTools(entityCode, userId);
+        allToolsList.addAll(tools);
+
+        // 将 ListToolsResult 转换为 JSON 格式
+        return new McpSchema.ListToolsResult(allToolsList, null);
+    }
+
+    private List<McpSchema.Tool> magicTools(String entityCode, String userId) {
         //根据实体code和用户id查询工具
         List<MagicAgentUserTools> magicAgentUserToolsList = SpringContextUtil.getBean(MagicAgentUserToolsMapper.class).selectByEntityCodeAndUserId(entityCode, userId);
 
@@ -300,10 +319,7 @@ public class MagicAgent extends ToolAgent {
             magicAgentTools.add(tool);
         }
 
-        allToolsList.addAll(magicAgentTools);
-
-        // 将 ListToolsResult 转换为 JSON 格式
-        return new McpSchema.ListToolsResult(allToolsList, null);
+        return magicAgentTools;
     }
 
     private McpSchema.JsonSchema buildInputSchema(List<Map<String, String>> parameters) {

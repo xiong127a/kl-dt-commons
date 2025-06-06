@@ -432,6 +432,20 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         }
     }
 
+    @KLServiceDefinition(code = "listAllTools", name = "查询工具列表(含内置工具)", description = "查询工具列表(含内置工具)")
+    @KLServiceResult(code = "result", name = "result", description = "true", dataType = "JSON")
+    public JSONObject listAllTools(
+            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode
+    ) {
+        JSONObject jsonObject = super.listAllTools(entityCode);
+        Map<String, List<McpSchema.Tool>> toolsMap = this.thirdPartyTools(entityCode);
+        for (String key : toolsMap.keySet()) {
+            List<McpSchema.Tool> tools = toolsMap.get(key);
+            jsonObject.put(key, tools);
+        }
+        return jsonObject;
+    }
+
     @KLServiceDefinition(code = "listTools", name = "查询工具列表", description = "查询工具列表")
     @KLServiceResult(code = "result", name = "result", description = "true", dataType = "LIST_TOOLS_RESULT")
     @Override
@@ -439,15 +453,24 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
             @KLServiceParameter(code = "userId", name = "userId", dataType = "STRING") String userId) {
         McpSchema.ListToolsResult listToolsResult = super.listTools(entityCode, userId);
+        Map<String, List<McpSchema.Tool>> toolsMap = thirdPartyTools(entityCode);
+        if (!toolsMap.isEmpty()) {
+            toolsMap.values().forEach(list -> listToolsResult.tools().addAll(list));
+        }
+        return listToolsResult;
+    }
+
+    private Map<String, List<McpSchema.Tool>> thirdPartyTools(String entityCode) {
+        Map<String, List<McpSchema.Tool>> toolsMap = new HashMap<>();
         List<JSONObject> mcps = getMcps(entityCode);
         if (mcps == null) {
-            return listToolsResult;
+            return toolsMap;
         }
 
         CountDownLatch count = new CountDownLatch(1);
         fixedThreadPool.execute(() -> {
             for (JSONObject jsonObject : mcps) {
-
+                String code = jsonObject.getString("code");
                 var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl(jsonObject.getString("url")));
                 try (var client = McpClient.sync(transport).build()) {
                     client.initialize();
@@ -456,7 +479,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
                     client.ping();
 
                     McpSchema.ListToolsResult toolsList = client.listTools();
-                    listToolsResult.tools().addAll(toolsList.tools());
+                    toolsMap.put(code, toolsList.tools());
                     client.closeGracefully();
                 } catch (Exception e) {
                     log.error("Error", e);
@@ -468,10 +491,10 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         try {
             boolean ignore = count.await(15, TimeUnit.SECONDS);
 
-            return listToolsResult; // Return the future
+            return toolsMap; // Return the future
         } catch (InterruptedException e) {
             log.error("Error", e);
-            return listToolsResult;
+            return toolsMap;
         }
     }
 
