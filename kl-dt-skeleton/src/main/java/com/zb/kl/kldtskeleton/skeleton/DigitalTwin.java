@@ -291,15 +291,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         Map<String, Object> properties = new HashMap<>();
         List<String> required = new ArrayList<>();
         serviceDefinition.getParameters().forEach(parameter -> {
-            //不要用org.gson，否则序列化时会出现"empty": false
-            com.alibaba.fastjson.JSONObject obj = new com.alibaba.fastjson.JSONObject();
+            Map<String,Object> obj = new HashMap<>();
             obj.put("type", parameter.getDataType());
-            obj.put("description", parameter.getDescription());
             properties.put(parameter.getCode(), obj);
-            //必填参数
-            if (parameter.isRequired()){
-                required.add(parameter.getCode());
-            }
+            required.add(parameter.getCode());
         });
         Boolean additionalProperties = false;
         return new McpSchema.JsonSchema(type, properties, required, additionalProperties);
@@ -311,7 +306,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public McpSchema.CallToolResult executeTool(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
             @KLServiceParameter(code = "toolCode", name = "toolCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String toolCode,
-            @KLServiceParameter(code = "params", name = "params", dataType = "MAP") Map<String, Object> params) throws Exception {
+            @KLServiceParameter(code = "params", name = "params", dataType = "MAP") Map<String, Object> params,
+            @KLServiceParameter(code = "mcpCode", name = "mcpCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String mcpCode) throws Exception {
         KVCollection kvCollection = new KVCollection();
         for (String key : params.keySet()) {
             Object o = params.get(key);

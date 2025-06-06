@@ -16,7 +16,7 @@ public interface IMcpServerProvider {
         return null;
     }
 
-    default McpSchema.CallToolResult executeTool(String entityCode, String toolCode, Map<String, Object> params) throws Exception {
+    default McpSchema.CallToolResult executeTool(String entityCode, String toolCode, Map<String, Object> params,String mcpCode) throws Exception {
         return null;
     }
 }

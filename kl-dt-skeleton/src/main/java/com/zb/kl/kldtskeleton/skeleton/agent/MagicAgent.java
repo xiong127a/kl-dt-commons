@@ -358,7 +358,8 @@ public class MagicAgent extends ToolAgent {
     public McpSchema.CallToolResult executeTool(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
             @KLServiceParameter(code = "toolCode", name = "toolCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String toolCode,
-            @KLServiceParameter(code = "params", name = "params", dataType = "MAP") Map<String, Object> params
+            @KLServiceParameter(code = "params", name = "params", dataType = "MAP") Map<String, Object> params,
+            @KLServiceParameter(code = "mcpCode", name = "mcpCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String mcpCode
     ) throws Exception {
         McpSchema.CallToolResult result;
         try {
@@ -367,7 +368,7 @@ public class MagicAgent extends ToolAgent {
             if (null != superListToolsResult) {
                 boolean superMatch = superListToolsResult.tools().stream().anyMatch(tool -> tool.name().equalsIgnoreCase(toolCode));
                 if (superMatch) {
-                    return super.executeTool(entityCode, toolCode, params);
+                    return super.executeTool(entityCode, toolCode, params,mcpCode);
                 }
             }
 

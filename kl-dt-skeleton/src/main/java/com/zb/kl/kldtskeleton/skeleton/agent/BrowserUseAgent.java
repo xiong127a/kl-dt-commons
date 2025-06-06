@@ -11,7 +11,11 @@ import lombok.AccessLevel;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
-import java.util.*;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 
 /**
  * BrowserUseAgent智能体
@@ -25,24 +29,24 @@ public class BrowserUseAgent extends ToolAgent {
 
     static final String NAME = "BrowserUseAgent";
     static final String DESCRIPTION = """
-			与网页浏览器交互，执行各种操作，如导航、元素交互、内容提取和标签页管理。搜索类优先考虑此工具。
-			支持的操作包括：
-			- 'navigate'：访问特定URL，默认使用https://baidu.com
-			- 'click'：按索引点击元素
-			- 'input_text'：在元素中输入文本，对于百度(Baidu)，输入框的索引是
-			- 'key_enter'：按回车键
-			- 'screenshot'：捕获屏幕截图
-			- 'get_html'：获取当前页面的HTML内容(不支持url参数)
-			- 'get_text'：获取当前页面文本内容(不支持url参数)
-			- 'execute_js'：执行JavaScript代码
-			- 'scroll'：滚动页面
-			- 'switch_tab'：切换到特定标签页
-			- 'new_tab'：打开新标签页
-			- 'close_tab'：关闭当前标签页
-			- 'refresh'：刷新当前页面
-			- 'get_element_position'：通过关键词获取元素的位置坐标(x,y)
-			- 'move_to_and_click'：移动到指定的绝对位置(x,y)并点击
-			""";
+            与网页浏览器交互，执行各种操作，如导航、元素交互、内容提取和标签页管理。搜索类优先考虑此工具。
+            支持的操作包括：
+            - 'navigate'：访问特定URL，默认使用https://baidu.com
+            - 'click'：按索引点击元素
+            - 'input_text'：在元素中输入文本，对于百度(Baidu)，输入框的索引是
+            - 'key_enter'：按回车键
+            - 'screenshot'：捕获屏幕截图
+            - 'get_html'：获取当前页面的HTML内容(不支持url参数)
+            - 'get_text'：获取当前页面文本内容(不支持url参数)
+            - 'execute_js'：执行JavaScript代码
+            - 'scroll'：滚动页面
+            - 'switch_tab'：切换到特定标签页
+            - 'new_tab'：打开新标签页
+            - 'close_tab'：关闭当前标签页
+            - 'refresh'：刷新当前页面
+            - 'get_element_position'：通过关键词获取元素的位置坐标(x,y)
+            - 'move_to_and_click'：移动到指定的绝对位置(x,y)并点击
+            """;
 
     public AgentCard getAgentCard() {
         AgentCapabilities capabilities = new AgentCapabilities();
@@ -185,7 +189,7 @@ public class BrowserUseAgent extends ToolAgent {
         //所需参数
         Map<String, Object> properties = JSON.parseObject(propertieJson, Map.class);
         List<String> required = Collections.singletonList("action");
-        McpSchema.JsonSchema inputSchema = new McpSchema.JsonSchema("object", properties, required, true);;
+        McpSchema.JsonSchema inputSchema = new McpSchema.JsonSchema("object", properties, required, true);
 
         // 创建 MCP Tool 对象并加入列表
         McpSchema.Tool tool = new McpSchema.Tool(toolName, toolDescription, inputSchema);
@@ -202,15 +206,15 @@ public class BrowserUseAgent extends ToolAgent {
      * @return
      */
     @Override
-    public McpSchema.CallToolResult executeTool(String entityCode, String toolCode, Map<String, Object> params) {
+    public McpSchema.CallToolResult executeTool(String entityCode, String toolCode, Map<String, Object> params, String mcpCode) {
         McpSchema.CallToolResult result;
         try {
             //调用当前工具
-            if ("BrowserUseAgent".equalsIgnoreCase(toolCode)){
+            if ("BrowserUseAgent".equalsIgnoreCase(toolCode)) {
 
-            }else{
+            } else {
                 //调用上级工具
-                return super.executeTool(entityCode, toolCode, params);
+                return super.executeTool(entityCode, toolCode, params, mcpCode);
             }
 
         } catch (Exception e) {
