@@ -1,5 +1,7 @@
 package com.zb.kl.kldtmetadata.types.basictypes;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtmetadata.types.DataType;
 import io.modelcontextprotocol.spec.McpSchema;
 
@@ -11,6 +13,7 @@ import io.modelcontextprotocol.spec.McpSchema;
  **/
 public class BasicCallToosResult implements IBasicType<BasicCallToosResult, McpSchema.CallToolResult>, Cloneable {
 
+    private final ObjectMapper objectMapper = new ObjectMapper();
     private McpSchema.CallToolResult value;
 
     public BasicCallToosResult(Object value) {
@@ -44,7 +47,11 @@ public class BasicCallToosResult implements IBasicType<BasicCallToosResult, McpS
 
     @Override
     public String getStringValue() {
-        return null;
+        try {
+            return objectMapper.writeValueAsString(value);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     @Override

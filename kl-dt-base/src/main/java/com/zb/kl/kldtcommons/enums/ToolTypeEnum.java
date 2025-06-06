@@ -1,5 +1,7 @@
 package com.zb.kl.kldtcommons.enums;
 
+import lombok.Getter;
+
 /**
  * @date 2025/6/5 14:34
  * @author chenghuikang
@@ -7,16 +9,19 @@ package com.zb.kl.kldtcommons.enums;
  * @description
  **/
 
+@Getter
 public enum ToolTypeEnum {
-    DT("自定义的js服务"),
-    MCP("外部接入MCP的服务"),
-    MAGIC_AGENT("MagicAgent录制的服务"),
-    INTERNAL("内置工具，例如terminate、browserUse、FileSaver等"),
-    OTHER_DT("其他本体的js服务");
+    DT("自定义的js服务","本体"),
+    MCP("外部接入MCP的服务","MCP"),
+    MAGIC_AGENT("MagicAgent录制的服务","MagicAgent"),
+    INTERNAL("内置工具，例如terminate、browserUse、FileSaver等","内置工具"),
+    OTHER_DT("其他本体的js服务","外部本体");
 
-    private String desc;
+    private final String desc;
+    private final String type;
 
-    ToolTypeEnum(String desc) {
-
+    ToolTypeEnum(String desc,String type) {
+        this.desc = desc;
+        this.type = type;
     }
 }

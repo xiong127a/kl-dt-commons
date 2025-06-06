@@ -6,7 +6,6 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
@@ -49,7 +48,7 @@ import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.jetbrains.annotations.Nullable;
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Flux;
@@ -335,6 +334,35 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         return dataSet;
     }
 
+    @KLServiceDefinition(code = "getMcpConfig", name = "获取mcp配置信息", description = "获取mcp配置信息")
+    @KLServiceResult(code = "result", name = "mcp配置信息", description = "mcp配置信息", dataType = "JSON_ARRAY")
+    public JSONArray getMcpConfig() {
+        String entityCode = ThreadLocalUtil.getEntityCode();
+        if (StringUtils.isEmpty(entityCode)) {
+            log.error("实体code不能为空");
+            throw StatusCodeException.error(StatusCode.E_INVALID_PARAM, "实体code不能为空");
+        }
+
+        LLMConfiguration configuration = llmConfigurationMapper.getConfigurationByEntityCode(entityCode);
+        if (null == configuration) {
+            log.warn("实体[{}]配置为空", entityCode);
+            return new JSONArray();
+        }
+
+        String settingInfo = configuration.getSettingInfo();
+        if (StrUtil.isEmpty(settingInfo)) {
+            return new JSONArray();
+        }
+
+        try {
+            DataSet dataSet = DataSet.fromJSON(new JSONObject(settingInfo));
+            IBasicType<?, ?> iBasicType = dataSet.getFirstRow().get("mcp");
+            return new JSONArray(iBasicType.getStringValue());
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     @KLServiceDefinition(code = "cancelTask", name = "取消任务", description = "取消任务")
     @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "BOOLEAN")
     @Override
@@ -403,7 +431,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
 
     }
 
-    protected void saveSession(String task, String userId, String sessionId, List<QASingle> finalMemoryList) throws JsonProcessingException {
+    protected void saveSession(String task, String userId, String sessionId, List<QASingle> finalMemoryList) {
         try {
             // openTSDB 存储
             TSDBLlmSaveDto t = new TSDBLlmSaveDto();
@@ -462,14 +490,16 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
 
     private Map<String, List<McpSchema.Tool>> thirdPartyTools(String entityCode) {
         Map<String, List<McpSchema.Tool>> toolsMap = new HashMap<>();
-        List<JSONObject> mcps = getMcps(entityCode);
+        JSONArray mcps = getMcpConfig();
         if (mcps == null) {
             return toolsMap;
         }
 
         CountDownLatch count = new CountDownLatch(1);
         fixedThreadPool.execute(() -> {
-            for (JSONObject jsonObject : mcps) {
+            for (Object mcp : mcps) {
+
+                JSONObject jsonObject = (JSONObject) mcp;
                 String code = jsonObject.getString("code");
                 var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl(jsonObject.getString("url")));
                 try (var client = McpClient.sync(transport).build()) {
@@ -479,6 +509,10 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
                     client.ping();
 
                     McpSchema.ListToolsResult toolsList = client.listTools();
+
+                    toolsList.tools().forEach(tool -> {
+                        listToolsResult.tools().add(new McpSchema.Tool(jsonObject.getString("code") + "#" + tool.name(), tool.description(), tool.inputSchema()));
+                    });
                     toolsMap.put(code, toolsList.tools());
                     client.closeGracefully();
                 } catch (Exception e) {
@@ -498,21 +532,21 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         }
     }
 
-    @Nullable
-    private List<JSONObject> getMcps(String entityCode) {
-        LLMConfiguration configuration = llmConfigurationMapper.getConfigurationByEntityCode(entityCode);
-        if (null == configuration || null == configuration.getSettingInfo()) {
-            log.error("实体[entityCode={}]配置表信息为空，请检查程序", entityCode);
-            return null;
-        }
-
-        try {
-            DataSet settingInfo = DataSet.fromJSON(new JSONObject(configuration.getSettingInfo()));
-            return (List<JSONObject>) settingInfo.getFirstRow().getValue("mcp");
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-    }
+//    @Nullable
+//    private JSONArray getMcps(String entityCode) {
+//        LLMConfiguration configuration = llmConfigurationMapper.getConfigurationByEntityCode(entityCode);
+//        if (null == configuration || null == configuration.getSettingInfo()) {
+//            log.error("实体[entityCode={}]配置表信息为空，请检查程序", entityCode);
+//            return null;
+//        }
+//
+//        try {
+//            DataSet settingInfo = DataSet.fromJSON(new JSONObject(configuration.getSettingInfo()));
+//            return (JSONArray) settingInfo.getFirstRow().getValue("mcp");
+//        } catch (Exception e) {
+//            throw new RuntimeException(e);
+//        }
+//    }
 
     @KLServiceDefinition(code = "executeTool", name = "执行工具", description = "执行工具")
     @KLServiceResult(code = "result", name = "工具执行结果", description = "工具执行结果", dataType = "CALL_TOOL_RESULT")
@@ -520,40 +554,50 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
     public McpSchema.CallToolResult executeTool(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
             @KLServiceParameter(code = "toolCode", name = "toolCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String toolCode,
-            @KLServiceParameter(code = "params", name = "params", dataType = "MAP") Map<String, Object> params
+            @KLServiceParameter(code = "params", name = "params", dataType = "MAP") Map<String, Object> params,
+            @KLServiceParameter(code = "mcpCode", name = "mcpCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String mcpCode
     ) throws Exception {
         McpSchema.ListToolsResult superListToolsResult = super.listTools(ThreadLocalUtil.getEntityCode(), null);
         if (null != superListToolsResult) {
             boolean superMatch = superListToolsResult.tools().stream().anyMatch(tool -> tool.name().equalsIgnoreCase(toolCode));
             if (superMatch) {
-                return super.executeTool(entityCode, toolCode, params);
+                return super.executeTool(entityCode, toolCode, params, mcpCode);
             }
         }
 
         CountDownLatch count = new CountDownLatch(1);
         AtomicReference<McpSchema.CallToolResult> result = new AtomicReference<>();
-        List<JSONObject> mcps = getMcps(entityCode);
+        JSONArray mcps = getMcpConfig();
+        if (mcps.isEmpty()) {
+            return McpSchema.CallToolResult.builder().isError(true).build();
+        }
+        JSONObject currentMcp = null;
+        for (Object mcp : mcps) {
+            JSONObject jsonObject = (JSONObject) mcp;
+            if (mcpCode.equals(jsonObject.getString("code"))) {
+                currentMcp = jsonObject;
+                break;
+            }
+        }
+
+        if (null == currentMcp) {
+            return McpSchema.CallToolResult.builder().isError(true).build();
+        }
+        JSONObject finalCurrentMcp = currentMcp;
         fixedThreadPool.execute(() -> {
-            for (JSONObject jsonObject : mcps) {
-                var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl(jsonObject.getString("url")));
-                try (var client = McpClient.sync(transport).build()) {
-                    client.initialize();
+            var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl(finalCurrentMcp.getString("url")));
+            try (var client = McpClient.sync(transport).build()) {
+                client.initialize();
 
-                    // List and demonstrate tools
-                    client.ping();
+                // List and demonstrate tools
+                client.ping();
 
-                    McpSchema.ListToolsResult toolsList = client.listTools();
-                    if (toolsList.tools().stream().anyMatch(tool -> tool.name().equalsIgnoreCase(toolCode))) {
-                        McpSchema.CallToolResult callToolResult = client.callTool(new McpSchema.CallToolRequest(toolCode,
-                                params));
+                McpSchema.CallToolResult callToolResult = client.callTool(new McpSchema.CallToolRequest(toolCode,
+                        params));
 
-                        System.out.println(callToolResult);
-                        result.set(callToolResult);
-                        break;
-                    }
-                } catch (Exception e) {
-                    log.error("Error", e);
-                }
+                result.set(callToolResult);
+            } catch (Exception e) {
+                log.error("Error", e);
             }
         });
 

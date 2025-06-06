@@ -1,21 +1,32 @@
 package com.zb.kl.kldtskeleton.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
+import com.zb.kl.kldtcommons.entity.dto.aitools.DtJsResult;
+import com.zb.kl.kldtcommons.entity.dto.aitools.McpResult;
 import com.zb.kl.kldtcommons.entity.dto.aitools.ToolResult;
+import com.zb.kl.kldtcommons.enums.ToolTypeEnum;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
 import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicJSON;
+import com.zb.kl.kldtmetadata.types.basictypes.BasicMap;
+import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.managers.AiToolsManager;
+import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.skeleton.AiToolsModel;
+import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
+import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
+import io.modelcontextprotocol.spec.McpSchema;
 import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * @date 2025/4/28 17:21
@@ -26,23 +37,71 @@ import java.util.List;
 
 public interface ICallToolAbleAgent {
     Logger log = LoggerFactory.getLogger(ICallToolAbleAgent.class);
-    // 调用工具相关的内置实现
-    default ToolResult<?> executeTool(String toolCode, String toolParam) {
-        try {
-            AiToolsModel aiToolEntity = AiToolsManager.getInstance().getEntity("aiTools");
+    ObjectMapper objectMapper = new ObjectMapper();
 
-            KVCollection kvCollection = new KVCollection();
-            JSONObject params = JSONUtilities.readJSON(toolParam);
-            ServiceDefinition serviceDefinition = aiToolEntity.getServiceDefinition(toolCode);
-            if (null == serviceDefinition) {
-                log.error("* 工具" + toolCode + "执行失败,未找到工具定义\\n");
-                throw StatusCodeException.error(StatusCode.E_NOT_FOUND, "* 工具" + toolCode + "执行失败,未找到工具定义");
-            }
-            if ("magicAgentToolEnhanced".equals(toolCode)) {
-                // magicAgentToolEnhanced特殊处理
-                kvCollection.put("parms", new BasicJSON(params));
-            } else {
+    // 调用工具相关的内置实现
+    default ToolResult<?> executeTool(String toolCode, String toolParam, String outName) {
+        try {
+
+            // 根据工具分类分别执行
+            if (toolCode.startsWith(ToolTypeEnum.INTERNAL.name())) {
+                AiToolsModel aiToolEntity = AiToolsManager.getInstance().getEntity("aiTools");
+
+                KVCollection kvCollection = new KVCollection();
+                JSONObject params = JSONUtilities.readJSON(toolParam);
+                ServiceDefinition serviceDefinition = aiToolEntity.getServiceDefinition(outName);
+                if (null == serviceDefinition) {
+                    log.error("* 工具" + outName + "执行失败,未找到工具定义\\n");
+                    throw StatusCodeException.error(StatusCode.E_NOT_FOUND, "* 工具" + outName + "执行失败,未找到工具定义");
+                }
+                if ("magicAgentToolEnhanced".equals(outName)) {
+                    // magicAgentToolEnhanced特殊处理
+                    kvCollection.put("parms", new BasicJSON(params));
+                } else {
+                    List<FieldDefinition> fieldDefinitions = serviceDefinition.getParameters();
+                    for (FieldDefinition fieldDefinition : fieldDefinitions) {
+                        String param = fieldDefinition.getCode();
+                        Object value = null;
+                        if (params.has(param)) {
+                            value = params.get(param);
+                        }
+                        if (null == value) {
+                            value = fieldDefinition.getDefaultValue();
+                        }
+
+                        if (null == value && fieldDefinition.isRequired()) {
+                            log.error("*工具{}执行失败，大模型未解析出必填参数值{}，参数：{}", outName, fieldDefinition.getCode(), toolParam);
+                            throw StatusCodeException.error(StatusCode.E_NOT_FOUND,
+                                    String.format("*工具%s执行失败，大模型未解析出必填参数值%s，参数：%s", outName, fieldDefinition.getCode(), toolParam));
+                        }
+
+                        kvCollection.setValue(param, value, DataType.lookup(fieldDefinition.getDataType()));
+                    }
+                }
+
+                return (ToolResult<?>) aiToolEntity.executeService(outName, kvCollection);
+            } else if (toolCode.startsWith(ToolTypeEnum.MCP.name())) {
+                DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(ThreadLocalUtil.getTwinCode());
+                String[] split = toolCode.split("#");
+
+                KVCollection kvCollection = new KVCollection();
+                kvCollection.put("params", new BasicMap(objectMapper.readValue(toolParam, Map.class)));
+                kvCollection.put("entityCode", new BasicString(ThreadLocalUtil.getEntityCode()));
+                kvCollection.put("toolCode", new BasicString(split[2]));
+                kvCollection.put("mcpCode", new BasicString(split[1]));
+
+                McpSchema.CallToolResult callToolResult = (McpSchema.CallToolResult) digitalTwin.executeService("executeTool", kvCollection);
+                McpResult mcpResult = new McpResult();
+                mcpResult.setOutput(callToolResult);
+                return mcpResult;
+            } else if (toolCode.startsWith(ToolTypeEnum.DT.name())) {
+                DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(ThreadLocalUtil.getTwinCode());
+                String[] split = toolCode.split("#");
+
+                JSONObject params = JSONUtilities.readJSON(toolParam);
+                ServiceDefinition serviceDefinition = digitalTwin.getServiceDefinition(split[1]);
                 List<FieldDefinition> fieldDefinitions = serviceDefinition.getParameters();
+                KVCollection kvCollection = new KVCollection();
                 for (FieldDefinition fieldDefinition : fieldDefinitions) {
                     String param = fieldDefinition.getCode();
                     Object value = null;
@@ -54,16 +113,20 @@ public interface ICallToolAbleAgent {
                     }
 
                     if (null == value && fieldDefinition.isRequired()) {
-                        log.error("*工具{}执行失败，大模型未解析出必填参数值{}，参数：{}", toolCode, fieldDefinition.getCode(), toolParam);
+                        log.error("*工具{}执行失败，大模型未解析出必填参数值{}，参数：{}", outName, fieldDefinition.getCode(), toolParam);
                         throw StatusCodeException.error(StatusCode.E_NOT_FOUND,
-                                String.format("*工具%s执行失败，大模型未解析出必填参数值%s，参数：%s", toolCode, fieldDefinition.getCode(), toolParam));
+                                String.format("*工具%s执行失败，大模型未解析出必填参数值%s，参数：%s", outName, fieldDefinition.getCode(), toolParam));
                     }
 
                     kvCollection.setValue(param, value, DataType.lookup(fieldDefinition.getDataType()));
                 }
-            }
 
-            return (ToolResult<?>) aiToolEntity.executeService(toolCode, kvCollection);
+                McpSchema.CallToolResult callToolResult = (McpSchema.CallToolResult) digitalTwin.executeService(split[1], kvCollection);
+                DtJsResult dtJsResult = new DtJsResult();
+                dtJsResult.setOutput(new JSONObject(callToolResult.content()));
+                return dtJsResult;
+            }
+            return null;
         } catch (Exception e) {
             throw new RuntimeException(e);
         }

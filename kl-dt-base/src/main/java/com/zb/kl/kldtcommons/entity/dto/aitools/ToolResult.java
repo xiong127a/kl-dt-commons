@@ -1,5 +1,6 @@
 package com.zb.kl.kldtcommons.entity.dto.aitools;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -9,12 +10,13 @@ import org.slf4j.LoggerFactory;
  */
 public abstract class ToolResult<T> {
     public static final Logger LOGGER = LoggerFactory.getLogger(ToolResult.class);
+    protected final ObjectMapper objectMapper = new ObjectMapper();
 
-    private T output;
+    protected T output;
 
-    private String error;
+    protected String error;
 
-    private String system;
+    protected String system;
 
     public T getOutput() {
         return output;
