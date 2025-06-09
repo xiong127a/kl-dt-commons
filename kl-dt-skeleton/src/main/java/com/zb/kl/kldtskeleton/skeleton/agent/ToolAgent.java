@@ -64,14 +64,11 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
     private static final String STUCK_PROMPT = "Observed duplicate responses. Consider new strategies and avoid repeating ineffective paths already attempted.\\n";
     private final AiToolsManager aiToolsManager = AiToolsManager.getInstance();
 
-    @KLServiceDefinition(code = "cancelTask", name = "取消任务", description = "取消任务")
-    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STREAM")
+    @Override
     public boolean cancelTask(
-            @KLServiceParameter(code = "taskId", name = "任务id", description = "任务id", dataType = "STRING", extraInfos = {"isRequired:true"}) String taskId,
             @KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
-            @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
             @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
-        log.info("取消任务:{} {} {} {}", taskId, task, userId, sessionId);
+        log.info("取消任务: {} {}", task, sessionId);
 
         String treadId = super.sessioThreadMap.get(sessionId);
         if (null != treadId) {
@@ -81,8 +78,7 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
         return true;
     }
 
-    @KLServiceDefinition(code = "executeTask", name = "流式回复用户提问", description = "流式回复用户提问")
-    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STREAM")
+    @Override
     public Flux<String> executeTask(
             @KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
             @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
@@ -286,8 +282,7 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
         return requestMemoryList.contains(qa) || AgentState.FINISHED.equals(getAgentState());
     }
 
-    @KLServiceDefinition(code = "executeTaskBlock", name = "阻塞回复用户提问", description = "阻塞回复用户提问")
-    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "MONO")
+    @Override
     public Mono<String> executeTaskBlock(
             @KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
             @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,

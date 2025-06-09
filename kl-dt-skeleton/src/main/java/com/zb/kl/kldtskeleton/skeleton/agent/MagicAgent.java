@@ -13,7 +13,6 @@ import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
-import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtskeleton.aitools.utils.MagicAgentToolUtils;
 import com.zb.kl.kldtskeleton.common.PageInfo;
@@ -27,8 +26,6 @@ import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
-import reactor.core.publisher.Flux;
-import reactor.core.publisher.Mono;
 
 import java.util.*;
 
@@ -59,59 +56,12 @@ public class MagicAgent extends ToolAgent {
                  如录制时输入的内容为aaa,参数传递的是bbb，则回放执行时会输入bbb
             """;
 
-    @KLServiceDefinition(code = "addOrganizationEntity", name = "添加组织实体", description = "添加组织实体")
-    @KLServiceResult(code = "result", name = "添加组织实体操作结果", description = "添加组织实体操作结果", dataType = "DataSet")
-    @Override
-    public DataSet addOrganizationEntity(
-            @KLServiceParameter(code = "entityName", name = "实体名称", description = "实体名称", dataType = "STRING") String entityName,
-            @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING") String entityCode,
-            @KLServiceParameter(code = "twinCode", name = "孪生体code", description = "孪生体code", dataType = "STRING") String twinCode,
-            @KLServiceParameter(code = "twinName", name = "孪生体名称", description = "孪生体名称", dataType = "STRING") String twinName,
-            @KLServiceParameter(code = "organizationId", name = "上级组织id", description = "上级组织id", dataType = "STRING") String organizationId,
-            @KLServiceParameter(code = "description", name = "描述", description = "描述", dataType = "STRING") String description,
-            @KLServiceParameter(code = "abilityCode", name = "能力code", description = "能力code", dataType = "STRING") String abilityCode,
-            @KLServiceParameter(code = "entityType", name = "实体类型 1-组织实体;2-孪生体实体", description = "实体类型 1-组织实体;2-元素实体;3-管理中心实体;4-融合实体;", dataType = "INT") Integer entityType,
-            @KLServiceParameter(code = "relationCode", name = "关系code", description = "关系code", dataType = "STRING") String relationCode,
-            @KLServiceParameter(code = "relationName", name = "关系名称", description = "关系名称", dataType = "STRING") String relationName,
-            @KLServiceParameter(code = "primaryEntityCode", name = "主实体code", description = "主实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String primaryEntityCode,
-            @KLServiceParameter(code = "secondaryEntityCode", name = "副实体code", description = "副实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String secondaryEntityCode,
-            @KLServiceParameter(code = "settingInfo", name = "LLM设置信息", description = "LLM设置信息", dataType = "DataSet") DataSet settingInfo,
-            @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING") String userId,
-            @KLServiceParameter(code = "userName", name = "用户名称", description = "用户名称", dataType = "STRING") String userName) throws Exception {
-        return super.addOrganizationEntity(entityName, entityCode, twinCode, twinName, organizationId, description, abilityCode, entityType, relationCode, relationName, primaryEntityCode, secondaryEntityCode, settingInfo, userId, userName);
-    }
-
-    @KLServiceDefinition(code = "updateOrganizationEntity", name = "编辑组织实体", description = "添加组织实体")
-    @KLServiceResult(code = "result", name = "编辑组织实体操作结果", description = "编辑组织实体操作结果", dataType = "DataSet")
-    public DataSet updateOrganizationEntity(
-            @KLServiceParameter(code = "entityId", name = "实体id", description = "实体id", dataType = "STRING") String entityId,
-            @KLServiceParameter(code = "entityName", name = "实体名称", description = "实体名称", dataType = "STRING") String entityName,
-            @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING") String entityCode,
-            @KLServiceParameter(code = "organizationId", name = "上级组织", description = "上级组织", dataType = "STRING") String organizationId,
-            @KLServiceParameter(code = "description", name = "描述", description = "描述", dataType = "STRING") String description,
-            @KLServiceParameter(code = "relationCode", name = "关系code", description = "关系code", dataType = "STRING") String relationCode,
-            @KLServiceParameter(code = "relationName", name = "关系名称", description = "关系名称", dataType = "STRING") String relationName,
-            @KLServiceParameter(code = "settingInfo", name = "LLM设置信息", description = "LLM设置信息", dataType = "DataSet") DataSet settingInfo) throws Exception {
-        return super.updateOrganizationEntity(entityId, entityName, entityCode, organizationId, description, relationCode, relationName, settingInfo);
-    }
-
-    @KLServiceDefinition(code = "cancelTask", name = "取消任务", description = "取消任务")
-    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "BOOLEAN")
-    @Override
-    public boolean cancelTask(
-            @KLServiceParameter(code = "taskId", name = "任务id", description = "任务id", dataType = "STRING", extraInfos = {"isRequired:false"}) String taskId,
-            @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
-        return super.cancelTask(taskId, sessionId);
-    }
-
     /**
      * 获取智能体卡片信息
      * @return
      */
-    @KLServiceDefinition(code = "agentCard", name = "获取智能体信息", description = "获取智能体信息")
-    @KLServiceResult(code = "result", name = "智能体描述信息", description = "智能体描述信息", dataType = "STRING")
     @Override
-    public AgentCard getAgentCard() {
+    public AgentCard agentCard() {
         AgentCapabilities capabilities = new AgentCapabilities();
         AgentSkill skill = AgentSkill.builder()
                 .id(NAME)
@@ -247,8 +197,6 @@ public class MagicAgent extends ToolAgent {
         return jsonObjectAPIResponse;
     }
 
-    @KLServiceDefinition(code = "listAllTools", name = "查询工具列表(含内置工具)", description = "查询工具列表(含内置工具)")
-    @KLServiceResult(code = "result", name = "result", description = "true", dataType = "JSON")
     public JSONObject listAllTools(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode
     ) {
@@ -262,8 +210,6 @@ public class MagicAgent extends ToolAgent {
      * @return
      * {"code":0,"success":true,"failed":false,"msg":"请求成功！","data":{"tools":[{"name":"修改word样式和格式","description":"修改word样式和格式","inputSchema":{"type":"object","properties":{},"required":[],"additionalProperties":true}},{"name":"新建word3","description":"桌面上新建word文档","inputSchema":{"type":"object","properties":{},"required":[],"additionalProperties":true}},{"name":"25.5.14工具","description":"这是工具描述","inputSchema":{"type":"object","properties":{},"required":[],"additionalProperties":true}},{"name":"写日报","description":"打开word，写日报","inputSchema":{"type":"object","properties":{"in2":{"description":"本周日均流量","type":"string"},"in1":{"description":"每日最大流量值","type":"string"}},"required":[],"additionalProperties":true}},{"name":"564","description":"6","inputSchema":{"type":"object","properties":{},"required":[],"additionalProperties":true}},{"name":"烟灰缸","description":"刚刚","inputSchema":{"type":"object","properties":{},"required":[],"additionalProperties":true}},{"name":"2211","description":"2221","inputSchema":{"type":"object","properties":{},"required":[],"additionalProperties":true}},{"name":"发送工时报告","description":"发送工时报告","inputSchema":{"type":"object","properties":{},"required":[],"additionalProperties":true}}]}}
      */
-    @KLServiceDefinition(code = "listTools", name = "查询工具列表", description = "查询工具列表")
-    @KLServiceResult(code = "result", name = "result", description = "true", dataType = "LIST_TOOLS_RESULT")
     @Override
     public McpSchema.ListToolsResult listTools(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
@@ -342,34 +288,12 @@ public class MagicAgent extends ToolAgent {
         return new McpSchema.JsonSchema("object", properties, Collections.emptyList(), true);
     }
 
-    @KLServiceDefinition(code = "executeTask", name = "流式回复用户提问", description = "流式回复用户提问")
-    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STREAM")
-    public Flux<String> executeTask(
-            @KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
-            @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
-            @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId,
-            @KLServiceParameter(code = "withPlan", name = "是否使用规划功能", description = "是否使用规划功能：是-true，否-false", dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) Boolean withPlan
-    ) {
-        return super.executeTask(task, userId, sessionId, withPlan);
-    }
-
-    @KLServiceDefinition(code = "executeTaskBlock", name = "阻塞回复用户提问", description = "阻塞回复用户提问")
-    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "MONO")
-    public Mono<String> executeTaskBlock(
-            @KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
-            @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
-            @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
-        return super.executeTaskBlock(task, userId, sessionId);
-    }
-
     /**
      *
      * @param toolCode
      * @param params
      * @return
      */
-    @KLServiceDefinition(code = "executeTool", name = "执行工具", description = "执行工具")
-    @KLServiceResult(code = "result", name = "工具执行结果", description = "工具执行结果", dataType = "CALL_TOOL_RESULT")
     @Override
     public McpSchema.CallToolResult executeTool(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,

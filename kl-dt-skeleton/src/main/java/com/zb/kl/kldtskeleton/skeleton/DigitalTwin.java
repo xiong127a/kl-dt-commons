@@ -148,7 +148,7 @@ import java.util.stream.Collectors;
                 memberName = "孪生体属于某个组织", memberType = MemberType.Relation, relationshipType = RelationshipType.ASSOCIATION, sourceCode = "DigitalTwin", sourceType = OriginType.Builtin),
 })
 @KLDigitalTwin(code = "DigitalTwin")
-public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IPropertyProvider, IEventObserver, IEventProvider, IMcpServerProvider,  IConfigurableProvider {
+public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IPropertyProvider, IEventObserver, IEventProvider, IMcpServerProvider, IConfigurableProvider {
 
     @Getter
     @Setter
@@ -315,14 +315,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         Map<String, Object> properties = new HashMap<>();
         List<String> required = new ArrayList<>();
         serviceDefinition.getParameters().forEach(parameter -> {
-            Map<String,Object> obj = new HashMap<>();
+            Map<String, Object> obj = new HashMap<>();
 
             obj.put("type", parameter.getDataType());
             obj.put("description", parameter.getDescription());
             properties.put(parameter.getCode(), obj);
             required.add(parameter.getCode());
             //必填参数
-            if (parameter.isRequired()){
+            if (parameter.isRequired()) {
                 required.add(parameter.getCode());
             }
         });
@@ -2071,11 +2071,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public BasicArray<ConfigurationTableDataSet> getConfigurationData() throws Exception {
         String entityCode = ThreadLocalUtil.getEntityCode();
         DigitalTwinEntityConfig configuration = entityConfigMapper.getByEntityCode(entityCode);
-        if(configuration == null){
+        if (configuration == null) {
             return null;
         }
         String settingInfo = configuration.getConfigInfo();
-        if(settingInfo == null){
+        if (settingInfo == null) {
             return null;
         }
         // 变更标识
@@ -2086,7 +2086,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         for (Iterator<String> it = jsonObject.keys(); it.hasNext(); ) {
             String key = it.next();
             ConfigurationTableDefinition definition = configurationTableDefinitionMap.get(key);
-            if(definition == null){
+            if (definition == null) {
                 isChange = true;
                 it.remove();
                 continue;
@@ -2097,19 +2097,19 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             // 添加Schema字段定义
             ds = new DataSchemaDefinition();
             Map<String, FieldDefinition> fieldMap = new HashMap<>();
-            for(FieldDefinition field : definition.getItems()){
+            for (FieldDefinition field : definition.getItems()) {
                 ds.addFieldDefinition(field);
                 fieldMap.put(field.getCode(), field);
             }
             config.setSchema(ds);
             // 添加数据行
             JSONArray itemJson = jsonObject.getJSONArray(key);
-            for(int i = 0; i < itemJson.length(); i++){
+            for (int i = 0; i < itemJson.length(); i++) {
                 JSONObject item = itemJson.getJSONObject(i);
                 KVCollection result = new KVCollection();
-                for(Iterator<String> field = item.keys(); field.hasNext();){
+                for (Iterator<String> field = item.keys(); field.hasNext(); ) {
                     String fieldCode = field.next();
-                    if(!fieldMap.containsKey(fieldCode)){
+                    if (!fieldMap.containsKey(fieldCode)) {
                         isChange = true;
                         field.remove();
                         continue;
@@ -2120,12 +2120,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
             configs.add(config);
         }
-        if(isChange){
+        if (isChange) {
             configuration.setConfigInfo(jsonObject.toString()).setUpdateTime(new DateTime());
             entityConfigMapper.updateById(configuration);
         }
 
-        return BasicArray.convertFromObject(configs, DataType.DATASET,  ConfigurationTableDataSet.class);
+        return BasicArray.convertFromObject(configs, DataType.DATASET, ConfigurationTableDataSet.class);
     }
 
     @KLServiceDefinition(code = "setConfigurationData", name = "设置当前孪生体实体的配置", description = "设置当前孪生体实体的配置")
@@ -2133,14 +2133,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @Override
     public void setConfigurationData(@KLServiceParameter(code = "configs", name = "实体配置信息", description = "实体配置信息", dataType = "STRING", extraInfos = {"isRequired:true"}) String configs) {
         DigitalTwinEntityConfig configuration = entityConfigMapper.getByEntityCode(ThreadLocalUtil.getEntityCode());
-        DateTime dateTime  = DateTime.now();
-        if(configuration == null){
+        DateTime dateTime = DateTime.now();
+        if (configuration == null) {
             DigitalTwinEntity entity = digitalTwinEntityMapper.queryEntityByCode(ThreadLocalUtil.getEntityCode());
-            if(entity == null){
+            if (entity == null) {
                 throw new StatusCodeException(StatusCode.E_NOT_FOUND, "实体不存在");
             }
             configuration = new DigitalTwinEntityConfig();
-            configuration.setId(idWorker.nextId()+"").setEntityId(entity.getId()).setEntityCode(entity.getEntityCode())
+            configuration.setId(idWorker.nextId() + "").setEntityId(entity.getId()).setEntityCode(entity.getEntityCode())
                     .setConfigInfo(configs).setCreateTime(dateTime).setUpdateTime(dateTime);
             entityConfigMapper.insert(configuration);
             return;

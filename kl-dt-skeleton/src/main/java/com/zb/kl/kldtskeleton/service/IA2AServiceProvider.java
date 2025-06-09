@@ -15,7 +15,7 @@ public interface IA2AServiceProvider {
      * 获取A2A信息
      * @return
      */
-    AgentCard getAgentCard();
+    AgentCard agentCard();
 
     /**
      * 执行任务

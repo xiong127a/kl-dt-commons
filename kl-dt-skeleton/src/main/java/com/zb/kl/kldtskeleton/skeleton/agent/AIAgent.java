@@ -355,7 +355,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
 
         try {
             DataSet dataSet = DataSet.fromJSON(new JSONObject(settingInfo));
-            if (!dataSet.getFirstRow().has("mcp")){
+            if (!dataSet.getFirstRow().has("mcp")) {
                 return null;
             }
             IBasicType<?, ?> iBasicType = dataSet.getFirstRow().get("mcp");
@@ -462,8 +462,6 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         }
     }
 
-    @KLServiceDefinition(code = "listAllTools", name = "查询工具列表(含内置工具)", description = "查询工具列表(含内置工具)")
-    @KLServiceResult(code = "result", name = "result", description = "true", dataType = "JSON")
     public JSONObject listAllTools(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode
     ) {
@@ -476,12 +474,11 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         return jsonObject;
     }
 
-    @KLServiceDefinition(code = "listTools", name = "查询工具列表", description = "查询工具列表")
-    @KLServiceResult(code = "result", name = "result", description = "true", dataType = "LIST_TOOLS_RESULT")
     @Override
     public McpSchema.ListToolsResult listTools(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
-            @KLServiceParameter(code = "userId", name = "userId", dataType = "STRING") String userId) {
+            @KLServiceParameter(code = "userId", name = "userId", dataType = "STRING") String userId
+    ) {
         McpSchema.ListToolsResult listToolsResult = super.listTools(entityCode, userId);
         Map<String, List<McpSchema.Tool>> toolsMap = thirdPartyTools(entityCode);
         if (!toolsMap.isEmpty()) {
@@ -534,30 +531,12 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         }
     }
 
-//    @Nullable
-//    private JSONArray getMcps(String entityCode) {
-//        LLMConfiguration configuration = llmConfigurationMapper.getConfigurationByEntityCode(entityCode);
-//        if (null == configuration || null == configuration.getSettingInfo()) {
-//            log.error("实体[entityCode={}]配置表信息为空，请检查程序", entityCode);
-//            return null;
-//        }
-//
-//        try {
-//            DataSet settingInfo = DataSet.fromJSON(new JSONObject(configuration.getSettingInfo()));
-//            return (JSONArray) settingInfo.getFirstRow().getValue("mcp");
-//        } catch (Exception e) {
-//            throw new RuntimeException(e);
-//        }
-//    }
-
-    @KLServiceDefinition(code = "executeTool", name = "执行工具", description = "执行工具")
-    @KLServiceResult(code = "result", name = "工具执行结果", description = "工具执行结果", dataType = "CALL_TOOL_RESULT")
     @Override
     public McpSchema.CallToolResult executeTool(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
             @KLServiceParameter(code = "toolCode", name = "toolCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String toolCode,
             @KLServiceParameter(code = "params", name = "params", dataType = "MAP") Map<String, Object> params
-//            , @KLServiceParameter(code = "mcpCode", name = "mcpCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String mcpCode
+//            ,@KLServiceParameter(code = "mcpCode", name = "mcpCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String mcpCode
     ) throws Exception {
         McpSchema.ListToolsResult superListToolsResult = super.listTools(ThreadLocalUtil.getEntityCode(), null);
         if (null != superListToolsResult) {
@@ -570,7 +549,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         CountDownLatch count = new CountDownLatch(1);
         AtomicReference<McpSchema.CallToolResult> result = new AtomicReference<>();
         JSONArray mcps = getMcpConfig(entityCode);
-        if (null == mcps){
+        if (null == mcps) {
             return new McpSchema.CallToolResult("没有该mcp服务", true);
         }
         fixedThreadPool.execute(() -> {
@@ -662,7 +641,9 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
     public Flux<String> executeTask(
             @KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
             @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
-            @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
+            @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId,
+            @KLServiceParameter(code = "withPlan", name = "是否使用规划功能", description = "是否使用规划功能：是-true，否-false", dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) Boolean withPlan
+    ) {
         log.info("执行任务:{}", task);
 
         // 创建一个 Sink，用于发布实时数据流
@@ -861,7 +842,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
     @KLServiceDefinition(code = "agentCard", name = "获取智能体信息", description = "获取智能体信息")
     @KLServiceResult(code = "result", name = "智能体描述信息", description = "智能体描述信息", dataType = "STRING")
     @Override
-    public AgentCard getAgentCard() {
+    public AgentCard agentCard() {
         AgentCapabilities capabilities = new AgentCapabilities();
         AgentSkill skill = AgentSkill.builder()
                 .id(NAME)
