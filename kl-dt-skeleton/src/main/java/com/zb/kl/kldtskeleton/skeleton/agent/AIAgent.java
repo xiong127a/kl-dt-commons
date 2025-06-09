@@ -355,6 +355,9 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
 
         try {
             DataSet dataSet = DataSet.fromJSON(new JSONObject(settingInfo));
+            if (!dataSet.getFirstRow().has("mcp")){
+                return null;
+            }
             IBasicType<?, ?> iBasicType = dataSet.getFirstRow().get("mcp");
             return new JSONArray(iBasicType.getStringValue());
         } catch (Exception e) {
@@ -567,6 +570,9 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         CountDownLatch count = new CountDownLatch(1);
         AtomicReference<McpSchema.CallToolResult> result = new AtomicReference<>();
         JSONArray mcps = getMcpConfig(entityCode);
+        if (null == mcps){
+            return new McpSchema.CallToolResult("没有该mcp服务", true);
+        }
         fixedThreadPool.execute(() -> {
             for (Object obj : mcps) {
                 JSONObject jsonObject = (JSONObject) obj;
