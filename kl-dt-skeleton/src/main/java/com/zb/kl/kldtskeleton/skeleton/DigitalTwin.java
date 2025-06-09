@@ -337,8 +337,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public McpSchema.CallToolResult executeTool(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
             @KLServiceParameter(code = "toolCode", name = "toolCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String toolCode,
-            @KLServiceParameter(code = "params", name = "params", dataType = "MAP") Map<String, Object> params,
-            @KLServiceParameter(code = "mcpCode", name = "mcpCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String mcpCode) throws Exception {
+            @KLServiceParameter(code = "params", name = "params", dataType = "MAP") Map<String, Object> params
+//            ,@KLServiceParameter(code = "mcpCode", name = "mcpCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String mcpCode
+    ) throws Exception {
         KVCollection kvCollection = new KVCollection();
         for (String key : params.keySet()) {
             Object o = params.get(key);

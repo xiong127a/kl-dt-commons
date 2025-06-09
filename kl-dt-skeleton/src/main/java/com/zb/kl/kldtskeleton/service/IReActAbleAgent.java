@@ -425,6 +425,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
             copyMap.put("parameters", o.inputSchema());
             map.put("function", copyMap);
             map.put("type", "function");
+            map.put("description", o.description());
             toolsList.add(map);
         }).count();
 

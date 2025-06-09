@@ -90,7 +90,7 @@ public interface ICallToolAbleAgent {
                 kvCollection.put("params", new BasicMap(objectMapper.readValue(toolParam, Map.class)));
                 kvCollection.put("entityCode", new BasicString(ThreadLocalUtil.getEntityCode()));
                 kvCollection.put("toolCode", new BasicString(split[2]));
-                kvCollection.put("mcpCode", new BasicString(split[1]));
+//                kvCollection.put("mcpCode", new BasicString(split[1]));
 
                 McpSchema.CallToolResult callToolResult = (McpSchema.CallToolResult) digitalTwin.executeService("executeTool", kvCollection);
                 McpResult mcpResult = new McpResult();

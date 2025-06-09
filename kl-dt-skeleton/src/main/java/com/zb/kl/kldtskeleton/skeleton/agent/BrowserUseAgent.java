@@ -206,7 +206,7 @@ public class BrowserUseAgent extends ToolAgent {
      * @return
      */
     @Override
-    public McpSchema.CallToolResult executeTool(String entityCode, String toolCode, Map<String, Object> params, String mcpCode) {
+    public McpSchema.CallToolResult executeTool(String entityCode, String toolCode, Map<String, Object> params) {
         McpSchema.CallToolResult result;
         try {
             //调用当前工具
@@ -214,7 +214,7 @@ public class BrowserUseAgent extends ToolAgent {
 
             } else {
                 //调用上级工具
-                return super.executeTool(entityCode, toolCode, params, mcpCode);
+                return super.executeTool(entityCode, toolCode, params);
             }
 
         } catch (Exception e) {

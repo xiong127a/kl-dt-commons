@@ -553,10 +553,52 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
     public McpSchema.CallToolResult executeTool(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
             @KLServiceParameter(code = "toolCode", name = "toolCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String toolCode,
-            @KLServiceParameter(code = "params", name = "params", dataType = "MAP") Map<String, Object> params,
-            @KLServiceParameter(code = "mcpCode", name = "mcpCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String mcpCode
+            @KLServiceParameter(code = "params", name = "params", dataType = "MAP") Map<String, Object> params
+//            , @KLServiceParameter(code = "mcpCode", name = "mcpCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String mcpCode
     ) throws Exception {
         McpSchema.ListToolsResult superListToolsResult = super.listTools(ThreadLocalUtil.getEntityCode(), null);
+        if (null != superListToolsResult) {
+            boolean superMatch = superListToolsResult.tools().stream().anyMatch(tool -> tool.name().equalsIgnoreCase(toolCode));
+            if (superMatch) {
+                return super.executeTool(entityCode, toolCode, params);
+            }
+        }
+
+        CountDownLatch count = new CountDownLatch(1);
+        AtomicReference<McpSchema.CallToolResult> result = new AtomicReference<>();
+        JSONArray mcps = getMcpConfig(entityCode);
+        fixedThreadPool.execute(() -> {
+            for (Object obj : mcps) {
+                JSONObject jsonObject = (JSONObject) obj;
+                var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl(jsonObject.getString("url")));
+                try (var client = McpClient.sync(transport).build()) {
+                    client.initialize();
+
+                    // List and demonstrate tools
+                    client.ping();
+
+                    McpSchema.ListToolsResult toolsList = client.listTools();
+                    if (toolsList.tools().stream().anyMatch(tool -> tool.name().equalsIgnoreCase(toolCode))) {
+                        McpSchema.CallToolResult callToolResult = client.callTool(new McpSchema.CallToolRequest(toolCode,
+                                params));
+
+                        result.set(callToolResult);
+                        break;
+                    }
+                } catch (Exception e) {
+                    log.error("Error", e);
+                }
+            }
+        });
+
+        try {
+            var ignore = count.await(15, TimeUnit.SECONDS);
+            return result.get(); // Return the future
+        } catch (InterruptedException e) {
+            log.error("Error", e);
+            return new McpSchema.CallToolResult("", true);
+        }
+        /*McpSchema.ListToolsResult superListToolsResult = super.listTools(ThreadLocalUtil.getEntityCode(), null);
         if (null != superListToolsResult) {
             boolean superMatch = superListToolsResult.tools().stream().anyMatch(tool -> tool.name().equalsIgnoreCase(toolCode));
             if (superMatch) {
@@ -606,7 +648,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         } catch (InterruptedException e) {
             log.error("Error", e);
             return new McpSchema.CallToolResult("", true);
-        }
+        }*/
     }
 
     @KLServiceDefinition(code = "executeTask", name = "流式回复用户提问", description = "流式回复用户提问")
