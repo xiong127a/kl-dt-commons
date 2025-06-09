@@ -1,4 +1,4 @@
-package com.zb.kl.kldtskeleton.skeleton.agent;
+package com.zb.kl.kldtskeleton.skeleton;
 
 import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
@@ -10,7 +10,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * @date 2025/6/9 10:48
+ * @date 2025/6/9 17:55
  * @author chenghuikang
  * @version 1.0
  * @description
@@ -18,8 +18,8 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@KLDigitalTwin(code = "SoftwareAgent", name = "软件智能体", description = "软件智能体")
-public class SoftwareAgent extends AIAgent {
+@KLDigitalTwin(code = "Software", name = "软件", description = "软件")
+public class Software extends DigitalTwin{
 
     /**
      * 查询功能树
@@ -33,7 +33,5 @@ public class SoftwareAgent extends AIAgent {
 
         return "";
     }
-
-
 
 }
