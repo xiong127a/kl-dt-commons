@@ -9,7 +9,6 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.List;
 
 @Slf4j
-//@Component
 public class InternalAiToolsManager extends InternalModelManager<String, AiToolsDefinition> {
 
     private static InternalAiToolsManager singleton;

@@ -239,7 +239,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
     private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool();
     private final TSDBPersistence tsdbPersistence = SpringContextUtil.getBean(TSDBPersistence.class);
-    private final InternalAiToolsManager internalAiToolsManager = SpringContextUtil.getBean(InternalAiToolsManager.class);
 
     public DigitalTwin() {
     }
@@ -277,7 +276,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         JSONObject jsonObject = new JSONObject();
         // 内置工具
         List<McpSchema.Tool> tools = new ArrayList<>();
-        List<AiToolsDefinition> builtinTools = new ArrayList<>(internalAiToolsManager.values());
+        List<AiToolsDefinition> builtinTools = new ArrayList<>(SpringContextUtil.getBean(InternalAiToolsManager.class).values());
         List<AiToolsServiceDefinition> services = new ArrayList<>(builtinTools.stream()
                 .flatMap(aiToolsDefinition -> aiToolsDefinition.getAiToolsServices().stream())
                 .toList());
