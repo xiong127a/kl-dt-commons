@@ -429,7 +429,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
         }).count();
 
         // 添加mcp工具
-        JSONArray mcpConfig = toolAgent.getMcpConfig();
+        JSONArray mcpConfig = toolAgent.getMcpConfig(ThreadLocalUtil.getEntityCode());
         if (!copySet.isEmpty() && CollUtil.isNotEmpty(mcpConfig)) {
             for (String key : copySet) {
 

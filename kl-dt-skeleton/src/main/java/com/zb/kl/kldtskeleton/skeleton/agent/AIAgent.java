@@ -336,8 +336,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
 
     @KLServiceDefinition(code = "getMcpConfig", name = "获取mcp配置信息", description = "获取mcp配置信息")
     @KLServiceResult(code = "result", name = "mcp配置信息", description = "mcp配置信息", dataType = "JSON_ARRAY")
-    public JSONArray getMcpConfig() {
-        String entityCode = ThreadLocalUtil.getEntityCode();
+    public JSONArray getMcpConfig(@KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING") String entityCode) {
         if (StringUtils.isEmpty(entityCode)) {
             log.error("实体code不能为空");
             throw StatusCodeException.error(StatusCode.E_INVALID_PARAM, "实体code不能为空");
@@ -490,7 +489,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
 
     private Map<String, List<McpSchema.Tool>> thirdPartyTools(String entityCode) {
         Map<String, List<McpSchema.Tool>> toolsMap = new HashMap<>();
-        JSONArray mcps = getMcpConfig();
+        JSONArray mcps = getMcpConfig(entityCode);
         if (mcps == null) {
             return toolsMap;
         }
@@ -567,7 +566,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
 
         CountDownLatch count = new CountDownLatch(1);
         AtomicReference<McpSchema.CallToolResult> result = new AtomicReference<>();
-        JSONArray mcps = getMcpConfig();
+        JSONArray mcps = getMcpConfig(entityCode);
         if (mcps.isEmpty()) {
             return McpSchema.CallToolResult.builder().isError(true).build();
         }
