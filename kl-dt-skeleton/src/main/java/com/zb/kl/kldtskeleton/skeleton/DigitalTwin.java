@@ -1613,16 +1613,26 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         if (null != propertyBindingDefinitionMap && !propertyBindingDefinitionMap.isEmpty()) {
             propertyBindingDefinitionMap.forEach((propertyCode, bindingDocument) -> {
                 try {
-                    String id = null;
+                    String id;
                     if (bindingDocument.getAspectId() != null) {
                         id = bindingDocument.getAspectId();
                     } else if (bindingDocument.getDataSchemaId() != null) {
                         id = bindingDocument.getDataSchemaId();
                     } else if (bindingDocument.getDataTableId() != null) {
                         id = bindingDocument.getDataTableId();
+                    }else {
+                        id = null;
                     }
 
+                    if (null == id){
+                        log.warn("孪生体[{}]属性中AspectId、DataSchemaId、DataTableId不存在",getCode());
+                        return;
+                    }
                     BaseModelDefinition aspectDefinition = getAspectDefinitionMap(id);
+                    if (null == aspectDefinition){
+                        log.warn("无法找到孪生体[{}]属性[{}]绑定的模型定义}", getCode(),id);
+                        return;
+                    }
                     if (bindingDocument.getDataTableId() != null) {
                         aspectDefinition.setCategory(AspectType.DATA_TABLE.getName());
                     }

@@ -163,7 +163,7 @@ public class MagicAgent extends ToolAgent {
                 .toolName(toolName)
                 .toolDesc(toolDesc)
                 .build();
-        log.info("MagicAgent.updateMagicAgentUserToolByToolCode的请求参数为:{]", JSON.toJSON(vo));
+        log.info("MagicAgent.updateMagicAgentUserToolByToolCode的请求参数为:{}", JSON.toJSON(vo));
         return magicAgentUserToolsService.updateMagicAgentUserToolByToolCode(vo);
     }
 
