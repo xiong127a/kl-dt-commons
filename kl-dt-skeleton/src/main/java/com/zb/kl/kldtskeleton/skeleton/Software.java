@@ -1,7 +1,7 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.http.HttpException;
 import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpResponse;
 import cn.hutool.http.HttpUtil;
@@ -12,8 +12,10 @@ import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
+import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtppp.entity.dto.FunctionTreeDto;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
+import com.zb.kl.kldtskeleton.skeleton.agent.toolservice.IMagicAgentUserToolsService;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.AccessLevel;
@@ -38,6 +40,7 @@ import java.util.Map;
 public class Software extends DigitalTwin{
 
     private static final TSDBPersistence tsdbPersistence = SpringContextUtil.getBean(TSDBPersistence.class);
+    private static final IMagicAgentUserToolsService magicAgentUserToolsService = SpringContextUtil.getBean(IMagicAgentUserToolsService.class);
 
     /**
      * 根据log日志生成功能树
@@ -52,13 +55,14 @@ public class Software extends DigitalTwin{
         try {
             //先从时序库中查是否有旧树,有的话算法需要合并树,生成新树
             JSONObject oldTreeObj = this.getFunctionTree(entityCode);
-            String oldTree = oldTreeObj != null ? String.valueOf(oldTreeObj.getJSONArray("data")) : "[]";
+            String oldTree = CollUtil.isNotEmpty(oldTreeObj) ? String.valueOf(oldTreeObj.getJSONArray("data")) : "[]";
 
             /**
              * 调用算法(覃祥坤)接口生成功能树
              */
             String url = "http://192.168.18.79:8135/zb_log_merge/";
-            String requestBody = String.format("{\"log_list\":[\"%s\"],\"old_tree\":%s}", logPath, oldTree);
+            //logPath需要将/转义为//
+            String requestBody = String.format("{\"log_list\":[\"%s\"],\"old_tree\":%s}", logPath.replace("\\", "\\\\"), oldTree);
             HttpRequest httpRequest = HttpUtil.createPost(url)
                     .header("Content-Type", "application/json")
                     .body(requestBody);
@@ -180,6 +184,24 @@ public class Software extends DigitalTwin{
         //TODO 从时序库中根据实体code查询功能树
         JSONObject jsonObject = new JSONObject();
         return jsonObject;
+    }
+
+    /**
+     * 调用MagicAgent服务的入口方法,包含:开始录制、暂停录制、设置参数、恢复录制、停止录制
+     * @param method
+     * @param jsonParam
+     * @return
+     */
+    @KLServiceDefinition(code = "invokeMagicDesk", name = "调用MagicDesk服务的入口方法", description = "调用MagicDesk服务的入口方法,包含:开始录制、暂停录制、设置参数、恢复录制、停止录制")
+    @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
+    public APIResponse<org.json.JSONObject> invokeMagicDesk(
+            @KLServiceParameter(code = "method", name = "method", dataType = "STRING", extraInfos = {"isRequired: true"}) String method,
+            @KLServiceParameter(code = "jsonParam", name = "jsonParam", dataType = "JSON", extraInfos = {"isRequired:false"},
+                    description = "{\"action\":\"key\",\"name\":\"输入SQL\",\"par\":\"input\",\"val\":\"SELECT * from m_dict\",\"dsc\":\"输入要执行的SQL\",\"timestamp\":\"2025-03-29T02:11:05.407Z\"}")
+            org.json.JSONObject jsonParam) {
+        log.info("Software.invokeMagicDesk的请求参数为:method={},jsonParam={}", method, jsonParam);
+        APIResponse<org.json.JSONObject> jsonObjectAPIResponse = magicAgentUserToolsService.invokeMagicDesk(method, jsonParam);
+        return jsonObjectAPIResponse;
     }
 
 }
