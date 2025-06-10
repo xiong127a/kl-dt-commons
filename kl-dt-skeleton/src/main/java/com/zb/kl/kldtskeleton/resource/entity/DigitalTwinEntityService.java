@@ -210,7 +210,8 @@ public class DigitalTwinEntityService extends ResourceModel {
             @KLServiceParameter(code = "organizationId", name = "上级组织", description = "上级组织", dataType = "STRING") String organizationId,
             @KLServiceParameter(code = "description", name = "描述", description = "描述", dataType = "STRING") String description,
             @KLServiceParameter(code = "relationCode", name = "关系code", description = "关系code", dataType = "STRING") String relationCode,
-            @KLServiceParameter(code = "relationName", name = "关系名称", description = "关系名称", dataType = "STRING") String relationName) throws Exception {
+            @KLServiceParameter(code = "relationName", name = "关系名称", description = "关系名称", dataType = "STRING") String relationName,
+            @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING") String userId) throws Exception {
 
         final DataSet dataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.CHECK_SCRIPT_RESULT);
 
@@ -285,6 +286,7 @@ public class DigitalTwinEntityService extends ResourceModel {
                             .setRelationName(relationName)
                             .setOrganizationId(id)
                             .setCreateTime(dateTime)
+                            .setUserId(userId)
                             .setUpdateTime(dateTime);
                     entityRelationMapper.save(entityRelation);
                 }
