@@ -58,10 +58,10 @@
             <version>2.0.1.Final</version>
         </dependency>
         <!-- Playwright 用于浏览器自动化-browserUse使用 -->
-        <dependency>
+        <!--<dependency>
             <groupId>com.microsoft.playwright</groupId>
             <artifactId>playwright</artifactId>
-        </dependency>
+        </dependency>-->
         <!--        <dependency>-->
 <!--            <groupId>com.zb.kl</groupId>-->
 <!--            <artifactId>kl-dt-skeleton</artifactId>-->
