@@ -12,7 +12,6 @@ import com.zb.kl.kldtskeleton.llm.Message;
 import com.zb.kl.kldtskeleton.llm.tool.Memory;
 import com.zb.kl.kldtskeleton.llm.tool.QASingle;
 import com.zb.kl.kldtskeleton.llm.tool.ToolCall;
-import com.zb.kl.kldtskeleton.managers.AiToolsManager;
 import com.zb.kl.kldtskeleton.service.IPlanAbleAgent;
 import com.zb.kl.kldtskeleton.service.IReActAbleAgent;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
@@ -62,7 +61,6 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
     //    private static final int MAX_STEPS = 30;// 默认 30
     private static final String STEP_FORMAT = "执行步骤 %d/%d\\n";
     private static final String STUCK_PROMPT = "Observed duplicate responses. Consider new strategies and avoid repeating ineffective paths already attempted.\\n";
-    private final AiToolsManager aiToolsManager = AiToolsManager.getInstance();
 
     @Override
     public boolean cancelTask(

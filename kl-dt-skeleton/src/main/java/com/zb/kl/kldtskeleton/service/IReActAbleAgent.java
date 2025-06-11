@@ -4,12 +4,10 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.MagicAgentUserTools;
 import com.zb.kl.kldtcommons.entity.dto.aitools.ToolResult;
-import com.zb.kl.kldtcommons.enums.ToolTypeEnum;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
@@ -25,7 +23,6 @@ import com.zb.kl.kldtskeleton.mapper.MagicAgentUserToolsMapper;
 import com.zb.kl.kldtskeleton.skeleton.agent.ToolAgent;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
-import io.modelcontextprotocol.spec.McpSchema;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.slf4j.Logger;
@@ -33,7 +30,6 @@ import org.slf4j.LoggerFactory;
 import reactor.core.publisher.Sinks;
 
 import java.util.*;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 /**
@@ -44,7 +40,6 @@ import java.util.stream.Collectors;
  **/
 public interface IReActAbleAgent extends ICallToolAbleAgent {
     Logger log = LoggerFactory.getLogger(IReActAbleAgent.class);
-    ObjectMapper objectMapper = new ObjectMapper();
     String next_step_prompt = "";
 
     int max_steps = 1; //默认1
@@ -82,7 +77,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
              *    }
              */
             List<Map<String, Object>> toolsList = generateFunctionCallTools(settingInfo, userId, toolAgent);
-            params.setStringValue("tools", objectMapper.writeValueAsString(toolsList));
+            params.setStringValue("tools", JSON.toJSONString(toolsList));
 
             if (toolAgent.getCurrentThreadCancelState()) {
                 log.info("任务已取消");
@@ -215,34 +210,18 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
                 continue;
             }
             functionName = function.getName();
-
-            String[] split = functionName.split("#");
-            String outName = split[split.length-1];
-//            if (null != eventSink) eventSink.tryEmitNext("* 激活工具 `" + functionName + "`\\n");
-            ToolTypeEnum[] typeEnums = ToolTypeEnum.values();
-            String finalFunctionName = functionName;
-            AtomicReference<String> functionType = new AtomicReference<>();
-            Arrays.stream(typeEnums).filter(typeEnum -> finalFunctionName.startsWith(typeEnum.name())).findFirst().ifPresent(typeEnum -> {
-                functionType.set(typeEnum.getType());
-            });
-            if (null != eventSink) {
-                String out = String.format("* 激活%s工具 `%s`\\n",functionType.get(), outName);
-                eventSink.tryEmitNext(out);
-            }
+            if (null != eventSink) eventSink.tryEmitNext("* 激活工具 `" + functionName + "`\\n");
 
             if (toolAgent.getCurrentThreadCancelState()) {
                 log.info("任务已取消");
                 return true;
             }
 
-            ToolResult<?> toolResult = executeTool(functionName, function.getArguments(),outName);
+            ToolResult<?> toolResult = executeTool(functionName, function.getArguments());
 
             String formatResult = toolResult.formatResult();
-            if (null != eventSink) {
-                eventSink.tryEmitNext("* `" + outName + "执行完成`" + formatResult);
-            }
-//            if ("terminate".equals(functionName)) {
-            if ("terminate".equals(outName)) {
+            if (null != eventSink) eventSink.tryEmitNext("* `" + functionName + "执行完成`" + formatResult);
+            if ("terminate".equals(functionName)) {
                 toolAgent.setAgentState(AgentState.FINISHED);
                 toolAgent.buildAndReturn(qaSingle, eventSink);
             }
@@ -317,11 +296,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
 
         //一个工具也没选时加上terminate终止任务工具
         if (toolCodeArray == null) {
-            Map<String, Object> copyTerminateMap = BeanUtil.copyProperties(internalToolsDefineMap.get("terminate"), Map.class);
-            Map<String, Object> terFun = (Map<String, Object>) copyTerminateMap.get("function");
-            terFun.put("name", ToolTypeEnum.INTERNAL + "#terminate");
-
-            toolsList.add(copyTerminateMap);
+            toolsList.add(internalToolsDefineMap.get("terminate"));
             return toolsList;
         }
 
@@ -339,10 +314,6 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
                     .collect(Collectors.toList());
             toolCodesMap.put("customTools", list);
         }
-        Set<String> keySet = toolCodeArrayValue.keySet();
-        Set<String> copySet = new HashSet<>(keySet);
-
-        copySet.removeAll(Set.of("internalTools", "customTools", "jsTools"));
 
         //===================1.组装内置工具的tools定义==========================
         boolean terminalFlag = false;
@@ -354,11 +325,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
                     if (internalToolsCodes.contains("terminate")) {
                         terminalFlag = true;
                     }
-
-                    Map<String, Object> copyMap = BeanUtil.copyProperties(internalToolsDefineMap.get(toolCode), Map.class);
-                    Map<String, Object> func = (Map<String, Object>) copyMap.get("function");
-                    func.put("name", ToolTypeEnum.INTERNAL + "#" + toolCode);
-                    toolsList.add(copyMap);
+                    toolsList.add(internalToolsDefineMap.get(toolCode));
                 }
             }
         }
@@ -397,9 +364,9 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
                             log.error("generateFunctionCallTools解析自定义工具参数异常", e);
                         }
                         //有参数时使用带参数的工具
-                        function.put("name", ToolTypeEnum.MAGIC_AGENT + "#magicAgentToolEnhanced");
+                        function.put("name", "magicAgentToolEnhanced");
                     } else {
-                        function.put("name", ToolTypeEnum.MAGIC_AGENT + "#magicAgentTool");
+                        function.put("name", "magicAgentTool");
                     }
 
                     parameters.put("properties", properties);
@@ -415,54 +382,9 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
             }
         }
 
-        McpSchema.ListToolsResult listToolsResult = toolAgent.listTools(ThreadLocalUtil.getEntityCode(), null);
-        // 添加本体js服务
-        long ignore = listToolsResult.tools().stream().filter(o -> o.name().startsWith("SERV_")).peek(o -> {
-            Map<String, Object> map = new HashMap<>();
-
-            Map<String, Object> copyMap = BeanUtil.copyProperties(o, Map.class);
-            copyMap.put("name", ToolTypeEnum.DT + "#" + o.name());
-            copyMap.put("parameters", o.inputSchema());
-            map.put("function", copyMap);
-            map.put("type", "function");
-            map.put("description", o.description());
-            toolsList.add(map);
-        }).count();
-
-        // 添加mcp工具
-        JSONArray mcpConfig = toolAgent.getMcpConfig(ThreadLocalUtil.getEntityCode());
-        if (!copySet.isEmpty() && CollUtil.isNotEmpty(mcpConfig)) {
-            for (String key : copySet) {
-
-                long ignored = listToolsResult.tools().stream().filter(o -> {
-                            if (!o.name().contains("#")) {
-                                return false;
-                            }
-
-                            String mcpCode = o.name().split("#")[0];
-                            return mcpCode.equals(key);
-                        })
-                        .peek(o -> {
-                            Map<String, Object> map = new HashMap<>();
-
-                            Map<String, Object> fun = new HashMap<>();
-                            fun.put("name", ToolTypeEnum.MCP + "#" + o.name());
-                            fun.put("description", o.description());
-                            fun.put("parameters", o.inputSchema());
-                            map.put("function", fun);
-                            map.put("type", "function");
-                            toolsList.add(map);
-                        }).count();
-            }
-        }
-
         //terminate终止任务工具所有场景下都要加上
         if (!terminalFlag) {
-            Map<String, Object> copyTerminateMap = BeanUtil.copyProperties(internalToolsDefineMap.get("terminate"), Map.class);
-            Map<String, Object> terFun = (Map<String, Object>) copyTerminateMap.get("function");
-            terFun.put("name", ToolTypeEnum.INTERNAL + "#terminate");
-
-            toolsList.add(copyTerminateMap);
+            toolsList.add(internalToolsDefineMap.get("terminate"));
         }
 
         return toolsList;
