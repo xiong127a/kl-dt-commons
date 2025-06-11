@@ -6,6 +6,7 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.text.CharSequenceUtil;
+import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSON;
@@ -1197,6 +1198,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      *                   or it is  a readonly property.
      */
     public void setPropertyValue(String propertyName, String aspectPropName, IBasicType propertyValue, long utcMillis) throws Exception {
+        log.info("此处被执行过55555555555555555555555555555555");
         DigitalTwinProperty property = getProperties().get(propertyName);
 
         if (property == null) {
@@ -1219,8 +1221,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         String eventCode = Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT;
         // 判断值类型，原来可能没有值
         if (null != oldValue.getValue() && oldValue.getValue().getDataType() == propertyValue.getDataType()) {
+            log.info("此处被执行过777777777777777777777");
             // 判断值是否相等
-            if (!oldValue.getValue().equals(propertyValue)) {
+//            if (!oldValue.getValue().equals(propertyValue)) {
+//                // 触发属性值改变事件
+//                propertyChangeEvent(oldValue, propertyValue, eventCode, memberCode);
+//            }
+            if (oldValue.getValue()!=propertyValue) {
+                log.info("此处被执行过88888888888888888888888888");
                 // 触发属性值改变事件
                 propertyChangeEvent(oldValue, propertyValue, eventCode, memberCode);
             }
@@ -1235,7 +1243,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         //TODO: The type of json string handle error.
         if (!DataType.JSON.name().equals(propertyValue.getDataType().name())) {
+            log.info("此处被执行过%%%%%%%%%%%%%%%%%%%%%%%%%%%%%,属性值的类型为非JSON的时候!!!");
             if (ymlPropConfig.getNebulaEnabled()) {
+                log.info("此处被执行过%%%%%%%%%%%%%%%%%%%%%%%%%%%%%,属性值的类型为非JSON的时候,当yml的配置为true的时候执行");
                 List<TwinEntityPropertyDto> propertyList = Lists.newArrayList(
                         TwinEntityPropertyDto.builder()
                                 .propertyCode(propertyName + "·" + aspectPropName)
@@ -1255,18 +1265,20 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      */
     private void propertyChangeEvent(TimeValue oldValue, IBasicType propertyValue, String eventCode, String memberCode) {
         try {
+            log.info("此处被执行过9999999999999999999999999");
             EventDefinition eventDefinition = getEventDefinition(eventCode);
             if (eventDefinition == null) {
                 return;
             }
             EventRouter eventRouter = EventRouter.getInstance();
-
             String cacheKey = eventRouter.getMatchTree().cacheKeyCreate(null, getCode(), eventCode);
 
             Set<UUID> ips = eventRouter.getMatchTree().isEventSubscribe(cacheKey, memberCode);
             if (CollUtil.isEmpty(ips)) {
+                log.info("此处被执行过)))))))))))))))))))))))))))))),没有获取到该事件所有订阅者所在ip列表！！！");
                 return;
             }
+            log.info("此处被执行过)))))))))))))))))))))))))))))),获取到该事件所有订阅者所在ip列表为:{}",ips);
             log.info("propertyChangeEvent cacheKey: {},  memberCode: {}", cacheKey, memberCode);
             DataSet dataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.PROPERTY_CHANGE_EVENT);
             KVCollection result = new KVCollection();
@@ -1283,7 +1295,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 result.put("timestamp", new BasicTimestamp(Instant.now().toEpochMilli()));
             }
             dataSet.addRow(result);
+            log.info("此处被执行过)))))))))))))))))))))))))))))),发送事件开始！！！");
             fireEvent(eventCode, null, dataSet);
+            log.info("此处被执行过)))))))))))))))))))))))))))))),发送事件结束！！！");
+
             log.info("propertyChangeEvent {} success", memberCode);
         } catch (Exception e) {
             log.error("propertyChangeEvent error: {}", e.getMessage());
@@ -1447,7 +1462,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     private void rawSetPropertyByJSON(String propName, JSONObject values, JSONPropertyValueParser<JSONObject, String, DataType, Long, TimeValue> parser) throws Exception {
-
+        log.info("此处被执行过2222222222222222222222222222");
         if (values == null) {
 
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "The parameter [values] is empty");
@@ -1469,7 +1484,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         long currentTime = System.currentTimeMillis();
         Map<String, TimeValue> localProperties = new HashMap<>();
         while (aspectPropNames.hasNext()) {
-
+            log.info("此处被执行过33333333333333333333333333333");
             String aspectPropName = aspectPropNames.next();
             PropertyDefinition aspectPropDef = aspectPropDefMap.get(aspectPropName);
             if (null == aspectPropDef) {
@@ -1491,7 +1506,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         for (Map.Entry<String, TimeValue> entry : localProperties.entrySet()) {
-
+            log.info("此处被执行过44444444444444444444444444444");
             TimeValue timeValue = entry.getValue();
 
             setPropertyValue(propName, entry.getKey(), timeValue.getValue(), timeValue.getTimestamp());
@@ -1502,7 +1517,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     protected void internalSetProperty(DigitalTwinProperty property, String aspectPropName, IBasicType value, long utcMillis) throws Exception {
         PropertyDefinition definition = property.getPropertyDefinition();
         String propertyName = definition.getCode();
-
+        log.info("此处被执行过66666666666666666666666666");
         if (log.isDebugEnabled()) {
             log.debug("Set property. {}#{} = {}", getCode(), propertyName,
                     value == null || value.getValue() == null ? "null" : value.getValue());
@@ -2007,7 +2022,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     private void setPropertyValues(String propertyName, JSONObject values) throws Exception {
         rawSetPropertyByJSON(propertyName, values, (jsonObject, aspectPropName, dataType, currentTime) -> {
-
+            log.info("此处被执行过11111111111111111111111111");
             Object jsonValue = jsonObject.get(aspectPropName);
             if (jsonValue == null) {
                 throw new StatusCodeException(StatusCode.E_BAD_REQUEST, String.format("Property [%s] in [%s.%s] can not set to null", aspectPropName, getCode(), propertyName));
@@ -2275,11 +2290,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     @Override
     public Map<String, EventDefinition> getEventDefinitions() {
+        log.info("此处被执行过-------------------------------");
         return option(DigitalTwinOption.EVENT_DEFINITION_MAP);
     }
 
     @Override
     public EventDefinition getEventDefinition(String eventCode) {
+        log.info("此处被执行过0000000000000000000000000000000000");
         Map<String, EventDefinition> eventDefinitionMap = getEventDefinitions();
         if (eventDefinitionMap == null) {
 
@@ -3448,6 +3465,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode,
             @KLServiceParameter(code = "propertyList", name = "属性集合", description = "属性集合", dataType = "JSON_ARRAY", extraInfos = {"isRequired:true"}) List<TwinEntityPropertyDto> propertyList
     ) throws Exception {
+        log.info("此处被执行过%%%%%%%%%%%%%%%%%%%%%%%%%%%%%,生成孪生体实体时,向图数据库TAG中新增一条数据开始，入参:entityCode:{},propertyList:{}",entityCode,propertyList);
         DigitalTwinEntity twinEntity = digitalTwinEntityMapper.queryEntityByCode(entityCode);
 
         List<TwinEntityPropertyDto> propList = Lists.newArrayList();
@@ -3464,14 +3482,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     .propertyValue(twinEntityPropertyDto.getPropertyValue())
                     .build());
         }
-
         TwinEntityDataInsertDto entityDataInsertDto = TwinEntityDataInsertDto.builder()
                 .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
                 .twinCode(getCode())
                 .entityCode(entityCode)
-                .entityName(twinEntity.getEntityName())
+                .entityName(twinEntity!=null?twinEntity.getEntityName():"")
                 .propertyList(propList).build();
 
+        log.info("此处被执行过%%%%%%%%%%%%%%%%%%%%%%%%%%%%%,生成孪生体实体时,向图数据库TAG中新增一条数据");
         graphDBOperations.insertTwinEntityData(entityDataInsertDto);
     }
 
@@ -3610,6 +3628,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         if (chgToOtherEntity) {
+            log.info("此处被执行过&&&&&&&&&&&&&&&&&&&&&&&&&&&&&");
             String entityDataId = igniteCacheAble.getString(Constant.ENTITY_MAPPING_PRE + entityCode);
             assert StringUtils.isNotBlank(entityDataId) : "Entity data id is lost.";
 
@@ -4220,11 +4239,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "dateTime", name = "事件发生事件", description = "事件发生事件", dataType = "DATETIME", extraInfos = {"isRequired:false"}) DateTime dateTime,
             @KLServiceParameter(code = "dataSet", name = "事件数据", description = "事件数据", dataType = "DATASET", extraInfos = {"isRequired:true"}) DataSet dataSet
     ) throws Exception {
+        log.info("此处被执行过)))))))))))))))))))))))))))))),发送事件执行中！！！");
         EventDefinition eventDefinition = getEventDefinition(eventCode);
 
         if (eventDefinition == null) {
             log.error("Twin[twinCode={}] undefined event[eventCode={}] definition.", getCode(), eventCode);
-
+            log.info("此处被执行过)))))))))))))))))))))))))))))),事件定义为空！！！");
             throw CommonException.error(String.format("Twin[twinCode=%s] undefined event[eventCode=%s] definition.", getCode(), eventCode));
         }
 
