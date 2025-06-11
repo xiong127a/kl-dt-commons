@@ -174,15 +174,22 @@ public class Software extends DigitalTwin{
 
     /**
      * 查询功能树
-     * @param sessionId
+     * @param entityCode
      * @return
      */
     @KLServiceDefinition(code = "getFunctionTree", name = "查询功能树", description = "查询功能树")
     @KLServiceResult(code = "result", name = "功能树", description = "功能树", dataType = "JSON")
     public JSONObject getFunctionTree(
-            @KLServiceParameter(code = "entityCode", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
+            @KLServiceParameter(code = "entityCode", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode) {
         //TODO 从时序库中根据实体code查询功能树
         JSONObject jsonObject = new JSONObject();
+        // TODO 入时序库
+        try {
+            FunctionTreeDto functionTreeDto = tsdbPersistence.getFunctionTree(entityCode);
+        } catch (Exception e) {
+            log.error("The entity[entityCode={}] failed to save time series data.",
+                    ThreadLocalUtil.getEntityCode());
+        }
         return jsonObject;
     }
 
