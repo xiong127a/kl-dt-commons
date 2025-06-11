@@ -1,10 +1,7 @@
 package com.zb.kl.kldtppp.tsdb;
 
 import com.zb.kl.kldtmetadata.types.DataSet;
-import com.zb.kl.kldtppp.entity.dto.TSDBLlmSaveDto;
-import com.zb.kl.kldtppp.entity.dto.TSDBMultiAspectQueryDto;
-import com.zb.kl.kldtppp.entity.dto.TSDBSaveDto;
-import com.zb.kl.kldtppp.entity.dto.TSDBSingleAspectQueryDto;
+import com.zb.kl.kldtppp.entity.dto.*;
 
 import java.util.List;
 import java.util.Map;
@@ -56,4 +53,20 @@ public interface TSDBPersistence {
      * @return
      */
     List<Map<String, Object>> getLlmChatHistory(String sessionid);
+
+    /**
+     * 保存功能树
+     * @param functionTreeSaveDto
+     * @return
+     */
+    boolean saveFunctionTree(FunctionTreeDto functionTreeSaveDto);
+
+    /**
+     * 通过实体code查询功能树
+     * @param entityCode
+     * @return
+     */
+    FunctionTreeDto getFunctionTree(String entityCode);
+
+
 }
