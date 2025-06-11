@@ -22,6 +22,9 @@ import lombok.AccessLevel;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -37,7 +40,7 @@ import java.util.Map;
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @KLDigitalTwin(code = "Software", name = "软件", description = "软件")
-public class Software extends DigitalTwin{
+public class Software extends DigitalTwin {
 
     private static final TSDBPersistence tsdbPersistence = SpringContextUtil.getBean(TSDBPersistence.class);
     private static final IMagicAgentUserToolsService magicAgentUserToolsService = SpringContextUtil.getBean(IMagicAgentUserToolsService.class);
@@ -57,16 +60,31 @@ public class Software extends DigitalTwin{
             JSONObject oldTreeObj = this.getFunctionTree(entityCode);
             String oldTree = CollUtil.isNotEmpty(oldTreeObj) ? String.valueOf(oldTreeObj.getJSONArray("data")) : "[]";
 
+            //TODO 将日志上传到minio,算法自己下载
+
             /**
              * 调用算法(覃祥坤)接口生成功能树
              */
-            String url = "http://192.168.18.79:8135/zb_log_merge/";
-            //logPath需要将/转义为//
-            String requestBody = String.format("{\"log_list\":[\"%s\"],\"old_tree\":%s}", logPath.replace("\\", "\\\\"), oldTree);
-            HttpRequest httpRequest = HttpUtil.createPost(url)
-                    .header("Content-Type", "application/json")
-                    .body(requestBody);
-            HttpResponse response = httpRequest.execute();
+            String url = null;
+            String requestBody = null;
+            HttpResponse response = null;
+            try {
+                url = "http://192.168.18.79:8135/zb_log_merge/";
+                //logPath需要将/转义为//
+                requestBody = String.format("{\"log_list\":[\"%s\"],\"old_tree\":%s}", logPath.replace("\\", "\\\\"), oldTree);
+                HttpRequest httpRequest = HttpUtil.createPost(url)
+                        .header("Content-Type", "application/json")
+                        .body(requestBody);
+                response = httpRequest.execute();
+            } catch (Exception e) {
+                log.error("调用算法接口失败,url:{},requestBody:{},response:{}", url, requestBody, response);
+                return false;
+            }
+
+            if (response.getStatus() != 200){
+                log.error("调用算法接口失败,url:{},requestBody:{},response:{}", url, requestBody, response);
+                return false;
+            }
 
             // 获取响应内容
             String responseStr = response.body();
