@@ -94,7 +94,9 @@ public class DigitalTwinEntityService extends ResourceModel {
             @KLServiceParameter(code = "relationCode", name = "关系code", description = "关系code", dataType = "STRING") String relationCode,
             @KLServiceParameter(code = "relationName", name = "关系名称", description = "关系名称", dataType = "STRING") String relationName,
             @KLServiceParameter(code = "primaryEntityCode", name = "主实体code", description = "主实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String primaryEntityCode,
-            @KLServiceParameter(code = "secondaryEntityCode", name = "副实体code", description = "副实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String secondaryEntityCode) throws Exception {
+            @KLServiceParameter(code = "secondaryEntityCode", name = "副实体code", description = "副实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String secondaryEntityCode,
+            @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:false"}) String userId,
+            @KLServiceParameter(code = "userName", name = "用户名称", description = "用户名称", dataType = "STRING", extraInfos = {"isRequired:false"}) String userName) throws Exception {
 
         final DataSet dataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.CHECK_SCRIPT_RESULT);
 
@@ -128,7 +130,7 @@ public class DigitalTwinEntityService extends ResourceModel {
         try {
             // 初始化实体属性值，并持久化实体对象
             digitalTwin.addTwinEntity(entityCode, description, null, entityName, organizationId, abilityCode, entityType, null, null, id, twinName, 2,
-                    primaryEntityCode, secondaryEntityCode,null,null);
+                    primaryEntityCode, secondaryEntityCode, userId, userName);
             // 设置实体与组织双向关系
             setEntityRelation(parentOrgEntityList, digitalTwin, abilityCode, twinCode, entityCode);
         } catch (Exception e) {
@@ -209,8 +211,6 @@ public class DigitalTwinEntityService extends ResourceModel {
             @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING") String entityCode,
             @KLServiceParameter(code = "organizationId", name = "上级组织", description = "上级组织", dataType = "STRING") String organizationId,
             @KLServiceParameter(code = "description", name = "描述", description = "描述", dataType = "STRING") String description,
-            @KLServiceParameter(code = "relationCode", name = "关系code", description = "关系code", dataType = "STRING") String relationCode,
-            @KLServiceParameter(code = "relationName", name = "关系名称", description = "关系名称", dataType = "STRING") String relationName,
             @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING") String userId) throws Exception {
 
         final DataSet dataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.CHECK_SCRIPT_RESULT);
@@ -251,8 +251,6 @@ public class DigitalTwinEntityService extends ResourceModel {
         entity.setUpdateTime(DateUtil.date());
         entity.setDescription(description);
         entity.setOrganizationId(organizationId);
-//        entity.setRelationCode(relationCode);
-//        entity.setRelationName(relationName);
         digitalTwinEntityMapper.update(entity);
 
         // 更新关联表中的数据
@@ -268,7 +266,7 @@ public class DigitalTwinEntityService extends ResourceModel {
                 entityRelationMapper.deleteByEntityAbilityCode(preEntityCode, preAbilityCode);
                 String[] organizationIds = organizationId.split(",");
                 for (String id : organizationIds) {
-                    if(id == null || "".equals(id.trim())){
+                    if(id == null || id.trim().isEmpty()){
                         continue;
                     }
                     DigitalTwinEntityRelation entityRelation = new DigitalTwinEntityRelation();
@@ -282,8 +280,6 @@ public class DigitalTwinEntityService extends ResourceModel {
                             .setTwinName(entity.getTwinName())
                             .setManageCenterFlag(0)
                             .setAbilityCode(preAbilityCode)
-                            .setRelationCode(relationCode)
-                            .setRelationName(relationName)
                             .setOrganizationId(id)
                             .setCreateTime(dateTime)
                             .setUserId(userId)
