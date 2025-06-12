@@ -4198,6 +4198,23 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return ((DataTableModel) dataTableModel).dataDetails(id);
     }
 
+    @KLServiceDefinition(code = "dataDetailsByKeyValue", name = "数据详情", description = "数据详情")
+    @KLServiceResult(code = "result", name = "返回结果", description = "key:value", dataType = "JSON")
+    public JSONObject dataDetailsByKeyValue(
+            @KLServiceParameter(code = "propCode", name = "孪生体属性code", description = "孪生体属性code", dataType = "String", extraInfos = {"isRequired:true"}) String propCode,
+            @KLServiceParameter(code = "field", name = "数据表字段", description = "数据表字段", dataType = "String", extraInfos = {"isRequired:true"}) String field,
+            @KLServiceParameter(code = "value", name = "字段值", description = "字段值", dataType = "String", extraInfos = {"isRequired:true"}) String value
+    ) throws Exception {
+        BaseAspectModel dataTableModel = propName2AspectCollection.get(propCode);
+        if (dataTableModel == null) {
+            throw CommonException.error(String.format("Twin[twinCode=%s] not found DataTableModel[propCode=%s]", getCode(), propCode));
+        }
+        if (!"数据表".equals(dataTableModel.getBaseModelDef().getCategory())) {
+            throw CommonException.error(String.format("Twin[twinCode=%s] this Model[propCode=%s] not DataTableModel", getCode(), propCode));
+        }
+        return ((DataTableModel) dataTableModel).dataDetails(field, value);
+    }
+
     public void deleteTableByEntityCode(String abilityCode, String entityCode) {
         for (Map.Entry<String, BaseAspectModel> aspectModelEntry : propName2AspectCollection.entrySet()) {
             BaseAspectModel baseAspectModel = aspectModelEntry.getValue();
