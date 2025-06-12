@@ -54,8 +54,14 @@ public class Software extends DigitalTwin{
             @KLServiceParameter(code = "logPath", name = "logPath", dataType = "STRING", extraInfos = {"isRequired: true"}) String logPath){
         try {
             //先从时序库中查是否有旧树,有的话算法需要合并树,生成新树
-            JSONObject oldTreeObj = this.getFunctionTree(entityCode);
-            String oldTree = CollUtil.isNotEmpty(oldTreeObj) ? String.valueOf(oldTreeObj.getJSONArray("data")) : "[]";
+            FunctionTreeDto functionTreeDto = null;
+            try {
+                functionTreeDto = tsdbPersistence.getFunctionTree(entityCode);
+            } catch (Exception e) {
+                log.error("The entity[entityCode={}] failed to save time series data.",
+                        ThreadLocalUtil.getEntityCode());
+            }
+            String lastlogResult = functionTreeDto != null ? String.valueOf(functionTreeDto.getLogResult()) : "[]";
 
             //TODO 将日志上传到minio,算法自己下载
 
@@ -68,7 +74,7 @@ public class Software extends DigitalTwin{
             try {
                 url = "http://192.168.18.79:8135/zb_log_merge/";
                 //logPath需要将/转义为//
-                requestBody = String.format("{\"log_list\":[\"%s\"],\"old_tree\":%s}", logPath.replace("\\", "\\\\"), oldTree);
+                requestBody = String.format("{\"log_list\":[\"%s\"],\"old_tree\":%s}", logPath.replace("\\", "\\\\"), lastlogResult);
                 HttpRequest httpRequest = HttpUtil.createPost(url)
                         .header("Content-Type", "application/json")
                         .body(requestBody);
