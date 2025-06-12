@@ -1008,8 +1008,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     @Override
     public void cleanupEntity() throws Exception {
-        for (BaseAspectModel aspectModel : propName2AspectCollection.values()) {
-            aspectModel.cleanupEntity();
+        if(propName2AspectCollection != null && !propName2AspectCollection.isEmpty()){
+            for (BaseAspectModel aspectModel : propName2AspectCollection.values()) {
+                aspectModel.cleanupEntity();
+            }
         }
 
         if (null != subscriptionDefinitionMap && !subscriptionDefinitionMap.isEmpty()) {
