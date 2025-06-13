@@ -825,6 +825,22 @@ public class DataTableModel extends BaseAspectModel {
         return new JSONObject(result.get(0));
     }
 
+    public JSONObject dataDetails(String field, String value) throws Exception {
+        LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
+        if(storeInfo == null){
+            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "dataDetails LocalStoreInfo is null");
+        }
+        // 表名
+        String tableName = getTableName();
+        // 构建查询语句
+        String sql = "select * from "+ tableName + " where "+field+" = ?";
+        List<Map<String, Object>> result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), value);
+        if(result.isEmpty()){
+            return null;
+        }
+        return new JSONObject(result.get(0));
+    }
+
     public void deleteTable(){
         // 表名
         String tableName = getTableName();
