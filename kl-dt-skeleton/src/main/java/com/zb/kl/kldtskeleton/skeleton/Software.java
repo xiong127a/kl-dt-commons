@@ -1,6 +1,7 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpResponse;
@@ -113,6 +114,7 @@ public class Software extends DigitalTwin{
                 List<Map<String, Object>> treeList = new ArrayList<>();
                 tree.put("children", treeList);
 
+
                 for (int i = 0; i < dataArray.size(); i++) {
                     JSONObject data = dataArray.getJSONObject(i);
                     if (data == null || !data.containsKey("paths")) {
@@ -138,7 +140,7 @@ public class Software extends DigitalTwin{
 
                         // 每组元素的根节点
                         Map<String, Object> rootNode = new HashMap<>();
-                        rootNode.put("id", softwareJsonObject.getInteger("id"));
+                        rootNode.put("id", IdUtil.fastSimpleUUID());
                         rootNode.put("pid", -1); // 根节点的父ID为0
                         rootNode.put("label", softwareJsonObject.getString("winName"));
                         //坐标位置:"position":[-0.004166666666666667,-0.007407407407407408,1.0041666666666667,0.9703703703703703]
@@ -154,8 +156,7 @@ public class Software extends DigitalTwin{
                         for (int k = 0; k < softwareStepJsonArray.size(); k++) {
                             JSONObject stepJsonObject = softwareStepJsonArray.getJSONObject(k);
                             Map<String, Object> childNode = new HashMap<>();
-                            childNode.put("id", stepJsonObject.getInteger("id"));
-                            childNode.put("pid", stepJsonObject.get("id")); // 子节点的父ID为软件的ID
+                            childNode.put("id", IdUtil.fastSimpleUUID());
                             childNode.put("label", stepJsonObject.getString("cont"));
                             childNode.put("type", stepJsonObject.get("type"));
                             childNode.put("x", stepJsonObject.get("x"));
@@ -175,6 +176,7 @@ public class Software extends DigitalTwin{
                                 if (!previousChildNode.containsKey("children")) {
                                     previousChildNode.put("children", new ArrayList<>());
                                 }
+                                childNode.put("pid", previousChildNode.get("id"));//父节点id
                                 ((List<Map<String, Object>>) previousChildNode.get("children")).add(childNode);
                             } else {
                                 rootNode.put("children", new ArrayList<>());
@@ -194,19 +196,8 @@ public class Software extends DigitalTwin{
                  * {"children":[{"hwnd":"0.0","softName":"chrome.exe","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","x":0.7427083333333333,"y":0.33240740740740743,"action":"released","pid":76,"id":76,"label":"导出数据","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722408.0040095}],"x":0.75,"y":0.287962962962963,"action":"released","pid":74,"id":74,"label":"导出","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722406.6676462}],"x":0.296875,"y":0.23055555555555557,"action":"released","pid":72,"id":72,"label":"任务","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722402.4376647}],"x":0.396875,"y":0.17685185185185184,"action":"released","pid":70,"id":70,"label":"迭代","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722399.1125412}],"x":0.17447916666666666,"y":0.37777777777777777,"action":"released","pid":33,"id":33,"label":"MagicAgentV1.0.8","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722366.4338155}],"x":0.39791666666666664,"y":0.17685185185185184,"action":"released","pid":29,"id":29,"label":"迭代","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722361.867691}],"x":0.509375,"y":0.6388888888888888,"action":"released","pid":27,"id":27,"label":"登录","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722358.9694872}],"pid":-1,"id":0,"label":"用户登录 - 方舟 - Google Chrome","position":"[-0.0046875,-0.008333333333333333,1.0046875,0.9527777777777777]","timestamp":"1749722344.3990734"}],"id":-1,"label":"根节点"}
                  */
                 String functionTree = JSON.toJSONString(tree);
+                log.info("functionTree:{}", JSON.toJSON(functionTree));
 
-                // TODO 入时序库
-                long timestamp = System.currentTimeMillis() / 1000L; // 当前时间戳
-                try {
-                    tsdbPersistence.saveFunctionTree(FunctionTreeDto.builder()
-                            .entityCode(ThreadLocalUtil.getEntityCode())
-                            .logResult(responseStr)
-                            .treeJson(functionTree)
-                            .millis(timestamp).build());
-                } catch (Exception e) {
-                    log.error("The entity[entityCode={}] failed to save time series data.",
-                            ThreadLocalUtil.getEntityCode());
-                }
             }
         } catch (Exception e) {
             log.error("generateFunctionTree entityCode={},logPath={} error={}", entityCode, logPath, e);
