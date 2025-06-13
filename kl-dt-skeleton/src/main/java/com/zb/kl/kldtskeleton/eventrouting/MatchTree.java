@@ -1,6 +1,7 @@
 package com.zb.kl.kldtskeleton.eventrouting;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -10,6 +11,7 @@ import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtmetadata.metadata.SubscriptionDefinition;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
+import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.ignite.Ignite;
 import org.apache.ignite.cluster.ClusterGroup;
@@ -42,6 +44,7 @@ public class MatchTree {
      * @param eventCode 事件编码
      */
     public String cacheKeyCreate(String abilityCode, String eventTwinCode, String eventCode) {
+        log.info("此处被执行过*********************************");
         return abilityCode + "_" + eventTwinCode + "_" + eventCode;
     }
 
@@ -52,25 +55,32 @@ public class MatchTree {
      * @throws Exception
      */
     public Set<UUID> isEventSubscribe(String cacheKey, String memberCode) throws Exception {
-
+        log.info("此处被执行过^^^^^^^^^^^^^^^^^^^^^^^^^^,判断是否订阅了该事件得方法：isEventSubscribe");
         if (cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT) ||
                 cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT)) {
+            log.info("此处被执行过$$$$$$$$$$$$$$$$$$$$$,其中的缓存key为:{},成员编码为:{}",cacheKey,memberCode);
             Object value = igniteCacheAble.getHashValue(cacheKey, memberCode);
             if (value == null) {
+                log.info("此处被执行过$$$$$$$$$$$$$$$$$$$$$,没有从缓存中获取到匹配的值!!!");
                 return null;
             }
             List<SubscriptionDefinition> subscribedCodes = objectMapper.readValue(value.toString(), new TypeReference<>() {
             });
             if (CollUtil.isEmpty(subscribedCodes)) {
+                log.info("此处被执行过$$$$$$$$$$$$$$$$$$$$$,订阅列表为空！！！");
                 return null;
             }
+            log.info("此处被执行过$$$$$$$$$$$$$$$$$$$$$,该事件所有订阅者所在ip为:{}",subscribedCodes.stream().map(SubscriptionDefinition::getUuid).collect(Collectors.toSet()));
             // 获取该事件所有订阅者所在ip
             return subscribedCodes.stream().map(SubscriptionDefinition::getUuid).collect(Collectors.toSet());
         } else {
+            log.info("此处被执行过(((((((((((((((,缓存的key不是属性变更事件和属性更新事件！！！");
             Set<SubscriptionDefinition> subscribedCodes = igniteCacheAble.getSet(cacheKey);
             if (CollUtil.isEmpty(subscribedCodes)) {
+                log.info("此处被执行过(((((((((((((((,订阅列表为空！！！");
                 return null;
             }
+            log.info("此处被执行过(((((((((((((((,该事件所有订阅者所在ip为:{}",subscribedCodes.stream().map(SubscriptionDefinition::getUuid).collect(Collectors.toSet()));
             return subscribedCodes.stream().map(SubscriptionDefinition::getUuid).collect(Collectors.toSet());
         }
 
