@@ -114,7 +114,6 @@ public class Software extends DigitalTwin{
                 List<Map<String, Object>> treeList = new ArrayList<>();
                 tree.put("children", treeList);
 
-
                 for (int i = 0; i < dataArray.size(); i++) {
                     JSONObject data = dataArray.getJSONObject(i);
                     if (data == null || !data.containsKey("paths")) {
@@ -152,7 +151,7 @@ public class Software extends DigitalTwin{
                         // 获取软件操作步骤（子节点）
                         JSONArray softwareStepJsonArray = pathsElement.getJSONArray("path");
                         // 创建子节点并添加到根节点的 children 列表中
-                        List<Map<String, Object>> childrenList = new ArrayList<>();
+                        Map<String, Object> previousChildNode = null; // 用于保存上一个子节点
                         for (int k = 0; k < softwareStepJsonArray.size(); k++) {
                             JSONObject stepJsonObject = softwareStepJsonArray.getJSONObject(k);
                             Map<String, Object> childNode = new HashMap<>();
@@ -166,15 +165,27 @@ public class Software extends DigitalTwin{
                             childNode.put("button", stepJsonObject.get("button"));
                             childNode.put("action", stepJsonObject.get("action"));
                             childNode.put("clickType", stepJsonObject.get("clickType"));
-                            //键盘输入内容,不是标记的参数
-                            if (StrUtil.isNotEmpty(stepJsonObject.getString("keyEvent_input"))){
+                            // 键盘输入内容,不是标记的参数
+                            if (StrUtil.isNotEmpty(stepJsonObject.getString("keyEvent_input"))) {
                                 childNode.put("keyEvent_input", stepJsonObject.get("keyEvent_input"));
                             }
                             childNode.put("timestamp", stepJsonObject.get("timestamp"));
-                            childrenList.add(childNode);
+
+                            // 将当前节点添加到上一个节点的 children 中
+                            if (previousChildNode != null) {
+                                if (!previousChildNode.containsKey("children")) {
+                                    previousChildNode.put("children", new ArrayList<>());
+                                }
+                                ((List<Map<String, Object>>) previousChildNode.get("children")).add(childNode);
+                            } else {
+                                rootNode.put("children", new ArrayList<>());
+                                ((List<Map<String, Object>>) rootNode.get("children")).add(childNode);
+                            }
+
+                            // 更新上一个节点为当前节点
+                            previousChildNode = childNode;
                         }
 
-                        rootNode.put("children", childrenList);
                         treeList.add(rootNode);
                     }
                 }
