@@ -1,3 +1,4 @@
+/*
 package com.zb.kl.kldtskeleton.skeleton.agent;
 
 import com.alibaba.fastjson.JSON;
@@ -17,10 +18,12 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
+*/
 /**
  * BrowserUseAgent智能体
  *
- */
+ *//*
+
 @Slf4j
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
@@ -199,12 +202,14 @@ public class BrowserUseAgent extends ToolAgent {
         return new McpSchema.ListToolsResult(allToolsList, null);
     }
 
-    /**
+    */
+/**
      *
      * @param toolCode
      * @param params
      * @return
-     */
+     *//*
+
     @Override
     public McpSchema.CallToolResult executeTool(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
@@ -229,7 +234,8 @@ public class BrowserUseAgent extends ToolAgent {
         return new McpSchema.CallToolResult("执行失败", true);
     }
 
-    /*public McpSchema.CallToolResult run(String toolInput) {
+    */
+/*public McpSchema.CallToolResult run(String toolInput) {
         log.info("BrowserUseTool toolInput:" + toolInput);
 
         // 直接将JSON字符串解析为BrowserRequestVO对象
@@ -295,6 +301,8 @@ public class BrowserUseAgent extends ToolAgent {
             log.error("Browser action '" + action + "' failed", e);
             return new ToolExecuteResult("Browser action '" + action + "' failed: " + e.getMessage());
         }
-    }*/
+    }*//*
+
 
 }
+*/

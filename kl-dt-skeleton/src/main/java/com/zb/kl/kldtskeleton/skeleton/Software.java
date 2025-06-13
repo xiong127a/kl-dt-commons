@@ -1,6 +1,7 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
-import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.convert.Convert;
+import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpResponse;
@@ -8,6 +9,9 @@ import cn.hutool.http.HttpUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.common.collect.Maps;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
@@ -15,6 +19,9 @@ import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
 import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtppp.entity.dto.FunctionTreeDto;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
+import com.zb.kl.kldtskeleton.config.YmlPropConfig;
+import com.zb.kl.kldtskeleton.entity.FunctionTree;
+import com.zb.kl.kldtskeleton.resource.utils.HttpUtilities;
 import com.zb.kl.kldtskeleton.skeleton.agent.toolservice.IMagicAgentUserToolsService;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
@@ -22,10 +29,8 @@ import lombok.AccessLevel;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+
+import java.util.*;
 
 /**
  * @date 2025/6/9 17:55
@@ -45,7 +50,7 @@ public class Software extends DigitalTwin{
     /**
      * 根据log日志生成功能树
      * @param entityCode
-     * @param logPath 录制生成的log日志路径: C:\\Program Files\\NorinDigitalTechnology\\MagicAgent\\magicAgent\\logs\\events14.log
+     * @param logPath 录制生成的log日志minio地址,如:http://192.168.5.224/digital-twin-multimedia/C609D63BC62847069AEA9CD4C03F663C.log?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=root%2F20250611%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250611T064658Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=751c2bd700dbfb2b57371cfdd0196564df46b9a81d5bc7401b032fb63deff663
      */
     @KLServiceDefinition(code = "generateFunctionTree", name = "生成功能树", description = "生成功能树")
     @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "BOOLEAN")
@@ -54,25 +59,49 @@ public class Software extends DigitalTwin{
             @KLServiceParameter(code = "logPath", name = "logPath", dataType = "STRING", extraInfos = {"isRequired: true"}) String logPath){
         try {
             //先从时序库中查是否有旧树,有的话算法需要合并树,生成新树
-            JSONObject oldTreeObj = this.getFunctionTree(entityCode);
-            String oldTree = CollUtil.isNotEmpty(oldTreeObj) ? String.valueOf(oldTreeObj.getJSONArray("data")) : "[]";
+            FunctionTreeDto functionTreeDto = null;
+            try {
+                functionTreeDto = tsdbPersistence.getFunctionTree(entityCode);
+            } catch (Exception e) {
+                log.error("The entity[entityCode={}] failed to save time series data.",
+                        ThreadLocalUtil.getEntityCode());
+            }
+            String lastlogResult = functionTreeDto != null ? String.valueOf(functionTreeDto.getLogResult()) : "[]";
+
+            //TODO 将日志上传到minio,算法自己下载
 
             /**
              * 调用算法(覃祥坤)接口生成功能树
              */
-            String url = "http://192.168.18.79:8135/zb_log_merge/";
-            //logPath需要将/转义为//
-            String requestBody = String.format("{\"log_list\":[\"%s\"],\"old_tree\":%s}", logPath.replace("\\", "\\\\"), oldTree);
-            HttpRequest httpRequest = HttpUtil.createPost(url)
-                    .header("Content-Type", "application/json")
-                    .body(requestBody);
-            HttpResponse response = httpRequest.execute();
+            String url = null;
+            String requestBody = null;
+            HttpResponse response = null;
+            try {
+                url = "http://192.168.18.79:8135/zb_log_merge/";
+                //logPath需要将/转义为//
+                requestBody = String.format("{\"log_list\":[\"%s\"],\"old_tree\":%s}", logPath.replace("\\", "\\\\"), lastlogResult);
+                HttpRequest httpRequest = HttpUtil.createPost(url)
+                        .header("Content-Type", "application/json")
+                        .body(requestBody);
+                response = httpRequest.execute();
+            } catch (Exception e) {
+                log.error("调用算法接口失败,url:{},requestBody:{},response:{}", url, requestBody, response);
+                return false;
+            }
+
+            if (response.getStatus() != 200){
+                log.error("调用算法接口失败,url:{},requestBody:{},response:{}", url, requestBody, response);
+                return false;
+            }
 
             // 获取响应内容
             String responseStr = response.body();
 
             // 前后有双引号时删除
             responseStr = responseStr.replaceAll("^\"|\"$", "");
+
+            //TODO 测试
+            //String responseStr = "{\"data\":[{\"logfile\":\"D:\\\\work\\\\FastAPIProject\\\\data\\\\events11.log\",\"paths\":[{\"software\":[{\"hwnd\":0.0,\"softName\":\"chrome.exe\",\"position\":[-0.004166666666666667,-0.007407407407407408,1.0041666666666667,0.9629629629629629],\"className\":\"Chrome_WidgetWin_1\",\"winName\":\"用户登录 - 方舟 - Google Chrome\",\"type\":\"software\",\"timestamp\":1749546737.884127,\"id\":0,\"tag\":1}],\"path\":[{\"type\":\"mouseEvent\",\"timestamp\":1749546737.884127,\"id\":1,\"x\":0.5072916666666667,\"y\":0.48518518518518516,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"用户名\",\"tag\":1,\"keyEvent_input\":{\"name\":\"param_a13aa03c\",\"label\":\"keyEvent\",\"params\":{\"key\":[\"param_a13aa03c\"],\"action\":[\"par\"]}}},{\"type\":\"mouseEvent\",\"timestamp\":1749546740.6574342,\"id\":4,\"x\":0.49583333333333335,\"y\":0.5166666666666667,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"密码\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546743.3091362,\"id\":7,\"x\":0.5026041666666666,\"y\":0.6,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"登录\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546747.2679715,\"id\":9,\"x\":0.4161458333333333,\"y\":0.09907407407407408,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"迭代\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546750.1797469,\"id\":11,\"x\":0.14010416666666667,\"y\":0.14629629629629629,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"智平台V4.2.1\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546756.635232,\"id\":13,\"x\":0.14010416666666667,\"y\":0.24074074074074073,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"MagicAgentV1.0.8\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546762.4687724,\"id\":15,\"x\":0.9151041666666667,\"y\":0.18888888888888888,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"+建任务\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546765.2598348,\"id\":17,\"x\":0.2921875,\"y\":0.3287037037037037,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"任务类型\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546768.2197666,\"id\":19,\"x\":0.271875,\"y\":0.4009259259259259,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"测试\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546771.0437546,\"id\":21,\"x\":0.2598958333333333,\"y\":0.4777777777777778,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"任务名称\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546775.7926052,\"id\":24,\"x\":0.4348958333333333,\"y\":0.8694444444444445,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"保存\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546781.9123995,\"id\":26,\"x\":0.7755208333333333,\"y\":0.20092592592592592,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"导出\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546784.000244,\"id\":28,\"x\":0.7708333333333334,\"y\":0.225,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"导出数据\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546787.3206635,\"id\":30,\"x\":0.3953125,\"y\":0.562962962962963,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"确定\",\"tag\":1,\"keyEvent_input\":\"\"}]},{\"software\":[{\"hwnd\":0.0,\"softName\":\"chrome.exe\",\"position\":[-0.004166666666666667,-0.007407407407407408,1.0041666666666667,0.9629629629629629],\"className\":\"Chrome_WidgetWin_1\",\"winName\":\"智平台-需求列表 - 方舟 - Google Chrome\",\"type\":\"software\",\"timestamp\":1749546747.2679715,\"id\":8,\"tag\":1}],\"path\":[{\"type\":\"mouseEvent\",\"timestamp\":1749546737.884127,\"id\":1,\"x\":0.5072916666666667,\"y\":0.48518518518518516,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"用户名\",\"tag\":1,\"keyEvent_input\":{\"name\":\"param_a13aa03c\",\"label\":\"keyEvent\",\"params\":{\"key\":[\"param_a13aa03c\"],\"action\":[\"par\"]}}},{\"type\":\"mouseEvent\",\"timestamp\":1749546740.6574342,\"id\":4,\"x\":0.49583333333333335,\"y\":0.5166666666666667,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"密码\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546743.3091362,\"id\":7,\"x\":0.5026041666666666,\"y\":0.6,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"登录\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546747.2679715,\"id\":9,\"x\":0.4161458333333333,\"y\":0.09907407407407408,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"迭代\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546750.1797469,\"id\":11,\"x\":0.14010416666666667,\"y\":0.14629629629629629,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"智平台V4.2.1\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546756.635232,\"id\":13,\"x\":0.14010416666666667,\"y\":0.24074074074074073,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"MagicAgentV1.0.8\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546762.4687724,\"id\":15,\"x\":0.9151041666666667,\"y\":0.18888888888888888,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"+建任务\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546765.2598348,\"id\":17,\"x\":0.2921875,\"y\":0.3287037037037037,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"任务类型\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546768.2197666,\"id\":19,\"x\":0.271875,\"y\":0.4009259259259259,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"测试\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546771.0437546,\"id\":21,\"x\":0.2598958333333333,\"y\":0.4777777777777778,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"任务名称\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546775.7926052,\"id\":24,\"x\":0.4348958333333333,\"y\":0.8694444444444445,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"保存\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546781.9123995,\"id\":26,\"x\":0.7755208333333333,\"y\":0.20092592592592592,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"导出\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546784.000244,\"id\":28,\"x\":0.7708333333333334,\"y\":0.225,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"导出数据\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546787.3206635,\"id\":30,\"x\":0.3953125,\"y\":0.562962962962963,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"确定\",\"tag\":1,\"keyEvent_input\":\"\"}]},{\"software\":[{\"hwnd\":0.0,\"softName\":\"chrome.exe\",\"position\":[-0.004166666666666667,-0.007407407407407408,1.0041666666666667,0.9629629629629629],\"className\":\"Chrome_WidgetWin_1\",\"winName\":\"迭代主页 - 方舟 - Google Chrome\",\"type\":\"software\",\"timestamp\":1749546750.1797469,\"id\":10,\"tag\":1}],\"path\":[{\"type\":\"mouseEvent\",\"timestamp\":1749546737.884127,\"id\":1,\"x\":0.5072916666666667,\"y\":0.48518518518518516,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"用户名\",\"tag\":1,\"keyEvent_input\":{\"name\":\"param_a13aa03c\",\"label\":\"keyEvent\",\"params\":{\"key\":[\"param_a13aa03c\"],\"action\":[\"par\"]}}},{\"type\":\"mouseEvent\",\"timestamp\":1749546740.6574342,\"id\":4,\"x\":0.49583333333333335,\"y\":0.5166666666666667,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"密码\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546743.3091362,\"id\":7,\"x\":0.5026041666666666,\"y\":0.6,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"登录\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546747.2679715,\"id\":9,\"x\":0.4161458333333333,\"y\":0.09907407407407408,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"迭代\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546750.1797469,\"id\":11,\"x\":0.14010416666666667,\"y\":0.14629629629629629,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"智平台V4.2.1\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546756.635232,\"id\":13,\"x\":0.14010416666666667,\"y\":0.24074074074074073,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"MagicAgentV1.0.8\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546762.4687724,\"id\":15,\"x\":0.9151041666666667,\"y\":0.18888888888888888,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"+建任务\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546765.2598348,\"id\":17,\"x\":0.2921875,\"y\":0.3287037037037037,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"任务类型\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546768.2197666,\"id\":19,\"x\":0.271875,\"y\":0.4009259259259259,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"测试\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546771.0437546,\"id\":21,\"x\":0.2598958333333333,\"y\":0.4777777777777778,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"任务名称\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546775.7926052,\"id\":24,\"x\":0.4348958333333333,\"y\":0.8694444444444445,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"保存\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546781.9123995,\"id\":26,\"x\":0.7755208333333333,\"y\":0.20092592592592592,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"导出\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546784.000244,\"id\":28,\"x\":0.7708333333333334,\"y\":0.225,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"导出数据\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546787.3206635,\"id\":30,\"x\":0.3953125,\"y\":0.562962962962963,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"确定\",\"tag\":1,\"keyEvent_input\":\"\"}]},{\"software\":[{\"hwnd\":0.0,\"softName\":\"chrome.exe\",\"position\":[-0.004166666666666667,-0.007407407407407408,1.0041666666666667,0.9629629629629629],\"className\":\"Chrome_WidgetWin_1\",\"winName\":\"MagicAgentV1.0.8-任务列表 - 方舟 - Google Chrome\",\"type\":\"software\",\"timestamp\":1749546762.4687724,\"id\":14,\"tag\":1}],\"path\":[{\"type\":\"mouseEvent\",\"timestamp\":1749546737.884127,\"id\":1,\"x\":0.5072916666666667,\"y\":0.48518518518518516,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"用户名\",\"tag\":1,\"keyEvent_input\":{\"name\":\"param_a13aa03c\",\"label\":\"keyEvent\",\"params\":{\"key\":[\"param_a13aa03c\"],\"action\":[\"par\"]}}},{\"type\":\"mouseEvent\",\"timestamp\":1749546740.6574342,\"id\":4,\"x\":0.49583333333333335,\"y\":0.5166666666666667,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"密码\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546743.3091362,\"id\":7,\"x\":0.5026041666666666,\"y\":0.6,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"登录\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546747.2679715,\"id\":9,\"x\":0.4161458333333333,\"y\":0.09907407407407408,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"迭代\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546750.1797469,\"id\":11,\"x\":0.14010416666666667,\"y\":0.14629629629629629,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"智平台V4.2.1\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546756.635232,\"id\":13,\"x\":0.14010416666666667,\"y\":0.24074074074074073,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"MagicAgentV1.0.8\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546762.4687724,\"id\":15,\"x\":0.9151041666666667,\"y\":0.18888888888888888,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"+建任务\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546765.2598348,\"id\":17,\"x\":0.2921875,\"y\":0.3287037037037037,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"任务类型\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546768.2197666,\"id\":19,\"x\":0.271875,\"y\":0.4009259259259259,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"测试\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546771.0437546,\"id\":21,\"x\":0.2598958333333333,\"y\":0.4777777777777778,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"任务名称\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546775.7926052,\"id\":24,\"x\":0.4348958333333333,\"y\":0.8694444444444445,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"保存\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546781.9123995,\"id\":26,\"x\":0.7755208333333333,\"y\":0.20092592592592592,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"导出\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546784.000244,\"id\":28,\"x\":0.7708333333333334,\"y\":0.225,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"导出数据\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546787.3206635,\"id\":30,\"x\":0.3953125,\"y\":0.562962962962963,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"确定\",\"tag\":1,\"keyEvent_input\":\"\"}]},{\"software\":[{\"hwnd\":0.0,\"softName\":\"chrome.exe\",\"position\":[-0.004166666666666667,-0.007407407407407408,1.0041666666666667,0.9629629629629629],\"className\":\"Chrome_WidgetWin_1\",\"winName\":\"MagicAgentV1.0.8-建任务 - 方舟 - Google Chrome\",\"type\":\"software\",\"timestamp\":1749546765.2598348,\"id\":16,\"tag\":1}],\"path\":[{\"type\":\"mouseEvent\",\"timestamp\":1749546737.884127,\"id\":1,\"x\":0.5072916666666667,\"y\":0.48518518518518516,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"用户名\",\"tag\":1,\"keyEvent_input\":{\"name\":\"param_a13aa03c\",\"label\":\"keyEvent\",\"params\":{\"key\":[\"param_a13aa03c\"],\"action\":[\"par\"]}}},{\"type\":\"mouseEvent\",\"timestamp\":1749546740.6574342,\"id\":4,\"x\":0.49583333333333335,\"y\":0.5166666666666667,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"密码\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546743.3091362,\"id\":7,\"x\":0.5026041666666666,\"y\":0.6,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"登录\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546747.2679715,\"id\":9,\"x\":0.4161458333333333,\"y\":0.09907407407407408,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"迭代\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546750.1797469,\"id\":11,\"x\":0.14010416666666667,\"y\":0.14629629629629629,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"智平台V4.2.1\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546756.635232,\"id\":13,\"x\":0.14010416666666667,\"y\":0.24074074074074073,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"MagicAgentV1.0.8\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546762.4687724,\"id\":15,\"x\":0.9151041666666667,\"y\":0.18888888888888888,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"+建任务\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546765.2598348,\"id\":17,\"x\":0.2921875,\"y\":0.3287037037037037,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"任务类型\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546768.2197666,\"id\":19,\"x\":0.271875,\"y\":0.4009259259259259,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"测试\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546771.0437546,\"id\":21,\"x\":0.2598958333333333,\"y\":0.4777777777777778,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"任务名称\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546775.7926052,\"id\":24,\"x\":0.4348958333333333,\"y\":0.8694444444444445,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"保存\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546781.9123995,\"id\":26,\"x\":0.7755208333333333,\"y\":0.20092592592592592,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"导出\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546784.000244,\"id\":28,\"x\":0.7708333333333334,\"y\":0.225,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"导出数据\",\"tag\":1,\"keyEvent_input\":\"\"},{\"type\":\"mouseEvent\",\"timestamp\":1749546787.3206635,\"id\":30,\"x\":0.3953125,\"y\":0.562962962962963,\"scrollNum\":0.0,\"button\":\"Button.left\",\"action\":\"released\",\"clickType\":\"single\",\"cont\":\"确定\",\"tag\":1,\"keyEvent_input\":\"\"}]}]}]}";
 
             /**
              * 出参为多个log日志的解析结果
@@ -81,9 +110,19 @@ public class Software extends DigitalTwin{
             JSONObject responseObj = JSON.parseObject(responseStr);
             if (responseObj != null && responseObj.containsKey("data")) {
                 JSONArray dataArray = responseObj.getJSONArray("data");
+                //需要入库的节点
+                List<FunctionTree> functionTreeList = new ArrayList<>();
 
                 // 构建树结构
+                Map<String, Object> tree = new HashMap<>();
+                tree.put("pid", -1);
+                tree.put("id", 0);
+                tree.put("label", "根节点");
                 List<Map<String, Object>> treeList = new ArrayList<>();
+                tree.put("children", treeList);
+                //功能树表要存的数据
+                this.buildFunctionTree(functionTreeList, tree);
+
 
                 for (int i = 0; i < dataArray.size(); i++) {
                     JSONObject data = dataArray.getJSONObject(i);
@@ -108,62 +147,77 @@ public class Software extends DigitalTwin{
                             continue;
                         }
 
-                        // 创建根节点
+                        // 每组元素的根节点
                         Map<String, Object> rootNode = new HashMap<>();
-                        rootNode.put("id", softwareJsonObject.getInteger("id"));
+                        rootNode.put("id", IdUtil.fastSimpleUUID());
                         rootNode.put("pid", 0); // 根节点的父ID为0
                         rootNode.put("label", softwareJsonObject.getString("winName"));
                         //坐标位置:"position":[-0.004166666666666667,-0.007407407407407408,1.0041666666666667,0.9703703703703703]
-                        rootNode.put("position", softwareJsonObject.getString("position"));
-                        rootNode.put("children", new ArrayList<>());
+                        //rootNode.put("position", softwareJsonObject.getString("position"));
+                        //rootNode.put("hwnd", softwareJsonObject.getString("hwnd"));
+                        rootNode.put("softName", softwareJsonObject.getString("softName"));
+                        //rootNode.put("timestamp", softwareJsonObject.getString("timestamp"));
+
+                        //功能树表要存的数据
+                        this.buildFunctionTree(functionTreeList, rootNode);
 
                         // 获取软件操作步骤（子节点）
                         JSONArray softwareStepJsonArray = pathsElement.getJSONArray("path");
                         // 创建子节点并添加到根节点的 children 列表中
-                        List<Map<String, Object>> childrenList = new ArrayList<>();
+                        Map<String, Object> previousChildNode = null; // 用于保存上一个子节点
                         for (int k = 0; k < softwareStepJsonArray.size(); k++) {
                             JSONObject stepJsonObject = softwareStepJsonArray.getJSONObject(k);
                             Map<String, Object> childNode = new HashMap<>();
-                            childNode.put("id", stepJsonObject.getInteger("id"));
-                            childNode.put("pid", stepJsonObject.get("id")); // 子节点的父ID为软件的ID
+                            childNode.put("id", IdUtil.fastSimpleUUID());
                             childNode.put("label", stepJsonObject.getString("cont"));
-                            childNode.put("type", stepJsonObject.get("type"));
-                            childNode.put("x", stepJsonObject.get("x"));
+                            childNode.put("type", stepJsonObject.get("type"));//mouseEvent、keyEvent
+                            /*childNode.put("x", stepJsonObject.get("x"));
                             childNode.put("y", stepJsonObject.get("y"));
-                            childNode.put("scrollNum", stepJsonObject.get("scrollNum"));
+                            childNode.put("scrollNum", stepJsonObject.get("scrollNum"));*/
                             childNode.put("button", stepJsonObject.get("button"));
                             childNode.put("action", stepJsonObject.get("action"));
                             childNode.put("clickType", stepJsonObject.get("clickType"));
-                            //键盘输入内容,不是标记的参数
-                            if (StrUtil.isNotEmpty(stepJsonObject.getString("keyEvent_input"))){
+                            // 键盘输入内容,不是标记的参数
+                            if (StrUtil.isNotEmpty(stepJsonObject.getString("keyEvent_input"))) {
                                 childNode.put("keyEvent_input", stepJsonObject.get("keyEvent_input"));
                             }
-                            childNode.put("timestamp", stepJsonObject.get("timestamp"));
-                            childrenList.add(childNode);
+                            //childNode.put("timestamp", stepJsonObject.get("timestamp"));
+
+                            // 将当前节点添加到上一个节点的 children 中
+                            if (previousChildNode != null) {
+                                if (!previousChildNode.containsKey("children")) {
+                                    previousChildNode.put("children", new ArrayList<>());
+                                }
+                                childNode.put("pid", previousChildNode.get("id"));//父节点id
+                                ((List<Map<String, Object>>) previousChildNode.get("children")).add(childNode);
+                                //功能树表要存的数据
+                                this.buildFunctionTree(functionTreeList, childNode);
+                            } else {
+                                //第一次添加时，将根节点的 children 列表设为空列表
+                                rootNode.put("children", new ArrayList<>());
+                                ((List<Map<String, Object>>) rootNode.get("children")).add(childNode);
+                            }
+
+                            // 更新上一个节点为当前节点
+                            previousChildNode = childNode;
                         }
 
-                        rootNode.put("children", childrenList);
                         treeList.add(rootNode);
                     }
                 }
 
                 /**
                  * 前端要的功能树结构如下
-                 * [{"children":[{"button":"Button.left","x":0.0921875,"y":0.10185185185185185,"action":"released","pid":6,"id":6,"label":"写邮件","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1748420544.196681},{"button":"Button.left","x":0.0921875,"y":0.17962962962962965,"action":"released","pid":33,"id":33,"label":"收件人输入框","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1748420560.1814533},{"button":"Button.left","x":0.10104166666666667,"y":0.4111111111111111,"action":"released","pid":50,"id":50,"label":"内容输入框","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1748420569.6604572},{"button":"Button.left","x":0.10104166666666667,"y":0.4111111111111111,"action":"released","pid":59,"id":59,"label":"发送按钮","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1748420572.436713}],"pid":0,"id":1,"label":"阿里邮箱","position":"[-0.004166666666666667,-0.007407407407407408,1.0041666666666667,0.9703703703703703]"}]
+                 * {"children":[{"hwnd":"0.0","softName":"chrome.exe","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","children":[{"button":"Button.left","x":0.7427083333333333,"y":0.33240740740740743,"action":"released","pid":76,"id":76,"label":"导出数据","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722408.0040095}],"x":0.75,"y":0.287962962962963,"action":"released","pid":74,"id":74,"label":"导出","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722406.6676462}],"x":0.296875,"y":0.23055555555555557,"action":"released","pid":72,"id":72,"label":"任务","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722402.4376647}],"x":0.396875,"y":0.17685185185185184,"action":"released","pid":70,"id":70,"label":"迭代","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722399.1125412}],"x":0.17447916666666666,"y":0.37777777777777777,"action":"released","pid":33,"id":33,"label":"MagicAgentV1.0.8","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722366.4338155}],"x":0.39791666666666664,"y":0.17685185185185184,"action":"released","pid":29,"id":29,"label":"迭代","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722361.867691}],"x":0.509375,"y":0.6388888888888888,"action":"released","pid":27,"id":27,"label":"登录","type":"mouseEvent","clickType":"single","scrollNum":0.0,"timestamp":1749722358.9694872}],"pid":-1,"id":0,"label":"用户登录 - 方舟 - Google Chrome","position":"[-0.0046875,-0.008333333333333333,1.0046875,0.9527777777777777]","timestamp":"1749722344.3990734"}],"id":-1,"label":"根节点"}
                  */
-                String functionTree = JSON.toJSONString(treeList);
+                String functionTree = JSON.toJSONString(tree);
 
-                // TODO 入时序库
-                try {
-                    tsdbPersistence.saveFunctionTree(FunctionTreeDto.builder()
-                            .entityCode(ThreadLocalUtil.getEntityCode())
-                            .logResult(responseStr)
-                            .treeJson(functionTree)
-                            .millis(System.currentTimeMillis()).build());
-                } catch (Exception e) {
-                    log.error("The entity[entityCode={}] failed to save time series data.",
-                            ThreadLocalUtil.getEntityCode());
-                }
+                //入数据表
+                this.insertFunctionTree(entityCode, functionTreeList);
+
+                log.info("functionTreeList={}", JSON.toJSON(functionTreeList));
+                log.info("functionTree={}", JSON.toJSON(functionTree));
+
             }
         } catch (Exception e) {
             log.error("generateFunctionTree entityCode={},logPath={} error={}", entityCode, logPath, e);
@@ -173,16 +227,84 @@ public class Software extends DigitalTwin{
     }
 
     /**
+     * 保存数据表
+     *
+     * @param entityCode
+     * @param functionTreeList
+     */
+    private void insertFunctionTree(String entityCode, List<FunctionTree> functionTreeList) {
+        try {
+            Map<String, Object> requestMap = Maps.newHashMap();
+            requestMap.put("propCode", "PROP_functionTree");
+            requestMap.put("dataJson", JSON.toJSON(functionTreeList));
+
+            /**
+             * 保存数据表
+             * http://192.168.6.86:8000/kl-dt-gateway/gateway/15523003548256/twin/DT_shice_1/entity/ENTITY_yinhexi/service/addDataTable
+             */
+            String url = String.format("%s/gateway/%s/twin/Software/entity/%s/service/addDataTable",
+                    SpringContextUtil.getBean(YmlPropConfig.class).getGatewayUrl(),
+                    ThreadLocalUtil.getAbilityCode(),
+                    entityCode);
+
+            String responseStr = HttpUtilities.postWithTrace(url, JSON.toJSONString(requestMap));
+            Map<String, Object> responseMap = JSON.parseObject(responseStr, Map.class);
+
+            if (!"0".equals(Convert.toStr(responseMap.get("code")))) {
+                log.error("addDataTable error [ResponseStr={}].", responseStr);
+            }
+        } catch (Exception e) {
+            log.error("addDataTable error [e={}].", e);
+        }
+
+    }
+
+    /**
+     * 功能树表要插入的数据
+     * @param functionTreeList
+     * @param tree
+     * @return
+     */
+    private void buildFunctionTree(List<FunctionTree> functionTreeList, Map<String, Object> tree) {
+        FunctionTree functionTree = FunctionTree.builder()
+                .Attr_pid(String.valueOf(tree.get("pid")))
+                .Attr_functionId(String.valueOf(tree.get("id")))
+                .Attr_name(String.valueOf(tree.get("label")))
+                .Attr_functionType("0")//类型:0-点击文字;1-点击图片,目前只有文字
+                //.Attr_functionalPath("")
+                .Attr_description("0")
+                //.Attr_icon("")
+                //.Attr_picture("")
+                //.Attr_content("")
+                .build();
+        functionTreeList.add(functionTree);
+    }
+
+    /**
      * 查询功能树
-     * @param sessionId
+     * @param entityCode
      * @return
      */
     @KLServiceDefinition(code = "getFunctionTree", name = "查询功能树", description = "查询功能树")
     @KLServiceResult(code = "result", name = "功能树", description = "功能树", dataType = "JSON")
     public JSONObject getFunctionTree(
-            @KLServiceParameter(code = "entityCode", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
+            @KLServiceParameter(code = "entityCode", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode) {
         //TODO 从时序库中根据实体code查询功能树
         JSONObject jsonObject = new JSONObject();
+        // TODO 入时序库
+        FunctionTreeDto functionTreeDto = null;
+        try {
+            functionTreeDto = tsdbPersistence.getFunctionTree(entityCode);
+        } catch (Exception e) {
+            log.error("The entity[entityCode={}] failed to save time series data.",
+                    ThreadLocalUtil.getEntityCode());
+        }
+
+        // 将 FunctionTreeDto 转换为 FastJSON 的 JSONObject
+        if (functionTreeDto != null) {
+            jsonObject = JSON.parseObject(functionTreeDto.getTreeJson());
+        }
+
         return jsonObject;
     }
 
