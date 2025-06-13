@@ -109,7 +109,8 @@ public class Software extends DigitalTwin{
 
                 // 构建树结构
                 Map<String, Object> tree = new HashMap<>();
-                tree.put("id", -1);
+                tree.put("pid", -1);
+                tree.put("id", 0);
                 tree.put("label", "根节点");
                 List<Map<String, Object>> treeList = new ArrayList<>();
                 tree.put("children", treeList);
@@ -141,7 +142,7 @@ public class Software extends DigitalTwin{
                         // 每组元素的根节点
                         Map<String, Object> rootNode = new HashMap<>();
                         rootNode.put("id", IdUtil.fastSimpleUUID());
-                        rootNode.put("pid", -1); // 根节点的父ID为0
+                        rootNode.put("pid", 0); // 根节点的父ID为0
                         rootNode.put("label", softwareJsonObject.getString("winName"));
                         //坐标位置:"position":[-0.004166666666666667,-0.007407407407407408,1.0041666666666667,0.9703703703703703]
                         rootNode.put("position", softwareJsonObject.getString("position"));
