@@ -25,7 +25,4 @@ public class FunctionTree implements Serializable {
     private String Attr_icon;
     private String Attr_picture;
     private String Attr_content;
-
-    private Date createTime;
-    private Date updateTime;
 }
