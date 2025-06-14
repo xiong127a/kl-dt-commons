@@ -2056,7 +2056,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 executeTwinEntities = twinEntities.stream()
                         .filter(digitalTwinEntity -> subscriber.getEntitySet().contains(digitalTwinEntity.getEntityCode()))
                         .toList();
-            } else if ("All".equals(subscriber.getEntitySetType())) {
+            } else if ("ALL".equalsIgnoreCase(subscriber.getEntitySetType())) {
                 executeTwinEntities = twinEntities;
             } else {
 
