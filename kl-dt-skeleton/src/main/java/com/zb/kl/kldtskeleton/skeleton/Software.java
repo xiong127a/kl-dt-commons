@@ -66,9 +66,11 @@ public class Software extends DigitalTwin{
                 log.error("The entity[entityCode={}] failed to save time series data.",
                         ThreadLocalUtil.getEntityCode());
             }
-            String lastlogResult = functionTreeDto != null ? String.valueOf(functionTreeDto.getLogResult()) : "[]";
+            //String lastlogResult = functionTreeDto != null ? String.valueOf(functionTreeDto.getLogResult()) : "[]";
+            // TODO 测试,目前还没合并树功能,旧树先传空
+            String lastlogResult = "[]";
 
-            //TODO 将日志上传到minio,算法自己下载
+            //TODO 将日志上传到minio,算法自己下载,再将logPath转换为minio地址
 
             /**
              * 调用算法(覃祥坤)接口生成功能树
@@ -77,7 +79,7 @@ public class Software extends DigitalTwin{
             String requestBody = null;
             HttpResponse response = null;
             try {
-                url = "http://192.168.18.79:8135/zb_log_merge/";
+                url = "http://192.168.1.161:8135/zb_log_merge/";
                 //logPath需要将/转义为//
                 requestBody = String.format("{\"log_list\":[\"%s\"],\"old_tree\":%s}", logPath.replace("\\", "\\\\"), lastlogResult);
                 HttpRequest httpRequest = HttpUtil.createPost(url)
@@ -115,8 +117,7 @@ public class Software extends DigitalTwin{
 
                 // 构建树结构
                 Map<String, Object> tree = new HashMap<>();
-                tree.put("pid", -1);
-                tree.put("id", 0);
+                tree.put("id", "0");
                 tree.put("label", "根节点");
                 List<Map<String, Object>> treeList = new ArrayList<>();
                 tree.put("children", treeList);
@@ -150,13 +151,13 @@ public class Software extends DigitalTwin{
                         // 每组元素的根节点
                         Map<String, Object> rootNode = new HashMap<>();
                         rootNode.put("id", IdUtil.fastSimpleUUID());
-                        rootNode.put("pid", 0); // 根节点的父ID为0
+                        rootNode.put("pid", "0");
                         rootNode.put("label", softwareJsonObject.getString("winName"));
                         //坐标位置:"position":[-0.004166666666666667,-0.007407407407407408,1.0041666666666667,0.9703703703703703]
                         //rootNode.put("position", softwareJsonObject.getString("position"));
                         //rootNode.put("hwnd", softwareJsonObject.getString("hwnd"));
                         rootNode.put("softName", softwareJsonObject.getString("softName"));
-                        //rootNode.put("timestamp", softwareJsonObject.getString("timestamp"));
+                        rootNode.put("description", softwareJsonObject.getString("description"));//描述
 
                         //功能树表要存的数据
                         this.buildFunctionTree(functionTreeList, rootNode);
@@ -170,13 +171,8 @@ public class Software extends DigitalTwin{
                             Map<String, Object> childNode = new HashMap<>();
                             childNode.put("id", IdUtil.fastSimpleUUID());
                             childNode.put("label", stepJsonObject.getString("cont"));
-                            childNode.put("type", stepJsonObject.get("type"));//mouseEvent、keyEvent
-                            /*childNode.put("x", stepJsonObject.get("x"));
-                            childNode.put("y", stepJsonObject.get("y"));
-                            childNode.put("scrollNum", stepJsonObject.get("scrollNum"));*/
-                            childNode.put("button", stepJsonObject.get("button"));
-                            childNode.put("action", stepJsonObject.get("action"));
-                            childNode.put("clickType", stepJsonObject.get("clickType"));
+                            childNode.put("functionType", "1");//类型:1-点击文字;2-点击图片
+                            childNode.put("icon", stepJsonObject.getString("icon"));
                             // 键盘输入内容,不是标记的参数
                             if (StrUtil.isNotEmpty(stepJsonObject.getString("keyEvent_input"))) {
                                 childNode.put("keyEvent_input", stepJsonObject.get("keyEvent_input"));
@@ -214,6 +210,19 @@ public class Software extends DigitalTwin{
 
                 //入数据表
                 this.insertFunctionTree(entityCode, functionTreeList);
+
+                // TODO 入时序库
+                long timestamp = System.currentTimeMillis() / 1000L; // 当前时间戳
+                try {
+                    tsdbPersistence.saveFunctionTree(FunctionTreeDto.builder()
+                            .entityCode(entityCode)
+                            .logResult(responseStr)
+                            .treeJson(functionTree)
+                            .millis(timestamp).build());
+                } catch (Exception e) {
+                    log.error("The entity[entityCode={}] failed to save time series data.",
+                            ThreadLocalUtil.getEntityCode());
+                }
 
                 log.info("functionTreeList={}", JSON.toJSON(functionTreeList));
                 log.info("functionTree={}", JSON.toJSON(functionTree));
@@ -270,7 +279,8 @@ public class Software extends DigitalTwin{
                 .Attr_pid(String.valueOf(tree.get("pid")))
                 .Attr_functionId(String.valueOf(tree.get("id")))
                 .Attr_name(String.valueOf(tree.get("label")))
-                .Attr_functionType("0")//类型:0-点击文字;1-点击图片,目前只有文字
+                .Attr_functionType("1")//类型:1-点击文字;2-点击图片
+                .Attr_description(String.valueOf(tree.get("description")))//描述
                 //.Attr_functionalPath("")
                 .Attr_description("0")
                 //.Attr_icon("")
