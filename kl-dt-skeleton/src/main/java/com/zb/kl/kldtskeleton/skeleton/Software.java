@@ -10,6 +10,7 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.google.common.collect.Maps;
+import com.zb.kl.kldtcommons.entity.MagicAgentTaskTools;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
@@ -22,6 +23,7 @@ import com.zb.kl.kldtskeleton.entity.FunctionTree;
 import com.zb.kl.kldtskeleton.resource.utils.HttpUtilities;
 import com.zb.kl.kldtskeleton.service.IMagicDeskServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.agent.toolservice.IMagicAgentUserToolsService;
+import com.zb.kl.kldtskeleton.skeleton.service.IMagicAgentTaskToolsService;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.AccessLevel;
@@ -48,6 +50,63 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
 
     private static final TSDBPersistence tsdbPersistence = SpringContextUtil.getBean(TSDBPersistence.class);
     private static final IMagicAgentUserToolsService magicAgentUserToolsService = SpringContextUtil.getBean(IMagicAgentUserToolsService.class);
+    private static final IMagicAgentTaskToolsService magicAgentTaskToolsService = SpringContextUtil.getBean(IMagicAgentTaskToolsService.class);
+
+
+    /**
+     * 对操作进行分解
+     * @param entityCode
+     */
+    @KLServiceDefinition(code = "saveTask", name = "对log日志进行分解", description = "对log日志进行分解")
+    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "JSON")
+    public APIResponse<org.json.JSONObject> saveTask(
+            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
+            @KLServiceParameter(code = "jsonParam", name = "jsonParam", dataType = "JSON", extraInfos = {"isRequired:false"},
+                    description = "{\"action\":\"key\",\"name\":\"输入SQL\",\"par\":\"input\",\"val\":\"SELECT * from m_dict\",\"dsc\":\"输入要执行的SQL\",\"timestamp\":\"2025-03-29T02:11:05.407Z\"}")
+            org.json.JSONObject jsonParam) {
+        try {
+
+            //调用山哥工具保存录制结果
+            String method = "saveRecord";
+            //jsonParam格式：{"userId":"222","category":"组合场景","name":"测试_0514","description":"测试_0514"}
+            APIResponse<org.json.JSONObject> invokeMagicDeskResponse = magicAgentUserToolsService.invokeMagicDesk(method, jsonParam);
+            if (invokeMagicDeskResponse.getCode() != APIResponse.success().getCode()){
+                return APIResponse.failure(-1, "调用MagicAgent保存工具失败");
+            }
+
+            org.json.JSONObject response = invokeMagicDeskResponse.getData();
+            MagicAgentTaskTools magicAgentTaskTools = JSON.parseObject(response.toString(), MagicAgentTaskTools.class);
+
+            APIResponse saveTaskResponse = magicAgentTaskToolsService.saveTask(magicAgentTaskTools);
+            if (saveTaskResponse.getCode() != APIResponse.success().getCode()){
+                return APIResponse.failure(-1, "保存任务失败");
+            }
+            //上传后的minio文件路径
+            String minioFilePath = String.valueOf(saveTaskResponse.getData());
+
+            /**
+             * 解析生成功能树
+             */
+            this.generateFunctionTree(entityCode, minioFilePath);
+
+            //保存后出参
+            /*{
+              "category": "\u7ec4\u5408\u573a\u666f",
+              "description": "2",
+              "filePath": "D:\\NorinWorkspace\\AIAgent\\GoldMineDemo_client\\logs\\events16.log",
+              "filename": "logs/events16.log",
+              "id": 16,
+              "name": "2",
+              "params": "[]"
+            }
+            */
+
+
+        }catch (Exception e){
+
+        }
+        return null;
+    }
 
     /**
      * 根据log日志生成功能树
@@ -58,8 +117,18 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
     @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "BOOLEAN")
     public Boolean generateFunctionTree(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
-            @KLServiceParameter(code = "logPath", name = "logPath", dataType = "STRING", extraInfos = {"isRequired: true"}) String logPath){
+            @KLServiceParameter(code = "logPath", name = "logPath", dataType = "STRING", extraInfos = {"isRequired: false"}) String logPath){
         try {
+
+
+
+            // TODO 将录制的工具存到一个软件表中，新建表
+
+            //TODO 将日志上传到minio,算法自己下载,再将logPath转换为minio地址
+            //logPath 换成minio上地址
+
+
+
             //先从时序库中查是否有旧树,有的话算法需要合并树,生成新树
             FunctionTreeDto functionTreeDto = null;
             try {
@@ -71,8 +140,6 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
             //String lastlogResult = functionTreeDto != null ? String.valueOf(functionTreeDto.getLogResult()) : "[]";
             // TODO 测试,目前还没合并树功能,旧树先传空
             String lastlogResult = "[]";
-
-            //TODO 将日志上传到minio,算法自己下载,再将logPath转换为minio地址
 
             /**
              * 调用算法(覃祥坤)接口生成功能树

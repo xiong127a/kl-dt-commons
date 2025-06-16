@@ -1,0 +1,31 @@
+package com.zb.kl.kldtskeleton.skeleton.service;
+
+
+import com.baomidou.mybatisplus.extension.service.IService;
+import com.zb.kl.kldtcommons.entity.MagicAgentTaskTools;
+import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
+import com.zb.kl.kldtskeleton.common.PageInfo;
+
+import java.util.List;
+
+/**
+ * <p>
+ * magic agent智能体工具集 服务类
+ * </p>
+ */
+public interface IMagicAgentTaskToolsService extends IService<MagicAgentTaskTools> {
+
+    Boolean checkToolExistsByEntityCodeAndToolName(String entityCode, String toolName);
+
+    /**
+     * 保存工具任务
+     * @param magicAgentTaskTools
+     * @return
+     */
+    APIResponse saveTask(MagicAgentTaskTools magicAgentTaskTools);
+
+    PageInfo<MagicAgentTaskTools> findToolsPageByEntiyCodeAndUserId(String entityCode, String userId, Long pageNo, Long pageSize);
+
+    APIResponse deleteMagicAgentTaskToolsByToolCodes(List<String> toolCodes);
+
+}
