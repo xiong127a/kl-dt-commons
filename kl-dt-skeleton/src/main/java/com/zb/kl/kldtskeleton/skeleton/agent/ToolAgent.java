@@ -38,7 +38,7 @@ import java.util.*;
 @KLConfigurationTables(definitions = {
         @KLConfigurationTable(code = "prompt", name = "提示词", description = "提示词", hidden = false, multiRow = false, order = 0, items = {
                 @KLFieldDefinition(code = "systemPrompt", name = "系统提示词", dataType = "STRING", description = "系统提示词", ordinal = 1),
-                @KLFieldDefinition(code = "userPrompt", name = "用户提示词", dataType = "STRING", description = "用户提示词", ordinal = 2)
+                @KLFieldDefinition(code = "userPrompt", name = "步骤提示词", dataType = "STRING", description = "步骤提示词", ordinal = 2)
         }),
         @KLConfigurationTable(code = "toolList", name = "工具集合", description = "当前智能体可用的工具集合", hidden = false, multiRow = false, order = 2, items = {
                 @KLFieldDefinition(code = "toolCodeArray", name = "工具编码集合", dataType = "JSON", description = "当前智能体可用的工具编码集合", ordinal = 1)
@@ -98,14 +98,12 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
 
             LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
             if (storeInfo == null) {
-                interruptExecutionReturn(eventSink, "executeTask LocalStoreInfo is null\\n", sessionId);
-                return eventSink.asFlux();
+                return interruptExecutionReturn(eventSink, "executeTask LocalStoreInfo is null\\n", sessionId);
             }
 
             LLMConfiguration llmConfiguration = llmConfigurationMapper.getConfigurationByEntityCode(storeInfo.getEntityCode());
             if (llmConfiguration == null || StringUtils.isBlank(llmConfiguration.getSettingInfo())) {
-                interruptExecutionReturn(eventSink, "executeTask llmConfiguration is null\\n", sessionId);
-                return eventSink.asFlux();
+                return interruptExecutionReturn(eventSink, "executeTask llmConfiguration is null\\n", sessionId);
             }
             DataSet settingInfo = DataSet.fromJSON(new JSONObject(llmConfiguration.getSettingInfo()));
 
@@ -127,8 +125,7 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
             return eventSink.asFlux();
         } catch (Exception e) {
             log.error("组装工具信息、记忆信息失败", e);
-            interruptExecutionReturn(eventSink, "组装工具信息、记忆信息失败\\n", sessionId);
-            return eventSink.asFlux();
+            return interruptExecutionReturn(eventSink, "组装工具信息、记忆信息失败\\n", sessionId);
         }
     }
 
@@ -170,14 +167,12 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
 
             LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
             if (storeInfo == null) {
-                interruptExecutionReturn(eventSink, "executeTask LocalStoreInfo is null\\n", sessionId);
-                return eventSink.asFlux();
+                return interruptExecutionReturn(eventSink, "executeTask LocalStoreInfo is null\\n", sessionId);
             }
 
             LLMConfiguration llmConfiguration = llmConfigurationMapper.getConfigurationByEntityCode(storeInfo.getEntityCode());
             if (llmConfiguration == null || StringUtils.isBlank(llmConfiguration.getSettingInfo())) {
-                interruptExecutionReturn(eventSink, "executeTask llmConfiguration is null\\n", sessionId);
-                return eventSink.asFlux();
+                return interruptExecutionReturn(eventSink, "executeTask llmConfiguration is null\\n", sessionId);
             }
             DataSet settingInfo = DataSet.fromJSON(new JSONObject(llmConfiguration.getSettingInfo()));
 
@@ -195,8 +190,7 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
             return eventSink.asFlux();
         } catch (Exception e) {
             log.error("组装工具信息、记忆信息失败", e);
-            interruptExecutionReturn(eventSink, "组装工具信息、记忆信息失败\\n", sessionId);
-            return eventSink.asFlux();
+            return interruptExecutionReturn(eventSink, "组装工具信息、记忆信息失败\\n", sessionId);
         }
     }
 

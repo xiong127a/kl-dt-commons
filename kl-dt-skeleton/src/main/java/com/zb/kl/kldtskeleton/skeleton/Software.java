@@ -9,8 +9,6 @@ import cn.hutool.http.HttpUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Maps;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
@@ -22,6 +20,7 @@ import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
 import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import com.zb.kl.kldtskeleton.entity.FunctionTree;
 import com.zb.kl.kldtskeleton.resource.utils.HttpUtilities;
+import com.zb.kl.kldtskeleton.service.IMagicDeskServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.agent.toolservice.IMagicAgentUserToolsService;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
@@ -30,7 +29,10 @@ import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * @date 2025/6/9 17:55
@@ -42,7 +44,7 @@ import java.util.*;
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @KLDigitalTwin(code = "Software", name = "软件", description = "软件")
-public class Software extends DigitalTwin{
+public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
 
     private static final TSDBPersistence tsdbPersistence = SpringContextUtil.getBean(TSDBPersistence.class);
     private static final IMagicAgentUserToolsService magicAgentUserToolsService = SpringContextUtil.getBean(IMagicAgentUserToolsService.class);
@@ -326,6 +328,7 @@ public class Software extends DigitalTwin{
      */
     @KLServiceDefinition(code = "invokeMagicDesk", name = "调用MagicDesk服务的入口方法", description = "调用MagicDesk服务的入口方法,包含:开始录制、暂停录制、设置参数、恢复录制、停止录制")
     @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
+    @Override
     public APIResponse<org.json.JSONObject> invokeMagicDesk(
             @KLServiceParameter(code = "method", name = "method", dataType = "STRING", extraInfos = {"isRequired: true"}) String method,
             @KLServiceParameter(code = "jsonParam", name = "jsonParam", dataType = "JSON", extraInfos = {"isRequired:false"},

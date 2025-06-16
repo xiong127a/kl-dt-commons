@@ -127,9 +127,11 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
     void updateMemory(String role, String content, Map<String, Object> otherArgs) {
     }
 
-    @KLServiceDefinition(code = "recallData", name = "召回数据并具重排序", description = "召回数据并具重排序")
+    @KLServiceDefinition(code = "recallData", name = "召回数据并具重排序", description = "从与当前智能体建立了关系的知识实体集合中，召回数据并具重排序")
     @KLServiceResult(code = "result", name = "mcp配置信息", description = "mcp配置信息", dataType = "STRING_ARRAY")
-    public List<String> recallData(@KLServiceParameter(code = "input", name = "用户输入", description = "用户输入", dataType = "STRING") String input) {
+    public List<String> recallData(@KLServiceParameter(code = "input", name = "用户输入", description = "用户输入", dataType = "STRING") String input,
+                                   @KLServiceParameter(code = "knowledgeBase", name = "知识库", description = "知识库", dataType = "STRING", extraInfos = {"isRequired: false"}) String knowledgeBase,
+                                   @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING") String userId) {
         List<String> result = new ArrayList<>();
         try {
             DigitalTwin knowledgeTwin = DigitalTwinManager.getInstance().getEntity(DT_KNOWLEDGE_CODE);
@@ -152,9 +154,13 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
             // 检索类型：1-全文检索；2-向量检索；4-混合检索
             kvCollection.put("retrievalType", new BasicInteger(2));
             // 知识库名称
-            kvCollection.put("knowledge_base", new BasicString("knowledge_base_code"));
+            kvCollection.put("knowledge_base", knowledgeBase != null ? new BasicString(knowledgeBase) :new BasicString("knowledge_base_code"));
             // 检索关键字
             kvCollection.put("chunk", new BasicString(input));
+
+            KVCollection getAspectValuesKV = new KVCollection();
+            getAspectValuesKV.put("propertyName", new BasicString("PROP_KnowledgeBase"));
+            getAspectValuesKV.put("aspectPropertyNames", new BasicString("Attr_code"));
 
             LocalStoreInfo.LocalStoreInfoBuilder infoBuilder = LocalStoreInfo.builder()
                     .abilityCode(ThreadLocalUtil.getAbilityCode())
@@ -164,7 +170,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
                 String relationEntityCode = relatedEntities.get(i).getRelationEntityCode();
 
                 try (DigitalEntityReserver ignore = new DigitalEntityReserver(infoBuilder.entityCode(relationEntityCode).build())) {
-
+                    // 请求知识实体召回服务
                     DataSet dataSet = (DataSet) knowledgeTwin.executeService(SERV_RECALL_DATA, kvCollection);
                     IBasicType<?,  BasicArray<BasicString>> iBasicType = dataSet.getFirstRow().get("result");
                     result.addAll((List<String>)iBasicType.getValue());
@@ -518,14 +524,12 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
 
             LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
             if (storeInfo == null) {
-                interruptExecutionReturn(eventSink, "executeTask LocalStoreInfo is null\\n", sessionId);
-                return eventSink.asFlux();
+                return interruptExecutionReturn(eventSink, "executeTask LocalStoreInfo is null\\n", sessionId);
             }
 
             LLMConfiguration llmConfiguration = llmConfigurationMapper.getConfigurationByEntityCode(storeInfo.getEntityCode());
             if (llmConfiguration == null || StringUtils.isBlank(llmConfiguration.getSettingInfo())) {
-                interruptExecutionReturn(eventSink, "executeTask llmConfiguration is null\\n", sessionId);
-                return eventSink.asFlux();
+                return interruptExecutionReturn(eventSink, "executeTask llmConfiguration is null\\n", sessionId);
             }
 
             // 获取缓存中的记忆
@@ -566,22 +570,24 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
             return eventSink.asFlux();
         } catch (Exception e) {
             log.error("组装工具信息、记忆信息失败", e);
-            interruptExecutionReturn(eventSink, "组装工具信息、记忆信息失败\\n", sessionId);
-            return eventSink.asFlux();
+            return interruptExecutionReturn(eventSink, "组装工具信息、记忆信息失败\\n", sessionId);
         }
     }
 
-    public void interruptExecutionReturn(Sinks.Many<String> sink, String msg, String sessionId) {
+    public Flux<String> interruptExecutionReturn(Sinks.Many<String> sink, String msg, String sessionId) {
         setAgentState(AgentState.IDLE);
         String threadId = this.sessioThreadMap.remove(sessionId);
         if (null != threadId) {
             this.threadCancelMap.remove(threadId);
         }
+        log.warn("任务处理中断结束，智能体置为空闲状态。");
         if (null != sink) {
             sink.tryEmitNext(msg);
             sink.tryEmitComplete();
+            return sink.asFlux();
         }
-        log.warn("任务处理中断结束，智能体置为空闲状态。");
+
+        return null;
     }
 
     Object run(DataSet settingInfo, QASingle qaSingle) {

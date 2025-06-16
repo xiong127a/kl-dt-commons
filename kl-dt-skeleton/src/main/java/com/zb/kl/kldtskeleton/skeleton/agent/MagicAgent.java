@@ -18,6 +18,7 @@ import com.zb.kl.kldtskeleton.aitools.utils.MagicAgentToolUtils;
 import com.zb.kl.kldtskeleton.common.PageInfo;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.mapper.MagicAgentUserToolsMapper;
+import com.zb.kl.kldtskeleton.service.IMagicDeskServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.agent.toolservice.IMagicAgentUserToolsService;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import io.modelcontextprotocol.spec.McpSchema;
@@ -40,7 +41,7 @@ import java.util.*;
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @KLDigitalTwin(code = "MagicAgent", name = "MagicAgent", description = "MagicAgent")
-public class MagicAgent extends ToolAgent {
+public class MagicAgent extends ToolAgent implements IMagicDeskServiceProvider {
 
     private static final String STATUS = "status";
     private static final String MESSAGE = "message";
@@ -187,6 +188,7 @@ public class MagicAgent extends ToolAgent {
      */
     @KLServiceDefinition(code = "invokeMagicDesk", name = "调用MagicDesk服务的入口方法", description = "调用MagicDesk服务的入口方法,包含:开始录制、暂停录制、设置参数、恢复录制、停止录制")
     @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
+    @Override
     public APIResponse<JSONObject> invokeMagicDesk(
             @KLServiceParameter(code = "method", name = "method", dataType = "STRING", extraInfos = {"isRequired: true"}) String method,
             @KLServiceParameter(code = "jsonParam", name = "jsonParam", dataType = "JSON", extraInfos = {"isRequired:false"},
