@@ -18,6 +18,8 @@ import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
 import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtppp.entity.dto.FunctionTreeDto;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
+import com.zb.kl.kldtskeleton.aitools.utils.MagicAgentToolUtils;
+import com.zb.kl.kldtskeleton.common.PageInfo;
 import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import com.zb.kl.kldtskeleton.entity.FunctionTree;
 import com.zb.kl.kldtskeleton.resource.utils.HttpUtilities;
@@ -26,12 +28,16 @@ import com.zb.kl.kldtskeleton.skeleton.agent.toolservice.IMagicAgentUserToolsSer
 import com.zb.kl.kldtskeleton.skeleton.service.IMagicAgentTaskToolsService;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
+import com.zb.kl.kldtskeleton.utils.ThreadPoolUtil;
 import lombok.AccessLevel;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadPoolExecutor;
 
 /**
  * @date 2025/6/9 17:55
@@ -48,7 +54,20 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
     private static final TSDBPersistence tsdbPersistence = SpringContextUtil.getBean(TSDBPersistence.class);
     private static final IMagicAgentUserToolsService magicAgentUserToolsService = SpringContextUtil.getBean(IMagicAgentUserToolsService.class);
     private static final IMagicAgentTaskToolsService magicAgentTaskToolsService = SpringContextUtil.getBean(IMagicAgentTaskToolsService.class);
+    // 在类中定义一个线程池
+    private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool();
 
+    @KLServiceDefinition(code = "findTasksPageByEntiyCodeAndUserId", name = "通过实体code和用户id查询任务列表，分页", description = "通过实体code和用户id查询任务列表，分页")
+    @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
+    public APIResponse<PageInfo<MagicAgentTaskTools>> findTasksPageByEntiyCodeAndUserId(
+            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
+            @KLServiceParameter(code = "userId", name = "userId", dataType = "STRING", extraInfos = {"isRequired: true"}) String userId,
+            @KLServiceParameter(code = "pageNo", name = "pageNo", dataType = "LONG", extraInfos = {"isRequired: true"}) Long pageNo,
+            @KLServiceParameter(code = "pageSize", name = "pageSize", dataType = "LONG", extraInfos = {"isRequired: true"}) Long pageSize
+    ) throws Exception {
+        log.info("MagicAgent.findToolsPageByEntiyCodeAndUserId入参为:entityCode={},userId={},pageNo={},pageSize={}", entityCode, userId, pageNo, pageSize);
+        return APIResponse.success(magicAgentTaskToolsService.findTasksPageByEntiyCodeAndUserId(entityCode, userId, pageNo, pageSize));
+    }
 
     /**
      * 对操作进行分解
@@ -96,31 +115,43 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
             //上传后的minio文件路径
             String minioFilePath = String.valueOf(saveTaskResponse.getData());
 
-            /**
-             * 解析生成功能树
-             */
-            APIResponse generateFunctionTreeRes = this.generateFunctionTree(entityCode, minioFilePath);
-            if (generateFunctionTreeRes.getCode() != APIResponse.success().getCode()){
-                return generateFunctionTreeRes;
-            }
-
-            //保存后出参
-            /*{
-              "category": "\u7ec4\u5408\u573a\u666f",
-              "description": "2",
-              "filePath": "D:\\NorinWorkspace\\AIAgent\\GoldMineDemo_client\\logs\\events16.log",
-              "filename": "logs/events16.log",
-              "id": 16,
-              "name": "2",
-              "params": "[]"
-            }
-            */
-
+            // 提交任务到线程池
+            poolExecutor.submit(() -> {
+                try {
+                    // 解析生成功能树
+                    APIResponse generateFunctionTreeRes = this.generateFunctionTree(entityCode, minioFilePath);
+                    if (generateFunctionTreeRes.getCode() != APIResponse.success().getCode()) {
+                        // 处理异常情况
+                        log.error("生成功能树失败");
+                        // 更新 task_status 字段为 3-失败
+                        magicAgentTaskTools.setTaskState("3");
+                    } else {
+                        // 更新 task_status 字段为 2-已完成
+                        magicAgentTaskTools.setTaskState("2");
+                    }
+                    magicAgentTaskToolsService.updateTaskStatus(magicAgentTaskTools);
+                } catch (Exception e) {
+                    log.error("执行任务时发生异常", e);
+                    // 更新 task_status 字段为 3-失败
+                    magicAgentTaskTools.setTaskState("3");
+                    magicAgentTaskToolsService.updateTaskStatus(magicAgentTaskTools);
+                }
+            });
 
         }catch (Exception e){
-
+            return APIResponse.failure(-1, String.format("saveTask异常,e=%s", e));
         }
         return APIResponse.success("保存任务成功！");
+    }
+
+    @KLServiceDefinition(code = "deleteTaskById", name = "通过id删除任务", description = "通过id删除任务")
+    @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
+    public APIResponse<String> deleteTaskById(
+            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
+            @KLServiceParameter(code = "idList", name = "id集合", dataType = "STRING_ARRAY", extraInfos = {"isRequired: true"}) List<String> idList
+    ) throws Exception {
+        log.info("Software.deleteTaskById入参为:entityCode={},idList={}", entityCode, idList);
+        return magicAgentTaskToolsService.deleteTaskByIds(entityCode, idList);
     }
 
     /**
@@ -134,16 +165,6 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
             @KLServiceParameter(code = "logPath", name = "logPath", dataType = "STRING", extraInfos = {"isRequired: false"}) String logPath){
         try {
-
-
-
-            // TODO 将录制的工具存到一个软件表中，新建表
-
-            //TODO 将日志上传到minio,算法自己下载,再将logPath转换为minio地址
-            //logPath 换成minio上地址
-
-
-
             //先从时序库中查是否有旧树,有的话算法需要合并树,生成新树
             FunctionTreeDto functionTreeDto = null;
             try {
@@ -460,6 +481,23 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
         log.info("Software.invokeMagicDesk的请求参数为:method={},jsonParam={}", method, jsonParam);
         APIResponse<org.json.JSONObject> jsonObjectAPIResponse = magicAgentUserToolsService.invokeMagicDesk(method, jsonParam);
         return jsonObjectAPIResponse;
+    }
+
+    /**
+     * 执行MagicTool
+     * @param toolId
+     * @param params
+     * {"toolId":"36","params":[{"par":"param_3230cb5a","val":"2025-04-21.txt","name":"选择的文件","action":"mouse","dsc":"选择的文件"},{"par":"param_c80a28eb","val":"1323@12.com","name":"收件人邮箱","action":"key","dsc":"收件人邮箱"}]}
+     * @return
+     * @throws Exception
+     */
+    @KLServiceDefinition(code = "executeMagicTool", name = "执行MagicTool", description = "执行MagicTool")
+    @KLServiceResult(code = "result", name = "执行结果:true or false", description = "true", dataType = "BOOLEAN")
+    public APIResponse<org.json.JSONObject> executeMagicTool(
+            @KLServiceParameter(code = "toolId", name = "toolId", description = "36", dataType = "JSON", extraInfos = {"isRequired: true"}) String toolId,
+            @KLServiceParameter(code = "params", name = "执行参数", description = "[{\"par\":\"param_3230cb5a\",\"val\":\"2025-04-21.txt\",\"name\":\"选择的文件\",\"action\":\"mouse\",\"dsc\":\"选择的文件\"},{\"par\":\"param_c80a28eb\",\"val\":\"1323@12.com\",\"name\":\"收件人邮箱\",\"action\":\"key\",\"dsc\":\"收件人邮箱\"}]", dataType = "JSON", extraInfos = {"isRequired: true"}) org.json.JSONObject params
+    ) throws Exception {
+        return magicAgentUserToolsService.executeMagicTool(toolId, params);
     }
 
 }
