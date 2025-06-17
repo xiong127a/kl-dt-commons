@@ -11,7 +11,6 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.google.common.collect.Maps;
 import com.zb.kl.kldtcommons.entity.MagicAgentTaskTools;
-import com.zb.kl.kldtcommons.entity.vo.MagicAgentUserToolsVo;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
@@ -24,7 +23,6 @@ import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import com.zb.kl.kldtskeleton.entity.FunctionTree;
 import com.zb.kl.kldtskeleton.resource.utils.HttpUtilities;
 import com.zb.kl.kldtskeleton.service.IMagicDeskServiceProvider;
-import com.zb.kl.kldtskeleton.skeleton.agent.MagicAgent;
 import com.zb.kl.kldtskeleton.skeleton.agent.toolservice.IMagicAgentUserToolsService;
 import com.zb.kl.kldtskeleton.skeleton.service.IMagicAgentTaskToolsService;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
@@ -136,6 +134,16 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
 
         }
         return APIResponse.success("保存任务成功！");
+    }
+
+    @KLServiceDefinition(code = "deleteTaskById", name = "通过id删除任务", description = "通过id删除任务，分页")
+    @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
+    public APIResponse<String> deleteTaskById(
+            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
+            @KLServiceParameter(code = "idList", name = "id集合", dataType = "Array", extraInfos = {"isRequired: true"}) List<String> idList
+    ) throws Exception {
+        log.info("Software.deleteTaskById入参为:entityCode={},idList={}", entityCode, idList);
+        return magicAgentTaskToolsService.deleteTaskByIds(entityCode, idList);
     }
 
     /**

@@ -23,7 +23,7 @@ public interface MagicAgentTaskToolsMapper extends BaseMapper<MagicAgentTaskTool
      */
     List<MagicAgentTaskTools> selectByEntityCodeAndUserId(@Param("entityCode") String entityCode, @Param("userId") String userId);
 
-    void deleteByToolCodes(@Param("toolCodes") List<String> toolCodes);
+    void deleteByIds(@Param("idList") List<String> idList);
 
     // 新增方法
     void updateByToolCode(MagicAgentTaskTools vo);
