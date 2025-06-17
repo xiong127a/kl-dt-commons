@@ -117,21 +117,8 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
                 return generateFunctionTreeRes;
             }
 
-            //保存后出参
-            /*{
-              "category": "\u7ec4\u5408\u573a\u666f",
-              "description": "2",
-              "filePath": "D:\\NorinWorkspace\\AIAgent\\GoldMineDemo_client\\logs\\events16.log",
-              "filename": "logs/events16.log",
-              "id": 16,
-              "name": "2",
-              "params": "[]"
-            }
-            */
-
-
         }catch (Exception e){
-
+            return APIResponse.failure(-1, String.format("saveTask异常,e=%s", e));
         }
         return APIResponse.success("保存任务成功！");
     }
@@ -157,16 +144,6 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
             @KLServiceParameter(code = "logPath", name = "logPath", dataType = "STRING", extraInfos = {"isRequired: false"}) String logPath){
         try {
-
-
-
-            // TODO 将录制的工具存到一个软件表中，新建表
-
-            //TODO 将日志上传到minio,算法自己下载,再将logPath转换为minio地址
-            //logPath 换成minio上地址
-
-
-
             //先从时序库中查是否有旧树,有的话算法需要合并树,生成新树
             FunctionTreeDto functionTreeDto = null;
             try {
