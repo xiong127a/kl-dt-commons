@@ -27,4 +27,6 @@ public interface IMagicAgentTaskToolsService extends IService<MagicAgentTaskTool
     PageInfo<MagicAgentTaskTools> findTasksPageByEntiyCodeAndUserId(String entityCode, String userId, Long pageNo, Long pageSize);
 
     APIResponse<String> deleteTaskByIds(String entityCode, List<String> idList);
+
+    Boolean updateTaskStatus(MagicAgentTaskTools magicAgentTaskTools);
 }

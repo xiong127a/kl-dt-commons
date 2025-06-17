@@ -27,12 +27,16 @@ import com.zb.kl.kldtskeleton.skeleton.agent.toolservice.IMagicAgentUserToolsSer
 import com.zb.kl.kldtskeleton.skeleton.service.IMagicAgentTaskToolsService;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
+import com.zb.kl.kldtskeleton.utils.ThreadPoolUtil;
 import lombok.AccessLevel;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadPoolExecutor;
 
 /**
  * @date 2025/6/9 17:55
@@ -49,7 +53,8 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
     private static final TSDBPersistence tsdbPersistence = SpringContextUtil.getBean(TSDBPersistence.class);
     private static final IMagicAgentUserToolsService magicAgentUserToolsService = SpringContextUtil.getBean(IMagicAgentUserToolsService.class);
     private static final IMagicAgentTaskToolsService magicAgentTaskToolsService = SpringContextUtil.getBean(IMagicAgentTaskToolsService.class);
-
+    // 在类中定义一个线程池
+    private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool();
 
     @KLServiceDefinition(code = "findTasksPageByEntiyCodeAndUserId", name = "通过实体code和用户id查询任务列表，分页", description = "通过实体code和用户id查询任务列表，分页")
     @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
@@ -109,13 +114,28 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
             //上传后的minio文件路径
             String minioFilePath = String.valueOf(saveTaskResponse.getData());
 
-            /**
-             * 解析生成功能树
-             */
-            APIResponse generateFunctionTreeRes = this.generateFunctionTree(entityCode, minioFilePath);
-            if (generateFunctionTreeRes.getCode() != APIResponse.success().getCode()){
-                return generateFunctionTreeRes;
-            }
+            // 提交任务到线程池
+            poolExecutor.submit(() -> {
+                try {
+                    // 解析生成功能树
+                    APIResponse generateFunctionTreeRes = this.generateFunctionTree(entityCode, minioFilePath);
+                    if (generateFunctionTreeRes.getCode() != APIResponse.success().getCode()) {
+                        // 处理异常情况
+                        log.error("生成功能树失败");
+                        // 更新 task_status 字段为 3-失败
+                        magicAgentTaskTools.setTaskState("3");
+                    } else {
+                        // 更新 task_status 字段为 2-已完成
+                        magicAgentTaskTools.setTaskState("2");
+                    }
+                    magicAgentTaskToolsService.updateTaskStatus(magicAgentTaskTools);
+                } catch (Exception e) {
+                    log.error("执行任务时发生异常", e);
+                    // 更新 task_status 字段为 3-失败
+                    magicAgentTaskTools.setTaskState("3");
+                    magicAgentTaskToolsService.updateTaskStatus(magicAgentTaskTools);
+                }
+            });
 
         }catch (Exception e){
             return APIResponse.failure(-1, String.format("saveTask异常,e=%s", e));
