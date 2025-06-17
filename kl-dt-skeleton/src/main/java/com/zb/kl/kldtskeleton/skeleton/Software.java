@@ -56,7 +56,7 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
      */
     @KLServiceDefinition(code = "saveTask", name = "对log日志进行分解", description = "对log日志进行分解")
     @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "JSON")
-    public APIResponse<org.json.JSONObject> saveTask(
+    public APIResponse<String> saveTask(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
             @KLServiceParameter(code = "jsonParam", name = "jsonParam", dataType = "JSON", extraInfos = {"isRequired:false"},
                     description = "{\"action\":\"key\",\"name\":\"输入SQL\",\"par\":\"input\",\"val\":\"SELECT * from m_dict\",\"dsc\":\"输入要执行的SQL\",\"timestamp\":\"2025-03-29T02:11:05.407Z\"}")
@@ -99,7 +99,10 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
             /**
              * 解析生成功能树
              */
-            this.generateFunctionTree(entityCode, minioFilePath);
+            APIResponse generateFunctionTreeRes = this.generateFunctionTree(entityCode, minioFilePath);
+            if (generateFunctionTreeRes.getCode() != APIResponse.success().getCode()){
+                return generateFunctionTreeRes;
+            }
 
             //保存后出参
             /*{
@@ -117,7 +120,7 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
         }catch (Exception e){
 
         }
-        return null;
+        return APIResponse.success("保存任务成功！");
     }
 
     /**
@@ -127,7 +130,7 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
      */
     @KLServiceDefinition(code = "generateFunctionTree", name = "生成功能树", description = "生成功能树")
     @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "BOOLEAN")
-    public Boolean generateFunctionTree(
+    public APIResponse<String> generateFunctionTree(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
             @KLServiceParameter(code = "logPath", name = "logPath", dataType = "STRING", extraInfos = {"isRequired: false"}) String logPath){
         try {
@@ -169,12 +172,12 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
                 response = httpRequest.execute();
             } catch (Exception e) {
                 log.error("调用算法接口失败,url:{},requestBody:{},response:{}", url, requestBody, response);
-                return false;
+                return APIResponse.failure(-1, String.format("调用算法接口失败,原因%s", response));
             }
 
             if (response.getStatus() != 200){
                 log.error("调用算法接口失败,url:{},requestBody:{},response:{}", url, requestBody, response);
-                return false;
+                return APIResponse.failure(-1, String.format("调用算法接口失败,原因%s", response));
             }
 
             // 获取响应内容
@@ -311,9 +314,10 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
             }
         } catch (Exception e) {
             log.error("generateFunctionTree entityCode={},logPath={} error={}", entityCode, logPath, e);
+            return APIResponse.failure(-1, String.format("generateFunctionTree异常,原因=%s", e));
         }
 
-        return true;
+        return APIResponse.success(String.format("生成功能树成功！"));
     }
 
     /**
