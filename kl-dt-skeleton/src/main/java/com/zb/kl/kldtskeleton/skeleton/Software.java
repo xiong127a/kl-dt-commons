@@ -495,7 +495,7 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
     @KLServiceResult(code = "result", name = "执行结果:true or false", description = "true", dataType = "BOOLEAN")
     public APIResponse<org.json.JSONObject> executeMagicTool(
             @KLServiceParameter(code = "toolId", name = "toolId", description = "36", dataType = "JSON", extraInfos = {"isRequired: true"}) String toolId,
-            @KLServiceParameter(code = "params", name = "执行参数", description = "[{\"par\":\"param_3230cb5a\",\"val\":\"2025-04-21.txt\",\"name\":\"选择的文件\",\"action\":\"mouse\",\"dsc\":\"选择的文件\"},{\"par\":\"param_c80a28eb\",\"val\":\"1323@12.com\",\"name\":\"收件人邮箱\",\"action\":\"key\",\"dsc\":\"收件人邮箱\"}]", dataType = "JSON", extraInfos = {"isRequired: true"}) org.json.JSONObject params
+            @KLServiceParameter(code = "params", name = "执行参数", description = "[{\"par\":\"param_3230cb5a\",\"val\":\"2025-04-21.txt\",\"name\":\"选择的文件\",\"action\":\"mouse\",\"dsc\":\"选择的文件\"},{\"par\":\"param_c80a28eb\",\"val\":\"1323@12.com\",\"name\":\"收件人邮箱\",\"action\":\"key\",\"dsc\":\"收件人邮箱\"}]", dataType = "JSON_ARRAY", extraInfos = {"isRequired: true"}) org.json.JSONObject params
     ) throws Exception {
         return magicAgentUserToolsService.executeMagicTool(toolId, params);
     }
