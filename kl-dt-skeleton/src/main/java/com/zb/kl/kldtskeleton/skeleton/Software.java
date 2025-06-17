@@ -55,7 +55,7 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
      * @param entityCode
      */
     @KLServiceDefinition(code = "saveTask", name = "对log日志进行分解", description = "对log日志进行分解")
-    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "JSON")
+    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "APIResponse")
     public APIResponse<String> saveTask(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
             @KLServiceParameter(code = "jsonParam", name = "jsonParam", dataType = "JSON", extraInfos = {"isRequired:false"},
@@ -386,7 +386,6 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
             @KLServiceParameter(code = "entityCode", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode) {
         //TODO 从时序库中根据实体code查询功能树
         JSONObject jsonObject = new JSONObject();
-        // TODO 入时序库
         FunctionTreeDto functionTreeDto = null;
         try {
             functionTreeDto = tsdbPersistence.getFunctionTree(entityCode);
@@ -401,6 +400,47 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
         }
 
         return jsonObject;
+    }
+
+    /**
+     * 更新功能树
+     * 因为用的是时序库,更新即在库中再插入一条新数据,查询时查最新的数据
+     * @param entityCode
+     * @return
+     */
+    @KLServiceDefinition(code = "updateFunctionTree", name = "更新功能树", description = "更新功能树")
+    @KLServiceResult(code = "result", name = "结果", description = "结果", dataType = "APIResponse")
+    public APIResponse updateFunctionTree(
+            @KLServiceParameter(code = "entityCode", name = "实体code", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityCode,
+            @KLServiceParameter(code = "treeJson", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String treeJson) {
+        FunctionTreeDto functionTreeDto = null;
+        try {
+            functionTreeDto = tsdbPersistence.getFunctionTree(entityCode);
+        } catch (Exception e) {
+            log.error("The entity[entityCode={}] failed to save time series data.",
+                    ThreadLocalUtil.getEntityCode());
+        }
+
+        //算法解析的结果
+        String logResult = "";
+        if (functionTreeDto != null) {
+            logResult = functionTreeDto.getLogResult();
+        }
+
+        //入时序库
+        long timestamp = System.currentTimeMillis() / 1000L; // 当前时间戳
+        try {
+            tsdbPersistence.saveFunctionTree(FunctionTreeDto.builder()
+                    .entityCode(entityCode)
+                    .logResult(logResult)
+                    .treeJson(treeJson)
+                    .millis(timestamp).build());
+        } catch (Exception e) {
+            log.error("The entity[entityCode={}] failed to save time series data.",
+                    ThreadLocalUtil.getEntityCode());
+        }
+
+        return APIResponse.success("更新树成功！");
     }
 
     /**
