@@ -481,13 +481,20 @@ public class DataTableModel extends BaseAspectModel {
             for(int size = list.size(), i = 0; i < size; i++){
                 JSONObject jsonObject = list.get(i);
 
-                String id = null;
-                if(jsonObject.has("id") && !jsonObject.isNull("id")){
-                    id = jsonObject.getString("id");
+                String idKey = null;
+                String idValue = null;
+                if(jsonObject.has("idKey") && !jsonObject.isNull("idKey")){
+                    idKey = jsonObject.getString("idKey");
+                }
+                if(jsonObject.has("idValue") && !jsonObject.isNull("idValue")){
+                    idValue = jsonObject.getString("idValue");
                 }
                 // 列表值
                 List<Object> values = new ArrayList<>();
-                if(id != null && !id.isEmpty()){
+                if(idKey != null && !idKey.isEmpty()){
+                    if(idValue == null || idValue.isEmpty()){
+                        throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "idValue is null");
+                    }
                     columns.append("UPDATE ").append(tableName).append(" SET ");
                 }else{
                     columns.append("INSERT INTO ").append(tableName).append(" (ID, ABILITY_CODE, TWIN_CODE, ENTITY_CODE, CODE, NAME, DESCRIPTION, CREATE_TIME, UPDATE_Time, ");
@@ -504,7 +511,7 @@ public class DataTableModel extends BaseAspectModel {
                         continue;
                     }
                     columns.append(code);
-                    if(id != null && !id.isEmpty()){
+                    if(idKey != null && !idKey.isEmpty()){
                         columns.append(" = ?,");
                     }else {
                         // 字段列名
@@ -512,10 +519,10 @@ public class DataTableModel extends BaseAspectModel {
                     }
                     values.add(value.getValue());
                 }
-                if(id != null && !id.isEmpty()){
-                    columns.append(" UPDATE_Time = ? WHERE ID = ? ");
+                if(idKey != null && !idKey.isEmpty()){
+                    columns.append(" UPDATE_Time = ? WHERE "+idKey+" = ? ");
                     values.add(dateTime);
-                    values.add(id);
+                    values.add(idValue);
                 }else {
                     addSql(columns, values.size());
                 }
@@ -565,7 +572,7 @@ public class DataTableModel extends BaseAspectModel {
         return true;
     }
 
-    public boolean dataTableDelete(String id) throws Exception {
+    public boolean dataTableDelete(String field, String value) throws Exception {
         LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
         if(storeInfo == null){
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "dataTableDelete LocalStoreInfo is null");
@@ -573,8 +580,8 @@ public class DataTableModel extends BaseAspectModel {
         // 表名
         String tableName = getTableName();
         // 构建查询语句
-        String sql = "delete from "+ tableName + " where id = ?";
-        return KLJdbc.update(KLJdbc.currentUse(), sql, id) > 0;
+        String sql = "delete from "+ tableName + " where "+field+" = ?";
+        return KLJdbc.update(KLJdbc.currentUse(), sql, value) > 0;
     }
 
     @KLServiceDefinition(code = "dataDelete", name = "数据删除", description = "数据删除")

@@ -4170,7 +4170,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @KLServiceResult(code = "result", name = "返回结果", description = "true: 成功，false: 失败", dataType = "Boolean")
     public Boolean dataTableDelete(
             @KLServiceParameter(code = "propCode", name = "孪生体属性code", description = "孪生体属性code", dataType = "String", extraInfos = {"isRequired:true"}) String propCode,
-            @KLServiceParameter(code = "id", name = "数据表id", description = "数据表id", dataType = "String", extraInfos = {"isRequired:true"}) String id
+            @KLServiceParameter(code = "field", name = "数据表字段", description = "数据表字段", dataType = "String", extraInfos = {"isRequired:true"}) String field,
+            @KLServiceParameter(code = "value", name = "字段值", description = "字段值", dataType = "String", extraInfos = {"isRequired:true"}) String value
     ) throws Exception {
         BaseAspectModel dataTableModel = propName2AspectCollection.get(propCode);
         if (dataTableModel == null) {
@@ -4179,7 +4180,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         if (!"数据表".equals(dataTableModel.getBaseModelDef().getCategory())) {
             throw CommonException.error(String.format("Twin[twinCode=%s] this Model[propCode=%s] not DataTableModel", getCode(), propCode));
         }
-        return ((DataTableModel) dataTableModel).dataTableDelete(id);
+        return ((DataTableModel) dataTableModel).dataTableDelete(field, value);
     }
 
     @KLServiceDefinition(code = "dataDetails", name = "数据详情", description = "数据详情")
