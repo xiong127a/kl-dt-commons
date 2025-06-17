@@ -144,11 +144,11 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
         return APIResponse.success("保存任务成功！");
     }
 
-    @KLServiceDefinition(code = "deleteTaskById", name = "通过id删除任务", description = "通过id删除任务，分页")
+    @KLServiceDefinition(code = "deleteTaskById", name = "通过id删除任务", description = "通过id删除任务")
     @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
     public APIResponse<String> deleteTaskById(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
-            @KLServiceParameter(code = "idList", name = "id集合", dataType = "ARRAY", extraInfos = {"isRequired: true"}) List<String> idList
+            @KLServiceParameter(code = "idList", name = "id集合", dataType = "STRING_ARRAY", extraInfos = {"isRequired: true"}) List<String> idList
     ) throws Exception {
         log.info("Software.deleteTaskById入参为:entityCode={},idList={}", entityCode, idList);
         return magicAgentTaskToolsService.deleteTaskByIds(entityCode, idList);
