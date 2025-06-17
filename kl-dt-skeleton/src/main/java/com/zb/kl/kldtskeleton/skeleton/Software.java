@@ -31,10 +31,7 @@ import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * @date 2025/6/9 17:55
@@ -74,8 +71,23 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
                 return APIResponse.failure(-1, "调用MagicAgent保存工具失败");
             }
 
+            //response格式:{"category":"Ppt","description":"06170946_1.0_\u672c\u5730_3","filename":"logs/events3.log","filepath":"D:\\NorinWorkspace\\AIAgent\\GoldMineDemo_client\\logs\\events3.log","id":3,"name":"06170946_1.0_\u672c\u5730_3","params":"[]"}
             org.json.JSONObject response = invokeMagicDeskResponse.getData();
-            MagicAgentTaskTools magicAgentTaskTools = JSON.parseObject(response.toString(), MagicAgentTaskTools.class);
+            MagicAgentTaskTools magicAgentTaskTools = new MagicAgentTaskTools();
+            magicAgentTaskTools.setId(IdUtil.fastSimpleUUID());
+            magicAgentTaskTools.setEntityCode(entityCode);
+            magicAgentTaskTools.setUserId(jsonParam.getString("userId"));
+            magicAgentTaskTools.setToolId(String.valueOf(response.get("id")));
+            magicAgentTaskTools.setToolName(response.getString("name"));
+            magicAgentTaskTools.setToolDesc(response.getString("description"));
+            magicAgentTaskTools.setToolParms(response.getString("params"));
+            magicAgentTaskTools.setToolCategory(response.getString("category"));
+            magicAgentTaskTools.setCreateTime(new Date());
+            magicAgentTaskTools.setUpdateTime(new Date());
+            magicAgentTaskTools.setServiceType("1");
+            magicAgentTaskTools.setToolState("1");//新建时为启用
+            magicAgentTaskTools.setTaskState("1");//任务状态:1-分解中;2-已完成;3-失败
+            magicAgentTaskTools.setFilePath(response.getString("filepath"));
 
             APIResponse saveTaskResponse = magicAgentTaskToolsService.saveTask(magicAgentTaskTools);
             if (saveTaskResponse.getCode() != APIResponse.success().getCode()){
