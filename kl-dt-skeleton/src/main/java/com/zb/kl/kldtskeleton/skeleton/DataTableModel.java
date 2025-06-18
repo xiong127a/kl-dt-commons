@@ -503,7 +503,7 @@ public class DataTableModel extends BaseAspectModel {
                 Iterator<String> propValues = jsonObject.keys();
                 while(propValues.hasNext()){
                     String code = propValues.next();
-                    if("id".equals(code)){
+                    if("idKey".equals(code) || "idValue".equals(code)){
                         continue;
                     }
                     IBasicType value = getPropertyValue(propertyMap, code, jsonObject.get(code));
