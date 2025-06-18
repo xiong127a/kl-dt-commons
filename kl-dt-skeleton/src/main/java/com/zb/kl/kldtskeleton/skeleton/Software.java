@@ -14,6 +14,7 @@ import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtppp.entity.dto.FunctionTreeDto;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
 import com.zb.kl.kldtskeleton.common.PageInfo;
+import com.zb.kl.kldtskeleton.entity.FunctionTree;
 import com.zb.kl.kldtskeleton.service.IMagicDeskServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.agent.toolservice.IMagicAgentUserToolsService;
 import com.zb.kl.kldtskeleton.skeleton.service.IMagicAgentTaskToolsService;
@@ -172,6 +173,7 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
     @KLServiceDefinition(code = "reSaveTask", name = "重录任务", description = "重录任务")
     @KLServiceResult(code = "result", name = "结果", description = "", dataType = "APIResponse")
     public APIResponse<String> reSaveTask(
+            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
             @KLServiceParameter(code = "id", name = "id", dataType = "STRING", extraInfos = {"isRequired: true"}) String id) {
         //重录时将分解中的任务取消,如已分解完则返回失败,只能删除任务再录
         MagicAgentTaskTools magicAgentTaskTools = magicAgentTaskToolsService.getById(id);
@@ -187,7 +189,8 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
             return APIResponse.failure(-1, "任务取消失败（已经完成或正在结束）");
         }
 
-        //TODO 终止任务成功后删除任务参数表数据
+        //终止任务成功后删除任务参数表数据
+        magicAgentTaskToolsService.deleteDataTables(ThreadLocalUtil.getAbilityCode(), entityCode, taskId);
 
         //清除已完成/被取消的任务
         taskMap.remove(taskId);
@@ -225,20 +228,6 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
     ) throws Exception {
         log.info("Software.deleteTaskById入参为:entityCode={},idList={}", entityCode, idList);
         return magicAgentTaskToolsService.deleteTaskByIds(entityCode, idList);
-    }
-
-    /**
-     * 根据log日志生成功能树
-     * @param entityCode
-     * @param logPath 录制生成的log日志minio地址,如:http://192.168.5.224/digital-twin-multimedia/C609D63BC62847069AEA9CD4C03F663C.log?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=root%2F20250611%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250611T064658Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=751c2bd700dbfb2b57371cfdd0196564df46b9a81d5bc7401b032fb63deff663
-     */
-    @KLServiceDefinition(code = "generateFunctionTree", name = "生成功能树", description = "生成功能树")
-    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "BOOLEAN")
-    public APIResponse<String> generateFunctionTree(
-            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
-            @KLServiceParameter(code = "logPath", name = "logPath", dataType = "STRING", extraInfos = {"isRequired: false"}) String logPath){
-        log.info("Software.generateFunctionTree入参为:entityCode={},logPath={}", entityCode, logPath);
-        return magicAgentTaskToolsService.generateFunctionTree(ThreadLocalUtil.getAbilityCode(), entityCode, logPath, magicAgentTaskTools);
     }
 
     /**
