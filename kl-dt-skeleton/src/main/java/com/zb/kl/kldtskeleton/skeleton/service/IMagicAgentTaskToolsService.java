@@ -28,7 +28,7 @@ public interface IMagicAgentTaskToolsService extends IService<MagicAgentTaskTool
 
     APIResponse<String> deleteTaskByIds(String entityCode, List<String> idList);
 
-    Boolean updateTaskStatus(MagicAgentTaskTools magicAgentTaskTools);
+    APIResponse<String> updateTaskById(MagicAgentTaskTools magicAgentTaskTools);
 
     APIResponse<String> generateFunctionTree(String entityCode, String logPath);
 }

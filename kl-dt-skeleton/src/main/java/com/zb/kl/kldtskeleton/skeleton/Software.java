@@ -1,16 +1,10 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
-import cn.hutool.core.convert.Convert;
 import cn.hutool.core.date.StopWatch;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.http.HttpRequest;
-import cn.hutool.http.HttpResponse;
-import cn.hutool.http.HttpUtil;
 import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
-import com.google.common.collect.Maps;
 import com.zb.kl.kldtcommons.entity.MagicAgentTaskTools;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
@@ -19,11 +13,7 @@ import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
 import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtppp.entity.dto.FunctionTreeDto;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
-import com.zb.kl.kldtskeleton.aitools.utils.MagicAgentToolUtils;
 import com.zb.kl.kldtskeleton.common.PageInfo;
-import com.zb.kl.kldtskeleton.config.YmlPropConfig;
-import com.zb.kl.kldtskeleton.entity.FunctionTree;
-import com.zb.kl.kldtskeleton.resource.utils.HttpUtilities;
 import com.zb.kl.kldtskeleton.service.IMagicDeskServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.agent.toolservice.IMagicAgentUserToolsService;
 import com.zb.kl.kldtskeleton.skeleton.service.IMagicAgentTaskToolsService;
@@ -36,8 +26,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.*;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.ThreadPoolExecutor;
 
 /**
@@ -57,6 +46,7 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
     private static final IMagicAgentTaskToolsService magicAgentTaskToolsService = SpringContextUtil.getBean(IMagicAgentTaskToolsService.class);
     // 在类中定义一个线程池
     private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool();
+    private final Map<String, Future<?>> taskMap = new HashMap<>();
 
     @KLServiceDefinition(code = "findTasksPageByEntiyCodeAndUserId", name = "通过实体code和用户id查询任务列表，分页", description = "通过实体code和用户id查询任务列表，分页")
     @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
@@ -78,6 +68,7 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
     @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "APIResponse")
     public APIResponse<String> saveTask(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
+            @KLServiceParameter(code = "id", name = "id", description = "表id,重新时才有", dataType = "STRING", extraInfos = {"isRequired: false"}) String id,
             @KLServiceParameter(code = "jsonParam", name = "jsonParam", dataType = "JSON", extraInfos = {"isRequired:false"},
                     description = "{\"action\":\"key\",\"name\":\"输入SQL\",\"par\":\"input\",\"val\":\"SELECT * from m_dict\",\"dsc\":\"输入要执行的SQL\",\"timestamp\":\"2025-03-29T02:11:05.407Z\"}")
             org.json.JSONObject jsonParam) {
@@ -94,7 +85,12 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
             //response格式:{"category":"Ppt","description":"06170946_1.0_\u672c\u5730_3","filename":"logs/events3.log","filepath":"D:\\NorinWorkspace\\AIAgent\\GoldMineDemo_client\\logs\\events3.log","id":3,"name":"06170946_1.0_\u672c\u5730_3","params":"[]"}
             org.json.JSONObject response = invokeMagicDeskResponse.getData();
             MagicAgentTaskTools magicAgentTaskTools = new MagicAgentTaskTools();
-            magicAgentTaskTools.setId(IdUtil.fastSimpleUUID());
+            //有id时说明是重录,没有时是新增
+            if (StrUtil.isNotEmpty(id)){
+                magicAgentTaskTools.setId(id);
+            }else{
+                magicAgentTaskTools.setId(IdUtil.fastSimpleUUID());
+            }
             magicAgentTaskTools.setEntityCode(entityCode);
             magicAgentTaskTools.setUserId(jsonParam.getString("userId"));
             magicAgentTaskTools.setToolId(String.valueOf(response.get("id")));
@@ -109,20 +105,27 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
             magicAgentTaskTools.setTaskState("1");//任务状态:1-分解中;2-已完成;3-失败
             magicAgentTaskTools.setFilePath(response.getString("filepath"));
 
-            APIResponse saveTaskResponse = magicAgentTaskToolsService.saveTask(magicAgentTaskTools);
-            if (saveTaskResponse.getCode() != APIResponse.success().getCode()){
-                return saveTaskResponse;
+            APIResponse taskResponse;
+            if (StrUtil.isNotEmpty(id)){
+                taskResponse = magicAgentTaskToolsService.updateTaskById(magicAgentTaskTools);
+            }else{
+                taskResponse = magicAgentTaskToolsService.saveTask(magicAgentTaskTools);
+            }
+
+            if (taskResponse.getCode() != APIResponse.success().getCode()){
+                return APIResponse.failure(-1, "保存任务到数据库表失败");
             }
             //上传后的minio文件路径
-            String minioFilePath = String.valueOf(saveTaskResponse.getData());
+            String minioFilePath = String.valueOf(taskResponse.getData());
 
-            // 提交功能树解析任务到线程池
-            poolExecutor.submit(() -> {
+            // 提交功能树解析任务到线程池，并保存
+            String threadId = IdUtil.fastSimpleUUID(); // 生成唯一任务ID
+            Future<?> future = poolExecutor.submit(() -> {
                 StopWatch stopWatch = new StopWatch();
                 stopWatch.start();
                 try {
                     // 解析生成功能树
-                    APIResponse generateFunctionTreeRes = this.generateFunctionTree(entityCode, minioFilePath);
+                    APIResponse generateFunctionTreeRes = magicAgentTaskToolsService.generateFunctionTree(entityCode, minioFilePath);
                     if (generateFunctionTreeRes.getCode() != APIResponse.success().getCode()) {
                         // 处理异常情况
                         log.error("生成功能树失败");
@@ -132,21 +135,85 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
                         // 更新 task_status 字段为 2-已完成
                         magicAgentTaskTools.setTaskState("2");
                     }
-                    magicAgentTaskToolsService.updateTaskStatus(magicAgentTaskTools);
+                    //更新表状态
+                    magicAgentTaskToolsService.updateTaskById(magicAgentTaskTools);
                 } catch (Exception e) {
                     log.error("执行任务时发生异常", e);
                     // 更新 task_status 字段为 3-失败
                     magicAgentTaskTools.setTaskState("3");
-                    magicAgentTaskToolsService.updateTaskStatus(magicAgentTaskTools);
+                    magicAgentTaskToolsService.updateTaskById(magicAgentTaskTools);
+                } finally {
+                    stopWatch.stop();
+                    log.info("[entityCode={}]解析生成功能树-任务执行完成，耗时：{}ms", entityCode, stopWatch.getTotalTimeMillis());
+                    //删除任务缓存
+                    taskMap.remove(threadId);
                 }
-                stopWatch.stop();
-                log.info("[entityCode={}]解析生成功能树-任务执行完成，耗时：{}ms", entityCode, stopWatch.getTotalTimeMillis());
             });
+
+            //保存任务ID和Future临时缓存
+            taskMap.put(threadId, future);
+
+            //更新数据库中的线程id,用于任务取消
+            magicAgentTaskTools.setThreadId(threadId);
+            magicAgentTaskToolsService.updateTaskById(magicAgentTaskTools);
 
         }catch (Exception e){
             return APIResponse.failure(-1, String.format("saveTask异常,e=%s", e));
         }
         return APIResponse.success("保存任务成功！");
+    }
+
+    /**
+     * 重录任务
+     * @param taskId 任务ID
+     * @return 是否取消成功
+     */
+    @KLServiceDefinition(code = "reSaveTask", name = "重录任务", description = "重录任务")
+    @KLServiceResult(code = "result", name = "结果", description = "", dataType = "APIResponse")
+    public APIResponse<String> reSaveTask(
+            @KLServiceParameter(code = "id", name = "id", dataType = "STRING", extraInfos = {"isRequired: true"}) String id) {
+        //重录时将分解中的任务取消,如已分解完则返回失败,只能删除任务再录
+        MagicAgentTaskTools magicAgentTaskTools = magicAgentTaskToolsService.getById(id);
+        String taskId = magicAgentTaskTools.getThreadId();
+
+        Future<?> future = taskMap.get(taskId);
+        if (future == null) {
+            return APIResponse.failure(-1, "任务不存在或已完成");
+        }
+        //中断运行中的线程
+        boolean cancelled = future.cancel(true);
+        if (!cancelled) {
+            return APIResponse.failure(-1, "任务取消失败（已经完成或正在结束）");
+        }
+
+        //TODO 终止任务成功后删除任务参数表数据
+
+        //清除已完成/被取消的任务
+        taskMap.remove(taskId);
+        return APIResponse.success("重录成功！");
+    }
+
+    /**
+     * 取消正在分解功能树的任务
+     * @param taskId 任务ID
+     * @return 是否取消成功
+     */
+    @KLServiceDefinition(code = "cancelTask", name = "取消指定的分解任务", description = "取消指定的分解任务")
+    @KLServiceResult(code = "result", name = "结果", description = "", dataType = "APIResponse")
+    public APIResponse<String> cancelTask(
+            @KLServiceParameter(code = "taskId", name = "任务ID", dataType = "STRING", extraInfos = {"isRequired: true"}) String taskId) {
+        Future<?> future = taskMap.get(taskId);
+        if (future == null) {
+            return APIResponse.failure(-1, "任务不存在或已结束");
+        }
+
+        boolean cancelled = future.cancel(true); // true 表示中断运行中的线程
+        if (cancelled) {
+            taskMap.remove(taskId); // 清除已完成/被取消的任务
+            return APIResponse.success("任务已成功取消");
+        } else {
+            return APIResponse.failure(-1, "任务取消失败（已经完成或正在结束）");
+        }
     }
 
     @KLServiceDefinition(code = "deleteTaskById", name = "通过id删除任务", description = "通过id删除任务")

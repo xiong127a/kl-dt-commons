@@ -141,5 +141,12 @@ public class MagicAgentTaskTools implements Serializable {
     @TableField("TASK_STATE")
     private String taskState;
 
+    /**
+     * 任务分解线程id
+     */
+    @Schema(description = "任务分解线程id,用于取消执行中的任务")
+    @TableField("THREAD_ID")
+    private String threadId;
+
 }
 
