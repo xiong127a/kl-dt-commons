@@ -126,7 +126,7 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
                 stopWatch.start();
                 try {
                     // 解析生成功能树
-                    APIResponse generateFunctionTreeRes = magicAgentTaskToolsService.generateFunctionTree(abilityCode, entityCode, minioFilePath);
+                    APIResponse generateFunctionTreeRes = magicAgentTaskToolsService.generateFunctionTree(abilityCode, entityCode, minioFilePath, magicAgentTaskTools);
                     if (generateFunctionTreeRes.getCode() != APIResponse.success().getCode()) {
                         // 处理异常情况
                         log.error("生成功能树失败");
@@ -238,7 +238,7 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
             @KLServiceParameter(code = "logPath", name = "logPath", dataType = "STRING", extraInfos = {"isRequired: false"}) String logPath){
         log.info("Software.generateFunctionTree入参为:entityCode={},logPath={}", entityCode, logPath);
-        return magicAgentTaskToolsService.generateFunctionTree(abilityCode, entityCode, logPath);
+        return magicAgentTaskToolsService.generateFunctionTree(ThreadLocalUtil.getAbilityCode(), entityCode, logPath, magicAgentTaskTools);
     }
 
     /**
