@@ -30,5 +30,5 @@ public interface IMagicAgentTaskToolsService extends IService<MagicAgentTaskTool
 
     APIResponse<String> updateTaskById(MagicAgentTaskTools magicAgentTaskTools);
 
-    APIResponse<String> generateFunctionTree(String entityCode, String logPath);
+    APIResponse<String> generateFunctionTree(String abilityCode, String entityCode, String logPath);
 }
