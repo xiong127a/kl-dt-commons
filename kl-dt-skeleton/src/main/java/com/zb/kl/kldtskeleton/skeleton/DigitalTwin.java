@@ -2095,7 +2095,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             //判断memberCode
             if (verifyMemberCode(dtEvent, subDef, trigger)) {
                 log.warn("Event processing was interrupted because the condition was not met. ");
-                return;
+                continue;
             }
 
             //如果是孪生体上下线事件，不需要校验trigger中的entitySetType、entitySet
@@ -2103,7 +2103,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 executeSubscription(dtEvent, subDef, executeTwinEntities);
 
                 log.warn("Process Event completed.");
-                return;
+                continue;
             }
 
             if ("STATIC".equals(trigger.getEntitySetType()) || "ALL".equals(trigger.getEntitySetType())) {
