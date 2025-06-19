@@ -128,6 +128,8 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
                 try {
                     // 解析生成功能树
                     APIResponse generateFunctionTreeRes = magicAgentTaskToolsService.generateFunctionTree(abilityCode, entityCode, minioFilePath, magicAgentTaskTools);
+                    //更新时间即为完成时间
+                    magicAgentTaskTools.setUpdateTime(new Date());
                     if (generateFunctionTreeRes.getCode() != APIResponse.success().getCode()) {
                         // 处理异常情况
                         log.error("生成功能树失败");
@@ -189,12 +191,9 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
             return APIResponse.failure(-1, "任务取消失败（已经完成或正在结束）");
         }
 
-        //终止任务成功后删除任务参数表数据
-        magicAgentTaskToolsService.deleteDataTables(ThreadLocalUtil.getAbilityCode(), entityCode, taskId);
-
         //清除已完成/被取消的任务
         taskMap.remove(taskId);
-        return APIResponse.success("重录成功！");
+        return APIResponse.success(id);
     }
 
     /**
@@ -205,6 +204,7 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
     @KLServiceDefinition(code = "cancelTask", name = "取消指定的分解任务", description = "取消指定的分解任务")
     @KLServiceResult(code = "result", name = "结果", description = "", dataType = "APIResponse")
     public APIResponse<String> cancelTask(
+            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
             @KLServiceParameter(code = "taskId", name = "任务ID", dataType = "STRING", extraInfos = {"isRequired: true"}) String taskId) {
         Future<?> future = taskMap.get(taskId);
         if (future == null) {
@@ -213,11 +213,16 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
 
         boolean cancelled = future.cancel(true); // true 表示中断运行中的线程
         if (cancelled) {
-            taskMap.remove(taskId); // 清除已完成/被取消的任务
+            // 清除已完成/被取消的任务
+            taskMap.remove(taskId);
+            // 删除已入库的数据
+            magicAgentTaskToolsService.deleteDataTables(ThreadLocalUtil.getAbilityCode(), entityCode, taskId);
             return APIResponse.success("任务已成功取消");
         } else {
             return APIResponse.failure(-1, "任务取消失败（已经完成或正在结束）");
         }
+        //终止任务成功后删除任务参数表数据
+
     }
 
     @KLServiceDefinition(code = "deleteTaskById", name = "通过id删除任务", description = "通过id删除任务")
