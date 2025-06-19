@@ -62,6 +62,22 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
     }
 
     /**
+     * 根据log日志生成功能树-自己用,直接通过minio上log地址生成树,跳过录制过程
+     * @param entityCode
+     * @param logPath 录制生成的log日志minio地址,如:http://192.168.5.224/digital-twin-multimedia/C609D63BC62847069AEA9CD4C03F663C.log?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=root%2F20250611%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250611T064658Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=751c2bd700dbfb2b57371cfdd0196564df46b9a81d5bc7401b032fb63deff663
+     */
+    @KLServiceDefinition(code = "generateFunctionTree", name = "生成功能树", description = "生成功能树")
+    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "BOOLEAN")
+    public APIResponse<String> generateFunctionTree(
+            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
+            @KLServiceParameter(code = "logPath", name = "logPath", dataType = "STRING", extraInfos = {"isRequired: false"}) String logPath,
+            @KLServiceParameter(code = "taskId", name = "taskId", dataType = "STRING", extraInfos = {"isRequired: false"}) String taskId){
+        log.info("Software.generateFunctionTree入参为:entityCode={},logPath={}", entityCode, logPath);
+        return magicAgentTaskToolsService.generateFunctionTree(ThreadLocalUtil.getAbilityCode(), entityCode, logPath, taskId);
+    }
+
+
+    /**
      * 对操作进行分解
      * @param entityCode
      */
@@ -127,7 +143,8 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
                 stopWatch.start();
                 try {
                     // 解析生成功能树
-                    APIResponse generateFunctionTreeRes = magicAgentTaskToolsService.generateFunctionTree(abilityCode, entityCode, minioFilePath, magicAgentTaskTools);
+                    String taskId = magicAgentTaskTools.getId();
+                    APIResponse generateFunctionTreeRes = magicAgentTaskToolsService.generateFunctionTree(abilityCode, entityCode, minioFilePath, taskId);
                     //更新时间即为完成时间
                     magicAgentTaskTools.setUpdateTime(new Date());
                     if (generateFunctionTreeRes.getCode() != APIResponse.success().getCode()) {

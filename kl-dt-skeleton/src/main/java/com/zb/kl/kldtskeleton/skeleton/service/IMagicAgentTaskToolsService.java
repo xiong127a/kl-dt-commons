@@ -30,7 +30,7 @@ public interface IMagicAgentTaskToolsService extends IService<MagicAgentTaskTool
 
     APIResponse<String> updateTaskById(MagicAgentTaskTools magicAgentTaskTools);
 
-    APIResponse<String> generateFunctionTree(String abilityCode, String entityCode, String logPath, MagicAgentTaskTools magicAgentTaskTools);
+    APIResponse<String> generateFunctionTree(String abilityCode, String entityCode, String logPath, String taskId);
 
     APIResponse<String> deleteDataTables(String abilityCode, String entityCode, String taskId);
 }
