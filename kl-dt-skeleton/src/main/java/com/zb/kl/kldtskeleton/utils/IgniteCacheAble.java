@@ -1,6 +1,8 @@
 package com.zb.kl.kldtskeleton.utils;
 
 
+import com.zb.kl.kldtmetadata.metadata.SubscriptionDefinition;
+
 import java.util.Map;
 import java.util.Set;
 
@@ -94,9 +96,9 @@ public interface IgniteCacheAble {
     };
 
 
-    // =============== 特殊方法 ==================
+    // =============== 特殊方法 不适用其他业务 ==================
 
-    default <K1, V> void addValue(String key, K1 key1, V hashValue) {
+    default <K1> void addValue(String key, K1 key1, SubscriptionDefinition hashValue) {
     }
 
     default <K1,V> Set<V> getValue(String key) {
@@ -107,7 +109,7 @@ public interface IgniteCacheAble {
         return false;
     }
 
-    default <K1, K2, V> void addValue(String key, K1 key1, K2 key2, V hashValue) {
+    default <K1, K2> void addValue(String key, K1 key1, K2 key2, SubscriptionDefinition hashValue) {
     }
 
     default <K1,K2,V> Set<V> getValue(String key, K1 key1) {
