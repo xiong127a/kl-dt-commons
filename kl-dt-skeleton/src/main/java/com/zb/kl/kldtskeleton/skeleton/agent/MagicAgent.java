@@ -1,24 +1,37 @@
 package com.zb.kl.kldtskeleton.skeleton.agent;
 
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.MagicAgentUserTools;
+import com.zb.kl.kldtcommons.entity.dto.aitools.ToolResult;
 import com.zb.kl.kldtcommons.entity.vo.MagicAgentUserToolsVo;
 import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.AgentCapabilities;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.AgentCard;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.AgentSkill;
+import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
+import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
+import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
+import com.zb.kl.kldtmetadata.types.basictypes.BasicJSON;
+import com.zb.kl.kldtmetadata.types.collections.KVCollection;
+import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.aitools.utils.MagicAgentToolUtils;
 import com.zb.kl.kldtskeleton.common.PageInfo;
+import com.zb.kl.kldtskeleton.managers.AiToolsManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.mapper.MagicAgentUserToolsMapper;
 import com.zb.kl.kldtskeleton.service.IMagicDeskServiceProvider;
+import com.zb.kl.kldtskeleton.skeleton.AiToolsModel;
 import com.zb.kl.kldtskeleton.skeleton.agent.toolservice.IMagicAgentUserToolsService;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import io.modelcontextprotocol.spec.McpSchema;
@@ -29,6 +42,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * MagicAgent智能体提供的服务
@@ -197,6 +211,152 @@ public class MagicAgent extends ToolAgent implements IMagicDeskServiceProvider {
         log.info("MagicAgent.invokeMagicDesk的请求参数为:method={},jsonParam={}", method, jsonParam);
         APIResponse<JSONObject> jsonObjectAPIResponse = magicAgentUserToolsService.invokeMagicDesk(method, jsonParam);
         return jsonObjectAPIResponse;
+    }
+
+    @Override
+    public ToolResult<?> executeTool(String toolCode, String toolParam, String outName) {
+        try {
+            AiToolsModel aiToolEntity = AiToolsManager.getInstance().getEntity("aiTools");
+
+            KVCollection kvCollection = new KVCollection();
+            JSONObject params = JSONUtilities.readJSON(toolParam);
+            ServiceDefinition serviceDefinition = aiToolEntity.getServiceDefinition(toolCode);
+            if (null == serviceDefinition) {
+                log.error("* 工具" + toolCode + "执行失败,未找到工具定义\\n");
+                throw StatusCodeException.error(StatusCode.E_NOT_FOUND, "* 工具" + toolCode + "执行失败,未找到工具定义");
+            }
+            if ("magicAgentToolEnhanced".equals(toolCode)) {
+                // magicAgentToolEnhanced特殊处理
+                kvCollection.put("parms", new BasicJSON(params));
+            } else {
+                List<FieldDefinition> fieldDefinitions = serviceDefinition.getParameters();
+                for (FieldDefinition fieldDefinition : fieldDefinitions) {
+                    String param = fieldDefinition.getCode();
+                    Object value = null;
+                    if (params.has(param)) {
+                        value = params.get(param);
+                    }
+                    if (null == value) {
+                        value = fieldDefinition.getDefaultValue();
+                    }
+
+                    if (null == value && fieldDefinition.isRequired()) {
+                        log.error("*工具{}执行失败，大模型未解析出必填参数值{}，参数：{}", toolCode, fieldDefinition.getCode(), toolParam);
+                        throw StatusCodeException.error(StatusCode.E_NOT_FOUND,
+                                String.format("*工具%s执行失败，大模型未解析出必填参数值%s，参数：%s", toolCode, fieldDefinition.getCode(), toolParam));
+                    }
+
+                    kvCollection.setValue(param, value, DataType.lookup(fieldDefinition.getDataType()));
+                }
+            }
+
+            return (ToolResult<?>) aiToolEntity.executeService(toolCode, kvCollection);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @Override
+    public List<Map<String, Object>> generateFunctionCallTools(String task, JSONObject settingInfo, String userId, ToolAgent toolAgent) throws Exception {
+        //所有工具定义,包括自定义和内置的
+        List<Map<String, Object>> toolsList = new ArrayList<>();
+        Map<String, Map<String, Object>> internalToolsDefineMap = AiToolsManager.aiToolDefinitions;
+
+        //一个工具也没选时加上terminate终止任务工具
+        if (!settingInfo.has("toolList") || !settingInfo.getJSONArray("toolList").getJSONObject(0).has("toolCodeArray")) {
+            toolsList.add(internalToolsDefineMap.get("terminate"));
+            return toolsList;
+        }
+
+        // 工具编码集合
+        JSONObject toolCodeArrayValue = settingInfo.getJSONArray("toolList").getJSONObject(0).getJSONObject("toolCodeArray");
+        Map<String, List<String>> toolCodesMap = new HashMap<>();
+        if (toolCodeArrayValue.has("internalTools")) {
+            List<String> list = toolCodeArrayValue.getJSONArray("internalTools").toList().stream()
+                    .map(Object::toString)
+                    .collect(Collectors.toList());
+            toolCodesMap.put("internalTools", list);
+        }
+        if (toolCodeArrayValue.has("customTools")) {
+            List<String> list = toolCodeArrayValue.getJSONArray("customTools").toList().stream()
+                    .map(Object::toString)
+                    .collect(Collectors.toList());
+            toolCodesMap.put("customTools", list);
+        }
+
+        //===================1.组装内置工具的tools定义==========================
+        boolean terminalFlag = false;
+
+        if (CollUtil.isNotEmpty(toolCodesMap) && toolCodesMap.containsKey("internalTools")) {
+            List<String> internalToolsCodes = toolCodesMap.get("internalTools");
+            for (String toolCode : internalToolsCodes) {
+                if (internalToolsDefineMap.containsKey(toolCode)) {
+                    if (internalToolsCodes.contains("terminate")) {
+                        terminalFlag = true;
+                    }
+                    toolsList.add(internalToolsDefineMap.get(toolCode));
+                }
+            }
+        }
+
+        //=========================2.组装自定义工具的tools定义===========================
+        if (CollUtil.isNotEmpty(toolCodesMap) && toolCodesMap.containsKey("customTools")) {
+            List<String> customToolsCode = toolCodesMap.get("customTools");
+            if (CollUtil.isNotEmpty(customToolsCode)) {
+                //查询工具信息,组装大模型tools中内容
+                List<MagicAgentUserTools> magicAgentUserToolsList = SpringContextUtil.getBean(MagicAgentUserToolsMapper.class).selectByToolCodesAndUserId(customToolsCode, userId);
+                for (MagicAgentUserTools magicAgentUserTools : magicAgentUserToolsList) {
+                    String toolCode = magicAgentUserTools.getToolCode();
+                    String toolId = magicAgentUserTools.getToolId();
+                    String toolName = magicAgentUserTools.getToolName();
+                    String toolDescription = magicAgentUserTools.getToolDesc();
+                    //工具参数:
+                    String toolParms = magicAgentUserTools.getToolParms();
+
+                    Map<String, Object> toolDefinition = new HashMap<>();
+                    Map<String, Object> function = new HashMap<>();
+                    Map<String, Object> parameters = new HashMap<>();
+                    Map<String, Object> properties = new HashMap<>();
+                    //入参:toolId
+                    properties.put("toolId", Map.of("type", "string", "description", "工具id", "default", toolId));
+                    //必须的参数
+                    parameters.put("required", List.of("toolId"));
+
+                    //录制的参数:[{\"par\":\"click\",\"val\":\"kl-dt-models\",\"dsc\":\"点击事件\"},{\"par\":\"input\",\"val\":\"select * from m_dict\",\"dsc\":\"输入SQL\"}]
+                    if (StrUtil.isNotEmpty(toolParms)) {
+                        try {
+                            List<Map<String, String>> toolParmsList = JSON.parseObject(toolParms, List.class);
+                            for (Map<String, String> toolParmsMap : toolParmsList) {
+                                properties.put(toolParmsMap.get("par"), Map.of("type", "string", "description", toolParmsMap.get("dsc")));
+                            }
+                        } catch (Exception e) {
+                            log.error("generateFunctionCallTools解析自定义工具参数异常", e);
+                        }
+                        //有参数时使用带参数的工具
+                        function.put("name", "magicAgentToolEnhanced");
+                    } else {
+                        function.put("name", "magicAgentTool");
+                    }
+
+                    parameters.put("properties", properties);
+
+                    function.put("description", toolDescription);
+                    function.put("parameters", parameters);
+
+                    toolDefinition.put("type", "function");
+                    toolDefinition.put("function", function);
+
+                    toolsList.add(toolDefinition);
+                }
+            }
+        }
+
+        //terminate终止任务工具所有场景下都要加上
+        if (!terminalFlag) {
+            toolsList.add(internalToolsDefineMap.get("terminate"));
+        }
+
+        return toolsList;
     }
 
     public JSONObject listAllTools(

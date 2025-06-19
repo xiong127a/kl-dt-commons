@@ -102,9 +102,6 @@ public class DeprecatedAIAgent extends DigitalTwin {
     private static final DigitalTwinEntityRelationMapper entityRelationMapper = SpringContextUtil.getBean(DigitalTwinEntityRelationMapper.class);
     // 实体别名
     private static final DigitalTwinEntityAliasMapper aliasMapper = SpringContextUtil.getBean(DigitalTwinEntityAliasMapper.class);
-    // llm配置信息
-    private static final LLMConfigurationMapper llmConfigurationMapper = SpringContextUtil.getBean(LLMConfigurationMapper.class);
-    // ll工具
     private static final MagicAgentUserToolsMapper magicAgentUserToolsMapper = SpringContextUtil.getBean(MagicAgentUserToolsMapper.class);
     private final AiToolsManager aiToolsManager = AiToolsManager.getInstance();
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -298,8 +295,8 @@ public class DeprecatedAIAgent extends DigitalTwin {
             return null;
         }
 
-        LLMConfiguration llmConfiguration = llmConfigurationMapper.getConfigurationByEntityCode(storeInfo.getEntityCode());
-        if (llmConfiguration == null || StringUtils.isBlank(llmConfiguration.getSettingInfo())) {
+        DigitalTwinEntityConfig llmConfiguration = entityConfigMapper.getByEntityCode(storeInfo.getEntityCode());
+        if (llmConfiguration == null || StringUtils.isBlank(llmConfiguration.getConfigInfo())) {
             log.error("实体[entityCode={}]配置表信息为空，请检查程序", ThreadLocalUtil.getEntityCode());
             return null;
         }
@@ -309,7 +306,7 @@ public class DeprecatedAIAgent extends DigitalTwin {
         List<QASingle> finalMemoryList = memory.getQASingles(sessionId, tsdbPersistence);
         List<QASingle> requestMemoryList = new ArrayList<>();
         try {
-            DataSet settingInfo = DataSet.fromJSON(new JSONObject(llmConfiguration.getSettingInfo()));
+            DataSet settingInfo = DataSet.fromJSON(new JSONObject(llmConfiguration.getConfigInfo()));
 
             List<Map<String, Object>> toolsList = generateFunctionCallTools(settingInfo, userId);
             this.sessioThreadMap.put(sessionId, String.valueOf(Thread.currentThread().getId()));
@@ -377,12 +374,12 @@ public class DeprecatedAIAgent extends DigitalTwin {
                 return eventSink.asFlux();
             }
 
-            LLMConfiguration llmConfiguration = llmConfigurationMapper.getConfigurationByEntityCode(storeInfo.getEntityCode());
-            if (llmConfiguration == null || StringUtils.isBlank(llmConfiguration.getSettingInfo())) {
+            DigitalTwinEntityConfig llmConfiguration = entityConfigMapper.getByEntityCode(storeInfo.getEntityCode());
+            if (llmConfiguration == null || StringUtils.isBlank(llmConfiguration.getConfigInfo())) {
                 interruptExecutionReturn(eventSink, "executeTask llmConfiguration is null\\n", sessionId);
                 return eventSink.asFlux();
             }
-            DataSet settingInfo = DataSet.fromJSON(new JSONObject(llmConfiguration.getSettingInfo()));
+            DataSet settingInfo = DataSet.fromJSON(new JSONObject(llmConfiguration.getConfigInfo()));
             /*
              * 生成大模型function call的tools定义
              *
@@ -818,8 +815,8 @@ public class DeprecatedAIAgent extends DigitalTwin {
 
             if (settingInfo != null && settingInfo.getLength() > 0) {
                 DateTime dateTime = DateUtil.date();
-                LLMConfiguration llmConfiguration = new LLMConfiguration().setId(idWorker.nextId() + "").setEntityId(id).setEntityCode(entityCode).setSettingInfo(settingInfo.toString()).setCreateTime(dateTime).setUpdateTime(dateTime);
-                llmConfigurationMapper.insert(llmConfiguration);
+                DigitalTwinEntityConfig llmConfiguration = new DigitalTwinEntityConfig().setId(idWorker.nextId() + "").setEntityId(id).setEntityCode(entityCode).setConfigInfo(settingInfo.toString()).setCreateTime(dateTime).setUpdateTime(dateTime);
+                entityConfigMapper.insert(llmConfiguration);
             }
 
             if ((entityType == 2 || entityType == 4) && StrUtil.isNotEmpty(relationCode)) {
@@ -923,10 +920,10 @@ public class DeprecatedAIAgent extends DigitalTwin {
 
         if (settingInfo != null && settingInfo.getLength() > 0) {
             DateTime dateTime = DateUtil.date();
-            LLMConfiguration llmConfiguration = llmConfigurationMapper.getConfigurationByEntityId(entityId);
-            llmConfiguration.setSettingInfo(settingInfo.toString());
+            DigitalTwinEntityConfig llmConfiguration = entityConfigMapper.getByEntityId(entityId);
+            llmConfiguration.setConfigInfo(settingInfo.toString());
             llmConfiguration.setUpdateTime(dateTime);
-            llmConfigurationMapper.updateById(llmConfiguration);
+            entityConfigMapper.updateById(llmConfiguration);
         }
 
         // 更新关联表中的数据

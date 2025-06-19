@@ -11,45 +11,111 @@ import java.util.Set;
  * @description
  **/
 public interface IgniteCacheAble {
-    boolean delKey(String key);
+    default boolean delKey(String key){
+        return false;
+    };
 
-    boolean containKey(String key);
+    default boolean containKey(String key){
+        return false;
+    };
 
-    void delPrefix(String keyPrefix);
+    default void delPrefix(String keyPrefix){
 
-    Set<String> scanKeys(String keyPrefix);
+    };
 
-    void addValue(String key, String value);
+    default Set<String> scanKeys(String keyPrefix){
+        return null;
+    };
 
-    String getString(String key);
+    default void addValue(String key, String value){
 
-    <V> void addSet(String key, Set<V> value);
+    };
 
-    <V> void addSetValue(String key, V value);
+    default String getString(String key){
+        return null;
+    };
 
-    <V> Set<V> getSet(String key);
+    default <V> void addSet(String key, Set<V> value){
 
-    <V> boolean isMember(String key, V value);
+    };
 
-    <V> void delSetValue(String key, V value);
+    default <V> void addSetValue(String key, V value){
 
-    boolean containKey(String key, String hashKey);
+    };
 
-    <K, V> void addHashValue(String key, K hashKey, V hashValue);
+    default <V> Set<V> getSet(String key){
+        return null;
+    };
 
-    <K, V> V getHashValue(String key, K hashKey);
+    default <V> boolean isMember(String key, V value){
+        return false;
+    };
 
-    <K, V> Map<K, V> getHashEntries(String key);
+    default <V> void delSetValue(String key, V value){};
 
-    <K, V> Set<K> getHashKeys(String key);
+    default boolean containKey(String key, String hashKey){
+        return false;
+    };
 
-    <K, V> void put(String key, Map<K, V> map);
+    default <K, V> void addHashValue(String key, K hashKey, V hashValue){
 
-    <K> boolean hasHashKey(String key, K hashKey);
+    };
 
-    <K, V> boolean hashDel(String key, K hashKey);
+    default <K, V> V getHashValue(String key, K hashKey){
+        return null;
+    };
 
-    void addObjValue(String key, Object value);
+    default <K, V> Map<K, V> getHashEntries(String key){
+        return null;
+    };
 
-    Object getObjValue(String key);
+    default <K, V> Set<K> getHashKeys(String key){
+        return null;
+    };
+
+    default <K, V> void put(String key, Map<K, V> map){
+
+    };
+
+    default <K> boolean hasHashKey(String key, K hashKey){
+        return false;
+    };
+
+    default <K, V> boolean hashDel(String key, K hashKey){
+        return false;
+    };
+
+    default void addObjValue(String key, Object value){
+
+    };
+
+    default Object getObjValue(String key){
+        return null;
+    };
+
+
+    // =============== 特殊方法 ==================
+
+    default <K1, V> void addValue(String key, K1 key1, V hashValue) {
+    }
+
+    default <K1,V> Set<V> getValue(String key) {
+        return null;
+    }
+
+    default <K1> boolean delKey(String key, K1 key1) {
+        return false;
+    }
+
+    default <K1, K2, V> void addValue(String key, K1 key1, K2 key2, V hashValue) {
+    }
+
+    default <K1,K2,V> Set<V> getValue(String key, K1 key1) {
+        return null;
+    }
+
+    default <K1, K2> boolean delKey(String key, K1 key1, K2 key2) {
+        return false;
+    }
+    // =============== 特殊方法 ==================
 }

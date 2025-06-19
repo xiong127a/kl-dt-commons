@@ -280,8 +280,8 @@ public class EventRouter implements Serializable {
         }*/
     }
 
-    public void cancelSubscribeByTopic(String topic) {
-        iEventChannel.cancelSubscribe(topic);
+    public void cancelSubscribeByTopic(String topic,DigitalTwin digitalTwin) {
+        iEventChannel.cancelSubscribe(topic,digitalTwin);
     }
 
     public void subscribe(String topic, DigitalTwin digitalTwin) {

@@ -11,7 +11,6 @@ import com.zb.kl.kldtcommons.entity.MagicAgentUserTools;
 import com.zb.kl.kldtcommons.entity.dto.aitools.ToolResult;
 import com.zb.kl.kldtcommons.enums.ToolTypeEnum;
 import com.zb.kl.kldtmetadata.types.DataSet;
-import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
@@ -33,7 +32,6 @@ import org.slf4j.LoggerFactory;
 import reactor.core.publisher.Sinks;
 
 import java.util.*;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 /**
@@ -51,16 +49,18 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
     int current_step = 0; //默认0
     int duplicate_threshold = 2;
 
-    default boolean think(List<QASingle> copyQASingles, String llmCode, DataSet settingInfo, String userId,
+    default boolean think(String task, List<QASingle> copyQASingles,JSONObject settingInfo, String userId,
                           QASingle qaSingle, Sinks.Many<String> eventSink, ToolAgent toolAgent) {
+        String llmCode = settingInfo.getJSONArray("datasource").getJSONObject(0).getString("vllmDatasource");
         DigitalSystem<?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
         if (llmDigitalSystem == null) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("数据源实例[id=%s]不存在", llmCode));
         }
         List<Message> allMessages = new ArrayList<>();
-        IBasicType<?, ?> prompt = settingInfo.getData().getRowValue("systemPrompt");
-        Message sysMessage = new Message().setRole("system").setContent(prompt != null ? prompt.getStringValue() : "");
-        allMessages.add(sysMessage);
+        if (settingInfo.has("prompt") && settingInfo.getJSONArray("prompt").getJSONObject(0).has("systemPrompt")){
+            Message sysMessage = new Message().setRole("system").setContent(settingInfo.getJSONArray("prompt").getJSONObject(0).getString("systemPrompt"));
+            allMessages.add(sysMessage);
+        }
         for (QASingle qa : copyQASingles) {
             List<Message> messages = qa.getMessages();
             if (messages != null && !messages.isEmpty()) {
@@ -81,8 +81,10 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
              * 	"customTools":["gfdsgger5435", "5435435435bfggsg"]//自定义工具code集合
              *    }
              */
-            List<Map<String, Object>> toolsList = generateFunctionCallTools(settingInfo, userId, toolAgent);
-            params.setStringValue("tools", objectMapper.writeValueAsString(toolsList));
+            List<Map<String, Object>> toolsList = generateFunctionCallTools(task, settingInfo, userId, toolAgent);
+            if (toolsList != null && !toolsList.isEmpty()) {
+                params.setStringValue("tools", objectMapper.writeValueAsString(toolsList));
+            }
 
             if (toolAgent.getCurrentThreadCancelState()) {
                 log.info("任务已取消");
@@ -216,18 +218,23 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
             }
             functionName = function.getName();
 
-            String[] split = functionName.split("#");
-            String outName = split[split.length-1];
-//            if (null != eventSink) eventSink.tryEmitNext("* 激活工具 `" + functionName + "`\\n");
-            ToolTypeEnum[] typeEnums = ToolTypeEnum.values();
-            String finalFunctionName = functionName;
-            AtomicReference<String> functionType = new AtomicReference<>();
-            Arrays.stream(typeEnums).filter(typeEnum -> finalFunctionName.startsWith(typeEnum.name())).findFirst().ifPresent(typeEnum -> {
-                functionType.set(typeEnum.getType());
-            });
-            if (null != eventSink) {
-                String out = String.format("* 激活%s工具 `%s`\\n",functionType.get(), outName);
-                eventSink.tryEmitNext(out);
+            String outName;
+            if (functionName.contains("#")) {
+                String[] split = functionName.split("#");
+                outName = split[split.length - 1];
+                ToolTypeEnum[] typeEnums = ToolTypeEnum.values();
+                Arrays.stream(typeEnums).filter(typeEnum -> split[0].equals(typeEnum.name())).findFirst().ifPresent(typeEnum -> {
+                    if (null != eventSink) {
+                        String out = String.format("* 激活%s工具 `%s`\\n", typeEnum.getType(), outName);
+                        eventSink.tryEmitNext(out);
+                    }
+                });
+            } else {
+                outName = functionName;
+                if (null != eventSink) {
+                    String out = String.format("* 激活工具 `%s`\\n", outName);
+                    eventSink.tryEmitNext(out);
+                }
             }
 
             if (toolAgent.getCurrentThreadCancelState()) {
@@ -235,13 +242,12 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
                 return true;
             }
 
-            ToolResult<?> toolResult = executeTool(functionName, function.getArguments(),outName);
+            ToolResult<?> toolResult = executeTool(functionName, function.getArguments(), outName);
 
             String formatResult = toolResult.formatResult();
             if (null != eventSink) {
                 eventSink.tryEmitNext("* `" + outName + "执行完成`" + formatResult);
             }
-//            if ("terminate".equals(functionName)) {
             if ("terminate".equals(outName)) {
                 toolAgent.setAgentState(AgentState.FINISHED);
                 toolAgent.buildAndReturn(qaSingle, eventSink);
@@ -254,23 +260,10 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
         return true;
     }
 
-    default void step(Sinks.Many<String> sink, QASingle qa, List<QASingle> requestMemoryList, DataSet settingInfo,
+    default void step(String task, Sinks.Many<String> sink, QASingle qa, List<QASingle> requestMemoryList, JSONObject settingInfo,
                       Message nextStepPrompt, String userId, ToolAgent toolAgent) throws Exception {
-        // 系统提示词
-//        IBasicType<?, ?> prompt = settingInfo.getData().getRowValue("systemPrompt");
-//        new Message().setRole("system").setContent(prompt != null ? prompt.getStringValue() : "");
-
-        // VLLM数据源
-        IBasicType<?, ?> vllmDatasource = settingInfo.getData().getRowValue("vllmDatasource");
-
         qa.addMessage(nextStepPrompt);
-
-        if (null == vllmDatasource) {
-            log.error("数据源实例[id={}]不存在", settingInfo.getFirstRow().toString());
-            throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("数据源实例[id=%s]不存在", settingInfo.getFirstRow().toString()));
-        }
-
-        if (!think(requestMemoryList, vllmDatasource.getStringValue(), settingInfo, userId, qa, sink, toolAgent)) {
+        if (!think(task, requestMemoryList, settingInfo, userId, qa, sink, toolAgent)) {
             log.warn("think返回false，模型未返回需要调用的工具");
             if (null != sink) sink.tryEmitNext("步骤执行结束-不需要执行任何工具。\\n");
             return;
@@ -308,15 +301,13 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
         return count >= 2;
     } //判断是否答不上来
 
-    default List<Map<String, Object>> generateFunctionCallTools(DataSet settingInfo, String userId, ToolAgent toolAgent) {
-        // 工具编码集合
-        IBasicType<?, ?> toolCodeArray = settingInfo.getData().getRowValue("toolCodeArray");
+    default List<Map<String, Object>> generateFunctionCallTools(String task, JSONObject settingInfo, String userId, ToolAgent toolAgent) throws Exception {
         //所有工具定义,包括自定义和内置的
         List<Map<String, Object>> toolsList = new ArrayList<>();
         Map<String, Map<String, Object>> internalToolsDefineMap = AiToolsManager.aiToolDefinitions;
 
         //一个工具也没选时加上terminate终止任务工具
-        if (toolCodeArray == null) {
+        if (!settingInfo.has("toolList") || !settingInfo.getJSONArray("toolList").getJSONObject(0).has("toolCodeArray")) {
             Map<String, Object> copyTerminateMap = BeanUtil.copyProperties(internalToolsDefineMap.get("terminate"), Map.class);
             Map<String, Object> terFun = (Map<String, Object>) copyTerminateMap.get("function");
             terFun.put("name", ToolTypeEnum.INTERNAL + "#terminate");
@@ -325,7 +316,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
             return toolsList;
         }
 
-        JSONObject toolCodeArrayValue = (JSONObject) toolCodeArray.getValue();
+        JSONObject toolCodeArrayValue = settingInfo.getJSONArray("toolList").getJSONObject(0).getJSONObject("toolCodeArray");
         Map<String, List<String>> toolCodesMap = new HashMap<>();
         if (toolCodeArrayValue.has("internalTools")) {
             List<String> list = toolCodeArrayValue.getJSONArray("internalTools").toList().stream()
@@ -429,7 +420,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
             toolsList.add(map);
         }).count();
 
-        // 添加mcp工具
+        // 添加mcp工具  TODO
         JSONArray mcpConfig = toolAgent.getMcpConfig(ThreadLocalUtil.getEntityCode());
         if (!copySet.isEmpty() && CollUtil.isNotEmpty(mcpConfig)) {
             for (String key : copySet) {

@@ -6,7 +6,6 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.text.CharSequenceUtil;
-import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSON;
@@ -234,9 +233,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     private static final BuilderTwinningMapper builderTwinningMapper = SpringContextUtil.getBean(BuilderTwinningMapper.class);
     private static final DigitalTwinMixEntityMapper digitalTwinMixEntityMapper = SpringContextUtil.getBean(DigitalTwinMixEntityMapper.class);
     private static final DigitalTwinEntityRelationMapper entityRelationMapper = SpringContextUtil.getBean(DigitalTwinEntityRelationMapper.class);
-    private static final DigitalTwinEntityConfigMapper entityConfigMapper = SpringContextUtil.getBean(DigitalTwinEntityConfigMapper.class);
-    // llm配置信息
-    protected static final LLMConfigurationMapper llmConfigurationMapper = SpringContextUtil.getBean(LLMConfigurationMapper.class);
+    protected static final DigitalTwinEntityConfigMapper entityConfigMapper = SpringContextUtil.getBean(DigitalTwinEntityConfigMapper.class);
     private static final GraphDBOperations graphDBOperations = SpringContextUtil.getBean(GraphDBOperations.class);
     private static final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
     private static final YmlPropConfig ymlPropConfig = SpringContextUtil.getBean(YmlPropConfig.class);
@@ -327,8 +324,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             if (settingInfo != null && settingInfo.getLength() > 0) {
                 DateTime dateTime = DateUtil.date();
-                LLMConfiguration llmConfiguration = new LLMConfiguration().setId(idWorker.nextId() + "").setEntityId(id).setEntityCode(entityCode).setSettingInfo(settingInfo.toString()).setCreateTime(dateTime).setUpdateTime(dateTime);
-                llmConfigurationMapper.insert(llmConfiguration);
+                DigitalTwinEntityConfig digitalTwinEntityConfig = new DigitalTwinEntityConfig().setId(idWorker.nextId() + "").setEntityId(id).setEntityCode(entityCode).setConfigInfo(settingInfo.toString()).setCreateTime(dateTime).setUpdateTime(dateTime);
+                entityConfigMapper.insert(digitalTwinEntityConfig);
             }
 
             if ((entityType == 2 || entityType == 4) && StrUtil.isNotEmpty(relationCode)) {
@@ -429,10 +426,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         if (settingInfo != null && settingInfo.getLength() > 0) {
             DateTime dateTime = DateUtil.date();
-            LLMConfiguration llmConfiguration = llmConfigurationMapper.getConfigurationByEntityId(entityId);
-            llmConfiguration.setSettingInfo(settingInfo.toString());
-            llmConfiguration.setUpdateTime(dateTime);
-            llmConfigurationMapper.updateById(llmConfiguration);
+            DigitalTwinEntityConfig entityConfig = entityConfigMapper.getByEntityId(entityId);
+            entityConfig.setConfigInfo(settingInfo.toString());
+            entityConfig.setUpdateTime(dateTime);
+            entityConfigMapper.updateById(entityConfig);
         }
 
         // 更新关联表中的数据
@@ -1019,7 +1016,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             for (SubscriptionDefinition subscriptionDefinition : subscriptionDefinitionMap.values()) {
 
                 if (subscriptionDefinition.isEnabled()) {
-                    EventRouter.getInstance().cancelSubscribeByTopic(subscriptionDefinition.generateTopic());
+                    EventRouter.getInstance().cancelSubscribeByTopic(subscriptionDefinition.generateTopic(),this);
                 }
             }
         }
@@ -1053,7 +1050,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             subscriptionDefinitionMap.values().forEach(subDef -> {
                 try {
                     String cacheKey = eventRouter.getMatchTree().cacheKeyCreate(null, subDef.getTrigger().getTriggerCode(), subDef.getEventCode());
-                    eventRouter.getMatchTree().cleanSubscriber(subDef, cacheKey);
+                    eventRouter.getMatchTree().cleanSubscriber(subDef, cacheKey,this);
                 } catch (Exception e) {
                     log.error("cleanEventCache error", e);
                 }
@@ -1121,7 +1118,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
                     // 缓存订阅者
                     String cacheKey = eventRouter.getMatchTree().cacheKeyCreate(null, trigger.getTriggerCode(), subscript.getEventCode());
-                    eventRouter.getMatchTree().cacheSubscribe(cacheKey, subscript);
+                    eventRouter.getMatchTree().cacheSubscribe(cacheKey, subscript,this);
 
                     //以孪生体维度订阅topic,孪生体收到消息后再分发到各个订阅实体上
                     if (subscribedTopics.add(topic)) {

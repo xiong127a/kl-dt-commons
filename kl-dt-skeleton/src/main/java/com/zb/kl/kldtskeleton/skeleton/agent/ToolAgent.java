@@ -2,9 +2,8 @@ package com.zb.kl.kldtskeleton.skeleton.agent;
 
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
-import com.zb.kl.kldtcommons.entity.LLMConfiguration;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
-import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtskeleton.aitools.utils.PlanningToolUtils;
 import com.zb.kl.kldtskeleton.entity.AgentState;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
@@ -101,11 +100,11 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
                 return interruptExecutionReturn(eventSink, "executeTask LocalStoreInfo is null\\n", sessionId);
             }
 
-            LLMConfiguration llmConfiguration = llmConfigurationMapper.getConfigurationByEntityCode(storeInfo.getEntityCode());
-            if (llmConfiguration == null || StringUtils.isBlank(llmConfiguration.getSettingInfo())) {
+            DigitalTwinEntityConfig configuration = entityConfigMapper.getByEntityCode(storeInfo.getEntityCode());
+            if (configuration == null || StringUtils.isBlank(configuration.getConfigInfo())) {
                 return interruptExecutionReturn(eventSink, "executeTask llmConfiguration is null\\n", sessionId);
             }
-            DataSet settingInfo = DataSet.fromJSON(new JSONObject(llmConfiguration.getSettingInfo()));
+            JSONObject settingInfo = new JSONObject(configuration.getConfigInfo());
 
             eventSink.tryEmitNext("开始处理您的任务...\\n");
             final LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo();
@@ -129,7 +128,12 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
         }
     }
 
-    public void reActAndSaveSession(String task, String userId, String sessionId, DataSet settingInfo, Sinks.Many<String> eventSink, boolean withPlan) {
+    public void reActAndSaveSession(String task, String userId, String sessionId, JSONObject settingInfo, Sinks.Many<String> eventSink, boolean withPlan) {
+        // VLLM数据源
+        if (!settingInfo.has("datasource") || !settingInfo.getJSONArray("datasource").getJSONObject(0).has("vllmDatasource")) {
+            log.error("请先配置该实体[{}]数据源实例", ThreadLocalUtil.getEntityCode());
+            throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置该实体[%s]数据源实例 ", ThreadLocalUtil.getEntityCode()));
+        }
         List<QASingle> requestMemoryList = new ArrayList<>();
         try {
             requestMemoryList = reAct(task, settingInfo, eventSink, userId, withPlan);
@@ -170,11 +174,11 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
                 return interruptExecutionReturn(eventSink, "executeTask LocalStoreInfo is null\\n", sessionId);
             }
 
-            LLMConfiguration llmConfiguration = llmConfigurationMapper.getConfigurationByEntityCode(storeInfo.getEntityCode());
-            if (llmConfiguration == null || StringUtils.isBlank(llmConfiguration.getSettingInfo())) {
+            DigitalTwinEntityConfig configuration = entityConfigMapper.getByEntityCode(storeInfo.getEntityCode());
+            if (configuration == null || StringUtils.isBlank(configuration.getConfigInfo())) {
                 return interruptExecutionReturn(eventSink, "executeTask llmConfiguration is null\\n", sessionId);
             }
-            DataSet settingInfo = DataSet.fromJSON(new JSONObject(llmConfiguration.getSettingInfo()));
+            JSONObject settingInfo = new JSONObject(configuration.getConfigInfo());
 
             // 获取缓存中的记忆
             Memory memory = memoryMap.computeIfAbsent(userId, k -> new Memory());
@@ -198,14 +202,23 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
         return super.threadCancelMap.getOrDefault(String.valueOf(Thread.currentThread().getId()), false);
     }
 
-    private List<QASingle> reAct(String task, DataSet settingInfo, Sinks.Many<String> eventSink, String userId, boolean withPlan) {
+    private List<QASingle> reAct(String task, JSONObject settingInfo, Sinks.Many<String> eventSink, String userId, boolean withPlan) {
         List<QASingle> requestMemoryList = new ArrayList<>();
         int currentStep = 0;
         QASingle qaSingle;
         setAgentState(AgentState.RUNNING);
-        Message nextStepPrompt = createMessage("user", settingInfo, "nextStepPrompt");
-        String maxSteps = settingInfo.getFirstRow().getStringValue("maxSteps") == null ? "2" : settingInfo.getFirstRow().getStringValue("maxSteps");
-        int steps = Integer.parseInt(maxSteps) + 1;
+        Message userPromptMessage = null;
+        int steps = 3;
+        if (settingInfo.has("reAct")) {
+            JSONObject reAct = settingInfo.getJSONArray("reAct").getJSONObject(0);
+            if (reAct.has("userPrompt")) {
+                userPromptMessage = new Message().setRole("user").setContent(reAct.getString("userPrompt"));
+            }
+            if (reAct.has("maxSteps")) {
+                steps = reAct.getInt("maxSteps") + 1;
+            }
+        }
+
         try {
             while (currentStep < steps && !AgentState.FINISHED.equals(getAgentState()) &&
                     !super.threadCancelMap.getOrDefault(String.valueOf(Thread.currentThread().getId()), false)) {
@@ -218,7 +231,7 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
                     if (null != eventSink && !withPlan) {
                         eventSink.tryEmitNext(String.format(STEP_FORMAT, currentStep + 1, steps));
                     }
-                    step(eventSink, qaSingle, requestMemoryList, settingInfo, nextStepPrompt, userId, this);
+                    step(task, eventSink, qaSingle, requestMemoryList, settingInfo, userPromptMessage, userId, this);
                 } catch (Exception e) {
                     log.error("Step execution failed", e);
                     if (null != eventSink) {
@@ -232,9 +245,9 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
                     requestMemoryList.add(qaSingle);
                     break;
                 }
-                Message message = updateNextStepMessage(qaSingle, nextStepPrompt.getContent());
+                Message message = updateNextStepMessage(qaSingle, userPromptMessage.getContent());
                 if (message != null) {
-                    nextStepPrompt = message;
+                    userPromptMessage = message;
                 }
                 requestMemoryList.add(qaSingle);
                 currentStep++;
@@ -294,14 +307,14 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
             return Mono.just("线程工具中未存储实体信息，请检查程序");
         }
 
-        LLMConfiguration llmConfiguration = llmConfigurationMapper.getConfigurationByEntityCode(storeInfo.getEntityCode());
-        if (llmConfiguration == null || StringUtils.isBlank(llmConfiguration.getSettingInfo())) {
+        DigitalTwinEntityConfig configuration = entityConfigMapper.getByEntityCode(storeInfo.getEntityCode());
+        if (configuration == null || StringUtils.isBlank(configuration.getConfigInfo())) {
             log.error("实体[entityCode={}]配置表信息为空，请检查程序", ThreadLocalUtil.getEntityCode());
             return Mono.just(String.format("实体[entityCode=%s]配置表信息为空，请检查程序", ThreadLocalUtil.getEntityCode()));
         }
 
         try {
-            DataSet settingInfo = DataSet.fromJSON(new JSONObject(llmConfiguration.getSettingInfo()));
+            JSONObject settingInfo = new JSONObject(configuration.getConfigInfo());
             this.sessioThreadMap.put(sessionId, String.valueOf(Thread.currentThread().getId()));
 
             reActAndSaveSession(task, userId, sessionId, settingInfo, null, false);

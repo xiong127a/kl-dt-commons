@@ -11,7 +11,6 @@ import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.DataType;
-import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
@@ -314,7 +313,7 @@ public class PlanningToolUtils {
         return repeated.toString();
     }
 
-    public void execute(String task, String userId, String sessionId, DataSet settingInfo,
+    public void execute(String task, String userId, String sessionId, JSONObject settingInfo,
                         Sinks.Many<String> eventSink, ToolAgent toolAgent) {
         try {
             if (task != null && !task.isEmpty()) {
@@ -382,7 +381,7 @@ public class PlanningToolUtils {
     }
 
     public String executeStep(ToolAgent toolAgent, Map<String, String> stepInfo, String userId, String sessionId,
-                              DataSet settingInfo, Sinks.Many<String> eventSink) {
+                              JSONObject settingInfo, Sinks.Many<String> eventSink) {
         try {
             String planStatus = getPlan(activePlanId);
             String stepText = stepInfo.getOrDefault("text", "Step " + currentStepIndex);
@@ -393,7 +392,7 @@ public class PlanningToolUtils {
             );
 
             try {
-                toolAgent.reActAndSaveSession(stepPrompt, userId, sessionId, settingInfo, eventSink,true);
+                toolAgent.reActAndSaveSession(stepPrompt, userId, sessionId, settingInfo, eventSink, true);
                 return markStepCompleted();
             } catch (Exception e) {
                 log.error("Error executing step " + currentStepIndex + ": " + e.getMessage());
@@ -405,14 +404,15 @@ public class PlanningToolUtils {
         }
     }
 
-    public void createInitialPlan(DataSet settingInfo, String task, Sinks.Many<String> eventSink) {
+    public void createInitialPlan(JSONObject settingInfo, String task, Sinks.Many<String> eventSink) {
         log.info("Creating initial plan with ID: " + activePlanId);
-
-        IBasicType vllmDatasource = settingInfo.getData().getRowValue("vllmDatasource");
-        String llmCode = vllmDatasource.getStringValue();
+        if (!settingInfo.has("datasource") || !settingInfo.getJSONArray("datasource").getJSONObject(0).has("vllmDatasource")) {
+            log.error("请先配置该实体[{}]数据源实例", ThreadLocalUtil.getEntityCode());
+            throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置该实体[%s]数据源实例 ", ThreadLocalUtil.getEntityCode()));
+        }
+        String llmCode = settingInfo.getJSONArray("datasource").getJSONObject(0).getString("vllmDatasource");
         DigitalSystem<?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
         if (llmDigitalSystem == null) {
-            log.error("数据源实例[id={}]不存在", llmCode);
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("数据源实例[id=%s]不存在", llmCode));
         }
 

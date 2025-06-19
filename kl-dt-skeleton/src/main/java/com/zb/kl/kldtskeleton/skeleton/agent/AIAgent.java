@@ -7,8 +7,8 @@ import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
 import com.zb.kl.kldtcommons.entity.LLMChat;
-import com.zb.kl.kldtcommons.entity.LLMConfiguration;
 import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.*;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
@@ -96,8 +96,6 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
     protected final ExecutorService executorService = Executors.newFixedThreadPool(10);
     // 雪花算法
     private final SnowflakeIdWorker idWorker = new SnowflakeIdWorker(1, 3);
-    // llm配置信息
-    protected static final LLMConfigurationMapper llmConfigurationMapper = SpringContextUtil.getBean(LLMConfigurationMapper.class);
     // 会话
     private static final LLMChatMapper llmChatMapper = SpringContextUtil.getBean(LLMChatMapper.class);
     // openTSDB
@@ -128,11 +126,11 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
     }
 
     @KLServiceDefinition(code = "recallData", name = "召回数据并具重排序", description = "从与当前智能体建立了关系的知识实体集合中，召回数据并具重排序")
-    @KLServiceResult(code = "result", name = "mcp配置信息", description = "mcp配置信息", dataType = "STRING_ARRAY")
-    public List<String> recallData(@KLServiceParameter(code = "input", name = "用户输入", description = "用户输入", dataType = "STRING") String input,
+    @KLServiceResult(code = "result", name = "叶子节点信息", description = "叶子节点信息", dataType = "JSON_ARRAY")
+    public JSONArray recallData(@KLServiceParameter(code = "input", name = "用户输入", description = "用户输入", dataType = "STRING") String input,
                                    @KLServiceParameter(code = "knowledgeBase", name = "知识库", description = "知识库", dataType = "STRING", extraInfos = {"isRequired: false"}) String knowledgeBase,
                                    @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING") String userId) {
-        List<String> result = new ArrayList<>();
+        JSONArray result = new JSONArray();
         try {
             DigitalTwin knowledgeTwin = DigitalTwinManager.getInstance().getEntity(DT_KNOWLEDGE_CODE);
             if (null == knowledgeTwin){
@@ -172,8 +170,8 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
                 try (DigitalEntityReserver ignore = new DigitalEntityReserver(infoBuilder.entityCode(relationEntityCode).build())) {
                     // 请求知识实体召回服务
                     DataSet dataSet = (DataSet) knowledgeTwin.executeService(SERV_RECALL_DATA, kvCollection);
-                    IBasicType<?,  BasicArray<BasicString>> iBasicType = dataSet.getFirstRow().get("result");
-                    result.addAll((List<String>)iBasicType.getValue());
+                    IBasicType<?,  BasicArray<?>> iBasicType = dataSet.getFirstRow().get("result");
+                    result.put(iBasicType.getValue());
                     if (i == relatedEntities.size() - 1) {
                         // 最后一条时候进行排序
                         result = rerank(result, input, knowledgeTwin);
@@ -189,16 +187,31 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         return result;
     }
 
-    private List<String> rerank(List<String> result, String input, DigitalTwin knowledgeTwin) throws Exception {
+    private JSONArray rerank(JSONArray result, String input, DigitalTwin knowledgeTwin) throws Exception {
         KVCollection kvCollection = new KVCollection();
         // 用户输入
         kvCollection.put("userInput", new BasicString(input));
         // 文档片段
-        kvCollection.put("chunk_list", new BasicArray<>(result, DataType.STRING_ARRAY));
+        List<String> chunks = new ArrayList<>();
+        result.forEach(item -> {
+            JSONObject jsonObject = (JSONObject) item;
+            chunks.add(jsonObject.getString("functionDesc"));
+        });
+        kvCollection.put("chunk_list", new BasicArray<>(chunks, DataType.STRING));
 
+        JSONArray jsonArray = new JSONArray();
+        JSONObject jsonObject;
         DataSet dataSet = (DataSet) knowledgeTwin.executeService(SERV_RERANK, kvCollection);
-        IBasicType<?,  BasicArray<BasicString>> iBasicType = dataSet.getFirstRow().get("result");
-        return (List<String>)iBasicType.getValue();
+        IBasicType<?,  BasicArray<BasicJSON>> iBasicType = dataSet.getFirstRow().get("result");
+        for (BasicJSON basicJSON : (List<BasicJSON>) iBasicType.getValue()) {
+            jsonObject = new JSONObject();
+            jsonObject.put("functionId", basicJSON.getValue().getString("functionId"));
+            jsonObject.put("functionDesc", basicJSON.getValue().getString("text"));
+            jsonObject.put("relevanceScore", basicJSON.getValue().getDouble("relevance_score"));
+            jsonArray.put(basicJSON.getValue().getInt("index"),jsonObject);
+        }
+
+        return jsonArray;
     }
 
     @KLServiceDefinition(code = "getMcpConfig", name = "获取mcp配置信息", description = "获取mcp配置信息")
@@ -209,13 +222,13 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
             throw StatusCodeException.error(StatusCode.E_INVALID_PARAM, "实体code不能为空");
         }
 
-        LLMConfiguration configuration = llmConfigurationMapper.getConfigurationByEntityCode(entityCode);
+        DigitalTwinEntityConfig configuration = entityConfigMapper.getByEntityCode(entityCode);
         if (null == configuration) {
             log.warn("实体[{}]配置为空", entityCode);
             return new JSONArray();
         }
 
-        String settingInfo = configuration.getSettingInfo();
+        String settingInfo = configuration.getConfigInfo();
         if (StrUtil.isEmpty(settingInfo)) {
             return new JSONArray();
         }
@@ -267,8 +280,8 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
             return Mono.just("线程工具中未存储实体信息，请检查程序");
         }
 
-        LLMConfiguration llmConfiguration = llmConfigurationMapper.getConfigurationByEntityCode(storeInfo.getEntityCode());
-        if (llmConfiguration == null || StringUtils.isBlank(llmConfiguration.getSettingInfo())) {
+        DigitalTwinEntityConfig llmConfiguration = entityConfigMapper.getByEntityCode(storeInfo.getEntityCode());
+        if (llmConfiguration == null || StringUtils.isBlank(llmConfiguration.getConfigInfo())) {
             log.error("实体[entityCode={}]配置表信息为空，请检查程序", ThreadLocalUtil.getEntityCode());
             return Mono.just(String.format("实体[entityCode=%s]配置表信息为空，请检查程序", ThreadLocalUtil.getEntityCode()));
         }
@@ -279,7 +292,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         QASingle qaSingle = new QASingle();
         qaSingle.addMessage(new Message().setContent(task).setRole("user"));
         try {
-            DataSet settingInfo = DataSet.fromJSON(new JSONObject(llmConfiguration.getSettingInfo()));
+            JSONObject settingInfo = new JSONObject(llmConfiguration.getConfigInfo());
 
             this.sessioThreadMap.put(sessionId, String.valueOf(Thread.currentThread().getId()));
             Object result = run(settingInfo, qaSingle);
@@ -526,9 +539,8 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
             if (storeInfo == null) {
                 return interruptExecutionReturn(eventSink, "executeTask LocalStoreInfo is null\\n", sessionId);
             }
-
-            LLMConfiguration llmConfiguration = llmConfigurationMapper.getConfigurationByEntityCode(storeInfo.getEntityCode());
-            if (llmConfiguration == null || StringUtils.isBlank(llmConfiguration.getSettingInfo())) {
+            DigitalTwinEntityConfig configuration = entityConfigMapper.getByEntityCode(storeInfo.getEntityCode());
+            if (configuration == null || StringUtils.isBlank(configuration.getConfigInfo())) {
                 return interruptExecutionReturn(eventSink, "executeTask llmConfiguration is null\\n", sessionId);
             }
 
@@ -544,7 +556,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
                 this.sessioThreadMap.put(sessionId, String.valueOf(Thread.currentThread().getId()));
                 try {
                     ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
-                    DataSet settingInfo = DataSet.fromJSON(new JSONObject(llmConfiguration.getSettingInfo()));
+                    JSONObject settingInfo = new JSONObject(configuration.getConfigInfo());
                     Object result = run(settingInfo, qaSingle);
                     if (result instanceof Boolean) {
                         log.info("任务已取消 {}", task);
@@ -590,26 +602,23 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         return null;
     }
 
-    Object run(DataSet settingInfo, QASingle qaSingle) {
+    Object run(JSONObject settingInfo, QASingle qaSingle) {
         setAgentState(AgentState.RUNNING);
-        // 系统提示词
-        Message systemMessage = createMessage("system", settingInfo, "systemPrompt");
         // VLLM数据源
-        IBasicType<?, ?> vllmDatasource = settingInfo.getData().getRowValue("vllmDatasource");
-        if (null == vllmDatasource) {
-            log.error("实体[entityCode={}]配置表未配置数据源", ThreadLocalUtil.getEntityCode());
-            throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("实体[entityCode=%s}]配置表未配置数据源", ThreadLocalUtil.getEntityCode()));
+        if (!settingInfo.has("datasource") || !settingInfo.getJSONArray("datasource").getJSONObject(0).has("vllmDatasource")) {
+            log.error("请先配置该实体[{}]数据源实例", ThreadLocalUtil.getEntityCode());
+            throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置该实体[%s]数据源实例 ", ThreadLocalUtil.getEntityCode()));
         }
-
-        String llmCode = vllmDatasource.getStringValue();
+        String llmCode = settingInfo.getJSONArray("datasource").getJSONObject(0).getString("vllmDatasource");
         DigitalSystem<?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
         if (llmDigitalSystem == null) {
-            log.error("数据源实例[id={}]不存在", llmCode);
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("数据源实例[id=%s]不存在", llmCode));
         }
-
         List<Message> allMessages = new ArrayList<>();
-        allMessages.add(systemMessage);
+        if (settingInfo.has("prompt") && settingInfo.getJSONArray("prompt").getJSONObject(0).has("systemPrompt")){
+            Message sysMessage = new Message().setRole("system").setContent(settingInfo.getJSONArray("prompt").getJSONObject(0).getString("systemPrompt"));
+            allMessages.add(sysMessage);
+        }
         allMessages.add(qaSingle.getLastMessage());
         DataSet dataSet;
         try {
@@ -654,11 +663,6 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
             throw StatusCodeException.error(StatusCode.E_SERVICE_UNAVAILABLE, "请求大模型错误", e);
         }
 
-    }
-
-    protected Message createMessage(String role, DataSet settingInfo, String sign) {
-        IBasicType<?, ?> prompt = settingInfo.getData().getRowValue(sign);
-        return new Message().setRole(role).setContent(prompt != null ? prompt.getStringValue() : "");
     }
 
     /**
