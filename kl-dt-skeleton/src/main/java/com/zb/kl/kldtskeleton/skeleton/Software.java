@@ -14,7 +14,6 @@ import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtppp.entity.dto.FunctionTreeDto;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
 import com.zb.kl.kldtskeleton.common.PageInfo;
-import com.zb.kl.kldtskeleton.entity.FunctionTree;
 import com.zb.kl.kldtskeleton.service.IMagicDeskServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.agent.toolservice.IMagicAgentUserToolsService;
 import com.zb.kl.kldtskeleton.skeleton.service.IMagicAgentTaskToolsService;
@@ -76,6 +75,15 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
         return magicAgentTaskToolsService.generateFunctionTree(ThreadLocalUtil.getAbilityCode(), entityCode, logPath, taskId);
     }
 
+    @KLServiceDefinition(code = "checkTaskName", name = "校验任务名是否重复", description = "校验任务名是否重复")
+    @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
+    public APIResponse<Boolean> checkTaskName(
+            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
+            @KLServiceParameter(code = "taskName", name = "taskName", dataType = "STRING", extraInfos = {"isRequired: true"}) String taskName
+    ) throws Exception {
+        log.info("checkToolExistsByEntityCodeAndToolName入参为:entityCode={},toolName={}", entityCode, taskName);
+        return APIResponse.success(magicAgentTaskToolsService.checkTaskExistsByEntityCodeAndTaskName(entityCode, taskName));
+    }
 
     /**
      * 对操作进行分解

@@ -15,7 +15,7 @@ import java.util.List;
  */
 public interface IMagicAgentTaskToolsService extends IService<MagicAgentTaskTools> {
 
-    Boolean checkToolExistsByEntityCodeAndToolName(String entityCode, String toolName);
+    Boolean checkTaskExistsByEntityCodeAndTaskName(String entityCode, String toolName);
 
     /**
      * 保存工具任务
