@@ -119,5 +119,13 @@ public interface IgniteCacheAble {
     default <K1, K2> boolean delKey(String key, K1 key1, K2 key2) {
         return false;
     }
+
+    default Set<String> eventSubScanKeys(String keyPrefix){
+        return null;
+    };
+
+    default Object eventSubGetObjValue(String key){
+        return null;
+    };
     // =============== 特殊方法 ==================
 }
