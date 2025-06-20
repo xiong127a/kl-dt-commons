@@ -219,10 +219,12 @@ public class MagicAgentUserToolsServiceImpl extends ServiceImpl<MagicAgentUserTo
      * @return
      */
     @Override
-    public APIResponse<JSONObject> executeMagicTool(String toolId, JSONObject params) {
+    public APIResponse<JSONObject> executeMagicTool(String toolId, List<JSONObject> params) {
         //[{"par":"param_3230cb5a","val":"2025-04-21.txt","name":"选择的文件","action":"mouse","dsc":"选择的文件"},{"par":"param_c80a28eb","val":"1323@12.com","name":"收件人邮箱","action":"key","dsc":"收件人邮箱"}]
         String url = "http://localhost:5000/api/execute/" + toolId;
-        return this.invokeMagicAgentTool(url, HttpMethod.POST, params);
+        JSONObject jsonObject = new JSONObject();
+        jsonObject.put("parms", params);
+        return this.invokeMagicAgentTool(url, HttpMethod.POST, jsonObject);
     }
 
     /**
