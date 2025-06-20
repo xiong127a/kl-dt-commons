@@ -54,6 +54,7 @@ import reactor.core.publisher.Sinks;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 
 /**
  * @date 2025/4/28 16:26
@@ -343,13 +344,20 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
     }
 
     public JSONObject listAllTools(
-            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode
+            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
+            @KLServiceParameter(code = "otherMcpArr", name = "otherMcpArr", dataType = "JSON_ARRAY", extraInfos = {"isRequired: false"}) List<JSONObject> otherMcpArr
     ) {
-        JSONObject jsonObject = super.listAllTools(entityCode);
-        Map<String, List<McpSchema.Tool>> toolsMap = this.thirdPartyTools(entityCode);
+        JSONObject jsonObject = super.listAllTools(entityCode, null);
+        Map<String, List<McpSchema.Tool>> toolsMap = this.thirdPartyTools(entityCode, otherMcpArr);
         for (String key : toolsMap.keySet()) {
             List<McpSchema.Tool> tools = toolsMap.get(key);
-            jsonObject.put(key, tools);
+            List<JSONObject> toolList = tools.stream().map(tool -> {
+                JSONObject obj = new JSONObject();
+                obj.put("name", tool.name());
+                obj.put("description", tool.description());
+                return obj;
+            }).toList();
+            jsonObject.put(key, toolList);
         }
         return jsonObject;
     }
@@ -360,18 +368,21 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
             @KLServiceParameter(code = "userId", name = "userId", dataType = "STRING") String userId
     ) {
         McpSchema.ListToolsResult listToolsResult = super.listTools(entityCode, userId);
-        Map<String, List<McpSchema.Tool>> toolsMap = thirdPartyTools(entityCode);
+        Map<String, List<McpSchema.Tool>> toolsMap = thirdPartyTools(entityCode, null);
         if (!toolsMap.isEmpty()) {
             toolsMap.values().forEach(list -> listToolsResult.tools().addAll(list));
         }
         return listToolsResult;
     }
 
-    private Map<String, List<McpSchema.Tool>> thirdPartyTools(String entityCode) {
+    private Map<String, List<McpSchema.Tool>> thirdPartyTools(String entityCode, List<JSONObject> otherMcpArr) {
         Map<String, List<McpSchema.Tool>> toolsMap = new HashMap<>();
         JSONArray mcps = getMcpConfig(entityCode);
         if (mcps == null) {
             return toolsMap;
+        }
+        if (otherMcpArr!= null && !otherMcpArr.isEmpty()) {
+            mcps.putAll(otherMcpArr);
         }
 
         CountDownLatch count = new CountDownLatch(1);

@@ -481,26 +481,39 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     @KLServiceDefinition(code = "listAllTools", name = "查询工具列表(含内置工具)", description = "查询工具列表(含内置工具)")
-    @KLServiceResult(code = "result", name = "result", description = "true", dataType = "Json_Array")
+    @KLServiceResult(code = "result", name = "result", description = "true", dataType = "JSON")
     public JSONObject listAllTools(
-            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode
+            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
+            @KLServiceParameter(code = "otherMcpArr", name = "otherMcpArr", dataType = "Json_Array", extraInfos = {"isRequired: false"}) List<JSONObject> otherMcpArr
     ) {
         JSONObject jsonObject = new JSONObject();
         // 内置工具
-        List<McpSchema.Tool> tools = new ArrayList<>();
-        List<AiToolsDefinition> builtinTools = new ArrayList<>(SpringContextUtil.getBean(InternalAiToolsManager.class).values());
+        List<JSONObject> tools = new ArrayList<>();
+        List<AiToolsDefinition> builtinTools = new ArrayList<>(InternalAiToolsManager.getInstance().values());
         List<AiToolsServiceDefinition> services = new ArrayList<>(builtinTools.stream()
                 .flatMap(aiToolsDefinition -> aiToolsDefinition.getAiToolsServices().stream())
                 .toList());
         List<AiToolsServiceDefinition> list = new ArrayList<>(services.stream().filter(e -> (e.getVisibleFlag() == null) || e.getVisibleFlag()).toList());
         for (ServiceDefinition serviceDefinition : list) {
             McpSchema.Tool tool = new McpSchema.Tool(serviceDefinition.getCode(), serviceDefinition.getDescription(), parseJsonSchema(serviceDefinition));
-            tools.add(tool);
+            JSONObject toolObj = new JSONObject();
+            toolObj.put("code", tool.name());
+            toolObj.put("description", tool.description());
+            tools.add(toolObj);
         }
         jsonObject.put("internalTools", tools);
         // js服务工具
         McpSchema.ListToolsResult listToolsResult = this.listTools(entityCode, null);
-        jsonObject.put("jsTools", listToolsResult.tools());
+        List<JSONObject> jsTools = new ArrayList<>();
+        if (listToolsResult.tools() != null) {
+            for (McpSchema.Tool tool : listToolsResult.tools()) {
+                JSONObject toolObj = new JSONObject();
+                toolObj.put("code", tool.name());
+                toolObj.put("description", tool.description());
+                jsTools.add(toolObj);
+            }
+        }
+        jsonObject.put("jsTools", jsTools);
         return jsonObject;
     }
 
