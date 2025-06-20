@@ -377,11 +377,14 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         if (otherMcpArr!= null && !otherMcpArr.isEmpty()) {
             mcps.putAll(otherMcpArr);
         }
+        if (mcps.isEmpty()) {
+            return toolsMap;
+        }
 
         CountDownLatch count = new CountDownLatch(1);
-        fixedThreadPool.execute(() -> {
-            for (Object mcp : mcps) {
-
+        ExecutorService fixedThreadPool = Executors.newFixedThreadPool(mcps.length());
+        for (Object mcp : mcps) {
+            fixedThreadPool.execute(() -> {
                 JSONObject jsonObject = (JSONObject) mcp;
                 String code = jsonObject.getString("code");
                 var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl(jsonObject.getString("url")));
@@ -401,12 +404,12 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
                 } catch (Exception e) {
                     log.error("Error", e);
                 }
-            }
-            count.countDown();
-        });
+                count.countDown();
+            });
+        }
 
         try {
-            boolean ignore = count.await(15, TimeUnit.SECONDS);
+            boolean ignore = count.await(6, TimeUnit.SECONDS);
 
             return toolsMap; // Return the future
         } catch (InterruptedException e) {
