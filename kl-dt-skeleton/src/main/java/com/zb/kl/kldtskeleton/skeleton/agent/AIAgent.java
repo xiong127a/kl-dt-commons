@@ -2,7 +2,6 @@ package com.zb.kl.kldtskeleton.skeleton.agent;
 
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
@@ -28,7 +27,10 @@ import com.zb.kl.kldtskeleton.llm.tool.Memory;
 import com.zb.kl.kldtskeleton.llm.tool.QASingle;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
-import com.zb.kl.kldtskeleton.mapper.*;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityAliasMapper;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
+import com.zb.kl.kldtskeleton.mapper.LLMChatMapper;
 import com.zb.kl.kldtskeleton.service.IA2AServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
@@ -54,7 +56,6 @@ import reactor.core.publisher.Sinks;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.stream.Collectors;
 
 /**
  * @date 2025/4/28 16:26
@@ -218,6 +219,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
     @KLServiceDefinition(code = "getMcpConfig", name = "获取mcp配置信息", description = "获取mcp配置信息")
     @KLServiceResult(code = "result", name = "mcp配置信息", description = "mcp配置信息", dataType = "JSON_ARRAY")
     public JSONArray getMcpConfig(@KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING") String entityCode) {
+        JSONArray result = new JSONArray();
         if (StringUtils.isEmpty(entityCode)) {
             log.error("实体code不能为空");
             throw StatusCodeException.error(StatusCode.E_INVALID_PARAM, "实体code不能为空");
@@ -226,24 +228,15 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         DigitalTwinEntityConfig configuration = entityConfigMapper.getByEntityCode(entityCode);
         if (null == configuration) {
             log.warn("实体[{}]配置为空", entityCode);
-            return new JSONArray();
+            return result;
         }
 
-        String settingInfo = configuration.getConfigInfo();
-        if (StrUtil.isEmpty(settingInfo)) {
-            return new JSONArray();
+        JSONObject jsonObject = new JSONObject(configuration.getConfigInfo());
+        if (!jsonObject.has("mcp")){
+            return result;
         }
 
-        try {
-            DataSet dataSet = DataSet.fromJSON(new JSONObject(settingInfo));
-            if (!dataSet.getFirstRow().has("mcp")) {
-                return null;
-            }
-            IBasicType<?, ?> iBasicType = dataSet.getFirstRow().get("mcp");
-            return new JSONArray(iBasicType.getStringValue());
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
+        return jsonObject.getJSONArray("mcp");
     }
 
     @KLServiceDefinition(code = "cancelTask", name = "取消任务", description = "取消任务")

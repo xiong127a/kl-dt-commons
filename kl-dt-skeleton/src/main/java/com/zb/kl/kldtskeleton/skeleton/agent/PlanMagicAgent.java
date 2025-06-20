@@ -1,6 +1,8 @@
 package com.zb.kl.kldtskeleton.skeleton.agent;
 
+import cn.hutool.core.bean.BeanUtil;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
+import com.zb.kl.kldtcommons.entity.dto.aitools.ToolResult;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtskeleton.entity.AgentState;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
@@ -92,6 +94,12 @@ public class PlanMagicAgent extends ToolAgent {
     }
 
     @Override
+    public ToolResult<?> executeTool(String toolCode, String toolParam, String outName) {
+
+        return super.executeTool(toolCode, toolParam, outName);
+    }
+
+    @Override
     public List<Map<String, Object>> generateFunctionCallTools(String task, JSONObject settingInfo, String userId, ToolAgent toolAgent) throws Exception {
         return getFunctionInfo(task, null, null);
     }
@@ -142,10 +150,10 @@ public class PlanMagicAgent extends ToolAgent {
             JSONObject leafNodeJson = (JSONObject) leafNode;
             String functionId = leafNodeJson.getString("functionId");
 
-            Map<String, Object> currentFun = getCurrentFun(functionId, funTreeJsonArray, funParamJsonArray);
+            PlanExecuteFunction currentFun = getCurrentFun(functionId, funTreeJsonArray, funParamJsonArray);
 
-            Map<String, Object> fullPathNode = buildFullPathNode(functionId, currentFun, funTreeJsonArray, funParamJsonArray);
-            result.add(fullPathNode);
+            PlanExecuteFunction fullPathNode = buildFullPathNode(functionId, currentFun, funTreeJsonArray, funParamJsonArray);
+            result.add(BeanUtil.beanToMap(fullPathNode));
         }
 
         return result;
@@ -160,7 +168,7 @@ public class PlanMagicAgent extends ToolAgent {
      * @param funParamJsonArray
      * @return
      */
-    private Map<String, Object> buildFullPathNode(String functionId, Map<String, Object> currentFun, JSONArray funTreeJsonArray, JSONArray funParamJsonArray) {
+    private PlanExecuteFunction buildFullPathNode(String functionId, PlanExecuteFunction currentFun, JSONArray funTreeJsonArray, JSONArray funParamJsonArray) {
         List<String> pids = new ArrayList<>();
         String pid = getPid(functionId, funTreeJsonArray);
         while (pid != null && !"-1".equals(pid)) {
@@ -171,36 +179,35 @@ public class PlanMagicAgent extends ToolAgent {
         if (pids.isEmpty()) {
             return currentFun;
         }
-        if (currentFun.values().iterator().hasNext()) {
-            PlanExecuteFunction planMagicFunction = (PlanExecuteFunction) currentFun.values().iterator().next();
-            PlanExecuteFunction.FunctionDTO.ParametersDTO parameters = planMagicFunction.getFunction().getParameters();
-            Map<String, Object> properties;
-            List<String> required;
-            if (null == parameters) {
-                properties = new HashMap<>();
-                required = new ArrayList<>();
-                parameters = new PlanExecuteFunction.FunctionDTO.ParametersDTO(properties, required);
-                planMagicFunction.getFunction().setParameters(parameters);
-            }
 
-            required = parameters.getRequired();
-            properties = parameters.getProperties();
-            Map<String, Object> paramInfo;
-            for (String p : pids) {
-                for (Object o : funParamJsonArray) {
-                    JSONObject jsonObject = (JSONObject) o;
-                    if (!jsonObject.getString("ATTR_FUNCTIONID").equals(p)) {
-                        continue;
-                    }
-                    paramInfo = new HashMap<>();
-                    paramInfo.put("type", "string");
-                    paramInfo.put("description", jsonObject.getString("ATTR_DESCRIPTION"));
-                    properties.put(p + "#" + jsonObject.getString("ATTR_PARAMNAME"), paramInfo);
+        PlanExecuteFunction.FunctionDTO function = currentFun.getFunction();
+        PlanExecuteFunction.FunctionDTO.ParametersDTO parameters = function.getParameters();
 
-                    required.add(p + "#" + jsonObject.getString("ATTR_PARAMNAME"));
+        Map<String, Object> properties;
+        List<String> required;
+        if (null == parameters) {
+            properties = new HashMap<>();
+            required = new ArrayList<>();
+            parameters = new PlanExecuteFunction.FunctionDTO.ParametersDTO(properties, required);
+            function.setParameters(parameters);
+        }
+
+        required = parameters.getRequired();
+        properties = parameters.getProperties();
+        Map<String, Object> paramInfo;
+        for (String p : pids) {
+            for (Object o : funParamJsonArray) {
+                JSONObject jsonObject = (JSONObject) o;
+                if (!jsonObject.getString("ATTR_FUNCTIONID").equals(p)) {
+                    continue;
                 }
+                paramInfo = new HashMap<>();
+                paramInfo.put("type", "string");
+                paramInfo.put("description", jsonObject.getString("ATTR_DESCRIPTION"));
+                properties.put(p + "#" + jsonObject.getString("ATTR_PARAMNAME"), paramInfo);
+
+                required.add(p + "#" + jsonObject.getString("ATTR_PARAMNAME"));
             }
-            return currentFun;
         }
         return currentFun;
     }
@@ -218,7 +225,7 @@ public class PlanMagicAgent extends ToolAgent {
     }
 
 
-    private Map<String, Object> getCurrentFun(String functionId, JSONArray funTreeJsonArray, JSONArray funParamJsonArray) {
+    private PlanExecuteFunction getCurrentFun(String functionId, JSONArray funTreeJsonArray, JSONArray funParamJsonArray) {
         /*
          * """
          * {
@@ -247,7 +254,6 @@ public class PlanMagicAgent extends ToolAgent {
          * }
          * """
          */
-        Map<String, Object> fun = new HashMap<>();
         Map<String, Object> properties = new HashMap<>();
         List<String> required = new ArrayList<>();
         Map<String, Object> paramInfo;
@@ -269,21 +275,22 @@ public class PlanMagicAgent extends ToolAgent {
         parametersDTO.setRequired(required);
 
         PlanExecuteFunction.FunctionDTO functionDTO = new PlanExecuteFunction.FunctionDTO();
+        functionDTO.setParameters(parametersDTO);
         PlanExecuteFunction toolCodeDTO = new PlanExecuteFunction();
+        toolCodeDTO.setFunction(functionDTO);
         for (Object o : funTreeJsonArray) {
             JSONObject jsonObject = (JSONObject) o;
             if (functionId.equals(jsonObject.getString("ATTR_FUNCTIONID"))) {
-                functionDTO.setName(jsonObject.getString("ATTR_NAME"));
+                functionDTO.setName(functionId + "#" + jsonObject.getString("ATTR_NAME"));
                 functionDTO.setDescription(jsonObject.getString("ATTR_DESCRIPTION"));
 
                 toolCodeDTO.setFunction(functionDTO);
                 toolCodeDTO.setType("function");
 
-                fun.put(functionId + "#" + jsonObject.getString("ATTR_NAME"), toolCodeDTO);
                 break;
             }
         }
 
-        return fun;
+        return toolCodeDTO;
     }
 }

@@ -49,7 +49,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
     int current_step = 0; //默认0
     int duplicate_threshold = 2;
 
-    default boolean think(String task, List<QASingle> copyQASingles,JSONObject settingInfo, String userId,
+    default boolean think(String task, List<QASingle> copyQASingles, JSONObject settingInfo, String userId,
                           QASingle qaSingle, Sinks.Many<String> eventSink, ToolAgent toolAgent) {
         String llmCode = settingInfo.getJSONArray("datasource").getJSONObject(0).getString("vllmDatasource");
         DigitalSystem<?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
@@ -57,7 +57,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("数据源实例[id=%s]不存在", llmCode));
         }
         List<Message> allMessages = new ArrayList<>();
-        if (settingInfo.has("prompt") && settingInfo.getJSONArray("prompt").getJSONObject(0).has("systemPrompt")){
+        if (settingInfo.has("prompt") && settingInfo.getJSONArray("prompt").getJSONObject(0).has("systemPrompt")) {
             Message sysMessage = new Message().setRole("system").setContent(settingInfo.getJSONArray("prompt").getJSONObject(0).getString("systemPrompt"));
             allMessages.add(sysMessage);
         }
@@ -262,7 +262,9 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
 
     default void step(String task, Sinks.Many<String> sink, QASingle qa, List<QASingle> requestMemoryList, JSONObject settingInfo,
                       Message nextStepPrompt, String userId, ToolAgent toolAgent) throws Exception {
-        qa.addMessage(nextStepPrompt);
+        if (null != nextStepPrompt) {
+            qa.addMessage(nextStepPrompt);
+        }
         if (!think(task, requestMemoryList, settingInfo, userId, qa, sink, toolAgent)) {
             log.warn("think返回false，模型未返回需要调用的工具");
             if (null != sink) sink.tryEmitNext("步骤执行结束-不需要执行任何工具。\\n");
