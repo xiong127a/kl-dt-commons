@@ -1108,7 +1108,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             subscriptionDefinitionMap.values().forEach(subscript -> {
                 if (!subscript.isEnabled()) {
-                    log.warn("DigitalTwin [{}]'s Subscription[{}] enabled, initialize will be ignore.", getCode(), subscript.getCode());
+                    log.warn("DigitalTwin [{}]'s Subscription[{}] not enabled, initialize will be ignore.", getCode(), subscript.getCode());
                     return;
                 }
 
