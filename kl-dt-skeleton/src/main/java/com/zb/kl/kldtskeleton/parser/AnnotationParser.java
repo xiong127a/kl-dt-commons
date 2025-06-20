@@ -163,7 +163,7 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
      * @param clazz             类class
      */
     public void fillPropertyDefinition(D baseModelDocument, Class<? extends T> clazz) {
-        KLPropertyDefinitions propertyDefinitions = clazz.getAnnotation(KLPropertyDefinitions.class);
+        KLPropertyDefinitions propertyDefinitions = clazz.getDeclaredAnnotation(KLPropertyDefinitions.class);
         if (Objects.isNull(propertyDefinitions)) {
             return;
         }
