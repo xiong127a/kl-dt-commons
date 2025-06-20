@@ -114,9 +114,9 @@ public class TwinningDefinition extends BaseModelDefinition {
         Set<String> collect = this.getProperties().stream().map(PropertyDefinition::getName).collect(Collectors.toSet());
         if (!properties.isEmpty()) {
             properties.parallelStream().forEachOrdered(prop -> {
-                prop.setSourceName(this.getName());
-                prop.setSourceCode(model.getCode());
-                prop.setSourceType(OriginType.UserDef.name());
+//                prop.setSourceName(this.getName());
+//                prop.setSourceCode(model.getCode());
+//                prop.setSourceType(OriginType.UserDef.name());
                 model.getProperties().add(prop);
             });
         }
