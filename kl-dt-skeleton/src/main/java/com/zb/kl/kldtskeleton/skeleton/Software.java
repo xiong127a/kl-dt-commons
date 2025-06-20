@@ -139,7 +139,7 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
             }
 
             if (taskResponse.getCode() != APIResponse.success().getCode()){
-                return APIResponse.failure(-1, "保存任务到数据库表失败");
+                return taskResponse;
             }
             //上传后的minio文件路径
             String minioFilePath = String.valueOf(taskResponse.getData());
