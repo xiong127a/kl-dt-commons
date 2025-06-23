@@ -93,6 +93,9 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
     @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "APIResponse")
     public APIResponse<String> saveTask(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
+            @KLServiceParameter(code = "userId", name = "userId", dataType = "STRING", extraInfos = {"isRequired: true"}) String userId,
+            @KLServiceParameter(code = "softwareName", name = "softwareName", dataType = "STRING") String softwareName,
+            @KLServiceParameter(code = "softwareDesc", name = "softwareDesc", dataType = "STRING") String softwareDesc,
             @KLServiceParameter(code = "id", name = "id", description = "表id,重新时才有", dataType = "STRING", extraInfos = {"isRequired: false"}) String id,
             @KLServiceParameter(code = "jsonParam", name = "jsonParam", dataType = "JSON", extraInfos = {"isRequired:false"},
                     description = "{\"action\":\"key\",\"name\":\"输入SQL\",\"par\":\"input\",\"val\":\"SELECT * from m_dict\",\"dsc\":\"输入要执行的SQL\",\"timestamp\":\"2025-03-29T02:11:05.407Z\"}")
@@ -288,7 +291,7 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
     }
 
     /**
-     * 根据 功能id(functionId) 获取根节点到当前节点的路径 name1->name2->name3
+     * 根据 功能id(functionId) 获取根节点到当前节点的路径,如:阿里邮箱->写邮件->抄送->收件人->主题->你只需要在@后面输入联->发送
      */
     @KLServiceDefinition(code = "getFunctionPath", name = "获取根节点到当前节点的路径", description = "获取根节点到当前节点的路径")
     @KLServiceResult(code = "result", name = "根节点到当前节点的路径", description = "根节点到当前节点的路径", dataType = "APIResponse")
