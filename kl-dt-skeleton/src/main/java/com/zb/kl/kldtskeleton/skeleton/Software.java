@@ -288,6 +288,16 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
     }
 
     /**
+     * 根据 功能id(functionId) 获取根节点到当前节点的路径 name1->name2->name3
+     */
+    @KLServiceDefinition(code = "getFunctionPath", name = "获取根节点到当前节点的路径", description = "获取根节点到当前节点的路径")
+    @KLServiceResult(code = "result", name = "根节点到当前节点的路径", description = "根节点到当前节点的路径", dataType = "APIResponse")
+    public APIResponse getFunctionPath(String id) {
+        String functionPath = magicAgentTaskToolsService.getFunctionPath(id);
+        return APIResponse.success(functionPath);
+    }
+
+    /**
      * 更新功能树
      * 因为用的是时序库,更新即在库中再插入一条新数据,查询时查最新的数据
      * @param entityCode

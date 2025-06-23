@@ -32,5 +32,7 @@ public interface IMagicAgentTaskToolsService extends IService<MagicAgentTaskTool
 
     APIResponse<String> generateFunctionTree(String abilityCode, String entityCode, String logPath, String taskId);
 
+    String getFunctionPath(String id);
+
     APIResponse<String> deleteDataTables(String abilityCode, String entityCode, String taskId);
 }
