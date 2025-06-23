@@ -70,9 +70,12 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
     public APIResponse<String> generateFunctionTree(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
             @KLServiceParameter(code = "logPath", name = "logPath", dataType = "STRING", extraInfos = {"isRequired: true"}) String logPath,
+            @KLServiceParameter(code = "userId", name = "userId", dataType = "STRING") String userId,
+            @KLServiceParameter(code = "softwareName", name = "softwareName", dataType = "STRING") String softwareName,
+            @KLServiceParameter(code = "softwareDesc", name = "softwareDesc", dataType = "STRING") String softwareDesc,
             @KLServiceParameter(code = "taskId", name = "taskId", dataType = "STRING", extraInfos = {"isRequired: false"}) String taskId){
         log.info("Software.generateFunctionTree入参为:entityCode={},logPath={}", entityCode, logPath);
-        return magicAgentTaskToolsService.generateFunctionTree(ThreadLocalUtil.getAbilityCode(), entityCode, logPath, taskId);
+        return magicAgentTaskToolsService.generateFunctionTree(ThreadLocalUtil.getAbilityCode(), entityCode, logPath, taskId, userId, softwareName, softwareDesc);
     }
 
     @KLServiceDefinition(code = "checkTaskName", name = "校验任务名是否重复", description = "校验任务名是否重复")
@@ -93,7 +96,7 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
     @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "APIResponse")
     public APIResponse<String> saveTask(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
-            @KLServiceParameter(code = "userId", name = "userId", dataType = "STRING", extraInfos = {"isRequired: true"}) String userId,
+            @KLServiceParameter(code = "userId", name = "userId", dataType = "STRING") String userId,
             @KLServiceParameter(code = "softwareName", name = "softwareName", dataType = "STRING") String softwareName,
             @KLServiceParameter(code = "softwareDesc", name = "softwareDesc", dataType = "STRING") String softwareDesc,
             @KLServiceParameter(code = "id", name = "id", description = "表id,重新时才有", dataType = "STRING", extraInfos = {"isRequired: false"}) String id,
@@ -155,7 +158,7 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
                 try {
                     // 解析生成功能树
                     String taskId = magicAgentTaskTools.getId();
-                    APIResponse generateFunctionTreeRes = magicAgentTaskToolsService.generateFunctionTree(abilityCode, entityCode, minioFilePath, taskId);
+                    APIResponse generateFunctionTreeRes = magicAgentTaskToolsService.generateFunctionTree(abilityCode, entityCode, minioFilePath, taskId, userId, softwareName, softwareDesc);
                     //更新时间即为完成时间
                     magicAgentTaskTools.setUpdateTime(new Date());
                     if (generateFunctionTreeRes.getCode() != APIResponse.success().getCode()) {
