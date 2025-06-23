@@ -74,7 +74,7 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
             @KLServiceParameter(code = "softwareName", name = "softwareName", dataType = "STRING") String softwareName,
             @KLServiceParameter(code = "softwareDesc", name = "softwareDesc", dataType = "STRING") String softwareDesc,
             @KLServiceParameter(code = "taskId", name = "taskId", dataType = "STRING", extraInfos = {"isRequired: false"}) String taskId){
-        log.info("Software.generateFunctionTree入参为:entityCode={},logPath={}", entityCode, logPath);
+        log.info("Software.generateFunctionTree入参为:entityCode={},logPath={}, userId={}, softwareName={}, softwareDesc={}", entityCode, logPath, userId, softwareName, softwareDesc, taskId);
         return magicAgentTaskToolsService.generateFunctionTree(ThreadLocalUtil.getAbilityCode(), entityCode, logPath, taskId, userId, softwareName, softwareDesc);
     }
 
