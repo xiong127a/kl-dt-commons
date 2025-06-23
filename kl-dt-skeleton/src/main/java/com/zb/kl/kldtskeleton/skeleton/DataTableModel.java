@@ -227,6 +227,9 @@ public class DataTableModel extends BaseAspectModel {
         sql.append("TWIN_CODE VARCHAR(255) DEFAULT '' NOT NULL, \n");
         sql.append("ENTITY_CODE VARCHAR(255) DEFAULT '' NOT NULL, \n");
         for(PropertyDefinition property : properties){
+            if("code".equals(property.getCode()) || "name".equals(property.getCode()) || "description".equals(property.getCode())){
+                continue;
+            }
             String dataType = property.getDataType();
             DataType dy = DataType.fromFriendlyName(dataType);
             if(dy == null){
@@ -400,9 +403,6 @@ public class DataTableModel extends BaseAspectModel {
         value.add(storeInfo.getAbilityCode());
         value.add(storeInfo.getTwinCode());
         value.add(storeInfo.getEntityCode());
-        value.add(this.getCode());
-        value.add(this.getName());
-        value.add(this.getDescription());
         value.add(dateTime);
         value.add(dateTime);
         return value;
@@ -497,7 +497,7 @@ public class DataTableModel extends BaseAspectModel {
                     }
                     columns.append("UPDATE ").append(tableName).append(" SET ");
                 }else{
-                    columns.append("INSERT INTO ").append(tableName).append(" (ID, ABILITY_CODE, TWIN_CODE, ENTITY_CODE, CODE, NAME, DESCRIPTION, CREATE_TIME, UPDATE_Time, ");
+                    columns.append("INSERT INTO ").append(tableName).append(" (ID, ABILITY_CODE, TWIN_CODE, ENTITY_CODE, CREATE_TIME, UPDATE_Time, ");
                     values = setDataValue(dateTime, storeInfo);
                 }
                 Iterator<String> propValues = jsonObject.keys();
@@ -553,7 +553,7 @@ public class DataTableModel extends BaseAspectModel {
         DateTime dateTime = new DateTime();
         for(KVCollection row : dataJson.getData()){
             List<Object> values = setDataValue(dateTime, storeInfo);
-            columns.append("INSERT INTO ").append(tableName).append(" (ID, ABILITY_CODE, TWIN_CODE, ENTITY_CODE, CODE, NAME, DESCRIPTION, CREATE_TIME, UPDATE_Time, ");
+            columns.append("INSERT INTO ").append(tableName).append(" (ID, ABILITY_CODE, TWIN_CODE, ENTITY_CODE, CREATE_TIME, UPDATE_Time, ");
             // 列名
             for(Map.Entry<String, IBasicType> entry : row.entrySet()){
                 String code = entry.getKey().toUpperCase();
