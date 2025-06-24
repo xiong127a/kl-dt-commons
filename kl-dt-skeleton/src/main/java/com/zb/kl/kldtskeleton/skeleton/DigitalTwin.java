@@ -2047,9 +2047,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     @Override
     public void processEvent(DtEvent dtEvent) throws Exception {
-        log.warn("Process event start...");
 
         if (null == dtEvent) {
+
             return;
         }
 
@@ -2193,7 +2193,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             //eventRouter.getMatchTree().cleanSubscriber(subDef, cacheKey);
         }
 
-        log.warn("Process Event completed.");
+        log.info("Process Event completed.");
     }
 
     private boolean verifyMemberCode(DtEvent dtEvent, SubscriptionDefinition subDef, SubscriptionDefinition.Trigger trigger) {
@@ -2302,13 +2302,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     @Override
     public Map<String, EventDefinition> getEventDefinitions() {
-        log.info("此处被执行过-------------------------------");
         return option(DigitalTwinOption.EVENT_DEFINITION_MAP);
     }
 
     @Override
     public EventDefinition getEventDefinition(String eventCode) {
-        log.info("此处被执行过0000000000000000000000000000000000");
         Map<String, EventDefinition> eventDefinitionMap = getEventDefinitions();
         if (eventDefinitionMap == null) {
 
