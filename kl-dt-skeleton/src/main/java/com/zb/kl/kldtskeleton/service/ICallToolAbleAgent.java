@@ -26,6 +26,7 @@ import io.modelcontextprotocol.spec.McpSchema;
 import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import reactor.core.publisher.Sinks;
 
 import java.util.List;
 import java.util.Map;
@@ -42,7 +43,7 @@ public interface ICallToolAbleAgent {
     ObjectMapper objectMapper = new ObjectMapper();
 
     // 调用工具相关的内置实现
-    default ToolResult<?> executeTool(String toolCode, String toolParam, String outName) {
+    default ToolResult<?> executeTool(String toolCode, String toolParam, String outName, Sinks.Many<String> eventSink) {
         try {
 
             // 根据工具分类分别执行

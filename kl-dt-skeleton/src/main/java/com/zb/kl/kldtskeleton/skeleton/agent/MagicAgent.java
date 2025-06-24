@@ -28,7 +28,6 @@ import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.aitools.utils.MagicAgentToolUtils;
 import com.zb.kl.kldtskeleton.common.PageInfo;
 import com.zb.kl.kldtskeleton.managers.AiToolsManager;
-import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.mapper.MagicAgentUserToolsMapper;
 import com.zb.kl.kldtskeleton.service.IMagicDeskServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.AiToolsModel;
@@ -39,8 +38,8 @@ import lombok.AccessLevel;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
-import org.json.JSONArray;
 import org.json.JSONObject;
+import reactor.core.publisher.Sinks;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -63,7 +62,6 @@ public class MagicAgent extends ToolAgent implements IMagicDeskServiceProvider {
     // 雪花算法
     private final SnowflakeIdWorker idWorker = new SnowflakeIdWorker(1, 3);
     private static final IMagicAgentUserToolsService magicAgentUserToolsService = SpringContextUtil.getBean(IMagicAgentUserToolsService.class);
-    private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     static final String NAME = "MagicAgent";
@@ -215,7 +213,7 @@ public class MagicAgent extends ToolAgent implements IMagicDeskServiceProvider {
     }
 
     @Override
-    public ToolResult<?> executeTool(String toolCode, String toolParam, String outName) {
+    public ToolResult<?> executeTool(String toolCode, String toolParam, String outName, Sinks.Many<String> eventSink) {
         try {
             AiToolsModel aiToolEntity = AiToolsManager.getInstance().getEntity("aiTools");
 
@@ -258,7 +256,7 @@ public class MagicAgent extends ToolAgent implements IMagicDeskServiceProvider {
     }
 
     @Override
-    public List<Map<String, Object>> generateFunctionCallTools(String task, JSONObject settingInfo, String userId, ToolAgent toolAgent) throws Exception {
+    public List<Map<String, Object>> generateFunctionCallTools(String task, JSONObject settingInfo, String userId, ToolAgent toolAgent, String sessionId) throws Exception {
         //所有工具定义,包括自定义和内置的
         List<Map<String, Object>> toolsList = new ArrayList<>();
         Map<String, Map<String, Object>> internalToolsDefineMap = AiToolsManager.aiToolDefinitions;
