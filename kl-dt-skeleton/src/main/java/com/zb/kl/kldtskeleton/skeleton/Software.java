@@ -216,7 +216,8 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
 
         Future<?> future = taskMap.get(taskId);
         if (future == null) {
-            return APIResponse.failure(-1, "任务不存在或已完成");
+            //如果线程没有了也直接返回成功
+            return APIResponse.success();
         }
         //中断运行中的线程
         boolean cancelled = future.cancel(true);
