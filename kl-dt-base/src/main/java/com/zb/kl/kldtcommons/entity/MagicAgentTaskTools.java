@@ -100,11 +100,18 @@ public class MagicAgentTaskTools implements Serializable {
     private String toolName;
 
     /**
-     * 工具名称
+     * log日志绝对路径
      */
     @Schema(description = "log日志绝对路径")
     @TableField("FILE_PATH")
     private String filePath;
+
+    /**
+     * minio上log日志路径
+     */
+    @Schema(description = "minio上log日志路径")
+    @TableField("MINIO_FILE_PATH")
+    private String minioFilePath;
 
     /**
      * 工具描述
