@@ -163,11 +163,13 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
                     magicAgentTaskTools.setUpdateTime(new Date());
                     if (generateFunctionTreeRes.getCode() != APIResponse.success().getCode()) {
                         // 处理异常情况
-                        log.error("生成功能树失败");
-                        // 更新 task_status 字段为 3-失败
+                        log.error("生成功能树失败,原因={}", generateFunctionTreeRes.getMessage());
+                        // 更新 task_status 字段为 3-失败,result为异常信息
+                        magicAgentTaskTools.setResult(generateFunctionTreeRes.getMessage());
                         magicAgentTaskTools.setTaskState("3");
                     } else {
-                        // 更新 task_status 字段为 2-已完成
+                        // 更新 task_status 字段为 2-已完成,result为生成的树
+                        magicAgentTaskTools.setResult(String.valueOf(generateFunctionTreeRes.getData()));
                         magicAgentTaskTools.setTaskState("2");
                     }
                     //更新表状态
