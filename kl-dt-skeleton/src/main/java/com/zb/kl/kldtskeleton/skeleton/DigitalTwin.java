@@ -151,6 +151,8 @@ import java.util.stream.Collectors;
 @KLDigitalTwin(code = "DigitalTwin")
 public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IPropertyProvider, IEventObserver, IEventProvider, IMcpServerProvider, IConfigurableProvider {
 
+    public static final String LOCAL_HOST_IPV4 = NetUtil.getFirstNonLoopbackAddress(true, false);
+
     @Getter
     @Setter
     private String abilityCode;
@@ -2082,8 +2084,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                                 .serviceCode(ruleCode)
                                 .build());
 
-                        MDC.put("traceId", UUID.randomUUID().toString());
-
                         try {
                             //TODO 获取入参
                             DataSet resultDataSet = (DataSet) this.executeService(ruleCode, new KVCollection());
@@ -2096,7 +2096,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                             log.error("DigitalTwin[" + getCode() + "] handler service[" + ruleCode + "] failed!", e);
                         } finally {
                             ThreadLocalUtil.clear();
-                            MDC.clear();
                         }
                     }
                 }
@@ -2254,13 +2253,21 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         boolean async = subDef.isAsync();
         if (!async) {
-            executeEventHandler(dtEvent, subDef, executeTwinEntities);
+            try{
+                MDC.put("traceId", UUID.randomUUID().toString());
+                MDC.put("ip", LOCAL_HOST_IPV4);
+                executeEventHandler(dtEvent, subDef, executeTwinEntities);
+            }finally {
+                MDC.clear();
+            }
         } else {
             poolExecutor.execute(() -> {
-                try {
+                try{
+                    MDC.put("traceId", UUID.randomUUID().toString());
+                    MDC.put("ip", LOCAL_HOST_IPV4);
                     executeEventHandler(dtEvent, subDef, executeTwinEntities);
-                } catch (Exception e) {
-                    log.error("Execute event handler error", e);
+                }finally {
+                    MDC.clear();
                 }
             });
         }
