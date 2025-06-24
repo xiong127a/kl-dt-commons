@@ -532,8 +532,7 @@ public class DataTableModel extends BaseAspectModel {
                 columns.delete(0, columns.length());
             }
         }catch (Exception e){
-            log.error("addData: {}", e.getMessage());
-            return false;
+            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "addData error: " + e);
         }
         return true;
     }
