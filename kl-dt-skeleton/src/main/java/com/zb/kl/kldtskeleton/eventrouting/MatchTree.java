@@ -43,7 +43,7 @@ public class MatchTree {
      * @param eventCode 事件编码
      */
     public String cacheKeyCreate(String abilityCode, String eventTwinCode, String eventCode) {
-        log.info("此处被执行过*********************************");
+
         return abilityCode + "_" + eventTwinCode + "_" + eventCode;
     }
 
@@ -83,29 +83,22 @@ public class MatchTree {
             return subscribedCodes.stream().map(SubscriptionDefinition::getUuid).collect(Collectors.toSet());
         }*/
 
-        log.info("此处被执行过^^^^^^^^^^^^^^^^^^^^^^^^^^,判断是否订阅了该事件得方法：isEventSubscribe");
         if (cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT) ||
                 cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT)) {
-            log.info("此处被执行过$$$$$$$$$$$$$$$$$$$$$,其中的缓存key为:{},成员编码为:{}",cacheKey,memberCode);
             Set<SubscriptionDefinition> subscribedCodes = igniteCacheAble.getValue(cacheKey, memberCode);
 
             if (CollUtil.isEmpty(subscribedCodes)) {
-                log.info("此处被执行过$$$$$$$$$$$$$$$$$$$$$,订阅列表为空！！！");
                 return null;
             }
-            log.info("此处被执行过$$$$$$$$$$$$$$$$$$$$$,该事件所有订阅者所在ip为:{}",subscribedCodes.stream().map(SubscriptionDefinition::getUuid).collect(Collectors.toSet()));
             // 获取该事件所有订阅者所在ip
             return subscribedCodes.stream().map(SubscriptionDefinition::getUuid).collect(Collectors.toSet());
         } else {
-            log.info("此处被执行过(((((((((((((((,缓存的key不是属性变更事件和属性更新事件！！！");
             Set<SubscriptionDefinition> set = igniteCacheAble.getValue(cacheKey);
             if (null == set) {
-                log.info("此处被执行过(((((((((((((((,订阅列表为空！！！");
                 return null;
             }
 
             Set<UUID> uuids = set.stream().map(SubscriptionDefinition::getUuid).collect(Collectors.toSet());
-            log.info("此处被执行过(((((((((((((((,该事件所有订阅者所在ip为:{}",uuids);
             return uuids;
         }
 
@@ -169,7 +162,8 @@ public class MatchTree {
         } else {
             igniteCacheAble.addValue(cacheKey, getTwinIdentity(digitalTwin), subscript);
         }
-        log.info("cacheSubscribe " + cacheKey + " subscript: " + subscript.getCode());
+
+        log.info("MatchTree cache subscribe for Event[{}],  subscriber TwinCode[{}] code[{}] ", cacheKey, getTwinIdentity(digitalTwin),subscript.getCode());
     }
 
     /**
@@ -207,10 +201,12 @@ public class MatchTree {
 
         if (cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT) ||
                 cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT)) {
-            igniteCacheAble.delKey(cacheKey,subDef.getTrigger().getMemberCode(),getTwinIdentity(digitalTwin));
+            igniteCacheAble.delKey(cacheKey, subDef.getTrigger().getMemberCode(),getTwinIdentity(digitalTwin));
         } else {
             igniteCacheAble.delKey(cacheKey, getTwinIdentity(digitalTwin));
         }
+
+        log.info("MatchTree cancel subscribe for Event[{}],  subscriber TwinCode[{}] subCode[{}] ", cacheKey, getTwinIdentity(digitalTwin), subDef.getCode());
     }
 
     private static boolean removeSubDef(boolean isNull, List<SubscriptionDefinition> subscribedCodes, String subDefCode) {

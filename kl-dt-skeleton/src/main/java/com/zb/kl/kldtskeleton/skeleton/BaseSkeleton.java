@@ -306,7 +306,7 @@ public abstract class BaseSkeleton implements AttrOptionDynamic {
         parameters.add(new FieldDefinition("entityType", "Event source entity Type", DataType.STRING));
         parameters.add(new FieldDefinition("eventData", "Event data", DataType.DATASET));
 
-        serviceDef.setResult(new FieldDefinition("result", "Subscription processing result", DataType.DATASET));
+        serviceDef.setResult(new FieldDefinition("result", "Subscription processing result", DataType.NOTHING));
 
         serviceDef.setCode(subscribeCode);
 

@@ -121,34 +121,27 @@ public class EventRouter implements Serializable {
 
     public void sendEvent(String cacheKey, DtEvent dtEvent) {
         try {
-            log.info("此处被执行过)))))))))))))))))))))))))))))),发送事件到渠道中的开始！！！方法名称为：sendEvent");
+
             // 获取该订阅者对应的memberCode
             String memberCode = null;
             if (cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT) || cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT)) {
-                log.info("此处被执行过)))))))))))))))))))))))))))))),发送事件到渠道中，当前执行的是属性变更或者属性更新的事件!!!");
                 KVCollectionList list = dtEvent.getEventData().getData();
 
                 if (CollUtil.isNotEmpty(list)) {
                     memberCode = Objects.requireNonNull(list.getFirstRow()).getStringValue("propertyCode");
                 }
             }
-            log.info("此处被执行过)))))))))))))))))))))))))))))),发送事件到渠道中,获取该订阅者对应的memberCode为：{}",memberCode);
             // 获取该订阅者所在集群
             ClusterGroup clusterGroup = null;
             Set<UUID> uuids = matchTree.isEventSubscribe(cacheKey, memberCode);
-            log.info("此处被执行过)))))))))))))))))))))))))))))),发送事件到渠道中,获取该订阅者所有ip集合为：{}",uuids);
             if (null == uuids){
-                log.info("此处被执行过)))))))))))))))))))))))))))))),发送事件到渠道中,获取该订阅者所有ip集合为空!!!");
-                log.warn("This event[cacheKey={}] has no subscribers so it does not need to be sent.",cacheKey);
+                log.info("This event[cacheKey={}] has no subscribers so it does not need to be sent.",cacheKey);
                 return;
             }
             if (!uuids.isEmpty()) {
                 clusterGroup = matchTree.getClusterGroup(uuids);
             }
-            log.info("此处被执行过)))))))))))))))))))))))))))))),发送事件到渠道中,获取该订阅者所在集群为：{}",clusterGroup);
-            log.info("此处被执行过)))))))))))))))))))))))))))))),发送事件到渠道中的第一行！！！");
             iEventChannel.sendEventToChannel(dtEvent, clusterGroup);
-            log.info("此处被执行过)))))))))))))))))))))))))))))),发送事件到渠道中结束！！！");
             log.info("Send event to channel success ! cacheKey={}, uuids={}", cacheKey, uuids);
         } catch (Exception e) {
             log.error("EventRouter sendEvent error !", e);
@@ -281,7 +274,7 @@ public class EventRouter implements Serializable {
     }
 
     public void cancelSubscribeByTopic(String topic,DigitalTwin digitalTwin) {
-        iEventChannel.cancelSubscribe(topic,digitalTwin);
+        iEventChannel.cancelSubscribe(topic, digitalTwin);
     }
 
     public void subscribe(String topic, DigitalTwin digitalTwin) {
@@ -289,11 +282,14 @@ public class EventRouter implements Serializable {
         iEventChannel.subscribeEvent(topic, digitalTwin, new IEventChannel.EventConsumer<String, String, Map<Object, Object>>() {
             @Override
             public void apply(String s, String s2, Map<Object, Object> msg) {
+
+                //TODO: need remove log before publish
+                log.info("Digital twin[{}] received event message [{}] from Topic[{}].", digitalTwin.getCode(), msg, topic);
                 try {
                     DtEvent dtEvent = DtEvent.deserialize(msg);
                     digitalTwin.processEvent(dtEvent);
                 } catch (Exception e) {
-                    log.error("Digital twin process topic [{}] error.", topic);
+                    log.error("Digital twin[{}] process topic [{}] event message[{}] failed.", digitalTwin.getCode(), topic, msg);
                 }
             }
         });
