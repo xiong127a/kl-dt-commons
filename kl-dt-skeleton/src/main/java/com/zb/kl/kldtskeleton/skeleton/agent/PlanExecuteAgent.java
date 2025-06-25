@@ -114,7 +114,7 @@ public class PlanExecuteAgent extends ToolAgent {
     }
 
     @KLServiceDefinition(code = "supplementParams", name = "补充必要参数", description = "补充必要参数")
-    @KLServiceResult(code = "supplementParams", name = "补充必要参数", dataType = "NOTHING", description = "补充必要参数")
+    @KLServiceResult(code = "result", name = "补充必要参数", dataType = "NOTHING", description = "补充必要参数")
     public void supplementParams(@KLServiceParameter(code = "params", name = "参数", description = "参数", dataType = "STRING", extraInfos = {"isRequired:true"}) String params,
                                  @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
 
