@@ -1,0 +1,573 @@
+package com.zb.kl.kldtskeleton.skeleton.agent;
+
+import cn.hutool.core.bean.BeanUtil;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
+import com.zb.kl.kldtcommons.entity.dto.aitools.PlanExecuteAgentResult;
+import com.zb.kl.kldtmetadata.metadata.annotations.*;
+import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtmetadata.types.basictypes.BasicInteger;
+import com.zb.kl.kldtmetadata.types.basictypes.BasicJSON;
+import com.zb.kl.kldtmetadata.types.collections.KVCollection;
+import com.zb.kl.kldtskeleton.entity.AgentState;
+import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
+import com.zb.kl.kldtskeleton.entity.PlanExecuteFunction;
+import com.zb.kl.kldtskeleton.llm.Message;
+import com.zb.kl.kldtskeleton.llm.tool.Function;
+import com.zb.kl.kldtskeleton.llm.tool.QASingle;
+import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
+import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
+import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
+import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
+import lombok.AccessLevel;
+import lombok.experimental.Accessors;
+import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Sinks;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+
+/**
+ * @date 2025/6/14 11:52
+ * @author chenghuikang
+ * @version 1.0
+ * @description
+ **/
+
+@Slf4j
+@Accessors(chain = true)
+@FieldDefaults(level = AccessLevel.PRIVATE)
+@KLConfigurationTables(definitions = {
+        @KLConfigurationTable(code = "prompt", name = "提示词", description = "提示词", order = 0, items = {
+                @KLFieldDefinition(code = "systemPrompt", name = "系统提示词", dataType = "STRING", description = "系统提示词", ordinal = 1),
+                @KLFieldDefinition(code = "userPrompt", name = "步骤提示词", dataType = "STRING", description = "用户提示词", ordinal = 2)
+        }),
+        @KLConfigurationTable(code = "datasource", name = "大模型", description = "大模型", order = 1, items = {
+                @KLFieldDefinition(code = "vllmDatasource", name = "VLLM数据源", dataType = "STRING", description = "VLLM数据源", ordinal = 1)
+        })
+})
+@KLDigitalTwin(code = "PlanExecuteAgent", name = "PlanExecuteAgent", description = "带规划能力及执行能力的智能体")
+public class PlanExecuteAgent extends ToolAgent {
+    /**
+     * 叶子节点id：
+     *      参数：值
+     * {
+     * 	    "sessionId" : {
+     * 		    "103" : {
+     * 			    "103#密码" : null,
+     * 			    "103#收件人" : null
+     *              }
+     *         }
+     * }
+     */
+    private final Map<String, Map<String, Map<String, Object>>> functionParameterMap = new ConcurrentHashMap<>();
+    /**
+     *  会话id：
+     *      叶子节点id
+     *      软件名称
+     *      该叶子节点到最顶级节点的信息
+     *  {
+     * 	    "sessionId": {
+     * 		        "102": {
+     * 			        "softwareName": "谷歌浏览器",
+     * 			        "operation": [
+     * 				        "打开网址"
+     * 			          ]},
+     * 		          "103": {
+     * 			        "softwareName": "方舟研发管理系统",
+     * 			        "operation": [
+     * 				        "登录",
+     * 				        "迭代",
+     * 				        "任务"]}}
+     *  }
+     */
+    private final Map<String, Map<String, Map<String, Object>>> softwareNodeMap = new ConcurrentHashMap<>();
+    /**
+     * 叶子节点id：必要参数
+     * {
+     * 	"sessionId" : {
+     * 		"103" : [
+     * 			"103#密码",
+     * 			"103#收件人",
+     * 			"102#地址"
+     * 		]}
+     * }
+     */
+    private final Map<String, Map<String, List<String>>> nodeParameterMap = new ConcurrentHashMap<>();
+
+    boolean startExecute = false;
+
+    boolean getStartExecute() {
+        return startExecute;
+    }
+
+    void setStartExecute() {
+        this.startExecute = true;
+    }
+
+    @KLServiceDefinition(code = "supplementParams", name = "补充必要参数", description = "补充必要参数")
+    @KLServiceResult(code = "supplementParams", name = "补充必要参数", dataType = "NOTHING", description = "补充必要参数")
+    public void supplementParams(@KLServiceParameter(code = "params", name = "参数", description = "参数", dataType = "JSON", extraInfos = {"isRequired:true"}) JSONObject params,
+                                 @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
+
+        Map<String, Map<String, Object>> functionParamMap = functionParameterMap.get(sessionId);
+        if (null == functionParamMap) {
+            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "当前会话id不存在执行任务。");
+        }
+        for (Map<String, Object> value : functionParamMap.values()) {
+            for (Map.Entry<String, Object> entry : value.entrySet()) {
+                if (params.has(entry.getKey())) {
+                    entry.setValue(params.get(entry.getKey()));
+                }
+            }
+        }
+    }
+
+    @KLServiceDefinition(code = "startExecute", name = "开始执行", description = "开始执行")
+    @KLServiceResult(code = "supplementParams", name = "补充必要参数", dataType = "NOTHING", description = "补充必要参数")
+    public void startExecute(@KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
+        this.sessioThreadMap.put(sessionId, String.valueOf(Thread.currentThread().getId()));
+        if (this.sessioThreadMap.get(sessionId).isEmpty()) {
+            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "仅能启动处于待执行状态的任务。");
+        }
+        this.setStartExecute();
+    }
+
+    @Override
+    public Flux<String> executeTask(
+            @KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
+            @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
+            @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId,
+            @KLServiceParameter(code = "withPlan", name = "是否使用规划功能", description = "是否使用规划功能：是-true，否-false", dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) Boolean withPlan
+    ) {
+        log.info("执行任务:task={} userId={} sessionId={} withPlan={}", task, userId, sessionId, withPlan);
+
+        // 创建一个 Sink，用于发布实时数据流
+        Sinks.Many<String> eventSink = Sinks.many().multicast().onBackpressureBuffer();
+        try {
+            if (null != getAgentState() && !AgentState.IDLE.equals(getAgentState())) {
+                eventSink.tryEmitNext("智能体状态非空闲，请稍后再试\\n");
+                eventSink.tryEmitComplete();
+                return eventSink.asFlux();
+            }
+
+            LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
+            if (storeInfo == null) {
+                return interruptExecutionReturn(eventSink, "executeTask LocalStoreInfo is null\\n", sessionId);
+            }
+
+            DigitalTwinEntityConfig configuration = entityConfigMapper.getByEntityCode(storeInfo.getEntityCode());
+            if (configuration == null || StringUtils.isBlank(configuration.getConfigInfo())) {
+                return interruptExecutionReturn(eventSink, "executeTask llmConfiguration is null\\n", sessionId);
+            }
+            JSONObject settingInfo = new JSONObject(configuration.getConfigInfo());
+
+            eventSink.tryEmitNext("开始处理您的任务...\\n");
+            final LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo();
+            executorService.execute(() -> {
+
+                this.sessioThreadMap.put(sessionId, String.valueOf(Thread.currentThread().getId()));
+                ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
+
+                try {
+                    reActAndSaveSession(task, userId, sessionId, settingInfo, eventSink, false);
+                } finally {
+                    this.functionParameterMap.clear();
+                    this.nodeParameterMap.clear();
+                    this.softwareNodeMap.clear();
+                }
+            });
+
+            return eventSink.asFlux();
+        } catch (Exception e) {
+            log.error("组装工具信息、记忆信息失败", e);
+            return interruptExecutionReturn(eventSink, "组装工具信息、记忆信息失败\\n", sessionId);
+        }
+    }
+
+    @Override
+    public boolean act(QASingle qaSingle, Sinks.Many<String> eventSink, ToolAgent toolAgent, String sessionId) throws Exception {
+        // 根据记忆判断规划迭代是否生成了工具调用信息
+        if ("stop".equals(ThreadLocalUtil.getExtraInfo("finish_reason"))) {
+            log.info("大模型建议停止，取记忆中最后一条数据作为结果返回");
+            toolAgent.setAgentState(AgentState.FINISHED);
+            toolAgent.buildAndReturn(qaSingle, eventSink);
+            return true;
+        }
+
+        Function functionCall = qaSingle.getLastMessage().getFunctionCall();
+        if (null == functionCall) {
+            toolAgent.setAgentState(AgentState.FINISHED);
+            log.warn("返回function为空，取记忆中最后一条数据作为结果返回");
+            return false;
+        }
+        // 递归遍历规划结果包含的待执行工具集合，组织成一个数据格式
+        List<Message> copyMessages = BeanUtil.copyToList(qaSingle.getMessages(), Message.class);
+        String functionId;
+        Function function;
+        int index = 1;
+        List<String> lackParams = new ArrayList<>();
+        for (Message copyMessage : copyMessages) {
+            if ("user".equals(copyMessage.getRole())) {
+                continue;
+            }
+            function = copyMessage.getFunctionCall();
+            if (function == null) {
+                log.warn("消息中functionCall为空，跳过处理");
+                continue;
+            }
+            functionId = function.getName();// 102
+
+            eventSink.tryEmitNext("AIAgent的任务规，需要进行如下操作：");
+            Map<String, Object> softwareMap = softwareNodeMap.get(sessionId).get(functionId);
+            eventSink.tryEmitNext("在" + softwareMap.get("softwareName"));
+
+            Object o = softwareMap.get("operation");
+            if (o == null) {
+                throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "软件操作为空");
+            }
+            List<String> operationList = (List<String>) o;
+            for (String s : operationList) {
+                eventSink.tryEmitNext(index + " " + s);
+                index++;
+            }
+
+            JSONObject paramJsonObject = new JSONObject(function.getArguments());
+            Map<String, Object> map = functionParameterMap.get(sessionId).get(functionId);
+            for (Map.Entry<String, Object> entry : map.entrySet()) {
+                String key = entry.getKey();
+                if (!paramJsonObject.has(key)) {
+                    lackParams.add(key);
+                } else {
+                    entry.setValue(paramJsonObject.get(key));
+                }
+            }
+        }
+
+        if (toolAgent.getCurrentThreadCancelState()) {
+            log.info("任务已取消");
+            return true;
+        }
+
+        PlanExecuteAgentResult planExecuteAgentResult = new PlanExecuteAgentResult();
+
+        // TODO 获取叶子节点的参数
+        List<Map<String, Object>> mockData = new ArrayList<>();
+        if (!lackParams.isEmpty()) {
+            eventSink.tryEmitNext("您需补充提供如下信息");
+            for (int i = 0; i < lackParams.size(); i++) {
+                eventSink.tryEmitNext(i + " " + lackParams.get(i).split("#")[1]);
+            }
+        }
+        // 如果超过5分钟没有点击执行，则超时返回
+        CountDownLatch countDownLatch = new CountDownLatch(300);
+        while (!getStartExecute()) {
+            try {
+                Thread.sleep(1000);
+                countDownLatch.countDown();
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        }
+        if (getStartExecute() || countDownLatch.getCount() == 0) {
+            planExecuteAgentResult.setOutput("执行超时");
+            qaSingle.addMessage(new Message().setRole("tool")
+                    .setName("magic")
+                    .setContent("执行超时"));
+            log.warn("执行结果{}", planExecuteAgentResult);
+
+            return true;
+        }
+
+        Map<String, Map<String, Object>> funParamsMap = functionParameterMap.get(sessionId);
+        for (Map<String, Object> mockDatum : mockData) {
+            Object funId = mockDatum.get("functionId");
+            Map<String, Object> paramsMap = funParamsMap.get(funId.toString());
+            mockDatum.put("menuOrParam", paramsMap);
+        }
+
+        /*
+         *  [{
+               "id": "A002",//功能id
+               "name": "导出工时",//功能名称
+               "functionId": "4234",//功能树叶子节点id
+               "desc": "登陆工时系统，导出指定月份的工时",//功能描述
+               "functionPath": "浏览器/工时系统/用户名/密码/月份/导出", //功能路径
+               "functionParam": "//用户名/密码/月份/",
+               "menuOrParam": {//所需参数,key和functionParam一一对应
+                    "用户名": "zhangsan",
+                    "密码": "123456",
+                    "月份": "2025-05"
+                }
+            },
+            {
+               "id": "B001",
+               "name": "写邮件",
+               "functionId": "4234",
+               "desc": "在阿里邮箱中写邮件，添加收件人、主题、附件并发送",
+               "functionPath": "阿里邮箱/写邮件/收件人/主题/添加附件/发送",
+               "functionParam": "//收件人/主题/添加附件/",
+               "menuOrParam": {
+                    "收件人": "zhangsan@126.com",
+                    "主题": "5月月报",
+                    "添加附件": "2025-05.doc"
+                }
+            }]
+         *
+         */
+        log.info("调用山哥工具请求{}", mockData);
+        String result = mockExecute(mockData);
+        planExecuteAgentResult.setOutput(result);
+
+        qaSingle.addMessage(new Message().setRole("tool")
+                .setName("magic")
+                .setContent(planExecuteAgentResult.formatResult()));
+        log.warn("执行结果{}", planExecuteAgentResult);
+
+        return true;
+    }
+
+    private String mockExecute(List<Map<String, Object>> buildPathInfo) {
+        return "执行成功";
+    }
+
+    @Override
+    public List<Map<String, Object>> generateFunctionCallTools(String task, JSONObject settingInfo, String userId, ToolAgent toolAgent, String sessionId) throws Exception {
+        return getFunctionInfo(task, userId, sessionId);
+    }
+
+    public List<Map<String, Object>> getFunctionInfo(String input, String userId, String sessionId) throws Exception {
+        List<Map<String, Object>> result = new ArrayList<>();
+
+        // 根据叶子节点查询前序节点信息
+        DigitalTwin software = DigitalTwinManager.getInstance().getEntity("Software");
+        if (software == null) {
+            throw StatusCodeException.error(StatusCode.E_SERVICE_UNAVAILABLE, "Software实例不存在");
+        }
+
+        // 向量检索
+        LocalStoreInfo vectorStoreInfo = LocalStoreInfo.builder()
+                .abilityCode(ThreadLocalUtil.getAbilityCode())
+                .twinCode("Software")
+                .build();
+
+        try (DigitalEntityReserver ignore = new DigitalEntityReserver(vectorStoreInfo)) {
+            KVCollection kvCollection = new KVCollection();
+            JSONObject dataParamJSONObject = new JSONObject();
+            dataParamJSONObject.put("searchParam", input);
+            dataParamJSONObject.put("userId", Integer.parseInt(userId));
+            dataParamJSONObject.put("limit", 10);
+            kvCollection.put("dataParam", new BasicJSON(dataParamJSONObject));
+            kvCollection.put("operateType", new BasicInteger(5));
+            // 根据用户问题向量召回叶子节点数据
+            DataSet dataSet = (DataSet) software.executeService("SERV_manticoreSearch", kvCollection);
+            String vectorResult = dataSet.getFirstRow().getStringValue("result");
+            if (vectorResult == null) {
+                throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "未在软件功能库中找到这个软件，请先完善软件功能库。");
+            }
+            JSONObject vectorJSONObject = new JSONObject(vectorResult);
+            if (!vectorJSONObject.has("hits")) {
+                throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "未在软件功能库中找到这个软件，请先完善软件功能库。");
+            }
+            JSONObject hits = vectorJSONObject.getJSONObject("hits");
+            if (!hits.has("hits")) {
+                throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "未在软件功能库中找到这个软件，请先完善软件功能库。");
+            }
+            JSONArray hitsArray = hits.getJSONArray("hits");
+            for (int i = 0; i < hitsArray.length(); i++) {
+                JSONObject hitsArrayJSONObject = hitsArray.getJSONObject(i);
+                JSONObject sourceJSONObject = hitsArrayJSONObject.getJSONObject("_source");
+                String softwareEntityCode = sourceJSONObject.getString("entity_code");
+                String softwareFunctionId = sourceJSONObject.getString("node_id");
+
+                LocalStoreInfo dataListStoreInfo = LocalStoreInfo.builder()
+                        .abilityCode(ThreadLocalUtil.getAbilityCode())
+                        .twinCode("Software")
+                        .entityCode(softwareEntityCode)
+                        .build();
+
+                try (DigitalEntityReserver ignored = new DigitalEntityReserver(dataListStoreInfo)) {
+                    // 根据功能id查找功能信息
+                    JSONObject funTreeJSONObject = software.dataDetailsByKeyValue("PROP_functionTree", "Attr_functionId", softwareFunctionId);
+                    if (null == funTreeJSONObject || funTreeJSONObject.isEmpty()) {
+                        log.error("数据表中未找到[functionId={}]功能信息", softwareFunctionId);
+                        continue;
+                    }
+
+                    JSONArray dataQueryList = software.dataQueryList(1, 1000, null, "PROP_functionParam");
+                    JSONArray funParamJsonArray = dataQueryList.getJSONObject(0).getJSONArray("result");
+
+                    PlanExecuteFunction currentFun = getCurrentFun(softwareFunctionId, funTreeJSONObject, funParamJsonArray, softwareEntityCode, sessionId);
+
+                    PlanExecuteFunction fullPathNode = buildFullPathNode(currentFun, funTreeJSONObject, funParamJsonArray, software, sessionId);
+                    result.add(BeanUtil.beanToMap(fullPathNode));
+                }
+            }
+        }
+
+        return result;
+    }
+
+    /**
+     * 递归查询：根据功能点id查询父节点id，并组织全路径节点参数及描述信息为JSONObject
+     *
+     * @param currentFun
+     * @param funTreeJSONObject
+     * @param funParamJsonArray
+     * @param software
+     * @return
+     */
+    private PlanExecuteFunction buildFullPathNode(PlanExecuteFunction currentFun, JSONObject funTreeJSONObject, JSONArray funParamJsonArray, DigitalTwin software, String sessionId) throws Exception {
+        String functionId = funTreeJSONObject.getString("ATTR_FUNCTIONID");
+        List<String> pids = new ArrayList<>();
+        String pid = funTreeJSONObject.getString("ATTR_PID");
+        List<String> nodes;
+        while (pid != null && !"0".equals(pid)) {
+            pids.add(pid);
+            JSONObject parentJsonObject = software.dataDetailsByKeyValue("PROP_functionTree", "Attr_functionId", pid);
+
+            if (null == parentJsonObject || parentJsonObject.isEmpty()) {
+                break;
+            }
+            pid = parentJsonObject.getString("ATTR_PID");
+            nodes = (List<String>) softwareNodeMap.get(functionId).get("operation");
+            if (null == nodes) {
+                nodes = new ArrayList<>();
+                nodes.add(parentJsonObject.getString("ATTR_NAME"));
+            } else {
+                nodes.add(parentJsonObject.getString("ATTR_NAME"));
+            }
+        }
+
+        if (pids.isEmpty()) {
+            return currentFun;
+        }
+
+        PlanExecuteFunction.FunctionDTO function = currentFun.getFunction();
+        PlanExecuteFunction.FunctionDTO.ParametersDTO parameters = function.getParameters();
+
+        if (null == funParamJsonArray || funParamJsonArray.isEmpty()) {
+            return currentFun;
+        }
+        Map<String, Object> properties;
+        List<String> required;
+        if (null == parameters) {
+            properties = new HashMap<>();
+            required = new ArrayList<>();
+            parameters = new PlanExecuteFunction.FunctionDTO.ParametersDTO(properties, required);
+            function.setParameters(parameters);
+        }
+
+        required = parameters.getRequired();
+        properties = parameters.getProperties();
+        Map<String, Object> paramInfo;
+
+        for (String p : pids) {
+            for (Object o : funParamJsonArray) {
+                JSONObject jsonObject = (JSONObject) o;
+
+                if (!p.equals(jsonObject.getString("ATTR_FUNCTIONID"))) {
+                    continue;
+                }
+                paramInfo = new HashMap<>();
+                paramInfo.put("type", "string");
+                paramInfo.put("description", jsonObject.getString("ATTR_DESCRIPTION"));
+                paramInfo.put("default", jsonObject.getString("ATTR_DEFAULTVAL"));
+                properties.put(p + "#" + jsonObject.getString("ATTR_PARAMNAME"), paramInfo);
+
+                required.add(p + "#" + jsonObject.getString("ATTR_PARAMNAME"));
+
+                nodeParameterMap.get(sessionId).get(functionId).add(jsonObject.getString("ATTR_PARAMNAME"));
+                functionParameterMap.get(functionId).put(p + "#" + jsonObject.getString("ATTR_PARAMNAME"), null);
+            }
+        }
+        return currentFun;
+    }
+
+    private PlanExecuteFunction getCurrentFun(String functionId, JSONObject funTreeJson, JSONArray funParamJsonArray, String softwareEntityCode, String sessionId) {
+        /*
+         * """
+         * {
+         * 	"function_id": {
+         * 		"type": "function",
+         * 		"function": {
+         * 			"name": "terminate工具",
+         * 			"description": "Need clarification before proceeding further.",
+         * 			"parameters": {
+         * 				"properties": {
+         * 					"function_id + status": {
+         * 						"type": "string",
+         * 						"description": "状态：成功-success",
+         * 						"default": "success"
+         * 					     },
+         * 					"function_id + id": {
+         * 						"type": "string",
+         * 						"description": "状态：成功-success",
+         *                      "default": "success"
+         *                    }},
+         * 				"required": [
+         * 					"function_id + status",
+         * 					"function_id + id"
+         * 				]
+         *            }
+         *        }
+         *    }
+         * }
+         * """
+         */
+        PlanExecuteFunction.FunctionDTO.ParametersDTO parametersDTO = new PlanExecuteFunction.FunctionDTO.ParametersDTO();
+        Map<String, Object> properties = new HashMap<>();
+        parametersDTO.setProperties(properties);
+        List<String> required = new ArrayList<>();
+        parametersDTO.setRequired(required);
+
+        PlanExecuteFunction.FunctionDTO functionDTO = new PlanExecuteFunction.FunctionDTO();
+        functionDTO.setParameters(parametersDTO);
+        functionDTO.setName(functionId);
+        functionDTO.setDescription(funTreeJson.getString("ATTR_DESCRIPTION"));
+
+        PlanExecuteFunction toolCodeDTO = new PlanExecuteFunction();
+        toolCodeDTO.setFunction(functionDTO);
+        toolCodeDTO.setType("function");
+
+        functionParameterMap.computeIfAbsent(sessionId, k -> new HashMap<>()).computeIfAbsent(sessionId, k -> new HashMap<>());
+        nodeParameterMap.computeIfAbsent(sessionId, k -> new HashMap<>()).computeIfAbsent(sessionId, k -> new ArrayList<>());
+        softwareNodeMap.computeIfAbsent(sessionId, k -> new HashMap<>()).computeIfAbsent(functionId, k -> new HashMap<>())
+                .put("softwareName", digitalTwinEntityMapper.queryEntityByCode(softwareEntityCode).getEntityName());
+
+        if (null == funParamJsonArray || funParamJsonArray.isEmpty()) {
+            return toolCodeDTO;
+        }
+        Map<String, Object> paramInfo;
+        for (Object o : funParamJsonArray) {
+            JSONObject jsonObject = (JSONObject) o;
+
+            if (!functionId.equals(jsonObject.getString("ATTR_FUNCTIONID"))) {
+                continue;
+            }
+
+            paramInfo = new HashMap<>();
+            paramInfo.put("type", "string");
+            paramInfo.put("description", jsonObject.getString("ATTR_DESCRIPTION"));
+            paramInfo.put("default", jsonObject.getString("ATTR_DEFAULTVAL"));
+            properties.put(functionId + "#" + jsonObject.getString("ATTR_PARAMNAME"), paramInfo);
+
+            required.add(jsonObject.getString("ATTR_PARAMNAME"));
+
+            nodeParameterMap.get(sessionId).get(functionId).add(jsonObject.getString("ATTR_PARAMNAME"));
+            functionParameterMap.get(sessionId).get(functionId).put(functionId + "#" + jsonObject.getString("ATTR_PARAMNAME"), null);
+        }
+
+        return toolCodeDTO;
+    }
+}

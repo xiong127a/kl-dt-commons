@@ -12,28 +12,24 @@ import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.*;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.DataSet;
-import com.zb.kl.kldtmetadata.types.DataType;
-import com.zb.kl.kldtmetadata.types.basictypes.*;
+import com.zb.kl.kldtmetadata.types.basictypes.BasicBoolean;
+import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtppp.entity.dto.TSDBLlmSaveDto;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.entity.AgentState;
-import com.zb.kl.kldtskeleton.entity.AssociationEntity;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.llm.Message;
 import com.zb.kl.kldtskeleton.llm.tool.Memory;
 import com.zb.kl.kldtskeleton.llm.tool.QASingle;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
-import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityAliasMapper;
-import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
 import com.zb.kl.kldtskeleton.mapper.LLMChatMapper;
 import com.zb.kl.kldtskeleton.service.IA2AServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
-import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import io.modelcontextprotocol.client.McpClient;
@@ -106,7 +102,6 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
     // 实体关系表
     private static final DigitalTwinEntityRelationMapper entityRelationMapper = SpringContextUtil.getBean(DigitalTwinEntityRelationMapper.class);
     // 实体
-    private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
     // 实体别名
     private static final DigitalTwinEntityAliasMapper aliasMapper = SpringContextUtil.getBean(DigitalTwinEntityAliasMapper.class);
 
@@ -125,95 +120,6 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
     }
 
     void updateMemory(String role, String content, Map<String, Object> otherArgs) {
-    }
-
-    @KLServiceDefinition(code = "recallData", name = "召回数据并具重排序", description = "从与当前智能体建立了关系的知识实体集合中，召回数据并具重排序")
-    @KLServiceResult(code = "result", name = "叶子节点信息", description = "叶子节点信息", dataType = "JSON_ARRAY")
-    public JSONArray recallData(@KLServiceParameter(code = "input", name = "用户输入", description = "用户输入", dataType = "STRING") String input,
-                                   @KLServiceParameter(code = "knowledgeBase", name = "知识库", description = "知识库", dataType = "STRING", extraInfos = {"isRequired: false"}) String knowledgeBase,
-                                   @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING") String userId) {
-        JSONArray result = new JSONArray();
-        try {
-            DigitalTwin knowledgeTwin = DigitalTwinManager.getInstance().getEntity(DT_KNOWLEDGE_CODE);
-            if (null == knowledgeTwin){
-                throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "知识本体不存在");
-            }
-            DataSet relationEntityCodeDataSet = getRelationEntityCode(RELATION_KNOWLEDGE_CODE, DT_KNOWLEDGE_CODE, false, false);
-            KVCollection firstRow = relationEntityCodeDataSet.getFirstRow();
-            String relationTwinCode = firstRow.getStringValue("relationTwinCode");
-            if (!DT_KNOWLEDGE_CODE.equals(relationTwinCode)) {
-                throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "缓存中AIAgent与知识本体的关系数据有错误，请检查程序");
-            }
-            IBasicType<?, BasicArray<BasicJSON>> relationEntitiesBasicType = firstRow.get("relationEntities");
-            List<AssociationEntity.RelatedEntity> relatedEntities = (List<AssociationEntity.RelatedEntity>) relationEntitiesBasicType.getValue();
-            if (relatedEntities.isEmpty()) {
-                log.warn("关联的知识实体集合[{}]为空", relatedEntities);
-                return result;
-            }
-            KVCollection kvCollection = new KVCollection();
-            // 检索类型：1-全文检索；2-向量检索；4-混合检索
-            kvCollection.put("retrievalType", new BasicInteger(2));
-            // 知识库名称
-            kvCollection.put("knowledge_base", knowledgeBase != null ? new BasicString(knowledgeBase) :new BasicString("knowledge_base_code"));
-            // 检索关键字
-            kvCollection.put("chunk", new BasicString(input));
-
-            KVCollection getAspectValuesKV = new KVCollection();
-            getAspectValuesKV.put("propertyName", new BasicString("PROP_KnowledgeBase"));
-            getAspectValuesKV.put("aspectPropertyNames", new BasicString("Attr_code"));
-
-            LocalStoreInfo.LocalStoreInfoBuilder infoBuilder = LocalStoreInfo.builder()
-                    .abilityCode(ThreadLocalUtil.getAbilityCode())
-                    .twinCode(DT_KNOWLEDGE_CODE)
-                    .serviceCode(SERV_RECALL_DATA);
-            for (int i = 0; i < relatedEntities.size(); i++) {
-                String relationEntityCode = relatedEntities.get(i).getRelationEntityCode();
-
-                try (DigitalEntityReserver ignore = new DigitalEntityReserver(infoBuilder.entityCode(relationEntityCode).build())) {
-                    // 请求知识实体召回服务
-                    DataSet dataSet = (DataSet) knowledgeTwin.executeService(SERV_RECALL_DATA, kvCollection);
-                    IBasicType<?,  BasicArray<?>> iBasicType = dataSet.getFirstRow().get("result");
-                    result.put(iBasicType.getValue());
-                    if (i == relatedEntities.size() - 1) {
-                        // 最后一条时候进行排序
-                        result = rerank(result, input, knowledgeTwin);
-                    }
-                } catch (Exception e) {
-                    log.error("请求知识实体召回服务出错", e);
-                    return result;
-                }
-            }
-        } catch (Exception e) {
-            log.error("请求知识实体召回服务出错", e);
-        }
-        return result;
-    }
-
-    private JSONArray rerank(JSONArray result, String input, DigitalTwin knowledgeTwin) throws Exception {
-        KVCollection kvCollection = new KVCollection();
-        // 用户输入
-        kvCollection.put("userInput", new BasicString(input));
-        // 文档片段
-        List<String> chunks = new ArrayList<>();
-        result.forEach(item -> {
-            JSONObject jsonObject = (JSONObject) item;
-            chunks.add(jsonObject.getString("functionDesc"));
-        });
-        kvCollection.put("chunk_list", new BasicArray<>(chunks, DataType.STRING));
-
-        JSONArray jsonArray = new JSONArray();
-        JSONObject jsonObject;
-        DataSet dataSet = (DataSet) knowledgeTwin.executeService(SERV_RERANK, kvCollection);
-        IBasicType<?,  BasicArray<BasicJSON>> iBasicType = dataSet.getFirstRow().get("result");
-        for (BasicJSON basicJSON : (List<BasicJSON>) iBasicType.getValue()) {
-            jsonObject = new JSONObject();
-            jsonObject.put("functionId", basicJSON.getValue().getString("functionId"));
-            jsonObject.put("functionDesc", basicJSON.getValue().getString("text"));
-            jsonObject.put("relevanceScore", basicJSON.getValue().getDouble("relevance_score"));
-            jsonArray.put(basicJSON.getValue().getInt("index"),jsonObject);
-        }
-
-        return jsonArray;
     }
 
     @KLServiceDefinition(code = "getMcpConfig", name = "获取mcp配置信息", description = "获取mcp配置信息")

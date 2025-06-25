@@ -69,9 +69,9 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
             @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
         log.info("取消任务: {} {}", task, sessionId);
 
-        String treadId = super.sessioThreadMap.get(sessionId);
-        if (null != treadId) {
-            super.threadCancelMap.put(treadId, true);
+        String threadId = super.sessioThreadMap.get(sessionId);
+        if (null != threadId) {
+            super.threadCancelMap.put(threadId, true);
         }
         super.setAgentState(AgentState.IDLE);
         return true;
@@ -136,7 +136,7 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
         }
         List<QASingle> requestMemoryList = new ArrayList<>();
         try {
-            requestMemoryList = reAct(task, settingInfo, eventSink, userId, withPlan);
+            requestMemoryList = reAct(task, settingInfo, eventSink, userId, withPlan,sessionId);
             String threadId = this.sessioThreadMap.remove(sessionId);
             if (null != threadId) {
                 this.threadCancelMap.remove(threadId);
@@ -202,7 +202,7 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
         return super.threadCancelMap.getOrDefault(String.valueOf(Thread.currentThread().getId()), false);
     }
 
-    private List<QASingle> reAct(String task, JSONObject settingInfo, Sinks.Many<String> eventSink, String userId, boolean withPlan) {
+    private List<QASingle> reAct(String task, JSONObject settingInfo, Sinks.Many<String> eventSink, String userId, boolean withPlan, String sessionId) {
         List<QASingle> requestMemoryList = new ArrayList<>();
         int currentStep = 0;
         QASingle qaSingle;
@@ -231,7 +231,7 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
                     if (null != eventSink && !withPlan) {
                         eventSink.tryEmitNext(String.format(STEP_FORMAT, currentStep + 1, steps));
                     }
-                    step(task, eventSink, qaSingle, requestMemoryList, settingInfo, userPromptMessage, userId, this);
+                    step(task, eventSink, qaSingle, requestMemoryList, settingInfo, userPromptMessage, userId, this, sessionId);
                 } catch (Exception e) {
                     log.error("Step execution failed", e);
                     if (null != eventSink) {

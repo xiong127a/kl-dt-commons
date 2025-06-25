@@ -230,7 +230,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     /*JS context*/
     private Scriptable scriptable;
-    private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
+    protected static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
     private static final DigitalTwinEntityAliasMapper aliasMapper = SpringContextUtil.getBean(DigitalTwinEntityAliasMapper.class);
     private static final BuilderTwinningMapper builderTwinningMapper = SpringContextUtil.getBean(BuilderTwinningMapper.class);
     private static final DigitalTwinMixEntityMapper digitalTwinMixEntityMapper = SpringContextUtil.getBean(DigitalTwinMixEntityMapper.class);
@@ -1594,7 +1594,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public Object executeService(String serviceCode, KVCollection params) throws Exception {
 
         //check environment
-        if (!"filter".equals(serviceCode) && !"count".equals(serviceCode)) {
+        if (!"filter".equals(serviceCode) && !"count".equals(serviceCode) && !"SERV_manticoreSearch".equals(serviceCode)) {
             boolean isAddEntityReq = StringUtils.equals(ADD_TWIN_ENTITY_SERVICE, serviceCode);
             if (!isAddEntityReq) {
 

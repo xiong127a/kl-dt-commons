@@ -50,7 +50,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
     int duplicate_threshold = 2;
 
     default boolean think(String task, List<QASingle> copyQASingles, JSONObject settingInfo, String userId,
-                          QASingle qaSingle, Sinks.Many<String> eventSink, ToolAgent toolAgent) {
+                          QASingle qaSingle, Sinks.Many<String> eventSink, ToolAgent toolAgent, String sessionId) {
         String llmCode = settingInfo.getJSONArray("datasource").getJSONObject(0).getString("vllmDatasource");
         DigitalSystem<?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
         if (llmDigitalSystem == null) {
@@ -81,7 +81,13 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
              * 	"customTools":["gfdsgger5435", "5435435435bfggsg"]//自定义工具code集合
              *    }
              */
-            List<Map<String, Object>> toolsList = generateFunctionCallTools(task, settingInfo, userId, toolAgent);
+            List<Map<String, Object>> toolsList;
+            try {
+                toolsList = generateFunctionCallTools(task, settingInfo, userId, toolAgent,sessionId);
+            } catch (Exception e) {
+                if (null != eventSink) eventSink.tryEmitNext(e.getMessage());
+                return false;
+            }
             if (toolsList != null && !toolsList.isEmpty()) {
                 params.setStringValue("tools", objectMapper.writeValueAsString(toolsList));
             }
@@ -186,7 +192,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
         return true;
     }
 
-    default boolean act(QASingle qaSingle, Sinks.Many<String> eventSink, ToolAgent toolAgent) throws Exception {
+    default boolean act(QASingle qaSingle, Sinks.Many<String> eventSink, ToolAgent toolAgent, String sessionId) throws Exception {
         // 根据记忆判断规划迭代是否生成了工具调用信息
         if ("stop".equals(ThreadLocalUtil.getExtraInfo("finish_reason"))) {
             log.info("大模型建议停止，取记忆中最后一条数据作为结果返回");
@@ -242,7 +248,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
                 return true;
             }
 
-            ToolResult<?> toolResult = executeTool(functionName, function.getArguments(), outName);
+            ToolResult<?> toolResult = executeTool(functionName, function.getArguments(), outName, eventSink);
 
             String formatResult = toolResult.formatResult();
             if (null != eventSink) {
@@ -261,17 +267,17 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
     }
 
     default void step(String task, Sinks.Many<String> sink, QASingle qa, List<QASingle> requestMemoryList, JSONObject settingInfo,
-                      Message nextStepPrompt, String userId, ToolAgent toolAgent) throws Exception {
+                      Message nextStepPrompt, String userId, ToolAgent toolAgent,String sessionId) throws Exception {
         if (null != nextStepPrompt) {
             qa.addMessage(nextStepPrompt);
         }
-        if (!think(task, requestMemoryList, settingInfo, userId, qa, sink, toolAgent)) {
+        if (!think(task, requestMemoryList, settingInfo, userId, qa, sink, toolAgent,sessionId)) {
             log.warn("think返回false，模型未返回需要调用的工具");
             if (null != sink) sink.tryEmitNext("步骤执行结束-不需要执行任何工具。\\n");
             return;
         }
 
-        if (!act(qa, sink, toolAgent)) {
+        if (!act(qa, sink, toolAgent,sessionId)) {
             toolAgent.buildAndReturn(qa, sink);
             log.warn("act返回false {}", qa.getLastMessage().getContent());
         }
@@ -303,7 +309,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
         return count >= 2;
     } //判断是否答不上来
 
-    default List<Map<String, Object>> generateFunctionCallTools(String task, JSONObject settingInfo, String userId, ToolAgent toolAgent) throws Exception {
+    default List<Map<String, Object>> generateFunctionCallTools(String task, JSONObject settingInfo, String userId, ToolAgent toolAgent, String sessionId) throws Exception {
         //所有工具定义,包括自定义和内置的
         List<Map<String, Object>> toolsList = new ArrayList<>();
         Map<String, Map<String, Object>> internalToolsDefineMap = AiToolsManager.aiToolDefinitions;
