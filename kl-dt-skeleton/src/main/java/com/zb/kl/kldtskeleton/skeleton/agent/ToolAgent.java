@@ -208,7 +208,7 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
         QASingle qaSingle;
         setAgentState(AgentState.RUNNING);
         Message userPromptMessage = null;
-        int steps = 1;
+        int steps = 2;
         if (settingInfo.has("reAct")) {
             JSONObject reAct = settingInfo.getJSONArray("reAct").getJSONObject(0);
             if (reAct.has("userPrompt")) {

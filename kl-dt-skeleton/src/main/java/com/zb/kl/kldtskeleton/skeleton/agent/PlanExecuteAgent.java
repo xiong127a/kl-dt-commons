@@ -109,8 +109,8 @@ public class PlanExecuteAgent extends ToolAgent {
         return startExecute;
     }
 
-    void setStartExecute() {
-        this.startExecute = true;
+    void setStartExecute(boolean startExecute) {
+        this.startExecute = startExecute;
     }
 
     @KLServiceDefinition(code = "supplementParams", name = "补充必要参数", description = "补充必要参数")
@@ -156,7 +156,7 @@ public class PlanExecuteAgent extends ToolAgent {
         if (this.sessioThreadMap.get(sessionId).isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "仅能启动处于待执行状态的任务。");
         }
-        this.setStartExecute();
+        this.setStartExecute(true);
     }
 
     @Override
@@ -198,9 +198,9 @@ public class PlanExecuteAgent extends ToolAgent {
                 try {
                     reActAndSaveSession(task, userId, sessionId, settingInfo, eventSink, false);
                 } finally {
-                    this.functionParameterMap.clear();
-                    this.nodeParameterMap.clear();
-                    this.softwareNodeMap.clear();
+                    this.functionParameterMap.remove(sessionId);
+                    this.nodeParameterMap.remove(sessionId);
+                    this.softwareNodeMap.remove(sessionId);
                 }
             });
 
@@ -223,8 +223,9 @@ public class PlanExecuteAgent extends ToolAgent {
 
         Function functionCall = qaSingle.getLastMessage().getFunctionCall();
         if (null == functionCall) {
+            log.warn("未在软件功能库中找到这个软件，请先完善软件功能库。");
+            eventSink.tryEmitNext("未在软件功能库中找到这个软件，请先完善软件功能库。");
             toolAgent.setAgentState(AgentState.FINISHED);
-            log.warn("返回function为空，取记忆中最后一条数据作为结果返回");
             return false;
         }
         // 递归遍历规划结果包含的待执行工具集合，组织成一个数据格式
@@ -317,6 +318,7 @@ public class PlanExecuteAgent extends ToolAgent {
                 throw new RuntimeException(e);
             }
         }
+        this.setStartExecute(false);
         if (countDownLatch.getCount() == 0) {
             planExecuteAgentResult.setOutput("执行超时");
             qaSingle.addMessage(new Message().setRole("tool")
@@ -411,7 +413,7 @@ public class PlanExecuteAgent extends ToolAgent {
             JSONObject dataParamJSONObject = new JSONObject();
             dataParamJSONObject.put("searchParam", input);
             dataParamJSONObject.put("userId", Integer.parseInt(userId));
-            dataParamJSONObject.put("limit", 10);
+            dataParamJSONObject.put("limit", 3);
             kvCollection.put("dataParam", new BasicJSON(dataParamJSONObject));
             kvCollection.put("operateType", new BasicInteger(5));
             // 根据用户问题向量召回叶子节点数据
@@ -420,6 +422,7 @@ public class PlanExecuteAgent extends ToolAgent {
             if (vectorResult == null) {
                 throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "未在软件功能库中找到这个软件，请先完善软件功能库。");
             }
+            log.info("向量检索结果{}", vectorResult);
             JSONObject vectorJSONObject = new JSONObject(vectorResult);
             if (!vectorJSONObject.has("hits")) {
                 throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "未在软件功能库中找到这个软件，请先完善软件功能库。");
