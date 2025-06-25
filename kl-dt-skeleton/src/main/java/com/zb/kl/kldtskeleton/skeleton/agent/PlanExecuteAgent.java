@@ -324,7 +324,7 @@ public class PlanExecuteAgent extends ToolAgent {
             qaSingle.addMessage(new Message().setRole("tool")
                     .setName("magic")
                     .setContent("执行超时"));
-            log.warn("执行结果{}", planExecuteAgentResult);
+            log.warn("执行结果{}", planExecuteAgentResult.formatResult());
 
             return true;
         }
@@ -413,7 +413,7 @@ public class PlanExecuteAgent extends ToolAgent {
             JSONObject dataParamJSONObject = new JSONObject();
             dataParamJSONObject.put("searchParam", input);
             dataParamJSONObject.put("userId", Integer.parseInt(userId));
-            dataParamJSONObject.put("limit", 3);
+            dataParamJSONObject.put("limit", 10);
             kvCollection.put("dataParam", new BasicJSON(dataParamJSONObject));
             kvCollection.put("operateType", new BasicInteger(5));
             // 根据用户问题向量召回叶子节点数据
