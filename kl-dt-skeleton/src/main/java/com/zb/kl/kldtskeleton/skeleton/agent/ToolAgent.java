@@ -208,7 +208,7 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
         QASingle qaSingle;
         setAgentState(AgentState.RUNNING);
         Message userPromptMessage = null;
-        int steps = 3;
+        int steps = 1;
         if (settingInfo.has("reAct")) {
             JSONObject reAct = settingInfo.getJSONArray("reAct").getJSONObject(0);
             if (reAct.has("userPrompt")) {
@@ -245,7 +245,7 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
                     requestMemoryList.add(qaSingle);
                     break;
                 }
-                Message message = updateNextStepMessage(qaSingle, userPromptMessage.getContent());
+                Message message = updateNextStepMessage(qaSingle, userPromptMessage);
                 if (message != null) {
                     userPromptMessage = message;
                 }
@@ -258,9 +258,9 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
         return requestMemoryList;
     }
 
-    private Message updateNextStepMessage(QASingle qa, String nextStepPrompt) {
-        if (isStuck(qa)) {
-            return new Message().setRole("user").setContent(STUCK_PROMPT + nextStepPrompt);
+    private Message updateNextStepMessage(QASingle qa, Message nextStepMessage) {
+        if (isStuck(qa) && null != nextStepMessage) {
+            return new Message().setRole("user").setContent(STUCK_PROMPT + nextStepMessage.getContent());
         }
         return null;
     }

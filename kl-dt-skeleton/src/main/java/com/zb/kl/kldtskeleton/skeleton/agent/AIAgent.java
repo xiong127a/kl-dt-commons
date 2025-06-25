@@ -101,14 +101,9 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
     private final ExecutorService fixedThreadPool = Executors.newFixedThreadPool(1);
     // 实体关系表
     private static final DigitalTwinEntityRelationMapper entityRelationMapper = SpringContextUtil.getBean(DigitalTwinEntityRelationMapper.class);
-    // 实体
     // 实体别名
     private static final DigitalTwinEntityAliasMapper aliasMapper = SpringContextUtil.getBean(DigitalTwinEntityAliasMapper.class);
 
-    private static final String RELATION_KNOWLEDGE_CODE = "REF_own";
-    private static final String DT_KNOWLEDGE_CODE = "DT_Knowledge";
-    private static final String SERV_RECALL_DATA = "SERV_recallData";
-    private static final String SERV_RERANK = "SERV_Rerank";
     static final String NAME = "AIAgent";
     static final String DESCRIPTION = """
             AIAgent

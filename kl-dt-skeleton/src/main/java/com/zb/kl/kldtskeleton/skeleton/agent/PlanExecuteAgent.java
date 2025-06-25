@@ -1,6 +1,7 @@
 package com.zb.kl.kldtskeleton.skeleton.agent;
 
 import cn.hutool.core.bean.BeanUtil;
+import com.google.common.collect.Lists;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
@@ -30,10 +31,7 @@ import org.json.JSONObject;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 
@@ -117,17 +115,36 @@ public class PlanExecuteAgent extends ToolAgent {
 
     @KLServiceDefinition(code = "supplementParams", name = "补充必要参数", description = "补充必要参数")
     @KLServiceResult(code = "supplementParams", name = "补充必要参数", dataType = "NOTHING", description = "补充必要参数")
-    public void supplementParams(@KLServiceParameter(code = "params", name = "参数", description = "参数", dataType = "JSON", extraInfos = {"isRequired:true"}) JSONObject params,
+    public void supplementParams(@KLServiceParameter(code = "params", name = "参数", description = "参数", dataType = "STRING", extraInfos = {"isRequired:true"}) String params,
                                  @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
 
         Map<String, Map<String, Object>> functionParamMap = functionParameterMap.get(sessionId);
         if (null == functionParamMap) {
             throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "当前会话id不存在执行任务。");
         }
-        for (Map<String, Object> value : functionParamMap.values()) {
-            for (Map.Entry<String, Object> entry : value.entrySet()) {
-                if (params.has(entry.getKey())) {
-                    entry.setValue(params.get(entry.getKey()));
+        if (params.isEmpty()) {
+            return;
+        }
+        params = params.replaceAll("；", ";").replaceAll("：", ":");
+        String[] split;
+        String paramCode;
+        String value;
+        for (String param : params.split(";")) {
+            if (!param.contains(":")) {
+                throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "参数格式错误。正确格式【参数:值;参数:值】");
+            }
+            split = param.split(":");
+            if (split.length != 2) {
+                throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "参数格式错误。正确格式【参数:值;参数:值】");
+            }
+            paramCode = split[0].trim();
+            value = split[1].trim();
+
+            for (Map<String, Object> v : functionParamMap.values()) {
+                for (Map.Entry<String, Object> entry : v.entrySet()) {
+                    if (entry.getKey().split("#")[1].equals(paramCode)) {
+                        entry.setValue(value);
+                    }
                 }
             }
         }
@@ -136,7 +153,6 @@ public class PlanExecuteAgent extends ToolAgent {
     @KLServiceDefinition(code = "startExecute", name = "开始执行", description = "开始执行")
     @KLServiceResult(code = "supplementParams", name = "补充必要参数", dataType = "NOTHING", description = "补充必要参数")
     public void startExecute(@KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
-        this.sessioThreadMap.put(sessionId, String.valueOf(Thread.currentThread().getId()));
         if (this.sessioThreadMap.get(sessionId).isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "仅能启动处于待执行状态的任务。");
         }
@@ -232,11 +248,11 @@ public class PlanExecuteAgent extends ToolAgent {
             Map<String, Object> softwareMap = softwareNodeMap.get(sessionId).get(functionId);
             eventSink.tryEmitNext("在" + softwareMap.get("softwareName"));
 
-            Object o = softwareMap.get("operation");
-            if (o == null) {
+            List<String> operationList = (List<String>) softwareMap.get("operation");
+            if (operationList == null) {
                 throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "软件操作为空");
             }
-            List<String> operationList = (List<String>) o;
+            Collections.reverse(operationList);
             for (String s : operationList) {
                 eventSink.tryEmitNext(index + " " + s);
                 index++;
@@ -246,17 +262,12 @@ public class PlanExecuteAgent extends ToolAgent {
             Map<String, Object> map = functionParameterMap.get(sessionId).get(functionId);
             for (Map.Entry<String, Object> entry : map.entrySet()) {
                 String key = entry.getKey();
-                if (!paramJsonObject.has(key)) {
+                if (!paramJsonObject.has(key) || paramJsonObject.getString(key).isEmpty()) {
                     lackParams.add(key);
                 } else {
                     entry.setValue(paramJsonObject.get(key));
                 }
             }
-        }
-
-        if (toolAgent.getCurrentThreadCancelState()) {
-            log.info("任务已取消");
-            return true;
         }
 
         PlanExecuteAgentResult planExecuteAgentResult = new PlanExecuteAgentResult();
@@ -266,20 +277,47 @@ public class PlanExecuteAgent extends ToolAgent {
         if (!lackParams.isEmpty()) {
             eventSink.tryEmitNext("您需补充提供如下信息");
             for (int i = 0; i < lackParams.size(); i++) {
-                eventSink.tryEmitNext(i + " " + lackParams.get(i).split("#")[1]);
+                eventSink.tryEmitNext(i + 1 + " " + lackParams.get(i).split("#")[1]);
             }
         }
         // 如果超过5分钟没有点击执行，则超时返回
         CountDownLatch countDownLatch = new CountDownLatch(300);
-        while (!getStartExecute()) {
+        while (!lackParams.isEmpty() && countDownLatch.getCount() != 0) {
             try {
+                lackParams.clear();
+                for (Map<String, Object> value : functionParameterMap.get(sessionId).values()) {
+                    for (Map.Entry<String, Object> entry : value.entrySet()) {
+                        if (null == entry.getValue()) {
+                            lackParams.add(entry.getKey());
+                        }
+                    }
+                }
                 Thread.sleep(1000);
+                if (toolAgent.getCurrentThreadCancelState()) {
+                    log.info("任务已取消");
+                    break;
+                }
                 countDownLatch.countDown();
             } catch (InterruptedException e) {
                 throw new RuntimeException(e);
             }
         }
-        if (getStartExecute() || countDownLatch.getCount() == 0) {
+
+        eventSink.tryEmitNext("AIAgent的任务规划\\n");
+        eventSink.tryEmitNext("收到信息，信息无缺失，是否开始执行？\\n");
+        while (!getStartExecute() && countDownLatch.getCount() != 0) {
+            try {
+                Thread.sleep(1000);
+                if (toolAgent.getCurrentThreadCancelState()) {
+                    log.info("任务已取消");
+                    break;
+                }
+                countDownLatch.countDown();
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        }
+        if (countDownLatch.getCount() == 0) {
             planExecuteAgentResult.setOutput("执行超时");
             qaSingle.addMessage(new Message().setRole("tool")
                     .setName("magic")
@@ -287,6 +325,13 @@ public class PlanExecuteAgent extends ToolAgent {
             log.warn("执行结果{}", planExecuteAgentResult);
 
             return true;
+        }
+
+        if (!lackParams.isEmpty()) {
+            eventSink.tryEmitNext("您需补充提供如下信息");
+            for (int i = 0; i < lackParams.size(); i++) {
+                eventSink.tryEmitNext(i + 1 + " " + lackParams.get(i).split("#")[1]);
+            }
         }
 
         Map<String, Map<String, Object>> funParamsMap = functionParameterMap.get(sessionId);
@@ -330,7 +375,7 @@ public class PlanExecuteAgent extends ToolAgent {
         planExecuteAgentResult.setOutput(result);
 
         qaSingle.addMessage(new Message().setRole("tool")
-                .setName("magic")
+                .setName("planExecute")
                 .setContent(planExecuteAgentResult.formatResult()));
         log.warn("执行结果{}", planExecuteAgentResult);
 
@@ -405,7 +450,10 @@ public class PlanExecuteAgent extends ToolAgent {
                     }
 
                     JSONArray dataQueryList = software.dataQueryList(1, 1000, null, "PROP_functionParam");
-                    JSONArray funParamJsonArray = dataQueryList.getJSONObject(0).getJSONArray("result");
+                    JSONArray funParamJsonArray = null;
+                    if (null != dataQueryList && !dataQueryList.isEmpty()) {
+                        funParamJsonArray = dataQueryList.getJSONObject(0).getJSONArray("result");
+                    }
 
                     PlanExecuteFunction currentFun = getCurrentFun(softwareFunctionId, funTreeJSONObject, funParamJsonArray, softwareEntityCode, sessionId);
 
@@ -431,7 +479,7 @@ public class PlanExecuteAgent extends ToolAgent {
         String functionId = funTreeJSONObject.getString("ATTR_FUNCTIONID");
         List<String> pids = new ArrayList<>();
         String pid = funTreeJSONObject.getString("ATTR_PID");
-        List<String> nodes;
+        List<String> nodes = new ArrayList<>();
         while (pid != null && !"0".equals(pid)) {
             pids.add(pid);
             JSONObject parentJsonObject = software.dataDetailsByKeyValue("PROP_functionTree", "Attr_functionId", pid);
@@ -440,15 +488,11 @@ public class PlanExecuteAgent extends ToolAgent {
                 break;
             }
             pid = parentJsonObject.getString("ATTR_PID");
-            nodes = (List<String>) softwareNodeMap.get(functionId).get("operation");
-            if (null == nodes) {
-                nodes = new ArrayList<>();
-                nodes.add(parentJsonObject.getString("ATTR_NAME"));
-            } else {
-                nodes.add(parentJsonObject.getString("ATTR_NAME"));
-            }
+            nodes = (List<String>) softwareNodeMap.get(sessionId).get(functionId).get("operation");
+            nodes.add(parentJsonObject.getString("ATTR_NAME"));
         }
 
+        nodes.remove(nodes.size() - 1);
         if (pids.isEmpty()) {
             return currentFun;
         }
@@ -481,14 +525,18 @@ public class PlanExecuteAgent extends ToolAgent {
                 }
                 paramInfo = new HashMap<>();
                 paramInfo.put("type", "string");
-                paramInfo.put("description", jsonObject.getString("ATTR_DESCRIPTION"));
-                paramInfo.put("default", jsonObject.getString("ATTR_DEFAULTVAL"));
+                if (jsonObject.has("ATTR_DESCRIPTION")) {
+                    paramInfo.put("description", jsonObject.getString("ATTR_DESCRIPTION"));
+                }
+                if (jsonObject.has("ATTR_DEFAULTVAL")) {
+                    paramInfo.put("default", jsonObject.getString("ATTR_DEFAULTVAL"));
+                }
                 properties.put(p + "#" + jsonObject.getString("ATTR_PARAMNAME"), paramInfo);
 
                 required.add(p + "#" + jsonObject.getString("ATTR_PARAMNAME"));
 
                 nodeParameterMap.get(sessionId).get(functionId).add(jsonObject.getString("ATTR_PARAMNAME"));
-                functionParameterMap.get(functionId).put(p + "#" + jsonObject.getString("ATTR_PARAMNAME"), null);
+                functionParameterMap.get(sessionId).get(functionId).put(p + "#" + jsonObject.getString("ATTR_PARAMNAME"), null);
             }
         }
         return currentFun;
@@ -540,10 +588,11 @@ public class PlanExecuteAgent extends ToolAgent {
         toolCodeDTO.setFunction(functionDTO);
         toolCodeDTO.setType("function");
 
-        functionParameterMap.computeIfAbsent(sessionId, k -> new HashMap<>()).computeIfAbsent(sessionId, k -> new HashMap<>());
-        nodeParameterMap.computeIfAbsent(sessionId, k -> new HashMap<>()).computeIfAbsent(sessionId, k -> new ArrayList<>());
-        softwareNodeMap.computeIfAbsent(sessionId, k -> new HashMap<>()).computeIfAbsent(functionId, k -> new HashMap<>())
-                .put("softwareName", digitalTwinEntityMapper.queryEntityByCode(softwareEntityCode).getEntityName());
+        functionParameterMap.computeIfAbsent(sessionId, k -> new HashMap<>()).computeIfAbsent(functionId, k -> new HashMap<>());
+        nodeParameterMap.computeIfAbsent(sessionId, k -> new HashMap<>()).computeIfAbsent(functionId, k -> new ArrayList<>());
+        Map<String, Object> sortwareMap = softwareNodeMap.computeIfAbsent(sessionId, k -> new HashMap<>()).computeIfAbsent(functionId, k -> new HashMap<>());
+        sortwareMap.put("softwareName", digitalTwinEntityMapper.queryEntityByCode(softwareEntityCode).getEntityName());
+        sortwareMap.put("operation", Lists.newArrayList(funTreeJson.getString("ATTR_NAME")));
 
         if (null == funParamJsonArray || funParamJsonArray.isEmpty()) {
             return toolCodeDTO;
@@ -558,11 +607,15 @@ public class PlanExecuteAgent extends ToolAgent {
 
             paramInfo = new HashMap<>();
             paramInfo.put("type", "string");
-            paramInfo.put("description", jsonObject.getString("ATTR_DESCRIPTION"));
-            paramInfo.put("default", jsonObject.getString("ATTR_DEFAULTVAL"));
+            if (jsonObject.has("ATTR_DESCRIPTION")) {
+                paramInfo.put("description", jsonObject.getString("ATTR_DESCRIPTION"));
+            }
+            if (jsonObject.has("ATTR_DEFAULTVAL")) {
+                paramInfo.put("default", jsonObject.getString("ATTR_DEFAULTVAL"));
+            }
             properties.put(functionId + "#" + jsonObject.getString("ATTR_PARAMNAME"), paramInfo);
 
-            required.add(jsonObject.getString("ATTR_PARAMNAME"));
+            required.add(functionId + "#" + jsonObject.getString("ATTR_PARAMNAME"));
 
             nodeParameterMap.get(sessionId).get(functionId).add(jsonObject.getString("ATTR_PARAMNAME"));
             functionParameterMap.get(sessionId).get(functionId).put(functionId + "#" + jsonObject.getString("ATTR_PARAMNAME"), null);
