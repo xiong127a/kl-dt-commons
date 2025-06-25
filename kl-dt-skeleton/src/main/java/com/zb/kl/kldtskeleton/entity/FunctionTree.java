@@ -26,4 +26,6 @@ public class FunctionTree implements Serializable {
     private String Attr_picture;
     private String Attr_content;
     private String Attr_task_id;
+    //是否是叶子节点:1-是;0-否
+    private String Attr_leaf_flag;
 }

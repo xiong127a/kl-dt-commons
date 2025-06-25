@@ -161,6 +161,7 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
                     APIResponse generateFunctionTreeRes = magicAgentTaskToolsService.generateFunctionTree(abilityCode, entityCode, minioFilePath, taskId, userId, softwareName, softwareDesc);
                     //更新时间即为完成时间
                     magicAgentTaskTools.setUpdateTime(new Date());
+                    magicAgentTaskTools.setMinioFilePath(minioFilePath);
                     if (generateFunctionTreeRes.getCode() != APIResponse.success().getCode()) {
                         // 处理异常情况
                         log.error("生成功能树失败,原因={}", generateFunctionTreeRes.getMessage());
