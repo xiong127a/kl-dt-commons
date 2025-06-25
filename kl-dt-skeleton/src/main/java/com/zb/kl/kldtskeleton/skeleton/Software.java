@@ -124,7 +124,7 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
                 magicAgentTaskTools.setId(IdUtil.fastSimpleUUID());
             }
             magicAgentTaskTools.setEntityCode(entityCode);
-            magicAgentTaskTools.setUserId(jsonParam.getString("userId"));
+            magicAgentTaskTools.setUserId(userId);
             magicAgentTaskTools.setToolId(String.valueOf(response.get("id")));
             magicAgentTaskTools.setToolName(response.getString("name"));
             magicAgentTaskTools.setToolDesc(response.getString("description"));
