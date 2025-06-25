@@ -49,4 +49,6 @@ public interface DigitalTwinEntityAliasMapper extends BaseMapper<DigitalTwinEnti
 
     List<DigitalTwinEntityAlias> listByCode(String entityCode);
 
+    List<DigitalTwinEntityAlias> listByEntityId(@Param("entityIdList") List<String> entityIdList);
+
 }

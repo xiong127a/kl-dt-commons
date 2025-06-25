@@ -52,7 +52,7 @@ public interface DigitalTwinEntityRelationMapper extends BaseMapper<DigitalTwinE
 
     List<DigitalTwinEntityRelation> getEntityRelationList(@Param("abilityCode")String abilityCode, @Param("organizationId")String organizationId);
 
-    List<DigitalTwinEntityRelation> page(@Param("twinEntity") DigitalTwinEntity twinEntity, @Param("limitCount") Long limitCount, @Param("pageSize") Long pageSize);
+    List<String> page(@Param("twinEntity") DigitalTwinEntity twinEntity, @Param("limitCount") Long limitCount, @Param("pageSize") Long pageSize);
     Long countPage(@Param("twinEntity") DigitalTwinEntity twinEntity);
 
     Long countTwinEntityByRelation(@Param("idList") List<String> idList);
