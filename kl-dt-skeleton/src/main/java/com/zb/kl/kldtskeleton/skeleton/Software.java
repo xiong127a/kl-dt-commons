@@ -384,4 +384,16 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
         return magicAgentUserToolsService.executeMagicTool(toolId, params);
     }
 
+    /**
+     * 根据log日志生成功能树-自己用,直接通过minio上log地址生成树,跳过录制过程
+     * @param entityCode
+     */
+    @KLServiceDefinition(code = "generateExecuteParam", name = "生成规划的执行参数", description = "生成规划的执行参数")
+    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "BOOLEAN")
+    public APIResponse<String> generateExecuteParam(
+            @KLServiceParameter(code = "functionIdList", name = "叶子节点id集合", dataType = "STRING_ARRAY", extraInfos = {"isRequired: true"}) List<String> functionIdList){
+        log.info("Software.generateExecuteParam入参为:functionIdList={}", functionIdList);
+        return magicAgentTaskToolsService.generateExecuteParam(ThreadLocalUtil.getAbilityCode(), functionIdList);
+    }
+
 }
