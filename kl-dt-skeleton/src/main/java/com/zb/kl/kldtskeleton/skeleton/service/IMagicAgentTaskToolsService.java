@@ -19,10 +19,12 @@ public interface IMagicAgentTaskToolsService extends IService<MagicAgentTaskTool
 
     /**
      * 保存工具任务
+     *
      * @param magicAgentTaskTools
+     * @param id
      * @return
      */
-    APIResponse saveTask(MagicAgentTaskTools magicAgentTaskTools);
+    APIResponse saveOrUpdateTask(MagicAgentTaskTools magicAgentTaskTools, String id);
 
     PageInfo<MagicAgentTaskTools> findTasksPageByEntiyCodeAndUserId(String entityCode, String userId, Long pageNo, Long pageSize);
 

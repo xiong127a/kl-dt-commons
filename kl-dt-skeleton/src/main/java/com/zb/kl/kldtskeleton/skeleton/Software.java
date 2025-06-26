@@ -138,11 +138,7 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
             magicAgentTaskTools.setFilePath(response.getString("filepath"));
 
             APIResponse taskResponse;
-            if (StrUtil.isNotEmpty(id)){
-                taskResponse = magicAgentTaskToolsService.updateTaskById(magicAgentTaskTools);
-            }else{
-                taskResponse = magicAgentTaskToolsService.saveTask(magicAgentTaskTools);
-            }
+            taskResponse = magicAgentTaskToolsService.saveOrUpdateTask(magicAgentTaskTools, id);
 
             if (taskResponse.getCode() != APIResponse.success().getCode()){
                 return taskResponse;
@@ -176,7 +172,7 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
                     //更新表状态
                     magicAgentTaskToolsService.updateTaskById(magicAgentTaskTools);
                 } catch (Exception e) {
-                    log.error("执行任务时发生异常", e);
+                    log.error("解析生成功能树时发生异常", e);
                     // 更新 task_status 字段为 3-失败
                     magicAgentTaskTools.setTaskState("3");
                     magicAgentTaskToolsService.updateTaskById(magicAgentTaskTools);
