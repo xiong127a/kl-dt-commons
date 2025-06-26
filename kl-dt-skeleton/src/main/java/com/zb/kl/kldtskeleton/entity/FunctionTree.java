@@ -9,6 +9,7 @@ import java.util.Date;
 
 /**
  * 功能树
+ * 表：SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE
  **/
 @Builder
 @Data
