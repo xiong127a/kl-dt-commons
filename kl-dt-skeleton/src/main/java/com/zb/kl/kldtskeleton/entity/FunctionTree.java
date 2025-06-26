@@ -19,6 +19,7 @@ public class FunctionTree implements Serializable {
     private String Attr_pid;
     private String Attr_functionId;
     private String Attr_name;
+    //类型:1-点击文字;2-点击图片
     private String Attr_functionType;
     private String Attr_functionalPath;
     private String Attr_description;
