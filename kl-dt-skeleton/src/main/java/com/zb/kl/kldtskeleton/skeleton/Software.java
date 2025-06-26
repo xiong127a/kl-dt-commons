@@ -175,6 +175,7 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
                     log.error("解析生成功能树时发生异常", e);
                     // 更新 task_status 字段为 3-失败
                     magicAgentTaskTools.setTaskState("3");
+                    magicAgentTaskTools.setResult("解析发生异常，原因：" + e.toString());
                     magicAgentTaskToolsService.updateTaskById(magicAgentTaskTools);
                 } finally {
                     stopWatch.stop();
