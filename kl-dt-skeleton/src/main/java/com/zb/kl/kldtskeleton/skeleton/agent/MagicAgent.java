@@ -38,6 +38,7 @@ import lombok.AccessLevel;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+import org.json.JSONArray;
 import org.json.JSONObject;
 import reactor.core.publisher.Sinks;
 
@@ -358,14 +359,18 @@ public class MagicAgent extends ToolAgent implements IMagicDeskServiceProvider {
         return toolsList;
     }
 
-    public JSONObject listAllTools(
+    public JSONArray listAllTools(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
             @KLServiceParameter(code = "otherMcpArr", name = "otherMcpArr", dataType = "Json_Array", extraInfos = {"isRequired: false"}) List<JSONObject> otherMcpArr
     ) {
-        JSONObject jsonObject = super.listAllTools(entityCode, otherMcpArr);
+        JSONArray resultArr = super.listAllTools(entityCode, otherMcpArr);
         List<McpSchema.Tool> tools = this.magicTools(entityCode, null);
-        jsonObject.put("customTools", tools);
-        return jsonObject;
+        JSONObject customObj = new JSONObject();
+        customObj.put("code", "customTools");
+        customObj.put("tools", tools);
+        customObj.put("description", "");
+        resultArr.put(customObj);
+        return resultArr;
     }
 
     /**
