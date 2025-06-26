@@ -43,7 +43,6 @@ public class MatchTree {
      * @param eventCode 事件编码
      */
     public String cacheKeyCreate(String abilityCode, String eventTwinCode, String eventCode) {
-
         return abilityCode + "_" + eventTwinCode + "_" + eventCode;
     }
 
@@ -54,35 +53,6 @@ public class MatchTree {
      * @throws Exception
      */
     public Set<UUID> isEventSubscribe(String cacheKey, String memberCode) throws Exception {
-        /*log.info("此处被执行过^^^^^^^^^^^^^^^^^^^^^^^^^^,判断是否订阅了该事件得方法：isEventSubscribe");
-        if (cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT) ||
-                cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT)) {
-            log.info("此处被执行过$$$$$$$$$$$$$$$$$$$$$,其中的缓存key为:{},成员编码为:{}",cacheKey,memberCode);
-            Object value = igniteCacheAble.getHashValue(cacheKey, memberCode);
-            if (value == null) {
-                log.info("此处被执行过$$$$$$$$$$$$$$$$$$$$$,没有从缓存中获取到匹配的值!!!");
-                return null;
-            }
-            List<SubscriptionDefinition> subscribedCodes = objectMapper.readValue(value.toString(), new TypeReference<>() {
-            });
-            if (CollUtil.isEmpty(subscribedCodes)) {
-                log.info("此处被执行过$$$$$$$$$$$$$$$$$$$$$,订阅列表为空！！！");
-                return null;
-            }
-            log.info("此处被执行过$$$$$$$$$$$$$$$$$$$$$,该事件所有订阅者所在ip为:{}",subscribedCodes.stream().map(SubscriptionDefinition::getUuid).collect(Collectors.toSet()));
-            // 获取该事件所有订阅者所在ip
-            return subscribedCodes.stream().map(SubscriptionDefinition::getUuid).collect(Collectors.toSet());
-        } else {
-            log.info("此处被执行过(((((((((((((((,缓存的key不是属性变更事件和属性更新事件！！！");
-            Set<SubscriptionDefinition> subscribedCodes = igniteCacheAble.getSet(cacheKey);
-            if (CollUtil.isEmpty(subscribedCodes)) {
-                log.info("此处被执行过(((((((((((((((,订阅列表为空！！！");
-                return null;
-            }
-            log.info("此处被执行过(((((((((((((((,该事件所有订阅者所在ip为:{}",subscribedCodes.stream().map(SubscriptionDefinition::getUuid).collect(Collectors.toSet()));
-            return subscribedCodes.stream().map(SubscriptionDefinition::getUuid).collect(Collectors.toSet());
-        }*/
-
         if (cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT) ||
                 cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT)) {
             Set<SubscriptionDefinition> subscribedCodes = igniteCacheAble.getValue(cacheKey, memberCode);
@@ -134,32 +104,6 @@ public class MatchTree {
      * @throws Exception
      */
     public void cleanSubscriber(SubscriptionDefinition subDef, String cacheKey,DigitalTwin digitalTwin) throws Exception {
-       /* if (cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT) ||
-                cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT)) {
-            Object value = igniteCacheAble.getHashValue(cacheKey, subDef.getTrigger().getMemberCode());
-            if (value == null) {
-                return;
-            }
-            List<SubscriptionDefinition> subscribedCodes = objectMapper.readValue(value.toString(), new TypeReference<>() {
-            });
-            if (removeSubDef(CollUtil.isEmpty(subscribedCodes), subscribedCodes, subDef.getCode())) return;
-
-            if (!subscribedCodes.isEmpty()){
-                igniteCacheAble.addHashValue(cacheKey, subDef.getTrigger().getMemberCode(), objectMapper.writeValueAsString(subscribedCodes));
-            }else {
-                igniteCacheAble.hashDel(cacheKey, subDef.getTrigger().getMemberCode());
-            }
-        } else {
-            Set<SubscriptionDefinition> subscribedCodes = igniteCacheAble.getSet(cacheKey);
-            if (removeSubDef(CollUtil.isEmpty(subscribedCodes), subscribedCodes == null ? null : new ArrayList<>(subscribedCodes), subDef.getCode())) return;
-
-            if (!subscribedCodes.isEmpty()){
-                igniteCacheAble.addSet(cacheKey, subscribedCodes);
-            }else {
-                igniteCacheAble.delKey(cacheKey);
-            }
-        }*/
-
         if (cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT) ||
                 cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT)) {
             igniteCacheAble.delKey(cacheKey, subDef.getTrigger().getMemberCode(),getTwinIdentity(digitalTwin));
