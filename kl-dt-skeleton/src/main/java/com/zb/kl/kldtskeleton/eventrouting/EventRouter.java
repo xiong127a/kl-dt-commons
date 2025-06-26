@@ -116,7 +116,6 @@ public class EventRouter implements Serializable {
 
     public void sendEvent(String cacheKey, DtEvent dtEvent) {
         try {
-
             // 获取该订阅者对应的memberCode
             String memberCode = null;
             if (cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT) || cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT)) {
