@@ -1,13 +1,18 @@
 package com.zb.kl.kldtskeleton.skeleton.agent;
 
 import cn.hutool.core.bean.BeanUtil;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.google.common.collect.Lists;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
 import com.zb.kl.kldtcommons.entity.dto.aitools.PlanExecuteAgentResult;
-import com.zb.kl.kldtmetadata.metadata.annotations.*;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
 import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicInteger;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicJSON;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
@@ -19,7 +24,9 @@ import com.zb.kl.kldtskeleton.llm.tool.Function;
 import com.zb.kl.kldtskeleton.llm.tool.QASingle;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
+import com.zb.kl.kldtskeleton.skeleton.service.IMagicAgentTaskToolsService;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
+import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.AccessLevel;
 import lombok.experimental.Accessors;
@@ -93,22 +100,21 @@ public class PlanExecuteAgent extends ToolAgent {
      * }
      */
     private final Map<String, Map<String, List<String>>> nodeParameterMap = new ConcurrentHashMap<>();
+    private final Map<String, Boolean> startExecuteMap = new ConcurrentHashMap<>();
+    private static final IMagicAgentTaskToolsService magicAgentTaskToolsService = SpringContextUtil.getBean(IMagicAgentTaskToolsService.class);
 
-    boolean startExecute = false;
-
-    boolean getStartExecute() {
-        return startExecute;
+    boolean getStartExecute(String sessionId) {
+        return startExecuteMap.getOrDefault(sessionId, false);
     }
 
-    void setStartExecute(boolean startExecute) {
-        this.startExecute = startExecute;
+    void setStartExecute(String sessionId, boolean startExecute) {
+        startExecuteMap.put(sessionId, startExecute);
     }
 
     @KLServiceDefinition(code = "supplementParams", name = "补充必要参数", description = "补充必要参数")
     @KLServiceResult(code = "result", name = "补充必要参数", dataType = "NOTHING", description = "补充必要参数")
     public void supplementParams(@KLServiceParameter(code = "params", name = "参数", description = "参数", dataType = "STRING", extraInfos = {"isRequired:true"}) String params,
                                  @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
-
         Map<String, Map<String, Object>> functionParamMap = functionParameterMap.get(sessionId);
         if (null == functionParamMap) {
             throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "当前会话id不存在执行任务。");
@@ -147,7 +153,7 @@ public class PlanExecuteAgent extends ToolAgent {
         if (this.sessioThreadMap.get(sessionId).isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "仅能启动处于待执行状态的任务。");
         }
-        this.setStartExecute(true);
+        this.setStartExecute(sessionId, true);
     }
 
     @Override
@@ -192,6 +198,7 @@ public class PlanExecuteAgent extends ToolAgent {
                     this.functionParameterMap.remove(sessionId);
                     this.nodeParameterMap.remove(sessionId);
                     this.softwareNodeMap.remove(sessionId);
+                    this.startExecuteMap.remove(sessionId);
                 }
             });
 
@@ -225,6 +232,7 @@ public class PlanExecuteAgent extends ToolAgent {
         Function function;
         int index = 1;
         List<String> lackParams = new ArrayList<>();
+        List<String> functionIdList = new ArrayList<>();
         for (Message copyMessage : copyMessages) {
             if ("user".equals(copyMessage.getRole())) {
                 continue;
@@ -235,6 +243,7 @@ public class PlanExecuteAgent extends ToolAgent {
                 continue;
             }
             functionId = function.getName();// 102
+            functionIdList.add(functionId);
 
             eventSink.tryEmitNext("AIAgent的任务规，需要进行如下操作：");
             Map<String, Object> softwareMap = softwareNodeMap.get(sessionId).get(functionId);
@@ -289,14 +298,14 @@ public class PlanExecuteAgent extends ToolAgent {
                 }
             } catch (InterruptedException e) {
                 throw new RuntimeException(e);
-            }finally {
+            } finally {
                 countDownLatch.countDown();
             }
         }
 
         eventSink.tryEmitNext("AIAgent的任务规划\\n");
         eventSink.tryEmitNext("收到信息，信息无缺失，是否开始执行？\\n");
-        while (!getStartExecute() && countDownLatch.getCount() != 0) {
+        while (!getStartExecute(sessionId) && countDownLatch.getCount() != 0) {
             try {
                 Thread.sleep(1000);
                 if (toolAgent.getCurrentThreadCancelState()) {
@@ -305,11 +314,11 @@ public class PlanExecuteAgent extends ToolAgent {
                 }
             } catch (InterruptedException e) {
                 throw new RuntimeException(e);
-            }finally {
+            } finally {
                 countDownLatch.countDown();
             }
         }
-        this.setStartExecute(false);
+        this.setStartExecute(sessionId, false);
         if (countDownLatch.getCount() == 0) {
             planExecuteAgentResult.setOutput("执行超时");
             qaSingle.addMessage(new Message().setRole("tool")
@@ -327,20 +336,24 @@ public class PlanExecuteAgent extends ToolAgent {
             }
         }
 
-        // TODO 获取叶子节点的参数
-        List<Map<String, Object>> params = new ArrayList<>();
+        APIResponse<String> generatedExecuteResponse = magicAgentTaskToolsService.generateExecuteParam(ThreadLocalUtil.getAbilityCode(), functionIdList);
+        List<Map<String, Object>> params = DigitalTwin.objectMapper.readValue(generatedExecuteResponse.getData(), new TypeReference<>() {
+        });
         List<Map<String, Object>> maps = new ArrayList<>();
 
-        Iterator<Map<String, Object>> iterator = params.iterator();
-        while (iterator.hasNext()){
-            Map<String, Object> param = iterator.next();
+        for (Map<String, Object> param : params) {
             Map<String, Object> copyMap = BeanUtil.copyProperties(param, Map.class);
             Object funId = param.get("functionId");
             Map<String, Object> paramsMap = functionParameterMap.get(sessionId).get(funId.toString());
-            copyMap.put("menuOrParam", paramsMap);
+            Map<String, Object> menuOrParamMap = new HashMap<>();
+            for (Map.Entry<String, Object> entry : paramsMap.entrySet()) {
+                menuOrParamMap.put(entry.getKey().split("#")[1], entry.getValue());
+            }
+
+            copyMap.put("menuOrParam", menuOrParamMap);
             Map<String, Object> sortwareMap = softwareNodeMap.get(sessionId).get(funId.toString());
             Map<String, Object> map = new HashMap<>();
-            map.put("menuOrParam",sortwareMap.get("softwareName"));
+            map.put("menuOrParam", Map.of("软件名称", sortwareMap.get("softwareName")));
             maps.add(map);
             maps.add(copyMap);
         }
@@ -382,8 +395,8 @@ public class PlanExecuteAgent extends ToolAgent {
             ]
          */
 
-        log.info("调用山哥工具请求{}", params);
-        String result = mockExecute(params);
+        log.info("调用山哥工具请求{}", DigitalTwin.objectMapper.writeValueAsString(maps));
+        String result = mockExecute(maps);
         planExecuteAgentResult.setOutput(result);
 
         qaSingle.addMessage(new Message().setRole("tool")
@@ -400,10 +413,6 @@ public class PlanExecuteAgent extends ToolAgent {
 
     @Override
     public List<Map<String, Object>> generateFunctionCallTools(String task, JSONObject settingInfo, String userId, ToolAgent toolAgent, String sessionId) throws Exception {
-        return getFunctionInfo(task, userId, sessionId);
-    }
-
-    public List<Map<String, Object>> getFunctionInfo(String input, String userId, String sessionId) throws Exception {
         List<Map<String, Object>> result = new ArrayList<>();
 
         // 根据叶子节点查询前序节点信息
@@ -421,7 +430,7 @@ public class PlanExecuteAgent extends ToolAgent {
         try (DigitalEntityReserver ignore = new DigitalEntityReserver(vectorStoreInfo)) {
             KVCollection kvCollection = new KVCollection();
             JSONObject dataParamJSONObject = new JSONObject();
-            dataParamJSONObject.put("searchParam", input);
+            dataParamJSONObject.put("searchParam", task);
             dataParamJSONObject.put("userId", Integer.parseInt(userId));
             dataParamJSONObject.put("limit", 10);
             kvCollection.put("dataParam", new BasicJSON(dataParamJSONObject));
@@ -445,8 +454,13 @@ public class PlanExecuteAgent extends ToolAgent {
             for (int i = 0; i < hitsArray.length(); i++) {
                 JSONObject hitsArrayJSONObject = hitsArray.getJSONObject(i);
                 JSONObject sourceJSONObject = hitsArrayJSONObject.getJSONObject("_source");
+                double _knn_dist = hitsArrayJSONObject.getDouble("_knn_dist");
+                if (_knn_dist >= 0.4) {
+                    continue;
+                }
                 String softwareEntityCode = sourceJSONObject.getString("entity_code");
                 String softwareFunctionId = sourceJSONObject.getString("node_id");
+                String nodeDescribe = sourceJSONObject.getString("node_describe");
 
                 LocalStoreInfo dataListStoreInfo = LocalStoreInfo.builder()
                         .abilityCode(ThreadLocalUtil.getAbilityCode())
@@ -468,7 +482,7 @@ public class PlanExecuteAgent extends ToolAgent {
                         funParamJsonArray = dataQueryList.getJSONObject(0).getJSONArray("result");
                     }
 
-                    PlanExecuteFunction currentFun = getCurrentFun(softwareFunctionId, funTreeJSONObject, funParamJsonArray, softwareEntityCode, sessionId);
+                    PlanExecuteFunction currentFun = getCurrentFun(softwareFunctionId, funTreeJSONObject, funParamJsonArray, softwareEntityCode, sessionId, nodeDescribe);
 
                     PlanExecuteFunction fullPathNode = buildFullPathNode(currentFun, funTreeJSONObject, funParamJsonArray, software, sessionId);
                     result.add(BeanUtil.beanToMap(fullPathNode));
@@ -541,9 +555,6 @@ public class PlanExecuteAgent extends ToolAgent {
                 if (jsonObject.has("ATTR_DESCRIPTION")) {
                     paramInfo.put("description", jsonObject.getString("ATTR_DESCRIPTION"));
                 }
-                if (jsonObject.has("ATTR_DEFAULTVAL")) {
-                    paramInfo.put("default", jsonObject.getString("ATTR_DEFAULTVAL"));
-                }
                 properties.put(p + "#" + jsonObject.getString("ATTR_PARAMNAME"), paramInfo);
 
                 required.add(p + "#" + jsonObject.getString("ATTR_PARAMNAME"));
@@ -555,7 +566,7 @@ public class PlanExecuteAgent extends ToolAgent {
         return currentFun;
     }
 
-    private PlanExecuteFunction getCurrentFun(String functionId, JSONObject funTreeJson, JSONArray funParamJsonArray, String softwareEntityCode, String sessionId) {
+    private PlanExecuteFunction getCurrentFun(String functionId, JSONObject funTreeJson, JSONArray funParamJsonArray, String softwareEntityCode, String sessionId, String nodeDescribe) {
         /*
          * """
          * {
@@ -595,7 +606,7 @@ public class PlanExecuteAgent extends ToolAgent {
         PlanExecuteFunction.FunctionDTO functionDTO = new PlanExecuteFunction.FunctionDTO();
         functionDTO.setParameters(parametersDTO);
         functionDTO.setName(functionId);
-        functionDTO.setDescription(funTreeJson.getString("ATTR_DESCRIPTION"));
+        functionDTO.setDescription(nodeDescribe);
 
         PlanExecuteFunction toolCodeDTO = new PlanExecuteFunction();
         toolCodeDTO.setFunction(functionDTO);
@@ -622,9 +633,6 @@ public class PlanExecuteAgent extends ToolAgent {
             paramInfo.put("type", "string");
             if (jsonObject.has("ATTR_DESCRIPTION")) {
                 paramInfo.put("description", jsonObject.getString("ATTR_DESCRIPTION"));
-            }
-            if (jsonObject.has("ATTR_DEFAULTVAL")) {
-                paramInfo.put("default", jsonObject.getString("ATTR_DEFAULTVAL"));
             }
             properties.put(functionId + "#" + jsonObject.getString("ATTR_PARAMNAME"), paramInfo);
 
