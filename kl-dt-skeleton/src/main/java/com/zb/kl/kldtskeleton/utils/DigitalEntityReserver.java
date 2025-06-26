@@ -29,12 +29,10 @@ import java.util.List;
 @Slf4j
 public class DigitalEntityReserver implements Closeable {
     private final LocalStoreInfo origin;
-    private LocalStoreInfo current;
 
     public DigitalEntityReserver(LocalStoreInfo newStoreInfo) {
         this.origin = ThreadLocalUtil.getLocalStoreInfo();
         ThreadLocalUtil.setLocalStoreInfo(newStoreInfo);
-        this.current = newStoreInfo;
     }
 
     public DigitalEntityReserver(DigitalTwin digitalTwin, String relationCode, String serviceCode, KVCollection values) {
@@ -82,7 +80,7 @@ public class DigitalEntityReserver implements Closeable {
                             storeInfoBuilder.entityDataId(entityDataId);
 
                             ThreadLocalUtil.setLocalStoreInfo(storeInfoBuilder.build());
-                            this.current = storeInfoBuilder.build();
+                            //this.current = storeInfoBuilder.build();
 
                             return;
                         } else {
@@ -95,7 +93,7 @@ public class DigitalEntityReserver implements Closeable {
                                     storeInfoBuilder.entityDataId(entityDataId);
 
                                     ThreadLocalUtil.setLocalStoreInfo(storeInfoBuilder.build());
-                                    this.current = storeInfoBuilder.build();
+                                    //this.current = storeInfoBuilder.build();
 
                                     return;
                                 } else {
@@ -132,8 +130,8 @@ public class DigitalEntityReserver implements Closeable {
     public void close() throws IOException {
         if(origin != null){
             ThreadLocalUtil.setLocalStoreInfo(origin);
-        }else if(current != null){
-            ThreadLocalUtil.setLocalStoreInfo(current);
+        } else {
+            ThreadLocalUtil.clear();
         }
     }
 }

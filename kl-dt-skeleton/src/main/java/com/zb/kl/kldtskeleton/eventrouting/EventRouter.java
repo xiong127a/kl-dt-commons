@@ -10,10 +10,13 @@ import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
+import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.service.IEventChannel;
 import com.zb.kl.kldtskeleton.service.IEventObserver;
 import com.zb.kl.kldtskeleton.skeleton.AspectModel;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
+import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
+import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.digest.DigestUtils;
@@ -89,19 +92,11 @@ public class EventRouter implements Serializable {
 
     /**
      *
-     * @param abilityCode 能力中心code
      * @param triggerCode 触发者孪生体/数据源code
      * @param eventCode 事件code
-     * @param memberCode 属性/服务code
-     * @param triggerEntityCode 触发者实体code
-     * @param subscriptionCode 订阅者code
-     * @param subscriberCode 订阅者孪生体code
-     * @param subscriberEntityCode 订阅者实体code
      * @return
      */
-    public String generateTopic(String abilityCode, String triggerCode, String eventCode, String memberCode,
-                                String triggerEntityCode,
-                                String subscriptionCode, String subscriberCode, String subscriberEntityCode) {
+    public String generateTopic(String triggerCode, String eventCode) {
         if (null == triggerCode || null == eventCode) {
             log.error("Generate event topic lack triggerCode eventCode");
 
@@ -141,7 +136,15 @@ public class EventRouter implements Serializable {
             if (!uuids.isEmpty()) {
                 clusterGroup = matchTree.getClusterGroup(uuids);
             }
-            iEventChannel.sendEventToChannel(dtEvent, clusterGroup);
+            LocalStoreInfo newStoreInfo = LocalStoreInfo.builder()
+                    .abilityCode(ThreadLocalUtil.getAbilityCode())
+                    .twinCode(Constant.ORGANIZATION)
+                    .entityCode(ThreadLocalUtil.getEntityCode())
+                    .entityDataId(ThreadLocalUtil.getEntityDataId())
+                    .build();
+            try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
+                iEventChannel.sendEventToChannel(dtEvent, clusterGroup);
+            }
             log.info("Send event to channel success ! cacheKey={}, uuids={}", cacheKey, uuids);
         } catch (Exception e) {
             log.error("EventRouter sendEvent error !", e);

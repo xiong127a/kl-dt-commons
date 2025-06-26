@@ -98,8 +98,7 @@ public class MatchTree {
                 return null;
             }
 
-            Set<UUID> uuids = set.stream().map(SubscriptionDefinition::getUuid).collect(Collectors.toSet());
-            return uuids;
+            return set.stream().map(SubscriptionDefinition::getUuid).collect(Collectors.toSet());
         }
 
     }
@@ -115,44 +114,6 @@ public class MatchTree {
      * @throws Exception
      */
     public void cacheSubscribe(String cacheKey, SubscriptionDefinition subscript, DigitalTwin digitalTwin) throws Exception {
-        /*// 缓存订阅topic
-        subscript.setUuid(ignite.cluster().localNode().id());
-        if (cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT) ||
-                cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT)) {
-            // 属性改变事件 key = cacheKey, hashKey = memberCode
-            List<SubscriptionDefinition> subscribedCodes;
-            Object value = igniteCacheAble.getHashValue(cacheKey, subscript.getTrigger().getMemberCode());
-            if (value == null) {
-                subscribedCodes = Lists.newArrayList(subscript);
-            } else {
-                subscribedCodes = objectMapper.readValue(value.toString(), new TypeReference<>() {
-                });
-                if (CollUtil.isNotEmpty(subscribedCodes)) {
-                    List<String> subCodeList = subscribedCodes.stream().map(SubscriptionDefinition::getCode).toList();
-                    if (!subCodeList.contains(subscript.getCode())) {
-                        // 如果缓存中没该订阅者，则添加
-                        subscribedCodes.add(subscript);
-                    } else {
-                        // 已有订阅者则更新uuid
-                        subscribedCodes.stream().filter(def -> def.getCode().equals(subscript.getCode())).findFirst().ifPresent(def -> def.setUuid(subscript.getUuid()));
-                    }
-                }
-            }
-
-            igniteCacheAble.addHashValue(cacheKey, subscript.getTrigger().getMemberCode(), objectMapper.writeValueAsString(subscribedCodes));
-        } else {
-            Set<SubscriptionDefinition> subscribedCodes = igniteCacheAble.getSet(cacheKey);
-            if (CollUtil.isEmpty(subscribedCodes)) {
-                // 无订阅者，则添加
-                subscribedCodes = Sets.newHashSet(subscript);
-            } else {
-                // 已有订阅者，则更新uuid
-                subscribedCodes.stream().filter(def -> def.getCode().equals(subscript.getCode())).findFirst().ifPresent(def -> def.setUuid(subscript.getUuid()));
-            }
-            igniteCacheAble.addSet(cacheKey, subscribedCodes);
-        }
-        log.info("cacheSubscribe " + cacheKey + " subscript: " + subscript.getCode());*/
-
         // 缓存订阅topic
         subscript.setUuid(ignite.cluster().localNode().id());
         if (cacheKey.contains(Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT) ||

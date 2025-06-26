@@ -1117,8 +1117,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     SubscriptionDefinition.Trigger trigger = subscript.getTrigger();
 
                     //TODO:
-                    String topic = eventRouter.generateTopic(null, trigger.getTriggerCode(), subscript.getEventCode(), trigger.getMemberCode(),
-                            null, subscript.getCode(), getCode(), null);
+                    String topic = eventRouter.generateTopic(trigger.getTriggerCode(), subscript.getEventCode());
 
                     //在一个孪生体中，一个订阅者对应一个处理器
                     eventHandlerCollection.put(subscript.getCode(), eventHandler);
