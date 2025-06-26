@@ -527,13 +527,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return resultArr;
     }
 
-    @KLServiceDefinition(code = "listTools", name = "查询工具列表", description = "查询工具列表")
-    @KLServiceResult(code = "result", name = "result", description = "true", dataType = "LIST_TOOLS_RESULT")
     @Override
-    public McpSchema.ListToolsResult listTools(
-            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
-            @KLServiceParameter(code = "userId", name = "userId", dataType = "STRING") String userId) {
-
+    public McpSchema.ListToolsResult listTools(String entityCode, String userId) {
         Map<String, ServiceDefinition> serviceDefMap = this.getServiceDefinitionMap();
         List<McpSchema.Tool> tools = new ArrayList<>();
         for (ServiceDefinition serviceDefinition : serviceDefMap.values()) {
@@ -566,15 +561,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return new McpSchema.JsonSchema(type, properties, required, additionalProperties);
     }
 
-    @KLServiceDefinition(code = "executeTool", name = "执行工具", description = "执行工具")
-    @KLServiceResult(code = "result", name = "工具执行结果", description = "工具执行结果", dataType = "CALL_TOOL_RESULT")
     @Override
-    public McpSchema.CallToolResult executeTool(
-            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
-            @KLServiceParameter(code = "toolCode", name = "toolCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String toolCode,
-            @KLServiceParameter(code = "params", name = "params", dataType = "MAP") Map<String, Object> params
-//            ,@KLServiceParameter(code = "mcpCode", name = "mcpCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String mcpCode
-    ) throws Exception {
+    public McpSchema.CallToolResult executeTool(String entityCode, String toolCode, Map<String, Object> params) throws Exception {
         KVCollection kvCollection = new KVCollection();
         for (String key : params.keySet()) {
             Object o = params.get(key);
@@ -1028,7 +1016,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     @Override
     public void cleanupEntity() throws Exception {
-        if(propName2AspectCollection != null && !propName2AspectCollection.isEmpty()){
+        if (propName2AspectCollection != null && !propName2AspectCollection.isEmpty()) {
             for (BaseAspectModel aspectModel : propName2AspectCollection.values()) {
                 aspectModel.cleanupEntity();
             }
@@ -1039,7 +1027,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             for (SubscriptionDefinition subscriptionDefinition : subscriptionDefinitionMap.values()) {
 
                 if (subscriptionDefinition.isEnabled()) {
-                    EventRouter.getInstance().cancelSubscribeByTopic(subscriptionDefinition.generateTopic(),this);
+                    EventRouter.getInstance().cancelSubscribeByTopic(subscriptionDefinition.generateTopic(), this);
                 }
             }
         }
@@ -1073,7 +1061,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             subscriptionDefinitionMap.values().forEach(subDef -> {
                 try {
                     String cacheKey = eventRouter.getMatchTree().cacheKeyCreate(null, subDef.getTrigger().getTriggerCode(), subDef.getEventCode());
-                    eventRouter.getMatchTree().cleanSubscriber(subDef, cacheKey,this);
+                    eventRouter.getMatchTree().cleanSubscriber(subDef, cacheKey, this);
                 } catch (Exception e) {
                     log.error("cleanEventCache error", e);
                 }
@@ -1141,7 +1129,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
                     // 缓存订阅者
                     String cacheKey = eventRouter.getMatchTree().cacheKeyCreate(null, trigger.getTriggerCode(), subscript.getEventCode());
-                    eventRouter.getMatchTree().cacheSubscribe(cacheKey, subscript,this);
+                    eventRouter.getMatchTree().cacheSubscribe(cacheKey, subscript, this);
 
                     //以孪生体维度订阅topic,孪生体收到消息后再分发到各个订阅实体上
                     if (subscribedTopics.add(topic)) {
@@ -1249,7 +1237,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 //                // 触发属性值改变事件
 //                propertyChangeEvent(oldValue, propertyValue, eventCode, memberCode);
 //            }
-            if (oldValue.getValue()!=propertyValue) {
+            if (oldValue.getValue() != propertyValue) {
                 log.info("此处被执行过88888888888888888888888888");
                 // 触发属性值改变事件
                 propertyChangeEvent(oldValue, propertyValue, eventCode, memberCode);
@@ -1300,7 +1288,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 log.info("此处被执行过)))))))))))))))))))))))))))))),没有获取到该事件所有订阅者所在ip列表！！！");
                 return;
             }
-            log.info("此处被执行过)))))))))))))))))))))))))))))),获取到该事件所有订阅者所在ip列表为:{}",ips);
+            log.info("此处被执行过)))))))))))))))))))))))))))))),获取到该事件所有订阅者所在ip列表为:{}", ips);
             log.info("propertyChangeEvent cacheKey: {},  memberCode: {}", cacheKey, memberCode);
             DataSet dataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.PROPERTY_CHANGE_EVENT);
             KVCollection result = new KVCollection();
@@ -1871,17 +1859,17 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                         id = bindingDocument.getDataSchemaId();
                     } else if (bindingDocument.getDataTableId() != null) {
                         id = bindingDocument.getDataTableId();
-                    }else {
+                    } else {
                         id = null;
                     }
 
-                    if (null == id){
-                        log.warn("孪生体[{}]属性中AspectId、DataSchemaId、DataTableId不存在",getCode());
+                    if (null == id) {
+                        log.warn("孪生体[{}]属性中AspectId、DataSchemaId、DataTableId不存在", getCode());
                         return;
                     }
                     BaseModelDefinition aspectDefinition = getAspectDefinitionMap(id);
-                    if (null == aspectDefinition){
-                        log.warn("无法找到孪生体[{}]属性[{}]绑定的模型定义}", getCode(),id);
+                    if (null == aspectDefinition) {
+                        log.warn("无法找到孪生体[{}]属性[{}]绑定的模型定义}", getCode(), id);
                         return;
                     }
                     if (bindingDocument.getDataTableId() != null) {
@@ -2261,20 +2249,20 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         boolean async = subDef.isAsync();
         if (!async) {
-            try{
+            try {
                 MDC.put("traceId", UUID.randomUUID().toString());
                 MDC.put("ip", LOCAL_HOST_IPV4);
                 executeEventHandler(dtEvent, subDef, executeTwinEntities);
-            }finally {
+            } finally {
                 MDC.clear();
             }
         } else {
             poolExecutor.execute(() -> {
-                try{
+                try {
                     MDC.put("traceId", UUID.randomUUID().toString());
                     MDC.put("ip", LOCAL_HOST_IPV4);
                     executeEventHandler(dtEvent, subDef, executeTwinEntities);
-                }finally {
+                } finally {
                     MDC.clear();
                 }
             });
@@ -3490,7 +3478,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode,
             @KLServiceParameter(code = "propertyList", name = "属性集合", description = "属性集合", dataType = "JSON_ARRAY", extraInfos = {"isRequired:true"}) List<TwinEntityPropertyDto> propertyList
     ) throws Exception {
-        log.info("此处被执行过%%%%%%%%%%%%%%%%%%%%%%%%%%%%%,生成孪生体实体时,向图数据库TAG中新增一条数据开始，入参:entityCode:{},propertyList:{}",entityCode,propertyList);
+        log.info("此处被执行过%%%%%%%%%%%%%%%%%%%%%%%%%%%%%,生成孪生体实体时,向图数据库TAG中新增一条数据开始，入参:entityCode:{},propertyList:{}", entityCode, propertyList);
         DigitalTwinEntity twinEntity = digitalTwinEntityMapper.queryEntityByCode(entityCode);
 
         List<TwinEntityPropertyDto> propList = Lists.newArrayList();
@@ -3511,7 +3499,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
                 .twinCode(getCode())
                 .entityCode(entityCode)
-                .entityName(twinEntity!=null?twinEntity.getEntityName():"")
+                .entityName(twinEntity != null ? twinEntity.getEntityName() : "")
                 .propertyList(propList).build();
 
         log.info("此处被执行过%%%%%%%%%%%%%%%%%%%%%%%%%%%%%,生成孪生体实体时,向图数据库TAG中新增一条数据");

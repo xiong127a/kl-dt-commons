@@ -35,14 +35,11 @@ import java.util.*;
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @KLConfigurationTables(definitions = {
-        @KLConfigurationTable(code = "prompt", name = "提示词", description = "提示词", hidden = false, multiRow = false, order = 0, items = {
-                @KLFieldDefinition(code = "systemPrompt", name = "系统提示词", dataType = "STRING", description = "系统提示词", ordinal = 1),
-        }),
-        @KLConfigurationTable(code = "toolList", name = "工具集合", description = "当前智能体可用的工具集合", hidden = false, multiRow = false, order = 2, items = {
+        @KLConfigurationTable(code = "toolList", name = "工具集合", description = "当前智能体可用的工具集合", hidden = false, multiRow = false, order = 1, items = {
                 @KLFieldDefinition(code = "toolCodeArray", name = "工具编码集合", dataType = "JSON", description = "当前智能体可用的工具编码集合", ordinal = 1)
         }),
         @KLConfigurationTable(code = "reAct", name = "reAct配置", description = "reAct配置", order = 3, items = {
-                @KLFieldDefinition(code = "maxSteps", name = "反思最大执行次数", dataType = "STRING", description = "反思最大执行次数", ordinal = 1),
+                @KLFieldDefinition(code = "maxSteps", name = "反思最大执行次数", dataType = "STRING", description = "反思最大执行次数", ordinal = 2),
                 @KLFieldDefinition(code = "userPrompt", name = "反思提示词", dataType = "STRING", description = "反思提示词", ordinal = 2)
         })
 })

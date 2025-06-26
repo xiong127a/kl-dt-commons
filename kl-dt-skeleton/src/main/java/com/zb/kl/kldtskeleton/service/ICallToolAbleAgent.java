@@ -85,13 +85,11 @@ public interface ICallToolAbleAgent {
                 return (ToolResult<?>) aiToolEntity.executeService(outName, kvCollection);
             } else if (toolCode.startsWith(ToolTypeEnum.MCP.name())) {
                 DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(ThreadLocalUtil.getTwinCode());
-                String[] split = toolCode.split("#");
 
                 KVCollection kvCollection = new KVCollection();
                 kvCollection.put("params", new BasicMap(objectMapper.readValue(toolParam, Map.class)));
                 kvCollection.put("entityCode", new BasicString(ThreadLocalUtil.getEntityCode()));
-                kvCollection.put("toolCode", new BasicString(split[2]));
-//                kvCollection.put("mcpCode", new BasicString(split[1]));
+                kvCollection.put("toolCode", new BasicString(toolCode.replace("MCP#","")));
 
                 McpSchema.CallToolResult callToolResult = (McpSchema.CallToolResult) digitalTwin.executeService("executeTool", kvCollection);
                 McpResult mcpResult = new McpResult();

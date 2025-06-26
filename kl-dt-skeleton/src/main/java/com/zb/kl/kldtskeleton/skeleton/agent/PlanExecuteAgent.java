@@ -45,15 +45,6 @@ import java.util.concurrent.CountDownLatch;
 @Slf4j
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@KLConfigurationTables(definitions = {
-        @KLConfigurationTable(code = "prompt", name = "提示词", description = "提示词", order = 0, items = {
-                @KLFieldDefinition(code = "systemPrompt", name = "系统提示词", dataType = "STRING", description = "系统提示词", ordinal = 1),
-                @KLFieldDefinition(code = "userPrompt", name = "步骤提示词", dataType = "STRING", description = "用户提示词", ordinal = 2)
-        }),
-        @KLConfigurationTable(code = "datasource", name = "大模型", description = "大模型", order = 1, items = {
-                @KLFieldDefinition(code = "vllmDatasource", name = "VLLM数据源", dataType = "STRING", description = "VLLM数据源", ordinal = 1)
-        })
-})
 @KLDigitalTwin(code = "PlanExecuteAgent", name = "PlanExecuteAgent", description = "带规划能力及执行能力的智能体")
 public class PlanExecuteAgent extends ToolAgent {
     /**
@@ -273,8 +264,6 @@ public class PlanExecuteAgent extends ToolAgent {
 
         PlanExecuteAgentResult planExecuteAgentResult = new PlanExecuteAgentResult();
 
-        // TODO 获取叶子节点的参数
-        List<Map<String, Object>> mockData = new ArrayList<>();
         if (!lackParams.isEmpty()) {
             eventSink.tryEmitNext("您需补充提供如下信息");
             for (int i = 0; i < lackParams.size(); i++) {
@@ -298,9 +287,10 @@ public class PlanExecuteAgent extends ToolAgent {
                     log.info("任务已取消");
                     break;
                 }
-                countDownLatch.countDown();
             } catch (InterruptedException e) {
                 throw new RuntimeException(e);
+            }finally {
+                countDownLatch.countDown();
             }
         }
 
@@ -313,9 +303,10 @@ public class PlanExecuteAgent extends ToolAgent {
                     log.info("任务已取消");
                     break;
                 }
-                countDownLatch.countDown();
             } catch (InterruptedException e) {
                 throw new RuntimeException(e);
+            }finally {
+                countDownLatch.countDown();
             }
         }
         this.setStartExecute(false);
@@ -336,44 +327,63 @@ public class PlanExecuteAgent extends ToolAgent {
             }
         }
 
-        Map<String, Map<String, Object>> funParamsMap = functionParameterMap.get(sessionId);
-        for (Map<String, Object> mockDatum : mockData) {
-            Object funId = mockDatum.get("functionId");
-            Map<String, Object> paramsMap = funParamsMap.get(funId.toString());
-            mockDatum.put("menuOrParam", paramsMap);
+        // TODO 获取叶子节点的参数
+        List<Map<String, Object>> params = new ArrayList<>();
+        List<Map<String, Object>> maps = new ArrayList<>();
+
+        Iterator<Map<String, Object>> iterator = params.iterator();
+        while (iterator.hasNext()){
+            Map<String, Object> param = iterator.next();
+            Map<String, Object> copyMap = BeanUtil.copyProperties(param, Map.class);
+            Object funId = param.get("functionId");
+            Map<String, Object> paramsMap = functionParameterMap.get(sessionId).get(funId.toString());
+            copyMap.put("menuOrParam", paramsMap);
+            Map<String, Object> sortwareMap = softwareNodeMap.get(sessionId).get(funId.toString());
+            Map<String, Object> map = new HashMap<>();
+            map.put("menuOrParam",sortwareMap.get("softwareName"));
+            maps.add(map);
+            maps.add(copyMap);
         }
 
         /*
-         *  [{
-               "id": "A002",//功能id
-               "name": "导出工时",//功能名称
-               "functionId": "4234",//功能树叶子节点id
-               "desc": "登陆工时系统，导出指定月份的工时",//功能描述
-               "functionPath": "浏览器/工时系统/用户名/密码/月份/导出", //功能路径
-               "functionParam": "//用户名/密码/月份/",
-               "menuOrParam": {//所需参数,key和functionParam一一对应
+           [
+            {
+                "menuOrParam": "方舟管理系统"
+            },
+            {
+                "id": "A002",
+                "name": "导出工时",
+                "functionId": "4234",
+                "desc": "登陆工时系统，导出指定月份的工时",
+                "functionPath": "浏览器/工时系统/用户名/密码/月份/导出",
+                "functionParam": "//用户名/密码/月份/",
+                "menuOrParam": {
                     "用户名": "zhangsan",
                     "密码": "123456",
                     "月份": "2025-05"
                 }
             },
             {
-               "id": "B001",
-               "name": "写邮件",
-               "functionId": "4234",
-               "desc": "在阿里邮箱中写邮件，添加收件人、主题、附件并发送",
-               "functionPath": "阿里邮箱/写邮件/收件人/主题/添加附件/发送",
-               "functionParam": "//收件人/主题/添加附件/",
-               "menuOrParam": {
+                "menuOrParam": "阿里邮箱"
+            },
+            {
+                "id": "B001",
+                "name": "写邮件",
+                "functionId": "4234",
+                "desc": "在阿里邮箱中写邮件，添加收件人、主题、附件并发送",
+                "functionPath": "阿里邮箱/写邮件/收件人/主题/添加附件/发送",
+                "functionParam": "//收件人/主题/添加附件/",
+                "menuOrParam": {
                     "收件人": "zhangsan@126.com",
                     "主题": "5月月报",
                     "添加附件": "2025-05.doc"
                 }
-            }]
-         *
+            }
+            ]
          */
-        log.info("调用山哥工具请求{}", mockData);
-        String result = mockExecute(mockData);
+
+        log.info("调用山哥工具请求{}", params);
+        String result = mockExecute(params);
         planExecuteAgentResult.setOutput(result);
 
         qaSingle.addMessage(new Message().setRole("tool")

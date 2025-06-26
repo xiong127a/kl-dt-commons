@@ -98,7 +98,6 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
     private static final LLMChatMapper llmChatMapper = SpringContextUtil.getBean(LLMChatMapper.class);
     // openTSDB
     protected static final TSDBPersistence tsdbPersistence = SpringContextUtil.getBean(TSDBPersistence.class);
-    private final ExecutorService fixedThreadPool = Executors.newFixedThreadPool(1);
     // 实体关系表
     private static final DigitalTwinEntityRelationMapper entityRelationMapper = SpringContextUtil.getBean(DigitalTwinEntityRelationMapper.class);
     // 实体别名
@@ -133,7 +132,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         }
 
         JSONObject jsonObject = new JSONObject(configuration.getConfigInfo());
-        if (!jsonObject.has("mcp")){
+        if (!jsonObject.has("mcp")) {
             return result;
         }
 
@@ -261,6 +260,8 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         return resultArr;
     }
 
+    @KLServiceDefinition(code = "listTools", name = "查询工具列表", description = "查询工具列表")
+    @KLServiceResult(code = "result", name = "result", description = "true", dataType = "LIST_TOOLS_RESULT")
     @Override
     public McpSchema.ListToolsResult listTools(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
@@ -280,14 +281,14 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         if (mcps == null) {
             return toolsMap;
         }
-        if (otherMcpArr!= null && !otherMcpArr.isEmpty()) {
+        if (otherMcpArr != null && !otherMcpArr.isEmpty()) {
             mcps.putAll(otherMcpArr);
         }
         if (mcps.isEmpty()) {
             return toolsMap;
         }
 
-        CountDownLatch count = new CountDownLatch(1);
+        CountDownLatch count = new CountDownLatch(mcps.length());
         ExecutorService fixedThreadPool = Executors.newFixedThreadPool(mcps.length());
         for (Object mcp : mcps) {
             fixedThreadPool.execute(() -> {
@@ -309,12 +310,14 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
                     client.closeGracefully();
                 } catch (Exception e) {
                     log.error("Error", e);
+                } finally {
+                    count.countDown();
                 }
-                count.countDown();
             });
         }
 
         try {
+            fixedThreadPool.shutdown();
             boolean ignore = count.await(6, TimeUnit.SECONDS);
 
             return toolsMap; // Return the future
@@ -324,13 +327,21 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         }
     }
 
+    @KLServiceDefinition(code = "executeTool", name = "执行工具", description = "执行工具")
+    @KLServiceResult(code = "result", name = "工具执行结果", description = "工具执行结果", dataType = "CALL_TOOL_RESULT")
     @Override
     public McpSchema.CallToolResult executeTool(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
             @KLServiceParameter(code = "toolCode", name = "toolCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String toolCode,
             @KLServiceParameter(code = "params", name = "params", dataType = "MAP") Map<String, Object> params
-//            ,@KLServiceParameter(code = "mcpCode", name = "mcpCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String mcpCode
     ) throws Exception {
+        // gaode#maps_service
+        if (!toolCode.contains("#")) {
+            return new McpSchema.CallToolResult("该实体未配置mcp服务", true);
+        }
+        String[] split = toolCode.split("#");
+        String mcpCode = split[0];
+        String detailToolCode = split[1];
         McpSchema.ListToolsResult superListToolsResult = super.listTools(ThreadLocalUtil.getEntityCode(), null);
         if (null != superListToolsResult) {
             boolean superMatch = superListToolsResult.tools().stream().anyMatch(tool -> tool.name().equalsIgnoreCase(toolCode));
@@ -339,94 +350,56 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
             }
         }
 
-        CountDownLatch count = new CountDownLatch(1);
         AtomicReference<McpSchema.CallToolResult> result = new AtomicReference<>();
         JSONArray mcps = getMcpConfig(entityCode);
         if (null == mcps) {
-            return new McpSchema.CallToolResult("没有该mcp服务", true);
+            return new McpSchema.CallToolResult("该实体未配置mcp服务", true);
         }
-        fixedThreadPool.execute(() -> {
-            for (Object obj : mcps) {
-                JSONObject jsonObject = (JSONObject) obj;
-                var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl(jsonObject.getString("url")));
-                try (var client = McpClient.sync(transport).build()) {
-                    client.initialize();
-
-                    // List and demonstrate tools
-                    client.ping();
-
-                    McpSchema.ListToolsResult toolsList = client.listTools();
-                    if (toolsList.tools().stream().anyMatch(tool -> tool.name().equalsIgnoreCase(toolCode))) {
-                        McpSchema.CallToolResult callToolResult = client.callTool(new McpSchema.CallToolRequest(toolCode,
-                                params));
-
-                        result.set(callToolResult);
-                        break;
-                    }
-                } catch (Exception e) {
-                    log.error("Error", e);
-                }
-            }
-        });
-
-        try {
-            var ignore = count.await(15, TimeUnit.SECONDS);
-            return result.get(); // Return the future
-        } catch (InterruptedException e) {
-            log.error("Error", e);
-            return new McpSchema.CallToolResult("", true);
-        }
-        /*McpSchema.ListToolsResult superListToolsResult = super.listTools(ThreadLocalUtil.getEntityCode(), null);
-        if (null != superListToolsResult) {
-            boolean superMatch = superListToolsResult.tools().stream().anyMatch(tool -> tool.name().equalsIgnoreCase(toolCode));
-            if (superMatch) {
-                return super.executeTool(entityCode, toolCode, params, mcpCode);
-            }
-        }
-
-        CountDownLatch count = new CountDownLatch(1);
-        AtomicReference<McpSchema.CallToolResult> result = new AtomicReference<>();
-        JSONArray mcps = getMcpConfig(entityCode);
-        if (mcps.isEmpty()) {
-            return McpSchema.CallToolResult.builder().isError(true).build();
-        }
-        JSONObject currentMcp = null;
+        JSONObject mcpJsonObject = null;
         for (Object mcp : mcps) {
             JSONObject jsonObject = (JSONObject) mcp;
             if (mcpCode.equals(jsonObject.getString("code"))) {
-                currentMcp = jsonObject;
+                mcpJsonObject = jsonObject;
                 break;
             }
         }
-
-        if (null == currentMcp) {
-            return McpSchema.CallToolResult.builder().isError(true).build();
+        if (null == mcpJsonObject) {
+            return new McpSchema.CallToolResult("未找到对应的mcp服务", true);
         }
-        JSONObject finalCurrentMcp = currentMcp;
+
+        JSONObject finalMcpJsonObject = mcpJsonObject;
+        CountDownLatch count = new CountDownLatch(1);
+        ExecutorService fixedThreadPool = Executors.newFixedThreadPool(1);
         fixedThreadPool.execute(() -> {
-            var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl(finalCurrentMcp.getString("url")));
+            var transport = new WebFluxSseClientTransport(WebClient.builder().baseUrl(finalMcpJsonObject.getString("url")));
             try (var client = McpClient.sync(transport).build()) {
                 client.initialize();
 
                 // List and demonstrate tools
                 client.ping();
 
-                McpSchema.CallToolResult callToolResult = client.callTool(new McpSchema.CallToolRequest(toolCode,
-                        params));
+                McpSchema.ListToolsResult toolsList = client.listTools();
+                if (toolsList.tools().stream().anyMatch(tool -> tool.name().equalsIgnoreCase(detailToolCode))) {
+                    McpSchema.CallToolResult callToolResult = client.callTool(new McpSchema.CallToolRequest(detailToolCode,
+                            params));
 
-                result.set(callToolResult);
+                    result.set(callToolResult);
+                }
             } catch (Exception e) {
                 log.error("Error", e);
+            } finally {
+                count.countDown();
             }
         });
 
         try {
+            fixedThreadPool.shutdown();
             var ignore = count.await(15, TimeUnit.SECONDS);
             return result.get(); // Return the future
         } catch (InterruptedException e) {
             log.error("Error", e);
             return new McpSchema.CallToolResult("", true);
-        }*/
+        }
     }
 
     @KLServiceDefinition(code = "executeTask", name = "流式回复用户提问", description = "流式回复用户提问")
@@ -528,7 +501,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("数据源实例[id=%s]不存在", llmCode));
         }
         List<Message> allMessages = new ArrayList<>();
-        if (settingInfo.has("prompt") && settingInfo.getJSONArray("prompt").getJSONObject(0).has("systemPrompt")){
+        if (settingInfo.has("prompt") && settingInfo.getJSONArray("prompt").getJSONObject(0).has("systemPrompt")) {
             Message sysMessage = new Message().setRole("system").setContent(settingInfo.getJSONArray("prompt").getJSONObject(0).getString("systemPrompt"));
             allMessages.add(sysMessage);
         }

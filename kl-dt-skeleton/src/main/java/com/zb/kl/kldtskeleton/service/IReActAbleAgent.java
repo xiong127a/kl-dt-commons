@@ -5,6 +5,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.common.collect.Sets;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.MagicAgentUserTools;
@@ -83,7 +84,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
              */
             List<Map<String, Object>> toolsList;
             try {
-                toolsList = generateFunctionCallTools(task, settingInfo, userId, toolAgent,sessionId);
+                toolsList = generateFunctionCallTools(task, settingInfo, userId, toolAgent, sessionId);
             } catch (Exception e) {
                 if (null != eventSink) eventSink.tryEmitNext(e.getMessage());
                 return false;
@@ -267,17 +268,17 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
     }
 
     default void step(String task, Sinks.Many<String> sink, QASingle qa, List<QASingle> requestMemoryList, JSONObject settingInfo,
-                      Message nextStepPrompt, String userId, ToolAgent toolAgent,String sessionId) throws Exception {
+                      Message nextStepPrompt, String userId, ToolAgent toolAgent, String sessionId) throws Exception {
         if (null != nextStepPrompt) {
             qa.addMessage(nextStepPrompt);
         }
-        if (!think(task, requestMemoryList, settingInfo, userId, qa, sink, toolAgent,sessionId)) {
+        if (!think(task, requestMemoryList, settingInfo, userId, qa, sink, toolAgent, sessionId)) {
             log.warn("think返回false，模型未返回需要调用的工具");
             if (null != sink) sink.tryEmitNext("步骤执行结束-不需要执行任何工具。\\n");
             return;
         }
 
-        if (!act(qa, sink, toolAgent,sessionId)) {
+        if (!act(qa, sink, toolAgent, sessionId)) {
             toolAgent.buildAndReturn(qa, sink);
             log.warn("act返回false {}", qa.getLastMessage().getContent());
         }
@@ -309,6 +310,53 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
         return count >= 2;
     } //判断是否答不上来
 
+    /*
+     *
+        {
+            "prompt": [
+                {
+                    "systemPrompt": "你是一个全能的人工智能助手，旨在解决用户提出的任何任务和问题。你可以使用各种工具来高效地完成复杂的请求。"
+                }
+            ],
+            "datasource": [
+                {
+                    "vllmDatasource": 125
+                }
+            ],
+            "mcp": [
+                {
+                    "code": "gaode",
+                    "name": "高德",
+                    "url": "https://mcp.amap.com?key=8b76c70c33ddb1196a486b5919589c36",
+                    "description": "高德mcp配置"
+                }
+            ],
+            "reAct": [
+                {
+                    "maxSteps": "1",
+                    "userPrompt": "根据用户需求，主动选择最合适的工具或工具组合。对于复杂的任务，您可以分解问题并使用不同的工具逐步解决。使用每个工具后，请尝试基于工具结果总结分析，如果可以回答，就不要继续调用工具；如果仍然不能回答，清楚地解释执行结果并建议下一步。"
+                }
+            ],
+            "toolList": [
+                {
+                    "toolCodeArray": {
+                        "customTools": [
+                            "magicAgentTool_08a3b1e3-f399-4386-826c-7d324186c556"
+                        ],
+                        "internalTools": [
+                            "terminate",
+                            "browserUse",
+                            "baiduSearch"
+                        ],
+                        "gaode": [
+                            "maps_direction_driving",
+                            "maps_direction_transit_integrated"
+                        ]
+                    }
+                }
+            ]
+        }
+     */
     default List<Map<String, Object>> generateFunctionCallTools(String task, JSONObject settingInfo, String userId, ToolAgent toolAgent, String sessionId) throws Exception {
         //所有工具定义,包括自定义和内置的
         List<Map<String, Object>> toolsList = new ArrayList<>();
@@ -338,9 +386,8 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
                     .collect(Collectors.toList());
             toolCodesMap.put("customTools", list);
         }
-        Set<String> keySet = toolCodeArrayValue.keySet();
-        Set<String> copySet = new HashSet<>(keySet);
 
+        Set<String> copySet = Sets.newHashSet(toolCodeArrayValue.keySet());
         copySet.removeAll(Set.of("internalTools", "customTools", "jsTools"));
 
         //===================1.组装内置工具的tools定义==========================
@@ -415,55 +462,68 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
         }
 
         McpSchema.ListToolsResult listToolsResult = toolAgent.listTools(ThreadLocalUtil.getEntityCode(), null);
-        // 添加本体js服务
-        long ignore = listToolsResult.tools().stream().filter(o -> o.name().startsWith("SERV_")).peek(o -> {
-            Map<String, Object> map = new HashMap<>();
+        List<Object> jsTools;
+        if (toolCodeArrayValue.has("jsTools") && !(jsTools = toolCodeArrayValue.getJSONArray("jsTools").toList()).isEmpty()) {
+            // 添加本体js服务
+            long ignore = listToolsResult.tools().stream().filter(o -> o.name().startsWith("SERV_") && jsTools.contains(o.name())).peek(o -> {
+                Map<String, Object> map = new HashMap<>();
 
-            Map<String, Object> copyMap = BeanUtil.copyProperties(o, Map.class);
-            copyMap.put("name", ToolTypeEnum.DT + "#" + o.name());
-            copyMap.put("parameters", o.inputSchema());
-            map.put("function", copyMap);
-            map.put("type", "function");
-            map.put("description", o.description());
-            toolsList.add(map);
-        }).count();
+                Map<String, Object> copyMap = BeanUtil.copyProperties(o, Map.class);
+                copyMap.put("name", ToolTypeEnum.DT + "#" + o.name());
+                copyMap.put("parameters", o.inputSchema());
+                map.put("function", copyMap);
+                map.put("type", "function");
+                map.put("description", o.description());
+                toolsList.add(map);
+            }).count();
+        }
 
-        // 添加mcp工具  TODO
-        JSONArray mcpConfig = toolAgent.getMcpConfig(ThreadLocalUtil.getEntityCode());
-        if (!copySet.isEmpty() && CollUtil.isNotEmpty(mcpConfig)) {
-            for (String key : copySet) {
+        // 添加mcp工具
+        if (!copySet.isEmpty()) {
+            JSONArray mcpConfig = toolAgent.getMcpConfig(ThreadLocalUtil.getEntityCode());
+            if (!mcpConfig.isEmpty()) {
+                for (Map.Entry<String, Object> entry : toolCodeArrayValue.toMap().entrySet()) {
+                    // gaode
+                    String key = entry.getKey();
+                    if (!copySet.contains(key)){
+                        continue;
+                    }
+                    // ["maps_direction_driving","maps_direction_transit_integrated"]
+                    List<String> toolCodes = (List<String>) entry.getValue();
 
-                long ignored = listToolsResult.tools().stream().filter(o -> {
-                            if (!o.name().contains("#")) {
-                                return false;
-                            }
+                    long ignored = listToolsResult.tools().stream().filter(o -> {
+                                // o.name 格式为 gaode#maps_direction_transit_integrated
+                                if (!o.name().contains("#")) {
+                                    return false;
+                                }
 
-                            String mcpCode = o.name().split("#")[0];
-                            return mcpCode.equals(key);
-                        })
-                        .peek(o -> {
-                            Map<String, Object> map = new HashMap<>();
+                                String mcpCode = o.name().split("#")[0];
+                                String toolCode = o.name().split("#")[1];
+                                return mcpCode.equals(key) && toolCodes.contains(toolCode);
+                            })
+                            .peek(o -> {
+                                Map<String, Object> map = new HashMap<>();
 
-                            Map<String, Object> fun = new HashMap<>();
-                            fun.put("name", ToolTypeEnum.MCP + "#" + o.name());
-                            fun.put("description", o.description());
-                            fun.put("parameters", o.inputSchema());
-                            map.put("function", fun);
-                            map.put("type", "function");
-                            toolsList.add(map);
-                        }).count();
+                                Map<String, Object> fun = new HashMap<>();
+                                fun.put("name", ToolTypeEnum.MCP + "#" + o.name());
+                                fun.put("description", o.description());
+                                fun.put("parameters", o.inputSchema());
+                                map.put("function", fun);
+                                map.put("type", "function");
+                                toolsList.add(map);
+                            }).count();
+                }
+            }
+
+            //terminate终止任务工具所有场景下都要加上
+            if (!terminalFlag) {
+                Map<String, Object> copyTerminateMap = BeanUtil.copyProperties(internalToolsDefineMap.get("terminate"), Map.class);
+                Map<String, Object> terFun = (Map<String, Object>) copyTerminateMap.get("function");
+                terFun.put("name", ToolTypeEnum.INTERNAL + "#terminate");
+
+                toolsList.add(copyTerminateMap);
             }
         }
-
-        //terminate终止任务工具所有场景下都要加上
-        if (!terminalFlag) {
-            Map<String, Object> copyTerminateMap = BeanUtil.copyProperties(internalToolsDefineMap.get("terminate"), Map.class);
-            Map<String, Object> terFun = (Map<String, Object>) copyTerminateMap.get("function");
-            terFun.put("name", ToolTypeEnum.INTERNAL + "#terminate");
-
-            toolsList.add(copyTerminateMap);
-        }
-
         return toolsList;
     }
 }
