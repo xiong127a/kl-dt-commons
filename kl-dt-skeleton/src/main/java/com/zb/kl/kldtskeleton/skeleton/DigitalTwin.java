@@ -1233,11 +1233,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         if (null != oldValue.getValue() && oldValue.getValue().getDataType() == propertyValue.getDataType()) {
             log.info("此处被执行过777777777777777777777");
             // 判断值是否相等
-//            if (!oldValue.getValue().equals(propertyValue)) {
-//                // 触发属性值改变事件
-//                propertyChangeEvent(oldValue, propertyValue, eventCode, memberCode);
-//            }
-            if (oldValue.getValue() != propertyValue) {
+            if (!oldValue.getValue().equals(propertyValue)) {
                 log.info("此处被执行过88888888888888888888888888");
                 // 触发属性值改变事件
                 propertyChangeEvent(oldValue, propertyValue, eventCode, memberCode);
