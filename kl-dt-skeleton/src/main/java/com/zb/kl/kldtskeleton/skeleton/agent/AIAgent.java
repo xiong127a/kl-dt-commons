@@ -237,23 +237,28 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         }
     }
 
-    public JSONObject listAllTools(
+    public JSONArray listAllTools(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
             @KLServiceParameter(code = "otherMcpArr", name = "otherMcpArr", dataType = "JSON_ARRAY", extraInfos = {"isRequired: false"}) List<JSONObject> otherMcpArr
     ) {
-        JSONObject jsonObject = super.listAllTools(entityCode, null);
+        JSONArray resultArr = super.listAllTools(entityCode, null);
         Map<String, List<McpSchema.Tool>> toolsMap = this.thirdPartyTools(entityCode, otherMcpArr);
         for (String key : toolsMap.keySet()) {
             List<McpSchema.Tool> tools = toolsMap.get(key);
             List<JSONObject> toolList = tools.stream().map(tool -> {
                 JSONObject obj = new JSONObject();
+                obj.put("code", tool.name());
                 obj.put("name", tool.name());
                 obj.put("description", tool.description());
                 return obj;
             }).toList();
-            jsonObject.put(key, toolList);
+            JSONObject thirdObj = new JSONObject();
+            thirdObj.put("code", key);
+            thirdObj.put("tools", toolList);
+            thirdObj.put("description", "");
+            resultArr.put(thirdObj);
         }
-        return jsonObject;
+        return resultArr;
     }
 
     @Override

@@ -483,12 +483,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     @KLServiceDefinition(code = "listAllTools", name = "查询工具列表(含内置工具)", description = "查询工具列表(含内置工具)")
-    @KLServiceResult(code = "result", name = "result", description = "true", dataType = "JSON")
-    public JSONObject listAllTools(
+    @KLServiceResult(code = "result", name = "result", description = "true", dataType = "JSON_ARRAY")
+    public JSONArray listAllTools(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
-            @KLServiceParameter(code = "otherMcpArr", name = "otherMcpArr", dataType = "Json_Array", extraInfos = {"isRequired: false"}) List<JSONObject> otherMcpArr
+            @KLServiceParameter(code = "otherMcpArr", name = "otherMcpArr", dataType = "JSON_ARRAY", extraInfos = {"isRequired: false"}) List<JSONObject> otherMcpArr
     ) {
-        JSONObject jsonObject = new JSONObject();
+        JSONArray resultArr = new JSONArray();
         // 内置工具
         List<JSONObject> tools = new ArrayList<>();
         List<AiToolsDefinition> builtinTools = new ArrayList<>(InternalAiToolsManager.getInstance().values());
@@ -503,7 +503,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             toolObj.put("description", tool.description());
             tools.add(toolObj);
         }
-        jsonObject.put("internalTools", tools);
+        JSONObject internalObj = new JSONObject();
+        internalObj.put("code", "internalTools");
+        internalObj.put("tools", tools);
+        internalObj.put("description", "");
+        resultArr.put(internalObj);
         // js服务工具
         McpSchema.ListToolsResult listToolsResult = this.listTools(entityCode, null);
         List<JSONObject> jsTools = new ArrayList<>();
@@ -515,8 +519,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 jsTools.add(toolObj);
             }
         }
-        jsonObject.put("jsTools", jsTools);
-        return jsonObject;
+        JSONObject jsObj = new JSONObject();
+        jsObj.put("code", "jsTools");
+        jsObj.put("tools", jsTools);
+        jsObj.put("description", "");
+        resultArr.put(jsObj);
+        return resultArr;
     }
 
     @KLServiceDefinition(code = "listTools", name = "查询工具列表", description = "查询工具列表")
