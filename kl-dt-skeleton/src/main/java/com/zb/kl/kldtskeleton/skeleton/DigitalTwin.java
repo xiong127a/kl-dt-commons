@@ -1225,6 +1225,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         TimeValue oldValue = property.getTimeValue(aspectPropName);
         internalSetProperty(property, aspectPropName, propertyValue, utcMillis);
 
+        String allMember = propertyName + "#ALL";
         String memberCode = propertyName + "#" + aspectPropName;
         String eventCode = Constant.DIGITAL_TWIN_PROPERTY_CHANGE_EVENT;
         // 判断值类型，原来可能没有值
@@ -1232,16 +1233,16 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             // 判断值是否相等
             if (!oldValue.getValue().equals(propertyValue)) {
                 // 触发属性值改变事件
-                propertyChangeEvent(oldValue, propertyValue, eventCode, memberCode);
+                propertyChangeEvent(oldValue, propertyValue, eventCode, memberCode, memberCode, allMember);
             }
         }
 
         // 属性更新事件触发
         eventCode = Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT;
-        propertyChangeEvent(oldValue, propertyValue, eventCode, memberCode);
+        propertyChangeEvent(oldValue, propertyValue, eventCode, memberCode, memberCode, allMember);
         // 任意属性值改变事件
         eventCode = Constant.DIGITAL_TWIN_ANY_PROPERTY_EVENT;
-        propertyChangeEvent(oldValue, propertyValue, eventCode, null);
+        propertyChangeEvent(oldValue, propertyValue, eventCode, memberCode, null);
 
         //TODO: The type of json string handle error.
         if (!DataType.JSON.name().equals(propertyValue.getDataType().name())) {
@@ -1263,7 +1264,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      * @param oldValue
      * @param propertyValue
      */
-    private void propertyChangeEvent(TimeValue oldValue, IBasicType propertyValue, String eventCode, String memberCode) {
+    private void propertyChangeEvent(TimeValue oldValue, IBasicType propertyValue, String eventCode, String memberCode, String...targetMemberCode) {
         try {
             EventDefinition eventDefinition = getEventDefinition(eventCode);
             if (eventDefinition == null) {
@@ -1271,32 +1272,44 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
             EventRouter eventRouter = EventRouter.getInstance();
             String cacheKey = eventRouter.getMatchTree().cacheKeyCreate(null, getCode(), eventCode);
+            
+            if (null == targetMemberCode || targetMemberCode.length <= 0) {
 
-            Set<UUID> ips = eventRouter.getMatchTree().isEventSubscribe(cacheKey, memberCode);
-            if (CollUtil.isEmpty(ips)) {
-                return;
-            }
-            log.info("propertyChangeEvent cacheKey: {},  memberCode: {}", cacheKey, memberCode);
-            DataSet dataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.PROPERTY_CHANGE_EVENT);
-            KVCollection result = new KVCollection();
-            result.put("propertyCode", new BasicString(memberCode));
-            if (null != oldValue.getValue()) {
-                result.put("oldValue", BasicVariant.convertFromObject(oldValue.getValue()));
+                sendPropEvent(oldValue, propertyValue, eventCode, memberCode, null, eventRouter, cacheKey);
             } else {
-                result.put("oldValue", null);
+                for (String member : targetMemberCode) {
+                    sendPropEvent(oldValue, propertyValue, eventCode, memberCode, member, eventRouter, cacheKey);
+                }
+
             }
-            result.put("newValue", BasicVariant.convertFromObject(propertyValue));
-            // 属性更新事件添加时间戳
-            if (Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT.equals(eventCode)) {
-                dataSet.getSchema().addFieldDefinition(new FieldDefinition("timestamp", "变化时间", DataType.TIMESTAMP));
-                result.put("timestamp", new BasicTimestamp(Instant.now().toEpochMilli()));
-            }
-            dataSet.addRow(result);
-            fireEvent(eventCode, null, dataSet);
-            log.info("propertyChangeEvent {} success", memberCode);
         } catch (Exception e) {
             log.error("propertyChangeEvent error: {}", e.getMessage());
         }
+    }
+
+    private void sendPropEvent(TimeValue oldValue, IBasicType propertyValue, String eventCode, String memberCode, String targetMemberCOde, EventRouter eventRouter, String cacheKey) throws Exception {
+        Set<UUID> ips = eventRouter.getMatchTree().isEventSubscribe(cacheKey, targetMemberCOde);
+        if (CollUtil.isEmpty(ips)) {
+            return;
+        }
+        log.info("propertyChangeEvent cacheKey: {},  memberCode: {}", cacheKey, memberCode);
+        DataSet dataSet = DataSetInstanceFactory.createDataSetFromDataSchema(DataSchemaDefinitionFactory.PROPERTY_CHANGE_EVENT);
+        KVCollection result = new KVCollection();
+        result.put("propertyCode", new BasicString(memberCode));
+        if (null != oldValue.getValue()) {
+            result.put("oldValue", BasicVariant.convertFromObject(oldValue.getValue()));
+        } else {
+            result.put("oldValue", null);
+        }
+        result.put("newValue", BasicVariant.convertFromObject(propertyValue));
+        // 属性更新事件添加时间戳
+        if (Constant.DIGITAL_TWIN_PROPERTY_UPDATE_EVENT.equals(eventCode)) {
+            dataSet.getSchema().addFieldDefinition(new FieldDefinition("timestamp", "变化时间", DataType.TIMESTAMP));
+            result.put("timestamp", new BasicTimestamp(Instant.now().toEpochMilli()));
+        }
+        dataSet.addRow(result);
+        fireEvent(eventCode, null, dataSet);
+        log.info("propertyChangeEvent {} success", memberCode);
     }
 
     private Map<String, DigitalTwinProperty> getProperties() {
@@ -2093,7 +2106,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 continue;
             }
 
-            if ("STATIC".equals(trigger.getEntitySetType()) || "ALL".equals(trigger.getEntitySetType())) {
+            if ("ALL".equals(trigger.getEntitySetType())) {
+
+                executeSubscription(dtEvent, subDef, executeTwinEntities);
+
+            } else if ("STATIC".equals(trigger.getEntitySetType())) {
 
                 if (!trigger.getEntitySet().contains(dtEvent.getTriggerEntityCode())) {
                     log.warn("Subscription triggerEntitySet[triggerEntitySet={}] not contain " +
@@ -2186,9 +2203,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             KVCollection firstRow = dtEvent.getEventData().getFirstRow();
             switch (eventType) {
                 case PROPERTY -> {
-                    if (!firstRow.containsKey("propertyCode") || !trigger.getMemberCode().equals(firstRow.getStringValue("propertyCode"))) {
-                        log(dtEvent, subDef, trigger);
-                        return true;
+                    if (!"ALL".equals(trigger.getEntitySetType())) {
+                        if (!firstRow.containsKey("propertyCode") || !trigger.getMemberCode().equals(firstRow.getStringValue("propertyCode"))) {
+                            log(dtEvent, subDef, trigger);
+                            return true;
+                        }
                     }
                 }
                 case RELATION -> {
@@ -2267,6 +2286,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             IServiceHandler eventHandler = eventHandlerCollection.get(subDef.getCode());
             try {
                 MDC.put("traceId", UUID.randomUUID().toString());
+                MDC.put("ip", LOCAL_HOST_IPV4);
                 DataSet resultDataSet = (DataSet) eventHandler.processService(this, dtEvent.getPayload());
             } catch (Exception e) {
                 log.error("DigitalTwin[" + getCode() + "] handler Event[" + dtEvent.getEventCode() + "] failed!", e);
