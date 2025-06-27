@@ -57,7 +57,7 @@ public class DigitalTwinCollection extends ConcurrentHashMap<String, DigitalTwin
 
         //TODO Optimize with manager and version number
         /* no exists in this node */
-        if ("DT_Knowledge".equals(twinCode) || !"edge".equals(ymlPropConfig.getIgniteExecuteModel())) {
+        if (!"edge".equals(ymlPropConfig.getIgniteExecuteModel())) {
             Map<String, Integer> ipEntries = igniteCacheAble.getHashEntries(Constant.DIGITAL_TWIN + twinCode);
             if (null != ipEntries) {
                 Set<String> ipSet = ipEntries.keySet();
