@@ -183,7 +183,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
               ...
             }""";
 
-    private static final ObjectMapper objectMapper;
+    protected static final ObjectMapper objectMapper;
 
     private static final Set<String> innerProperties;
 
@@ -226,7 +226,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @Setter
     private String iconUrl;
 
-    private final SnowflakeIdWorker idWorker = new SnowflakeIdWorker(1, 1);
+    protected final SnowflakeIdWorker idWorker = new SnowflakeIdWorker(1, 1);
 
     /*JS context*/
     private Scriptable scriptable;

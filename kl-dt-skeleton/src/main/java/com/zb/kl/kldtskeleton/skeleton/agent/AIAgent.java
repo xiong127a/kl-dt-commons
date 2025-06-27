@@ -3,12 +3,10 @@ package com.zb.kl.kldtskeleton.skeleton.agent;
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import com.alibaba.fastjson.JSON;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
 import com.zb.kl.kldtcommons.entity.LLMChat;
-import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.*;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.DataSet;
@@ -25,8 +23,6 @@ import com.zb.kl.kldtskeleton.llm.Message;
 import com.zb.kl.kldtskeleton.llm.tool.Memory;
 import com.zb.kl.kldtskeleton.llm.tool.QASingle;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
-import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityAliasMapper;
-import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
 import com.zb.kl.kldtskeleton.mapper.LLMChatMapper;
 import com.zb.kl.kldtskeleton.service.IA2AServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
@@ -83,7 +79,6 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
     DigitalSystem<?> digitalSystem;
     // key: userId value: 对话记忆
     protected Map<String, Memory> memoryMap = new HashMap<>();
-    private final ObjectMapper objectMapper = new ObjectMapper();
     @Setter
     @Getter
     AgentState agentState = AgentState.IDLE; // 默认IDLE
@@ -92,16 +87,10 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
     // 线程id -> 任务取消状态
     protected final Map<String, Boolean> threadCancelMap = new ConcurrentHashMap<>();
     protected final ExecutorService executorService = Executors.newFixedThreadPool(10);
-    // 雪花算法
-    private final SnowflakeIdWorker idWorker = new SnowflakeIdWorker(1, 3);
     // 会话
     private static final LLMChatMapper llmChatMapper = SpringContextUtil.getBean(LLMChatMapper.class);
     // openTSDB
     protected static final TSDBPersistence tsdbPersistence = SpringContextUtil.getBean(TSDBPersistence.class);
-    // 实体关系表
-    private static final DigitalTwinEntityRelationMapper entityRelationMapper = SpringContextUtil.getBean(DigitalTwinEntityRelationMapper.class);
-    // 实体别名
-    private static final DigitalTwinEntityAliasMapper aliasMapper = SpringContextUtil.getBean(DigitalTwinEntityAliasMapper.class);
 
     static final String NAME = "AIAgent";
     static final String DESCRIPTION = """
