@@ -3001,6 +3001,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         baseInfo.put("name", digitalTwinEntity.getEntityName());
         baseInfo.put("description", digitalTwinEntity.getDescription());
         baseInfo.put("organizationTree", getOrganizationTree(digitalTwinEntity.getId()));
+        baseInfo.put("abilityCode",digitalTwinEntity.getAbilityCode());
         baseInfo.put("lineage", lineages);
 
         List<DigitalTwinEntityAlias> aliases = aliasMapper.listByCode(entityCode);
