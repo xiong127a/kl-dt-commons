@@ -300,11 +300,12 @@ public abstract class BaseSkeleton implements AttrOptionDynamic {
         ServiceDefinition serviceDef = new ServiceDefinition();
 
         List<FieldDefinition> parameters = serviceDef.getParameters();
-        parameters.add(new FieldDefinition("eventName", "Event name", DataType.STRING));
-        parameters.add(new FieldDefinition("eventTime", "Event Timestamp", DataType.TIMESTAMP));
-        parameters.add(new FieldDefinition("entityName", "Event source entity name", DataType.STRING));
-        parameters.add(new FieldDefinition("entityType", "Event source entity Type", DataType.STRING));
-        parameters.add(new FieldDefinition("eventData", "Event data", DataType.DATASET));
+        parameters.add(new FieldDefinition("abilityCode", "能力中心编码", "事件发生的能力中心编码", DataType.STRING));
+        parameters.add(new FieldDefinition("eventCode", "事件编码", "事件的编码", DataType.STRING));
+        parameters.add(new FieldDefinition("eventTime", "事件事件", "事件的发生时间", DataType.TIMESTAMP));
+        parameters.add(new FieldDefinition("sourceEntityCode", "事件源编码", "发生事件的实体编码", DataType.STRING));
+        parameters.add(new FieldDefinition("entityType", "事件源的实体类型，如本体、数据源等", DataType.STRING));
+        parameters.add(new FieldDefinition("eventData", "事件数据", "“事件消息内容", DataType.DATASET));
 
         serviceDef.setResult(new FieldDefinition("result", "Subscription processing result", DataType.NOTHING));
 
