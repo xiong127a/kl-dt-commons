@@ -41,6 +41,8 @@ import reactor.core.publisher.Sinks;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * @date 2025/6/14 11:52
@@ -102,6 +104,7 @@ public class PlanExecuteAgent extends ToolAgent {
     private final Map<String, Map<String, List<String>>> nodeParameterMap = new ConcurrentHashMap<>();
     private final Map<String, Boolean> startExecuteMap = new ConcurrentHashMap<>();
     private static final IMagicAgentTaskToolsService magicAgentTaskToolsService = SpringContextUtil.getBean(IMagicAgentTaskToolsService.class);
+    private static final Pattern pattern = Pattern.compile("([^\\\\]+)\\\\");
 
     boolean getStartExecute(String sessionId) {
         return startExecuteMap.getOrDefault(sessionId, false);
@@ -350,10 +353,23 @@ public class PlanExecuteAgent extends ToolAgent {
                 menuOrParamMap.put(entry.getKey().split("#")[1], entry.getValue());
             }
 
+            Object functionPathObj = copyMap.get("functionPath");
+            Object functionParamObj = copyMap.get("functionParam");
+            if (null == functionPathObj || null == functionParamObj) {
+                log.warn("软件操作路径为空！");
+                continue;
+            }
+            String functionPath = functionPathObj.toString();
+            Matcher matcher = pattern.matcher(functionPath);
+            if (!matcher.find()) {
+                log.warn("软件操作路径[functionPath={}]格式错误！", functionPath);
+                continue;
+            }
+            copyMap.put("functionPath", functionPath.replaceFirst("([^\\\\]+)\\\\", ""));
+            copyMap.put("functionParam", functionParamObj.toString().replaceFirst("\\\\", ""));
             copyMap.put("menuOrParam", menuOrParamMap);
-            Map<String, Object> sortwareMap = softwareNodeMap.get(sessionId).get(funId.toString());
             Map<String, Object> map = new HashMap<>();
-            map.put("menuOrParam", Map.of("软件名称", sortwareMap.get("softwareName")));
+            map.put("menuOrParam", Map.of("软件名称", matcher.group(1)));
             maps.add(map);
             maps.add(copyMap);
         }
@@ -361,15 +377,17 @@ public class PlanExecuteAgent extends ToolAgent {
         /*
            [
             {
-                "menuOrParam": "方舟管理系统"
+                "menuOrParam": {
+                    "软件名称" : "方舟管理系统"
+                }
             },
             {
                 "id": "A002",
                 "name": "导出工时",
                 "functionId": "4234",
                 "desc": "登陆工时系统，导出指定月份的工时",
-                "functionPath": "浏览器/工时系统/用户名/密码/月份/导出",
-                "functionParam": "//用户名/密码/月份/",
+                "functionPath": "工时系统\用户名\密码\月份\导出",
+                "functionParam": "\用户名\密码\月份\",
                 "menuOrParam": {
                     "用户名": "zhangsan",
                     "密码": "123456",
@@ -377,15 +395,17 @@ public class PlanExecuteAgent extends ToolAgent {
                 }
             },
             {
-                "menuOrParam": "阿里邮箱"
+                "menuOrParam": {
+                    "软件名称" : "阿里邮箱"
+                }
             },
             {
                 "id": "B001",
                 "name": "写邮件",
                 "functionId": "4234",
                 "desc": "在阿里邮箱中写邮件，添加收件人、主题、附件并发送",
-                "functionPath": "阿里邮箱/写邮件/收件人/主题/添加附件/发送",
-                "functionParam": "//收件人/主题/添加附件/",
+                "functionPath": "写邮件\收件人\主题\添加附件\发送",
+                "functionParam": "\收件人\主题\添加附件\",
                 "menuOrParam": {
                     "收件人": "zhangsan@126.com",
                     "主题": "5月月报",
@@ -395,14 +415,15 @@ public class PlanExecuteAgent extends ToolAgent {
             ]
          */
 
-        log.info("调用山哥工具请求{}", DigitalTwin.objectMapper.writeValueAsString(maps));
+        log.info("调用山哥工具请求序列化结果{}", DigitalTwin.objectMapper.writeValueAsString(maps));
+        log.info("调用山哥工具请求非序列化结果{}", maps);
         String result = mockExecute(maps);
         planExecuteAgentResult.setOutput(result);
 
         qaSingle.addMessage(new Message().setRole("tool")
                 .setName("planExecute")
                 .setContent(planExecuteAgentResult.formatResult()));
-        log.warn("执行结果{}", planExecuteAgentResult);
+        log.warn("执行结果{}", result);
 
         return true;
     }

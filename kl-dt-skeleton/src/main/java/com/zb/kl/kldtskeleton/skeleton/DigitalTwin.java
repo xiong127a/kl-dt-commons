@@ -1583,7 +1583,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     public Object executeService(String serviceCode, KVCollection params) throws Exception {
 
         //check environment
-        if (!"filter".equals(serviceCode) && !"count".equals(serviceCode) && !"SERV_manticoreSearch".equals(serviceCode)) {
+        /*if (!"filter".equals(serviceCode) && !"count".equals(serviceCode) && !"SERV_manticoreSearch".equals(serviceCode)) {
             boolean isAddEntityReq = StringUtils.equals(ADD_TWIN_ENTITY_SERVICE, serviceCode);
             if (!isAddEntityReq) {
 
@@ -1601,6 +1601,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Execute environment is not intact[" + ThreadLocalUtil.print() + "]");
                 }
             }
+        }*/
+
+        boolean intact = ParamsVerifyUtil.verifyIntact(serviceCode);
+        if (!intact){
+            throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Execute environment is not intact[" + ThreadLocalUtil.print() + "]");
         }
         params = getKvCollection(serviceCode, params);
 
@@ -2789,7 +2794,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     ) {
         //Delete entity relation from nebula graph
         TwinEntityRelaDataDeleteDto relaDataDeleteDto = TwinEntityRelaDataDeleteDto.builder()
-                .abilityCode(ThreadLocalUtil.getAbilityCode())
+                .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
                 .twinCode(getCode())
                 .relaTwinCode(relationTwinCode)
                 .entityCode(ThreadLocalUtil.getEntityCode())
@@ -2826,8 +2831,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     //================================================Entity relation operation END=======================================//
 
     //================================================Entity operation START=============================================//
-//    @KLServiceDefinition(code = "addTwinEntity", name = "生成孪生体实体", description = "生成孪生体实体")
-//    @KLServiceResult(code = "result", name = "生成孪生体实体结果", description = "生成孪生体实体成功时返回true", dataType = "BOOLEAN")
 
     @KLServiceDefinition(code = "addTwinEntity", name = "生成孪生体实体", description = "生成孪生体实体")
     @KLServiceResult(code = "result", name = "生成孪生体实体结果", description = "生成孪生体实体成功时返回true", dataType = "BOOLEAN")
@@ -3519,7 +3522,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     dataType = "String_Array", extraInfos = {"isRequired:true"}) List<String> relationCodes
     ) throws Exception {
         TwinEntityRelaDataQueryDto relaDataQueryDto = TwinEntityRelaDataQueryDto.builder()
-                .abilityCode(ThreadLocalUtil.getAbilityCode())
+                .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
                 .twinCode(getCode())
                 .entityCode(ThreadLocalUtil.getEntityCode())
                 .twinRelationCodeList(relationCodes)

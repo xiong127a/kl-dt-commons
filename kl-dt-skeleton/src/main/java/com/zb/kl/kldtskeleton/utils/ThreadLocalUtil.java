@@ -46,6 +46,24 @@ public class ThreadLocalUtil {
         return getLocalStoreInfo().isIntact();
     }
 
+    public static boolean hasAbilityCode() {
+
+        if (null == THREAD_LOCAL.get()) {
+            return false;
+        }
+
+        return getLocalStoreInfo().hasAbilityCode();
+    }
+
+    public static boolean hasEntityCode() {
+
+        if (null == THREAD_LOCAL.get()) {
+            return false;
+        }
+
+        return getLocalStoreInfo().hasEntityCode();
+    }
+
     public static boolean isDigitalTwinInfoIntact() {
 
         if (null == THREAD_LOCAL.get()) {

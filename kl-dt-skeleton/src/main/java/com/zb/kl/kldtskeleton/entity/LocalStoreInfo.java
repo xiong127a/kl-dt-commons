@@ -32,7 +32,7 @@ public class LocalStoreInfo implements Cloneable {
 
     private String abilityCode;
 
-    private Map<String,Object> extraInfo;
+    private Map<String, Object> extraInfo;
 
     public boolean isIntact() {
 
@@ -43,10 +43,19 @@ public class LocalStoreInfo implements Cloneable {
         return StringUtils.isNoneBlank(twinCode, abilityCode);
     }
 
+    public boolean hasAbilityCode() {
+
+        return StringUtils.isNoneBlank(twinCode, abilityCode);
+    }
+
+    public boolean hasEntityCode() {
+
+        return StringUtils.isNoneBlank(twinCode, entityCode);
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {
-
             return true;
         }
         if (o == null || getClass() != o.getClass()) {
