@@ -48,20 +48,19 @@ public class ParamsVerifyUtil {
         if (null == abilityObj) {
             return null;
         }
-        if (entityBaseInfo.containsKey("abilityCode")) {
-            if (!abilityObj.equals(entityBaseInfo.get("abilityCode"))) {
-                return Response.failure(String.format("传入的能力中心[abilityCode=%s]与该实体所属能力中心[belongAbilityCode=%s]不一致",
-                        abilityObj, entityBaseInfo.get("abilityCode")));
-            }
+        if (entityBaseInfo.containsKey("abilityCode") && !abilityObj.equals(entityBaseInfo.get("abilityCode"))) {
+            return Response.failure(String.format("传入的能力中心[abilityCode=%s]与该实体所属能力中心[belongAbilityCode=%s]不一致",
+                    abilityObj, entityBaseInfo.get("abilityCode")));
+
         }
         return null;
     }
 
-    public static boolean verifyIntact(String serviceCode){
-        if (ABILITY_CODE_REQUIRED_SERVICES.contains(serviceCode)){
+    public static boolean verifyIntact(String serviceCode) {
+        if (ABILITY_CODE_REQUIRED_SERVICES.contains(serviceCode)) {
             return ThreadLocalUtil.hasAbilityCode();
         }
-        if (ENTITY_CODE_REQUIRED_SERVICES.contains(serviceCode)){
+        if (ENTITY_CODE_REQUIRED_SERVICES.contains(serviceCode)) {
             return ThreadLocalUtil.hasEntityCode();
         }
         return true;
