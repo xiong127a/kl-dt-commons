@@ -61,7 +61,7 @@ public class AiToolsServices extends AiToolsModel {
     }
 
     public static final String BORWSER_USE_TOOL_DESCRIPTION = """
-                  Interact with a web browser to perform various actions such as navigation, element interaction, content extraction, and tab management. Supported actions include:
+            Interact with a web browser to perform various actions such as navigation, element interaction, content extraction, and tab management. Supported actions include:
             - 'navigate': Go to a specific URL
             - 'click': Click an element by index
             - 'input_text': Input text into an element

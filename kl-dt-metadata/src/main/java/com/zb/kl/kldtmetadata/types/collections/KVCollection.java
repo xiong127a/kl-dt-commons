@@ -9,6 +9,7 @@ import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import org.json.JSONObject;
 
 import java.util.HashMap;
+import java.util.LinkedList;
 import java.util.Map;
 
 public class KVCollection extends HashMap<String, IBasicType> implements Cloneable {
@@ -225,6 +226,12 @@ public class KVCollection extends HashMap<String, IBasicType> implements Cloneab
 
             if (value instanceof DataSet dataSet) {
                 row.put(fieldCode, dataSet.toJSONFormatMap());
+            } else if (value instanceof JSONObject jsonObject) {
+                // Spring不知道该如何序列化 org.json.JSONObject对象
+                row.put(fieldCode, jsonObject.toMap());
+            } else if (value instanceof LinkedList<?> list) {
+                // Spring不知道该如何序列化 org.json.JSONArray对象
+                row.put(fieldCode, list);
             } else {
                 row.put(fieldCode, value);
             }
