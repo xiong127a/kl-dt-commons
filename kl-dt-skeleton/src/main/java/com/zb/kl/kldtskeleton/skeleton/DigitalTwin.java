@@ -167,7 +167,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     private String parentName;
     /**
      * 孪生体状态:
-     *      1-active,可以对外提供服务
+     * 1-active,可以对外提供服务
      */
     @Setter
     @Getter
@@ -356,9 +356,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     /**
-     *
-     * @param id 实体id
-     * @param list 实体关系列表
+     * @param id     实体id
+     * @param list   实体关系列表
      * @param idList 某一节点下的所有子节点id
      */
     public void buildChileTreeByRelation(String id, List<DigitalTwinEntityRelation> list, Set<String> idList) {
@@ -647,6 +646,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     /**
      * 设置事件定义
+     *
      * @param eventDefinitions
      * @return
      */
@@ -757,6 +757,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     /**
      * 判断关系中是否存在某个实体
+     *
      * @param associationEntities
      * @param entityCode
      * @return
@@ -1123,7 +1124,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     eventHandlerCollection.put(subscript.getCode(), eventHandler);
 
                     //在一个孪生体中，一个事件可能对应多个订阅者
-                    List<SubscriptionDefinition> subscriptionDefinitions = eventCodeSubscriptionsCollection.computeIfAbsent(subscript.getEventCode(), k -> Lists.newArrayList());
+                    List<SubscriptionDefinition> subscriptionDefinitions = eventCodeSubscriptionsCollection.computeIfAbsent(subscript.getTrigger().getTriggerCode() + "#" + subscript.getEventCode(), k -> Lists.newArrayList());
                     subscriptionDefinitions.add(subscript);
 
                     // 缓存订阅者
@@ -1202,7 +1203,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      *
      * @param propertyName  property name to be set
      * @param propertyValue property value to be set
-     * @param utcMillis timestamp of property value
+     * @param utcMillis     timestamp of property value
      * @throws Exception when the give propertyName is not exists or propertyValue is invalid
      *                   or it is  a readonly property.
      */
@@ -1261,10 +1262,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     /**
      * 属性改变事件触发
+     *
      * @param oldValue
      * @param propertyValue
      */
-    private void propertyChangeEvent(TimeValue oldValue, IBasicType propertyValue, String eventCode, String memberCode, String...targetMemberCode) {
+    private void propertyChangeEvent(TimeValue oldValue, IBasicType propertyValue, String eventCode, String memberCode, String... targetMemberCode) {
         try {
             EventDefinition eventDefinition = getEventDefinition(eventCode);
             if (eventDefinition == null) {
@@ -1272,9 +1274,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
             EventRouter eventRouter = EventRouter.getInstance();
             String cacheKey = eventRouter.getMatchTree().cacheKeyCreate(null, getCode(), eventCode);
-            
-            if (null == targetMemberCode || targetMemberCode.length <= 0) {
 
+            if (null == targetMemberCode || targetMemberCode.length == 0) {
                 sendPropEvent(oldValue, propertyValue, eventCode, memberCode, null, eventRouter, cacheKey);
             } else {
                 for (String member : targetMemberCode) {
@@ -1540,6 +1541,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     /**
      * 孪生体实体服务事件
+     *
      * @param twinCode
      * @param serviceCode
      * @param params
@@ -1604,7 +1606,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }*/
 
         boolean intact = ParamsVerifyUtil.verifyIntact(serviceCode);
-        if (!intact){
+        if (!intact) {
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Execute environment is not intact[" + ThreadLocalUtil.print() + "]");
         }
         params = getKvCollection(serviceCode, params);
@@ -1964,6 +1966,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     /**
      * 获取孪生体实体往redis存储时的key
+     *
      * @return
      */
     private String getEntityKey() {
@@ -2051,7 +2054,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 //        EventRouter eventRouter = EventRouter.getInstance();
         final List<DigitalTwinEntity> twinEntities = digitalTwinEntityMapper.listTwinEntitiesByTwinCode(getCode());
         //同一孪生体，多个订阅对应同一事件
-        List<SubscriptionDefinition> subscriptionDefinitions = eventCodeSubscriptionsCollection.get(dtEvent.getEventCode());
+        List<SubscriptionDefinition> subscriptionDefinitions = eventCodeSubscriptionsCollection.get(dtEvent.getTriggerCode() + "#" + dtEvent.getEventCode());
         for (SubscriptionDefinition subDef : subscriptionDefinitions) {
             //1. 递归订阅者实体集合， 调用订阅处理器
             SubscriptionDefinition.Subscriber subscriber = subDef.getSubscriber();
@@ -2128,30 +2131,42 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 executeSubscription(dtEvent, subDef, executeTwinEntities);
             } else if ("RELATION".equals(trigger.getEntitySetType())) {
 
-                for (String triggerRelationCode : trigger.getEntitySet()) {
-                    //判断当前触发事件实体是否在订阅者关系编码集中
-                    DataSet relationEntityDataSet = getRelationEntityCode(getCode(), Lists.newArrayList(triggerRelationCode), null, null, null, null);
+                List<DigitalTwinEntity> subedEntities = new ArrayList<>();
+                String triggerEntityCode = dtEvent.getTriggerEntityCode();
+                String triggerRelationCode = trigger.getEntityRelationCode();
+                for (DigitalTwinEntity entity : executeTwinEntities) {
 
-                    KVCollection firstRow = relationEntityDataSet.getFirstRow();
-                    if (null != firstRow) {
-                        IBasicType relationBasicTypes = firstRow.get("relationEntities");
+                    LocalStoreInfo newStoreInfo = LocalStoreInfo.builder()
+                            .abilityCode(dtEvent.getAbilityCode())
+                            .twinCode(getCode())
+                            .entityCode(entity.getEntityCode())
+                            .entityDataId(entity.getEntityDataId())
+                            .build();
 
-                        if (null != relationBasicTypes) {
-                            List<AssociationEntity.RelatedEntity> relatedEntities = (List<AssociationEntity.RelatedEntity>) relationBasicTypes.getValue();
+                    try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
 
-                            for (AssociationEntity.RelatedEntity relationEntity : relatedEntities) {
-                                if (relationEntity.getRelationEntityCode().equals(dtEvent.getTriggerEntityCode())) {
+                        //判断当前触发事件实体是否在订阅者关系编码集中
+                        DataSet relationEntityDataSet = getRelationEntityCode(getCode(), Lists.newArrayList(triggerRelationCode), null, null, null, null);
 
-                                    List<DigitalTwinEntity> twinEntityList = twinEntities.stream()
-                                            .filter(digitalTwinEntity -> relationEntity.getRelationEntityCode().equals(digitalTwinEntity.getEntityCode()))
-                                            .toList();
+                        KVCollection firstRow = relationEntityDataSet.getFirstRow();
+                        if (null != firstRow) {
+                            IBasicType relationBasicTypes = firstRow.get("relationEntities");
 
-                                    executeSubscription(dtEvent, subDef, twinEntityList);
+                            if (null != relationBasicTypes) {
+                                List<AssociationEntity.RelatedEntity> relatedEntities = (List<AssociationEntity.RelatedEntity>) relationBasicTypes.getValue();
+
+                                for (AssociationEntity.RelatedEntity relationEntity : relatedEntities) {
+                                    if (relationEntity.getRelationEntityCode().equals(triggerEntityCode)) {
+
+                                        subedEntities.add(entity);
+                                        break;
+                                    }
                                 }
                             }
                         }
                     }
                 }
+                executeSubscription(dtEvent, subDef, subedEntities);
             } else {
                 //RULE
                 final List<DigitalTwinEntity> triggerTwinEntities = digitalTwinEntityMapper.listTwinEntitiesByTwinCode(trigger.getTriggerCode());
@@ -2419,6 +2434,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     /**
      * 获取孪生体实体的实体血缘
+     *
      * @param twinCode 孪生体编码
      * @return 孪生体实体的实体血缘
      * @throws Exception
@@ -2659,6 +2675,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     /**
      * 关系实体Code事件
+     *
      * @param relationCode
      * @param oldDataSet
      * @param newDataSet
@@ -3024,7 +3041,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         baseInfo.put("name", digitalTwinEntity.getEntityName());
         baseInfo.put("description", digitalTwinEntity.getDescription());
         baseInfo.put("organizationTree", getOrganizationTree(digitalTwinEntity.getId()));
-        baseInfo.put("abilityCode",digitalTwinEntity.getAbilityCode());
+        baseInfo.put("abilityCode", digitalTwinEntity.getAbilityCode());
         baseInfo.put("lineage", lineages);
 
         List<DigitalTwinEntityAlias> aliases = aliasMapper.listByCode(entityCode);
@@ -3081,7 +3098,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     public void saveEntityRelation(String entityId, String entityCode, String entityName, Integer
-            entityType, String organizationId,
+                                           entityType, String organizationId,
                                    String abilityCode, Date dateTime, String relationCode, String relationName, String userId) {
         DigitalTwinEntityRelation entityRelation = entityRelationMapper.getEntityRelation(entityCode, abilityCode, organizationId);
         if (entityRelation == null) {
@@ -3112,6 +3129,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     /**
      * 实体创建事件
+     *
      * @param twinCode
      * @param entityCode
      * @param status
@@ -3143,6 +3161,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     /**
      * 结果中删除 属性编码#字段编码 值
+     *
      * @param dataSet
      */
     private static void reducePropField(DataSet dataSet) {
@@ -3172,6 +3191,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     /**
      * 结果中增加 属性编码#字段编码 值
+     *
      * @param dataSet
      * @return
      */
@@ -3229,6 +3249,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     /**
      * 将结果处理成 属性编码#字段编码
+     *
      * @param firstRow
      * @return
      */
@@ -3590,6 +3611,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     /**
      * Set value and timestamp for a property. The value of any data type can be set through string value.
+     *
      * @param value property value's in <code>DataSet</code> format
      * @throws Exception the give property is not exist or internal error
      */

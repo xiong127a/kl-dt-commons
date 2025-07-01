@@ -7,6 +7,7 @@ import com.zb.kl.kldtmetadata.types.ProcessType;
 import com.zb.kl.kldtmetadata.utils.EventIDUtils;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
@@ -23,6 +24,7 @@ import java.util.UUID;
 @Getter
 @Setter
 @Slf4j
+@ToString
 public class SubscriptionDefinition extends BaseObject implements ISourceObject {
 
     /**
@@ -168,6 +170,7 @@ public class SubscriptionDefinition extends BaseObject implements ISourceObject 
 
     @Setter
     @Getter
+    @ToString
     public static class Trigger {
         /**
          * 事件源孪生体/数据源编码
@@ -207,6 +210,7 @@ public class SubscriptionDefinition extends BaseObject implements ISourceObject 
 
     @Setter
     @Getter
+    @ToString
     public static class Subscriber {
         /**
          * 订阅者实体集类型（ALL、STATIC、RULE）
@@ -226,6 +230,7 @@ public class SubscriptionDefinition extends BaseObject implements ISourceObject 
 
     @Setter
     @Getter
+    @ToString
     public static class Callback {
         /**
          * 回调处理器类型（JS、DIGITAL_THREAD、RULE）
