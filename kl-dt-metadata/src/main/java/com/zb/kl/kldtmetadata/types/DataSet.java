@@ -17,10 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.Serializable;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Iterator;
-import java.util.List;
+import java.util.*;
 
 
 public class DataSet implements Serializable, Cloneable {
@@ -189,20 +186,20 @@ public class DataSet implements Serializable, Cloneable {
     }
 
     public void removeField(String fieldCode) throws Exception {
-        if(fieldCode == null || fieldCode.isEmpty()){
+        if (fieldCode == null || fieldCode.isEmpty()) {
             return;
         }
         // 移除表头数据
         Iterator<FieldDefinition> iterator = schema.getFields().iterator();
         while (iterator.hasNext()) {
-            if(fieldCode.equals(iterator.next().getCode())){
+            if (fieldCode.equals(iterator.next().getCode())) {
                 iterator.remove();
                 break;
             }
         }
         // 移除表头对应的值
-        if(data.getLength() > 0){
-            for(KVCollection row : data){
+        if (data.getLength() > 0) {
+            for (KVCollection row : data) {
                 row.remove(fieldCode);
             }
         }
@@ -515,6 +512,20 @@ public class DataSet implements Serializable, Cloneable {
         }
 
         return json;
+    }
+
+    public Map<String, Object> toJSONFormatMap() throws Exception {
+        JSONObject json = JSONUtilities.createJSON();
+        json.put(SCHEMA_ELEMENT_NAME, schema.toJSON());
+
+        if (getRowCount() > 0) {
+
+            JSONArray jsonData = data.toJSONTypedFormat(schema);
+            if (!jsonData.isEmpty()){
+                json.put(DATA_ELEMENT_NAME, jsonData);
+            }
+        }
+        return json.toMap();
     }
 
     @Override

@@ -62,6 +62,8 @@ public final class HttpUtilities {
     public static final String COOKIES_PROPERTY = "_cookies";
     public static final String HEADERS = "headers";
     public static final String ACCEPT_HEADER = "Accept";
+    public static final String FORMAT_HEADER = "Format";
+    public static final String DEBUG_HEADER = "Debug";
     public static final String APPLICATION_JSON = "application/json";
     public static final String TRACE_ID = "X-Trace-Id";
     public static final String ABILITY_CODE = "X-Ability-Code";

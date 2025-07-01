@@ -212,6 +212,26 @@ public class KVCollection extends HashMap<String, IBasicType> implements Cloneab
         return row;
     }
 
+    public JSONObject toJSONTypedFormat(DataSchemaDefinition dataSchemaDefinition) throws Exception {
+        JSONObject row = new JSONObject();
+        for (FieldDefinition field : dataSchemaDefinition.getFields()) {
+
+            String fieldCode = field.getCode();
+
+            Object value = getValue(fieldCode);
+            if (value == null) {
+                continue;
+            }
+
+            if (value instanceof DataSet dataSet) {
+                row.put(fieldCode, dataSet.toJSONFormatMap());
+            } else {
+                row.put(fieldCode, value);
+            }
+        }
+        return row;
+    }
+
     public JSONObject toJSON() throws Exception {
 
         JSONObject row = JSONUtilities.createJSON();

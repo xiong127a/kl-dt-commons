@@ -150,5 +150,19 @@ public final class KVCollectionList extends ArrayList<KVCollection> {
         return rows;
     }
 
+    public JSONArray toJSONTypedFormat(DataSchemaDefinition dataSchemaDefinition) throws Exception {
+
+        JSONArray rows = new JSONArray();
+        for (KVCollection values : this) {
+
+            JSONObject row = values.toJSONTypedFormat(dataSchemaDefinition);
+            if (!row.isEmpty()) {
+                rows.put(row);
+            }
+        }
+
+        return rows;
+    }
+
 }
 

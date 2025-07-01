@@ -834,7 +834,7 @@ public class AspectModel extends BaseAspectModel implements IPropertyProvider, I
                     continue;
                 }
 
-                if (INNER_PROPERTIES.contains(propertyDefinition.getCode()) || "showName".equals(propertyDefinition.getCode())) {
+                if (INNER_PROPERTIES.contains(propertyDefinition.getCode())) {
                     continue;
                 }
 
@@ -991,7 +991,7 @@ public class AspectModel extends BaseAspectModel implements IPropertyProvider, I
                 continue;
             }
 
-            if (INNER_PROPERTIES.contains(propertyDefinition.getCode()) || "showName".equals(propertyDefinition.getCode())) {
+            if (INNER_PROPERTIES.contains(propertyDefinition.getCode())) {
                 continue;
             }
 
