@@ -264,7 +264,8 @@ public class MagicAgentUserToolsServiceImpl extends ServiceImpl<MagicAgentUserTo
      * [{"menuOrParam":{"软件名称":"中兵数科邮箱"}},{"functionPath":"写邮件\\收件人\\抄送\\主题\\发送","functionParam":"\\收件人\\抄送\\主题\\","menuOrParam": {"抄送": "test@222.com","收件人": "bbb@222.com","主题": "测试主题" } } ]
      * @return
      */
-    private APIResponse<JSONObject> executePlan(String request) {
+    @Override
+    public APIResponse<JSONObject> executePlan(String request) {
         try {
             String url = "http://localhost:5000/soft/main";
             log.info("executePlan url={}, jsonParam={}", url, request);

@@ -30,4 +30,6 @@ public interface IMagicAgentUserToolsService extends IService<MagicAgentUserTool
     APIResponse<JSONObject> invokeMagicDesk(String method, JSONObject request);
 
     APIResponse<JSONObject> executeMagicTool(String toolId, List<JSONObject> params);
+
+    APIResponse<JSONObject> executePlan(String request);
 }
