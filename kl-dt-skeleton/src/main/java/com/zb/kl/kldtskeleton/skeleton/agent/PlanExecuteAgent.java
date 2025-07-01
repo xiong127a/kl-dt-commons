@@ -24,6 +24,7 @@ import com.zb.kl.kldtskeleton.llm.tool.Function;
 import com.zb.kl.kldtskeleton.llm.tool.QASingle;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
+import com.zb.kl.kldtskeleton.skeleton.agent.toolservice.IMagicAgentUserToolsService;
 import com.zb.kl.kldtskeleton.skeleton.service.IMagicAgentTaskToolsService;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
@@ -104,6 +105,7 @@ public class PlanExecuteAgent extends ToolAgent {
     private final Map<String, Map<String, List<String>>> nodeParameterMap = new ConcurrentHashMap<>();
     private final Map<String, Boolean> startExecuteMap = new ConcurrentHashMap<>();
     private static final IMagicAgentTaskToolsService magicAgentTaskToolsService = SpringContextUtil.getBean(IMagicAgentTaskToolsService.class);
+    private static final IMagicAgentUserToolsService magicAgentUserToolsService = SpringContextUtil.getBean(IMagicAgentUserToolsService.class);
     private static final Pattern pattern = Pattern.compile("([^\\\\]+)\\\\");
 
     boolean getStartExecute(String sessionId) {
@@ -417,13 +419,13 @@ public class PlanExecuteAgent extends ToolAgent {
 
         log.info("调用山哥工具请求序列化结果{}", DigitalTwin.objectMapper.writeValueAsString(maps));
         log.info("调用山哥工具请求非序列化结果{}", maps);
-        String result = mockExecute(maps);
-        planExecuteAgentResult.setOutput(result);
+        APIResponse<JSONObject> jsonObjectAPIResponse = magicAgentUserToolsService.executePlan(DigitalTwin.objectMapper.writeValueAsString(maps));
+        planExecuteAgentResult.setOutput(jsonObjectAPIResponse.getData().toString());
 
         qaSingle.addMessage(new Message().setRole("tool")
                 .setName("planExecute")
                 .setContent(planExecuteAgentResult.formatResult()));
-        log.warn("执行结果{}", result);
+        log.warn("执行结果{}", planExecuteAgentResult.formatResult());
 
         return true;
     }
