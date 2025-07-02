@@ -358,9 +358,8 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
     @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
     public APIResponse<org.json.JSONObject> saveLeafNodeToVectorDB(
             @KLServiceParameter(code = "userId", name = "userId", dataType = "STRING", extraInfos = {"isRequired: true"}) String userId,
-            @KLServiceParameter(code = "nodeId", name = "nodeId", dataType = "JSON", extraInfos = {"isRequired:true"}) String nodeId,
-            @KLServiceParameter(code = "nodeDescribe", name = "nodeDescribe", dataType = "JSON", extraInfos = {"isRequired:true"}) String nodeDescribe) {
-        log.info("Software.saveLeafNodeToVectorDB入参为:userId={},nodeId={},nodeDescribe={}", userId, nodeId, nodeDescribe);
+            @KLServiceParameter(code = "nodeId", name = "nodeId", dataType = "JSON", extraInfos = {"isRequired:true"}) String nodeId) {
+        log.info("Software.saveLeafNodeToVectorDB入参为:userId={},nodeId={},nodeDescribe={}", userId, nodeId);
         /**
          * 将叶子节点到根节点的描述接拼起来,中间用；连接，用于RAG召回
          * 如:点击进入写邮件主页面；在抄送栏输入邮箱地址；在收件人栏输入邮箱地址；输入邮件主题为test02；在指定位置输入测试内容test02；点击发送邮件按钮
