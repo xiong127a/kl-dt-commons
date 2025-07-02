@@ -29,4 +29,6 @@ public interface MagicAgentTaskToolsMapper extends BaseMapper<MagicAgentTaskTool
     void updateByToolCode(MagicAgentTaskTools vo);
 
     List<String> getFunctionIdList(String entityCode);
+
+    List<String> getFunctionParamIdList(String entityCode);
 }
