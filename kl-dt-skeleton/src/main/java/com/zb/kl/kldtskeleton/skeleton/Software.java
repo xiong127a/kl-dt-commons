@@ -5,6 +5,7 @@ import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
+import com.google.common.collect.Maps;
 import com.zb.kl.kldtcommons.entity.MagicAgentTaskTools;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
@@ -14,6 +15,8 @@ import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtppp.entity.dto.FunctionTreeDto;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
 import com.zb.kl.kldtskeleton.common.PageInfo;
+import com.zb.kl.kldtskeleton.config.YmlPropConfig;
+import com.zb.kl.kldtskeleton.resource.utils.HttpUtilities;
 import com.zb.kl.kldtskeleton.service.IMagicDeskServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.agent.toolservice.IMagicAgentUserToolsService;
 import com.zb.kl.kldtskeleton.skeleton.service.IMagicAgentTaskToolsService;
@@ -343,6 +346,52 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
         }
 
         return APIResponse.success("更新树成功！");
+    }
+
+    /**
+     * 调用MagicAgent服务的入口方法,包含:开始录制、暂停录制、设置参数、恢复录制、停止录制
+     * @param method
+     * @param jsonParam
+     * @return
+     */
+    @KLServiceDefinition(code = "saveLeafNodeToVectorDB", name = "将叶子节点保存向量库", description = "将叶子节点保存向量库")
+    @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
+    public APIResponse<org.json.JSONObject> saveLeafNodeToVectorDB(
+            @KLServiceParameter(code = "userId", name = "userId", dataType = "STRING", extraInfos = {"isRequired: true"}) String userId,
+            @KLServiceParameter(code = "nodeId", name = "nodeId", dataType = "JSON", extraInfos = {"isRequired:true"}) String nodeId,
+            @KLServiceParameter(code = "nodeDescribe", name = "nodeDescribe", dataType = "JSON", extraInfos = {"isRequired:true"}) String nodeDescribe) {
+        log.info("Software.saveLeafNodeToVectorDB入参为:userId={},nodeId={},nodeDescribe={}", userId, nodeId, nodeDescribe);
+        /**
+         * 将叶子节点到根节点的描述接拼起来,中间用；连接，用于RAG召回
+         * 如:点击进入写邮件主页面；在抄送栏输入邮箱地址；在收件人栏输入邮箱地址；输入邮件主题为test02；在指定位置输入测试内容test02；点击发送邮件按钮
+         */
+        String functionPathDesc = magicAgentTaskToolsService.getFunctionPathDesc(nodeId);
+
+        //叶子节点入向量库
+        //dataParam格式：{"ability_code":"170601929429123","twin_code":"Software","entity_code":"ENTITY_SOFTWARE_1749728068384123","user_id":"","node_id":"1749728068384123","node_describe":}
+        Map<String, Object> insertPramMap = Maps.newHashMap();
+        insertPramMap.put("ability_code", ThreadLocalUtil.getAbilityCode());
+        insertPramMap.put("twin_code", ThreadLocalUtil.getTwinCode());
+        insertPramMap.put("entity_code", ThreadLocalUtil.getEntityCode());
+        insertPramMap.put("user_id", userId);
+        insertPramMap.put("node_id", nodeId);
+        insertPramMap.put("node_describe", functionPathDesc);
+
+        /**
+         * 修改向量库中数据
+         * http://192.168.6.86:8000/kl-dt-gateway/gateway/15523003548256/twin/DT_shice_1/entity/ENTITY_yinhexi/service/SERV_manticoreSearch
+         */
+        Map<String, Object> insertMap = Maps.newHashMap();
+        insertMap.put("operateType", "6");//6-修改
+        insertMap.put("dataParam", insertPramMap);
+        String insertUrl = String.format("%s/gateway/%s/twin/Software/entity/%s/service/SERV_manticoreSearch",
+                SpringContextUtil.getBean(YmlPropConfig.class).getGatewayUrl(),
+                ThreadLocalUtil.getAbilityCode(),
+                ThreadLocalUtil.getEntityCode());
+        log.info("插入向量库数据开始[url={}, request={}].", insertUrl, insertMap);
+        String insertResponseStr = HttpUtilities.postWithTrace(insertUrl, JSON.toJSONString(insertMap));
+        log.info("插入向量库数据结束[url={}, response={}].", insertUrl, insertResponseStr);
+        return APIResponse.success();
     }
 
     /**
