@@ -16,7 +16,7 @@ public class FunctionTreeParam implements Serializable {
     @Serial
     private static final long serialVersionUID = -2227740564676618706L;
 
-    private String Attr_taskid;
+    private String Attr_task_id;
     private String Attr_functionid;
     private String ATTR_defaultval;
     private String Attr_paramname;
