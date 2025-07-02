@@ -23,6 +23,7 @@ import com.zb.kl.kldtskeleton.llm.Message;
 import com.zb.kl.kldtskeleton.llm.tool.Function;
 import com.zb.kl.kldtskeleton.llm.tool.QASingle;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
+import com.zb.kl.kldtskeleton.service.ICallToolAbleAgent;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.skeleton.agent.toolservice.IMagicAgentUserToolsService;
 import com.zb.kl.kldtskeleton.skeleton.service.IMagicAgentTaskToolsService;
@@ -250,7 +251,7 @@ public class PlanExecuteAgent extends ToolAgent {
             functionId = function.getName();// 102
             functionIdList.add(functionId);
 
-            eventSink.tryEmitNext("AIAgent的任务规，需要进行如下操作：");
+            eventSink.tryEmitNext("AIAgent的任务规化，需要进行如下操作：");
             Map<String, Object> softwareMap = softwareNodeMap.get(sessionId).get(functionId);
             eventSink.tryEmitNext("在" + softwareMap.get("softwareName"));
 
@@ -342,6 +343,7 @@ public class PlanExecuteAgent extends ToolAgent {
         }
 
         APIResponse<String> generatedExecuteResponse = magicAgentTaskToolsService.generateExecuteParam(ThreadLocalUtil.getAbilityCode(), functionIdList);
+        log.info("生成调用山哥工具参数[{}]", ICallToolAbleAgent.objectMapper.writeValueAsString(generatedExecuteResponse));
         List<Map<String, Object>> params = DigitalTwin.objectMapper.readValue(generatedExecuteResponse.getData(), new TypeReference<>() {
         });
         List<Map<String, Object>> maps = new ArrayList<>();
@@ -418,7 +420,6 @@ public class PlanExecuteAgent extends ToolAgent {
          */
 
         log.info("调用山哥工具请求序列化结果{}", DigitalTwin.objectMapper.writeValueAsString(maps));
-        log.info("调用山哥工具请求非序列化结果{}", maps);
         APIResponse<JSONObject> jsonObjectAPIResponse = magicAgentUserToolsService.executePlan(DigitalTwin.objectMapper.writeValueAsString(maps));
         planExecuteAgentResult.setOutput(jsonObjectAPIResponse.getData().toString());
 
@@ -428,10 +429,6 @@ public class PlanExecuteAgent extends ToolAgent {
         log.warn("执行结果{}", planExecuteAgentResult.formatResult());
 
         return true;
-    }
-
-    private String mockExecute(List<Map<String, Object>> buildPathInfo) {
-        return "执行成功";
     }
 
     @Override
@@ -478,7 +475,7 @@ public class PlanExecuteAgent extends ToolAgent {
                 JSONObject hitsArrayJSONObject = hitsArray.getJSONObject(i);
                 JSONObject sourceJSONObject = hitsArrayJSONObject.getJSONObject("_source");
                 double _knn_dist = hitsArrayJSONObject.getDouble("_knn_dist");
-                if (_knn_dist >= 0.4) {
+                if (_knn_dist >= 0.5) {
                     continue;
                 }
                 String softwareEntityCode = sourceJSONObject.getString("entity_code");
