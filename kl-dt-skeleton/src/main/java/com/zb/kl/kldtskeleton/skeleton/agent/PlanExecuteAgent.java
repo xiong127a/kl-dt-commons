@@ -1,6 +1,7 @@
 package com.zb.kl.kldtskeleton.skeleton.agent;
 
 import cn.hutool.core.bean.BeanUtil;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.google.common.collect.Lists;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
@@ -15,6 +16,7 @@ import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicInteger;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicJSON;
+import com.zb.kl.kldtmetadata.types.basictypes.ResponseCode;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.entity.AgentState;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
@@ -35,6 +37,7 @@ import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.jetbrains.annotations.NotNull;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import reactor.core.publisher.Flux;
@@ -42,6 +45,8 @@ import reactor.core.publisher.Sinks;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
@@ -110,7 +115,6 @@ public class PlanExecuteAgent extends ToolAgent {
     private static final IMagicAgentTaskToolsService magicAgentTaskToolsService = SpringContextUtil.getBean(IMagicAgentTaskToolsService.class);
     private static final IMagicAgentUserToolsService magicAgentUserToolsService = SpringContextUtil.getBean(IMagicAgentUserToolsService.class);
     private static final Pattern pattern = Pattern.compile("([^\\\\]+)\\\\");
-    private static final int COUNT_DOWN = 5 * 60;
 
     boolean getExecuteStatus(String sessionId) {
         return startExecuteStatusMap.getOrDefault(sessionId, false);
@@ -156,7 +160,7 @@ public class PlanExecuteAgent extends ToolAgent {
         }
         AtomicInteger atomicInteger = supplementParamsStatusMap.get(sessionId);
         if (null == atomicInteger) {
-            supplementParamsStatusMap.put(sessionId, new AtomicInteger(1));
+            log.warn("当前会话任务[sessionId={}]不需要补充参数。", sessionId);
             return;
         }
         atomicInteger.incrementAndGet();
@@ -214,7 +218,6 @@ public class PlanExecuteAgent extends ToolAgent {
                     this.nodeParameterMap.remove(sessionId);
                     this.softwareNodeMap.remove(sessionId);
                     this.startExecuteStatusMap.remove(sessionId);
-                    this.setStartExecute(sessionId, false);
                 }
             });
 
@@ -242,14 +245,105 @@ public class PlanExecuteAgent extends ToolAgent {
             toolAgent.setAgentState(AgentState.FINISHED);
             return false;
         }
-        // 递归遍历规划结果包含的待执行工具集合，组织成一个数据格式
-        List<Message> copyMessages = BeanUtil.copyToList(qaSingle.getMessages(), Message.class);
+
+        List<String> functionIdList = new ArrayList<>();
+        printOperation(functionIdList, qaSingle, eventSink, sessionId);
+
+        CountDownLatch countDownLatch = new CountDownLatch(1);
+        List<String> lackParams = new ArrayList<>();
+        AtomicInteger supplementParamsCountAto = new AtomicInteger(0);
+        AtomicBoolean isCancel = new AtomicBoolean(false);
+        AtomicBoolean startExecuteOut = new AtomicBoolean(false);
+        Timer timer = new Timer();
+        timer.schedule(getTask(eventSink, toolAgent, sessionId, isCancel, countDownLatch, lackParams, functionIdList, supplementParamsCountAto, startExecuteOut), 0, 1000L);
+
+        PlanExecuteAgentResult planExecuteAgentResult = new PlanExecuteAgentResult();
+        if (!countDownLatch.await(5, TimeUnit.MINUTES)) {
+            timer.cancel();
+            setStartExecute(sessionId, false);
+            log.warn("执行超时。");
+            planExecuteAgentResult.setOutput("执行超时。");
+            qaSingle.addMessage(new Message().setRole("tool")
+                    .setName("planExecute")
+                    .setContent(planExecuteAgentResult.formatResult()));
+            log.warn("执行结果{}", planExecuteAgentResult.formatResult());
+
+            return true;
+        }
+
+        timer.cancel();
+        setStartExecute(sessionId, false);
+        if (isCancel.get()) {
+            log.warn("任务已取消");
+            return true;
+        }
+
+        invokeMagicAgent(sessionId, functionIdList, planExecuteAgentResult);
+
+        qaSingle.addMessage(new Message().setRole("tool")
+                .setName("planExecute")
+                .setContent(planExecuteAgentResult.formatResult()));
+        log.warn("执行结果{}", planExecuteAgentResult.formatResult());
+
+        return true;
+    }
+
+    @NotNull
+    private TimerTask getTask(Sinks.Many<String> eventSink, ToolAgent toolAgent, String sessionId, AtomicBoolean isCancel,
+                              CountDownLatch countDownLatch, List<String> lackParams, List<String> functionIdList,
+                              AtomicInteger supplementParamsCountAto, AtomicBoolean startExecuteOut) {
+        return new TimerTask() {
+            @Override
+            public void run() {
+                if (toolAgent.getCurrentThreadCancelState()) {
+                    isCancel.set(true);
+                    countDownLatch.countDown();
+                    return;
+                }
+
+                lackParams.clear();
+                for (String functionId : functionIdList) {
+                    functionParameterMap.get(sessionId).get(functionId).forEach((key, value) -> {
+                        if (null == value) {
+                            lackParams.add(key);
+                        }
+                    });
+                }
+
+                // 需要补充参数
+                if (!lackParams.isEmpty()) {
+                    AtomicInteger atomicInteger = supplementParamsStatusMap.computeIfAbsent(sessionId, k -> new AtomicInteger(1));
+
+                    if (atomicInteger.get() > supplementParamsCountAto.get()) {
+                        needSupplementParameters(eventSink, lackParams);
+                        supplementParamsCountAto.incrementAndGet();
+                        return;
+                    }
+                    // 参数未补充完整，继续等待
+                    return;
+                }
+
+                if (!getExecuteStatus(sessionId)) {
+
+                    if (!startExecuteOut.get()) {
+                        eventSink.tryEmitNext("AIAgent的任务规划\\n");
+                        eventSink.tryEmitNext("收到信息，信息无缺失，是否开始执行？\\n");
+                        startExecuteOut.set(true);
+                    }
+                    // 未开始执行，等待
+                    return;
+                }
+
+                countDownLatch.countDown();
+            }
+        };
+    }
+
+    private void printOperation(List<String> functionIdList, QASingle qaSingle, Sinks.Many<String> eventSink, String sessionId) {
         String functionId;
         Function function;
         int index = 1;
-        List<String> lackParams = new ArrayList<>();
-        List<String> functionIdList = new ArrayList<>();
-        for (Message copyMessage : copyMessages) {
+        for (Message copyMessage : BeanUtil.copyToList(qaSingle.getMessages(), Message.class)) {
             if ("user".equals(copyMessage.getRole())) {
                 continue;
             }
@@ -279,188 +373,20 @@ public class PlanExecuteAgent extends ToolAgent {
             Map<String, Object> map = functionParameterMap.get(sessionId).get(functionId);
             for (Map.Entry<String, Object> entry : map.entrySet()) {
                 String key = entry.getKey();
-                if (!paramJsonObject.has(key) || paramJsonObject.getString(key).isEmpty()) {
-                    lackParams.add(key);
-                } else {
+                if (paramJsonObject.has(key) && !paramJsonObject.getString(key).isEmpty()) {
                     entry.setValue(paramJsonObject.get(key));
                 }
             }
         }
+    }
 
-        PlanExecuteAgentResult planExecuteAgentResult = new PlanExecuteAgentResult();
-
-        // 如果超过5分钟没有点击执行，则超时返回
-        /*CountDownLatch countDownLatch = new CountDownLatch(COUNT_DOWN);
-        int supplementParamsCount = 0;
-        while (countDownLatch.getCount() != 0) {
-            try {
-                // 第一次进来的时候，判断一下
-                if (COUNT_DOWN == countDownLatch.getCount() && !needSupplementParameters(eventSink, lackParams)) {
-                    break;
-                }
-
-                lackParams.clear();
-                for (Map<String, Object> value : functionParameterMap.get(sessionId).values()) {
-                    for (Map.Entry<String, Object> entry : value.entrySet()) {
-                        if (null == entry.getValue()) {
-                            lackParams.add(entry.getKey());
-                        }
-                    }
-                }
-
-                if (toolAgent.getCurrentThreadCancelState()) {
-                    log.info("任务已取消");
-                    break;
-                }
-
-                Thread.sleep(1000);
-                AtomicInteger atomicInteger = supplementParamsStatusMap.get(sessionId);
-                if (null == atomicInteger) {
-                    continue;
-                }
-                // 说明已经补充过参数了，检查一下是否还有未补充的参数
-                if (atomicInteger.get() > supplementParamsCount) {
-
-                    if (!needSupplementParameters(eventSink, lackParams)) {
-                        break;
-                    }
-                    supplementParamsCount++;
-                }
-            } finally {
-                countDownLatch.countDown();
-            }
-        }
-
-
-        if (countDownLatch.getCount() == 0) {
-            planExecuteAgentResult.setOutput("执行超时");
-            qaSingle.addMessage(new Message().setRole("tool")
-                    .setName("magic")
-                    .setContent("执行超时"));
-            log.warn("执行结果{}", planExecuteAgentResult.formatResult());
-
-            return true;
-        }
-
-        eventSink.tryEmitNext("AIAgent的任务规划\\n");
-        eventSink.tryEmitNext("收到信息，信息无缺失，是否开始执行？\\n");
-        while (!getExecuteStatus(sessionId) && countDownLatch.getCount() != 0) {
-            try {
-                Thread.sleep(1000);
-                if (toolAgent.getCurrentThreadCancelState()) {
-                    log.info("任务已取消");
-                    break;
-                }
-            } catch (InterruptedException e) {
-                throw new RuntimeException(e);
-            } finally {
-                countDownLatch.countDown();
-            }
-        }
-
-        if (countDownLatch.getCount() == 0) {
-            planExecuteAgentResult.setOutput("执行超时");
-            qaSingle.addMessage(new Message().setRole("tool")
-                    .setName("magic")
-                    .setContent("执行超时"));
-            log.warn("执行结果{}", planExecuteAgentResult.formatResult());
-
-            return true;
-        }*/
-
-        Timer timer = new Timer();
-        AtomicInteger countAto = new AtomicInteger(0);
-        AtomicInteger supplementParamsCountAto = new AtomicInteger(0);
-        AtomicBoolean isTimeOut = new AtomicBoolean(false);
-        AtomicBoolean isCancel = new AtomicBoolean(false);
-        timer.schedule(new TimerTask() {
-            @Override
-            public void run() {
-                if (toolAgent.getCurrentThreadCancelState()) {
-                    log.info("任务已取消");
-                    isCancel.set(true);
-                    timer.cancel();
-                    return;
-                }
-
-                if (countAto.get() > COUNT_DOWN) {
-                    log.warn("超过5分钟没有补充参数或者开始执行，设置为超时。");
-                    timer.cancel();
-                    planExecuteAgentResult.setOutput("执行超时");
-                    isTimeOut.set(true);
-                    return;
-                }
-
-                /*// 第一次进来的时候，判断一下是否需要
-                if (0 == countAto.get() && !needSupplementParameters(eventSink, lackParams)) {
-                    // 需要补充参数
-                    countAto.incrementAndGet();
-                    return;
-                }
-                countAto.incrementAndGet();*/
-
-                lackParams.clear();
-                for (Map<String, Object> value : functionParameterMap.get(sessionId).values()) {
-                    for (Map.Entry<String, Object> entry : value.entrySet()) {
-                        if (null == entry.getValue()) {
-                            lackParams.add(entry.getKey());
-                        }
-                    }
-                }
-
-                // 需要补充参数
-                if (!lackParams.isEmpty()) {
-                    AtomicInteger atomicInteger = supplementParamsStatusMap.get(sessionId);
-                    if (null == atomicInteger && countAto.get() == 0) {
-                        // 第一次进来，需要补充参数
-                        needSupplementParameters(eventSink, lackParams);
-                        return;
-                    }
-                    // 已经补充过参数，检查下是否补充完整
-                    if (null != atomicInteger && atomicInteger.get() > supplementParamsCountAto.get()) {
-
-                        if (!needSupplementParameters(eventSink, lackParams)) {
-                            // 参数补充完整了，不需要再次补充
-                            return;
-                        }
-                        supplementParamsCountAto.incrementAndGet();
-                        return;
-                    }
-                    // 参数未补充完整，继续等待
-                    return;
-                }
-
-                eventSink.tryEmitNext("AIAgent的任务规划\\n");
-                eventSink.tryEmitNext("收到信息，信息无缺失，是否开始执行？\\n");
-
-                if (!getExecuteStatus(sessionId)) {
-                    // 未开始执行，等待
-                    return;
-                }
-
-                timer.cancel();
-            }
-        }, 0, 1000L);
-
-        if (isCancel.get()) {
-            return true;
-        }
-
-        if (isTimeOut.get()) {
-            qaSingle.addMessage(new Message().setRole("tool")
-                    .setName("planExecute")
-                    .setContent(planExecuteAgentResult.formatResult()));
-            log.warn("执行结果{}", planExecuteAgentResult.formatResult());
-
-            return true;
-        }
-
+    private void invokeMagicAgent(String sessionId, List<String> functionIdList, PlanExecuteAgentResult planExecuteAgentResult) throws JsonProcessingException {
         APIResponse<String> generatedExecuteResponse = magicAgentTaskToolsService.generateExecuteParam(ThreadLocalUtil.getAbilityCode(), functionIdList);
+
         log.info("生成调用山哥工具参数[{}]", ICallToolAbleAgent.objectMapper.writeValueAsString(generatedExecuteResponse));
         List<Map<String, Object>> params = DigitalTwin.objectMapper.readValue(generatedExecuteResponse.getData(), new TypeReference<>() {
         });
         List<Map<String, Object>> maps = new ArrayList<>();
-
         for (Map<String, Object> param : params) {
             Map<String, Object> copyMap = BeanUtil.copyProperties(param, Map.class);
             Object funId = param.get("functionId");
@@ -534,25 +460,18 @@ public class PlanExecuteAgent extends ToolAgent {
 
         log.info("调用山哥工具请求序列化结果{}", DigitalTwin.objectMapper.writeValueAsString(maps));
         APIResponse<JSONObject> jsonObjectAPIResponse = magicAgentUserToolsService.executePlan(DigitalTwin.objectMapper.writeValueAsString(maps));
-        planExecuteAgentResult.setOutput(jsonObjectAPIResponse.getData().toString());
-
-        qaSingle.addMessage(new Message().setRole("tool")
-                .setName("planExecute")
-                .setContent(planExecuteAgentResult.formatResult()));
-        log.warn("执行结果{}", planExecuteAgentResult.formatResult());
-
-        return true;
+        if (ResponseCode.SUCCESS.getCode().equals(jsonObjectAPIResponse.getCode())) {
+            planExecuteAgentResult.setOutput(jsonObjectAPIResponse.getData().toString());
+        } else {
+            planExecuteAgentResult.setOutput(jsonObjectAPIResponse.getMessage());
+        }
     }
 
-    private static boolean needSupplementParameters(Sinks.Many<String> eventSink, List<String> lackParams) {
-        if (!lackParams.isEmpty()) {
-            eventSink.tryEmitNext("您需补充提供如下信息");
-            for (int i = 0; i < lackParams.size(); i++) {
-                eventSink.tryEmitNext(i + 1 + " " + lackParams.get(i).split("#")[1]);
-            }
-            return true;
+    private static void needSupplementParameters(Sinks.Many<String> eventSink, List<String> lackParams) {
+        eventSink.tryEmitNext("您需补充提供如下信息");
+        for (int i = 0; i < lackParams.size(); i++) {
+            eventSink.tryEmitNext(i + 1 + " " + lackParams.get(i).split("#")[1]);
         }
-        return false;
     }
 
     @Override
