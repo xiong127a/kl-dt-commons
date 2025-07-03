@@ -3,6 +3,7 @@ package com.zb.kl.kldtskeleton.skeleton.agent;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
@@ -365,11 +366,17 @@ public class MagicAgent extends ToolAgent implements IMagicDeskServiceProvider {
     ) {
         JSONArray resultArr = super.listAllTools(entityCode, otherMcpArr);
         List<McpSchema.Tool> tools = this.magicTools(entityCode, null);
-        JSONObject customObj = new JSONObject();
-        customObj.put("code", "customTools");
-        customObj.put("tools", tools);
-        customObj.put("description", "");
-        resultArr.put(customObj);
+        ObjectMapper mapper = new ObjectMapper(); // 可以从 Spring 获取
+        try {
+            String toolsJson = mapper.writeValueAsString(tools);
+            JSONObject customObj = new JSONObject();
+            customObj.put("code", "customTools");
+            customObj.put("tools", toolsJson);
+            customObj.put("description", "");
+            resultArr.put(customObj);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException(e);
+        }
         return resultArr;
     }
 
