@@ -397,7 +397,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
         }
         if (!entity.getEntityName().equals(entityName)) {
-            if (digitalTwinEntityMapper.countByNameUserId(entityName, entity.getUserId()) > 0) {
+            if (digitalTwinEntityMapper.countByNameUserId(entityName, entity.getUserId(), null) > 0) {
                 dataSet.addRow(buildResult(false, "entityName = " + entityName + " 已存在"));
                 return dataSet;
             }
