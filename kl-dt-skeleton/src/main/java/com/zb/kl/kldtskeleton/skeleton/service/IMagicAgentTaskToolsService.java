@@ -41,4 +41,6 @@ public interface IMagicAgentTaskToolsService extends IService<MagicAgentTaskTool
     APIResponse<String> deleteDataTables(String abilityCode, String entityCode, String taskId);
 
     APIResponse<String> generateExecuteParam(String abilityCode, List<String> functionIdList);
+
+    APIResponse deleteNode(String entityCode, String id, String treeJson);
 }

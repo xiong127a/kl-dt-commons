@@ -308,6 +308,20 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
     }
 
     /**
+     * 删除节点
+     * 更新下一个节点的parentId->删除当前节点->将新树存到时序库
+     */
+    @KLServiceDefinition(code = "deleteNode", name = "删除节点", description = "删除节点")
+    @KLServiceResult(code = "result", name = "删除结果", description = "删除结果", dataType = "APIResponse")
+    public APIResponse deleteNode(
+            @KLServiceParameter(code = "entityCode", name = "实体code", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityCode,
+            @KLServiceParameter(code = "id", name = "功能id", description = "功能id", dataType = "STRING", extraInfos = {"isRequired:true"}) String id,
+            @KLServiceParameter(code = "treeJson", name = "新树json", description = "新树json", dataType = "STRING", extraInfos = {"isRequired:true"}) String treeJson) {
+
+        return magicAgentTaskToolsService.deleteNode(entityCode, id, treeJson);
+    }
+
+    /**
      * 更新功能树
      * 因为用的是时序库,更新即在库中再插入一条新数据,查询时查最新的数据
      * @param entityCode
@@ -317,7 +331,7 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
     @KLServiceResult(code = "result", name = "结果", description = "结果", dataType = "APIResponse")
     public APIResponse updateFunctionTree(
             @KLServiceParameter(code = "entityCode", name = "实体code", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityCode,
-            @KLServiceParameter(code = "treeJson", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String treeJson) {
+            @KLServiceParameter(code = "treeJson", name = "新树的json", description = "新树的json", dataType = "STRING", extraInfos = {"isRequired:true"}) String treeJson) {
         FunctionTreeDto functionTreeDto = null;
         try {
             functionTreeDto = tsdbPersistence.getFunctionTree(entityCode);
