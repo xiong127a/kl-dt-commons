@@ -508,7 +508,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         internalObj.put("description", "");
         resultArr.put(internalObj);
         // js服务工具
-        McpSchema.ListToolsResult listToolsResult = this.listTools(entityCode, null);
+        //McpSchema.ListToolsResult listToolsResult = this.listTools(entityCode, null);
+        McpSchema.ListToolsResult listToolsResult = this.listUserDefTools(entityCode, null);
+
         List<JSONObject> jsTools = new ArrayList<>();
         if (listToolsResult.tools() != null) {
             for (McpSchema.Tool tool : listToolsResult.tools()) {
@@ -528,6 +530,24 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     @Override
     public McpSchema.ListToolsResult listTools(String entityCode, String userId) {
+        Map<String, ServiceDefinition> serviceDefMap = this.getServiceDefinitionMap();
+        List<McpSchema.Tool> tools = new ArrayList<>();
+        for (ServiceDefinition serviceDefinition : serviceDefMap.values()) {
+            if (OriginType.UserDef.name().equals(serviceDefinition.getSourceType())) {
+                McpSchema.Tool tool = new McpSchema.Tool(serviceDefinition.getCode(), serviceDefinition.getDescription(), parseJsonSchema(serviceDefinition));
+                tools.add(tool);
+            }
+        }
+        return new McpSchema.ListToolsResult(tools, null);
+    }
+
+    /**
+     * 查询用户自定义服务
+     * @param entityCode
+     * @param userId
+     * @return
+     */
+    private McpSchema.ListToolsResult listUserDefTools(String entityCode, String userId) {
         Map<String, ServiceDefinition> serviceDefMap = this.getServiceDefinitionMap();
         List<McpSchema.Tool> tools = new ArrayList<>();
         for (ServiceDefinition serviceDefinition : serviceDefMap.values()) {
