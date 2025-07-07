@@ -372,7 +372,7 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
     @KLServiceResult(code = "result", name = "", description = "true", dataType = "APIResponse")
     public APIResponse<org.json.JSONObject> saveLeafNodeToVectorDB(
             @KLServiceParameter(code = "userId", name = "userId", dataType = "STRING", extraInfos = {"isRequired: true"}) String userId,
-            @KLServiceParameter(code = "nodeId", name = "nodeId", dataType = "JSON", extraInfos = {"isRequired:true"}) String nodeId) {
+            @KLServiceParameter(code = "nodeId", name = "nodeId", dataType = "STRING", extraInfos = {"isRequired:true"}) String nodeId) {
         log.info("Software.saveLeafNodeToVectorDB入参为:userId={},nodeId={},nodeDescribe={}", userId, nodeId);
         /**
          * 将叶子节点到根节点的描述接拼起来,中间用；连接，用于RAG召回
