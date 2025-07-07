@@ -25,4 +25,10 @@ public class YmlPropConfig {
 
     @Value("${ignite.edge.executeModel:}")
     private String igniteExecuteModel;
+
+    @Value("${ignite.edge.planExecuteTimeOut:5}")
+    private Integer planExecuteTimeOut;
+
+    @Value("${ignite.edge.knnDist:0.5}")
+    private Double knnDist;
 }

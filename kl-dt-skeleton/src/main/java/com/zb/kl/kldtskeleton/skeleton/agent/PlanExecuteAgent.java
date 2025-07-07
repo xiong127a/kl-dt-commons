@@ -258,7 +258,7 @@ public class PlanExecuteAgent extends ToolAgent {
         timer.schedule(getTask(eventSink, toolAgent, sessionId, isCancel, countDownLatch, lackParams, functionIdList, supplementParamsCountAto, startExecuteOut), 0, 1000L);
 
         PlanExecuteAgentResult planExecuteAgentResult = new PlanExecuteAgentResult();
-        if (!countDownLatch.await(5, TimeUnit.MINUTES)) {
+        if (!countDownLatch.await(ymlPropConfig.getPlanExecuteTimeOut(), TimeUnit.MINUTES)) {
             timer.cancel();
             setStartExecute(sessionId, false);
             log.warn("执行超时。");
@@ -518,7 +518,7 @@ public class PlanExecuteAgent extends ToolAgent {
                 JSONObject hitsArrayJSONObject = hitsArray.getJSONObject(i);
                 JSONObject sourceJSONObject = hitsArrayJSONObject.getJSONObject("_source");
                 double _knn_dist = hitsArrayJSONObject.getDouble("_knn_dist");
-                if (_knn_dist >= 0.5) {
+                if (_knn_dist >= ymlPropConfig.getKnnDist()) {
                     continue;
                 }
                 String softwareEntityCode = sourceJSONObject.getString("entity_code");
