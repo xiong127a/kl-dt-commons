@@ -584,7 +584,9 @@ public class PlanExecuteAgent extends ToolAgent {
                 nodes.add(parentJsonObject.getString("ATTR_NAME"));
             } else if (2 == functionType) {
                 // 图片
-                nodes.add("<img src=\"" + parentJsonObject.getString("ATTR_ICON") + "\">");
+                String icon = parentJsonObject.getString("ATTR_ICON");
+                //将返回图片中的data:改为DATA: 因为大模型返回流式数据中也有data: 中华会将它去掉，导致图片不展示，所以换成了大写DATA:
+                nodes.add("<img src=\"" + icon.replaceAll("data:", "DATA:") + "\">");
             }
         }
 
