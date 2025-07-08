@@ -579,7 +579,13 @@ public class PlanExecuteAgent extends ToolAgent {
             }
             pid = parentJsonObject.getString("ATTR_PID");
             nodes = (List<String>) softwareNodeMap.get(sessionId).get(functionId).get("operation");
-            nodes.add(parentJsonObject.getString("ATTR_NAME"));
+            String functionType = parentJsonObject.getString("ATTR_FUNCTIONTYPE");
+            if ("1".equals(functionType)) {
+                nodes.add(parentJsonObject.getString("ATTR_NAME"));
+            }else if ("2".equals(functionType)){
+                // 图片
+                nodes.add("<img src=\"" + parentJsonObject.getString("ATTR_ICON") + "\">");
+            }
         }
 
         nodes.remove(nodes.size() - 1);

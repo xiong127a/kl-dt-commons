@@ -14,7 +14,7 @@ public enum ToolTypeEnum {
     DT("自定义的js服务","本体"),
     MCP("外部接入MCP的服务","MCP"),
     MAGIC_AGENT("MagicAgent录制的服务","MagicAgent"),
-    INTERNAL("内置工具，例如terminate、browserUse、FileSaver等","内置工具"),
+    INTERNAL("内置工具，例如terminate、browserUse、FileSaver等","内置"),
     OTHER_DT("其他本体的js服务","外部本体");
 
     private final String desc;

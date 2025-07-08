@@ -91,10 +91,6 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
                 params.setStringValue("tools", objectMapper.writeValueAsString(toolsList));
             }
 
-            if (toolAgent.getCurrentThreadCancelState()) {
-                log.info("任务已取消");
-                return true;
-            }
             dataSet = (DataSet) llmDigitalSystem.executeService("chatNoStreamOrigin", params);
             if (toolAgent.getCurrentThreadCancelState()) {
                 log.info("任务已取消");
@@ -174,8 +170,12 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
                 qaSingle.addMessage(new Message().setRole("assistant")
                         .setContent(content)
                         .setFunctionCall(new Function().setName(name).setArguments(arguments)));
+                String outName = name;
+                if (name.contains("#")){
+                    outName = name.substring(name.indexOf("#") + 1);
+                }
 
-                if (null != eventSink) eventSink.tryEmitNext("* `" + name + "`\\n");
+                if (null != eventSink) eventSink.tryEmitNext("* `" + outName + "`\\n");
             }
             return true;
         }
@@ -483,7 +483,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
                 for (Map.Entry<String, Object> entry : toolCodeArrayValue.toMap().entrySet()) {
                     // gaode
                     String key = entry.getKey();
-                    if (!copySet.contains(key)){
+                    if (!copySet.contains(key)) {
                         continue;
                     }
                     // ["maps_direction_driving","maps_direction_transit_integrated"]
