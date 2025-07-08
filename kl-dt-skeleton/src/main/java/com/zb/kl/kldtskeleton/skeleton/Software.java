@@ -303,8 +303,8 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
     @KLServiceDefinition(code = "getFunctionPath", name = "获取根节点到当前节点的路径", description = "获取根节点到当前节点的路径")
     @KLServiceResult(code = "result", name = "根节点到当前节点的路径", description = "根节点到当前节点的路径", dataType = "APIResponse")
     public APIResponse getFunctionPath(@KLServiceParameter(code = "id", name = "功能id", description = "功能id", dataType = "STRING", extraInfos = {"isRequired:true"}) String id) {
-        String functionPath = magicAgentTaskToolsService.getFunctionPath(id);
-        return APIResponse.success(functionPath);
+        List<Map<String, Object>> functionPathList = magicAgentTaskToolsService.getFunctionPath(id);
+        return APIResponse.success(functionPathList);
     }
 
     /**

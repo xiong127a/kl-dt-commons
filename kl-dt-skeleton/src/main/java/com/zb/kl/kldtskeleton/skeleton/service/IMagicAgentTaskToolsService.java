@@ -7,6 +7,7 @@ import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtskeleton.common.PageInfo;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * <p>
@@ -34,7 +35,7 @@ public interface IMagicAgentTaskToolsService extends IService<MagicAgentTaskTool
 
     APIResponse<String> generateFunctionTree(String abilityCode, String entityCode, String logPath, String taskId, String userId, String softwareName, String softwareDesc);
 
-    String getFunctionPath(String id);
+    List<Map<String, Object>> getFunctionPath(String id);
 
     String getFunctionPathDesc(String id);
 
