@@ -292,6 +292,8 @@ public class DigitalTwinEntityService extends ResourceModel {
             aliasMapper.updateEntityName(entityName, entityId);
         }
 
+        igniteCacheAble.addHashValue(Constant.ENTITY_BASE_INFO_PRE + entityCode, "description", description);
+
         dataSet.addRow(buildResult(true, "修改成功！！"));
         return dataSet;
     }
