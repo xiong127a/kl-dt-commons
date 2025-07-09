@@ -223,7 +223,14 @@ public class MagicAgentUserToolsServiceImpl extends ServiceImpl<MagicAgentUserTo
         //[{"par":"param_3230cb5a","val":"2025-04-21.txt","name":"选择的文件","action":"mouse","dsc":"选择的文件"},{"par":"param_c80a28eb","val":"1323@12.com","name":"收件人邮箱","action":"key","dsc":"收件人邮箱"}]
         String url = "http://localhost:5000/api/execute/" + toolId;
         JSONObject jsonObject = new JSONObject();
-        jsonObject.put("parms", params);
+        jsonObject.put("parms", JSON.toJSONString(params));
+        log.info("执行log日志executeMagicTool-POST url={}, jsonParam={}", url, jsonObject);
+        /**
+         * 执行时的入参格式
+         * {
+         * 	"parms": "[{\"par\": \"ck1\", \"val\": \"用户\"}]"
+         * }
+         */
         return this.invokeMagicAgentTool(url, HttpMethod.POST, jsonObject);
     }
 
