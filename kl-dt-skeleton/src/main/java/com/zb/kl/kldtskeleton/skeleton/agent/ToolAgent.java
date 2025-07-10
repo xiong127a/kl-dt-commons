@@ -202,7 +202,7 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
     private List<QASingle> reAct(String task, JSONObject settingInfo, Sinks.Many<String> eventSink, String userId, boolean withPlan, String sessionId) {
         List<QASingle> requestMemoryList = new ArrayList<>();
         int currentStep = 0;
-        QASingle qaSingle;
+        QASingle qaSingle = null;
         setAgentState(AgentState.RUNNING);
         Message userPromptMessage = null;
         int steps = 2;
@@ -250,7 +250,7 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
                 currentStep++;
             }
         } finally {
-            handleCompletion(eventSink, currentStep, withPlan, steps);
+            handleCompletion(eventSink, currentStep, withPlan, steps, qaSingle);
         }
         return requestMemoryList;
     }
@@ -262,11 +262,15 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
         return null;
     }
 
-    private void handleCompletion(Sinks.Many<String> sink, int currentStep, boolean withPlan, int steps) {
+    private void handleCompletion(Sinks.Many<String> sink, int currentStep, boolean withPlan, int steps, QASingle qaSingle) {
         if (currentStep >= steps) {
             if (null != sink) sink.tryEmitNext("最多规划" + steps + "次\\n");
-            log.warn("达到最大规划次数");
-            ThreadLocalUtil.setExtraInfo("result", "达到最大规划次数");
+            log.warn("达到最大规划次数，使用最后一次的工具执行结果作为最终结果返回");
+            if (!qaSingle.getLastMessage().getContent().isEmpty()){
+                ThreadLocalUtil.setExtraInfo("result", qaSingle.getLastMessage().getContent());
+            }else{
+                ThreadLocalUtil.setExtraInfo("result", "达到最大规划次数，不再反思执行");
+            }
         }
 
         if (null != sink && !withPlan) {
