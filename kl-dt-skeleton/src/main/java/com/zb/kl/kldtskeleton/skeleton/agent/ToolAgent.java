@@ -342,31 +342,34 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
         if (!content.isEmpty()) {
             if (null != eventSink)
                 eventSink.tryEmitNext(content.replace("\n</think>\n\n", "\n</think>\n").replace("\n", "\\n") + "\\n");
-            buildResult(content);
+            buildResult(content, null);
         }
     }
 
-    public void buildAndReturn(QASingle qaSingle, Sinks.Many<String> eventSink,String formatResult) {
+    public void buildAndReturn(QASingle qaSingle, Sinks.Many<String> eventSink, String formatResult) {
         String content = Optional.ofNullable(qaSingle.getLastMessage())
                 .map(Message::getContent)
                 .orElse("");
         if (!content.isEmpty()) {
+            String replaced = content.replace("\n</think>\n\n", "\n</think>\n").replace("\n", "\\n");
             if (null != eventSink)
-                eventSink.tryEmitNext(content.replace("\n</think>\n\n", "\n</think>\n").replace("\n", "\\n") + "\\n");
-            buildResult(content);
-        }else {
-            // 如果最后一条数据为空，则去上一次执行工具结果作为最终结果返回
-            buildResult(formatResult);
+                eventSink.tryEmitNext(replaced + "\\n");
+            buildResult(content, formatResult);
         }
     }
 
-    private static void buildResult(String content) {
+    private static void buildResult(String content, String formatResult) {
         String[] split = content.split("\n</think>\n\n");
-        log.warn("构建任务处理最后结果{}", content);
         if (split.length > 1) {
+            log.warn("构建任务处理最后结果{}", split[1]);
             String replaced = split[1].replace("\n", "\\n");
             ThreadLocalUtil.setExtraInfo("result", replaced);
+        } else {
+            // 调用终结工具时，没有返回结果，则取上一次工具执行结果作为最终结果
+            log.warn("构建任务处理最后结果{}", formatResult);
+            ThreadLocalUtil.setExtraInfo("result", formatResult);
         }
+
     }
 
     /**
