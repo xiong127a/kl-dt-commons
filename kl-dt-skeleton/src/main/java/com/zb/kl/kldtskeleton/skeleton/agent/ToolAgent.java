@@ -133,7 +133,7 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
         }
         List<QASingle> requestMemoryList = new ArrayList<>();
         try {
-            requestMemoryList = reAct(task, settingInfo, eventSink, userId, withPlan,sessionId);
+            requestMemoryList = reAct(task, settingInfo, eventSink, userId, withPlan, sessionId);
             String threadId = this.sessioThreadMap.remove(sessionId);
             if (null != threadId) {
                 this.threadCancelMap.remove(threadId);
@@ -266,6 +266,7 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
         if (currentStep >= steps) {
             if (null != sink) sink.tryEmitNext("最多规划" + steps + "次\\n");
             log.warn("达到最大规划次数");
+            ThreadLocalUtil.setExtraInfo("result", "达到最大规划次数");
         }
 
         if (null != sink && !withPlan) {
@@ -342,6 +343,20 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
             if (null != eventSink)
                 eventSink.tryEmitNext(content.replace("\n</think>\n\n", "\n</think>\n").replace("\n", "\\n") + "\\n");
             buildResult(content);
+        }
+    }
+
+    public void buildAndReturn(QASingle qaSingle, Sinks.Many<String> eventSink,String formatResult) {
+        String content = Optional.ofNullable(qaSingle.getLastMessage())
+                .map(Message::getContent)
+                .orElse("");
+        if (!content.isEmpty()) {
+            if (null != eventSink)
+                eventSink.tryEmitNext(content.replace("\n</think>\n\n", "\n</think>\n").replace("\n", "\\n") + "\\n");
+            buildResult(content);
+        }else {
+            // 如果最后一条数据为空，则去上一次执行工具结果作为最终结果返回
+            buildResult(formatResult);
         }
     }
 

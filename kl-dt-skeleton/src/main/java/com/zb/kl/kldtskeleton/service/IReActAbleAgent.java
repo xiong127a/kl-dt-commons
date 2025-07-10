@@ -255,7 +255,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
             }
             if ("terminate".equals(outName)) {
                 toolAgent.setAgentState(AgentState.FINISHED);
-                toolAgent.buildAndReturn(qaSingle, eventSink);
+                toolAgent.buildAndReturn(qaSingle, eventSink,formatResult);
             }
             qaSingle.addMessage(new Message().setRole("tool")
                     .setName(functionName)
