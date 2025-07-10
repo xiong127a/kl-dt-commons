@@ -1603,28 +1603,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      */
     @Override
     public Object executeService(String serviceCode, KVCollection params) throws Exception {
-
         //check environment
-        /*if (!"filter".equals(serviceCode) && !"count".equals(serviceCode) && !"SERV_manticoreSearch".equals(serviceCode)) {
-            boolean isAddEntityReq = StringUtils.equals(ADD_TWIN_ENTITY_SERVICE, serviceCode);
-            if (!isAddEntityReq) {
-
-                //如果是设置获取实体关系,则不校验能力中心code
-                if (!ENTITY_RELATED_SERVICE.contains(serviceCode)) {
-                    if (!ThreadLocalUtil.isDigitalTwinInfoIntact()) {
-
-                        throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Execute base environment is not intact[" + ThreadLocalUtil.print() + "]");
-                    }
-                }
-
-            } else {
-
-                if (!ThreadLocalUtil.isIntact()) {
-                    throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Execute environment is not intact[" + ThreadLocalUtil.print() + "]");
-                }
-            }
-        }*/
-
         boolean intact = ParamsVerifyUtil.verifyIntact(serviceCode);
         if (!intact) {
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Execute environment is not intact[" + ThreadLocalUtil.print() + "]");
