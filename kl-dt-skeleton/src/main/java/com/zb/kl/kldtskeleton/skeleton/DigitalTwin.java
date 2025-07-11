@@ -2267,20 +2267,16 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         boolean async = subDef.isAsync();
         if (!async) {
             try {
-                MDC.put("traceId", UUID.randomUUID().toString());
-                MDC.put("ip", LOCAL_HOST_IPV4);
                 executeEventHandler(dtEvent, subDef, executeTwinEntities);
-            } finally {
-                MDC.clear();
+            } catch (Exception e) {
+                log.error("Event handler failed!", e);
             }
         } else {
             poolExecutor.execute(() -> {
                 try {
-                    MDC.put("traceId", UUID.randomUUID().toString());
-                    MDC.put("ip", LOCAL_HOST_IPV4);
                     executeEventHandler(dtEvent, subDef, executeTwinEntities);
-                } finally {
-                    MDC.clear();
+                } catch (Exception e) {
+                    log.error("Event handler failed!", e);
                 }
             });
         }
@@ -3097,7 +3093,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     public void saveEntityRelation(String entityId, String entityCode, String entityName, Integer
-                                           entityType, String organizationId,
+            entityType, String organizationId,
                                    String abilityCode, Date dateTime, String relationCode, String relationName, String userId) {
         DigitalTwinEntityRelation entityRelation = entityRelationMapper.getEntityRelation(entityCode, abilityCode, organizationId);
         if (entityRelation == null) {
