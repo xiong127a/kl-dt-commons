@@ -570,7 +570,7 @@ public class PlanExecuteAgent extends ToolAgent {
         List<String> pids = new ArrayList<>();
         String pid = funTreeJSONObject.getString("ATTR_PID");
         List<String> nodes = new ArrayList<>();
-        while (pid != null && !"0".equals(pid)) {
+        while (pid != null && !"-1".equals(pid)) {
             pids.add(pid);
             JSONObject parentJsonObject = software.dataDetailsByKeyValue("PROP_functionTree", "Attr_functionId", pid);
 
