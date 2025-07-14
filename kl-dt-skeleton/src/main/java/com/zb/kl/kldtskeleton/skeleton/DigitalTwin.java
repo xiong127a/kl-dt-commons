@@ -4245,6 +4245,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     public void deleteTableByEntityCode(String abilityCode, String entityCode) {
+        if(propName2AspectCollection == null || propName2AspectCollection.isEmpty()){
+            return;
+        }
         for (Map.Entry<String, BaseAspectModel> aspectModelEntry : propName2AspectCollection.entrySet()) {
             BaseAspectModel baseAspectModel = aspectModelEntry.getValue();
             if (!"数据表".equals(baseAspectModel.getBaseModelDef().getCategory())) {
