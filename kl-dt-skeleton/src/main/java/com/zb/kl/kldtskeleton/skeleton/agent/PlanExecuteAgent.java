@@ -129,6 +129,7 @@ public class PlanExecuteAgent extends ToolAgent {
     @KLServiceResult(code = "result", name = "补充必要参数", dataType = "NOTHING", description = "补充必要参数")
     public void supplementParams(@KLServiceParameter(code = "params", name = "参数", description = "参数", dataType = "STRING", extraInfos = {"isRequired:true"}) String params,
                                  @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
+        log.info("补充必要参数[{}]", params);
         Map<String, Map<String, Object>> functionParamMap = functionParameterMap.get(sessionId);
         if (null == functionParamMap) {
             throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "当前会话id不存在执行任务。");

@@ -344,8 +344,9 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
                 .map(Message::getContent)
                 .orElse("");
         if (!content.isEmpty()) {
-            if (null != eventSink)
-                eventSink.tryEmitNext(content.replace("\n</think>\n\n", "\n</think>\n").replace("\n", "\\n") + "\\n");
+            // 如果大模型建议停止时，think时已经给前端返回了数据
+            /*if (null != eventSink)
+                eventSink.tryEmitNext(content.replace("\n</think>\n\n", "\n</think>\n").replace("\n", "\\n") + "\\n");*/
             buildResult(content, null);
         }
     }
