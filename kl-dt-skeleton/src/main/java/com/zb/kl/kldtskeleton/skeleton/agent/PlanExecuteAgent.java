@@ -135,7 +135,14 @@ public class PlanExecuteAgent extends ToolAgent {
         if (params.isEmpty()) {
             return;
         }
-        params = params.replaceAll("；", ";").replaceAll("：", ":");
+        params = params.replaceAll("；", ";").replaceAll("：", ":")
+                .replaceAll("（", "(").replaceAll("）", ")");
+
+        // 兼容 [文件名(N）:]
+        boolean contains = params.contains("文件名(N):");
+        if (contains) {
+            params = params.replace("文件名(N):", "文件名(N)");
+        }
         String[] split;
         String paramCode;
         String value;
@@ -152,6 +159,12 @@ public class PlanExecuteAgent extends ToolAgent {
 
             for (Map<String, Object> v : functionParamMap.values()) {
                 for (Map.Entry<String, Object> entry : v.entrySet()) {
+                    if (contains && entry.getKey().startsWith("文件名(N)")) {
+                        // 如果当前参数是 [文件名(N):]，将value赋给当前参数
+                        entry.setValue(value);
+                        continue;
+                    }
+
                     if (entry.getKey().split("#")[1].equals(paramCode)) {
                         entry.setValue(value);
                     }

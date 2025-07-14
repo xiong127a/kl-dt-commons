@@ -39,7 +39,7 @@ public abstract class AbstractServiceHandler implements IServiceHandler {
     private static final ObjectMapper objectMapper = new ObjectMapper();
 
     /**
-     * 初始化服务服务处理器
+     * 初始化服务处理器
      */
     protected abstract void initializeHandler();
 

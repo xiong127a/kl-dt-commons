@@ -38,6 +38,8 @@ public class DigitalTwinCollection extends ConcurrentHashMap<String, DigitalTwin
 
     private static final YmlPropConfig ymlPropConfig;
 
+    final String cacheIp = NetUtil.getFirstNonLoopbackAddress(true, false);
+
     static {
         objectMapper = new ObjectMapper();
         objectMapper.registerModule(new JavaTimeModule());
@@ -62,7 +64,6 @@ public class DigitalTwinCollection extends ConcurrentHashMap<String, DigitalTwin
             if (null != ipEntries) {
                 Set<String> ipSet = ipEntries.keySet();
                 String twinIp = ipSet.toArray(new String[0])[0];
-                String cacheIp = NetUtil.getFirstNonLoopbackAddress(true, false);
 
                 //恢复孪生体
                 if (twinIp.equals(cacheIp)) {
