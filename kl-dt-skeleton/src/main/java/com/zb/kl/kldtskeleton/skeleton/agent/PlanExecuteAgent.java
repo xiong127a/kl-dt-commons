@@ -114,7 +114,8 @@ public class PlanExecuteAgent extends ToolAgent {
     private final Map<String, AtomicInteger> supplementParamsStatusMap = new ConcurrentHashMap<>();
     private static final IMagicAgentTaskToolsService magicAgentTaskToolsService = SpringContextUtil.getBean(IMagicAgentTaskToolsService.class);
     private static final IMagicAgentUserToolsService magicAgentUserToolsService = SpringContextUtil.getBean(IMagicAgentUserToolsService.class);
-    private static final Pattern pattern = Pattern.compile("([^\\\\]+)\\\\");
+    private static final Pattern pathPattern = Pattern.compile("([^\\\\]+)\\\\");
+    private static final Pattern fileNamePattern = Pattern.compile("文件名([(（])N([)）])([:：])");
 
     boolean getExecuteStatus(String sessionId) {
         return startExecuteStatusMap.getOrDefault(sessionId, false);
@@ -135,14 +136,13 @@ public class PlanExecuteAgent extends ToolAgent {
         if (params.isEmpty()) {
             return;
         }
-        params = params.replaceAll("；", ";").replaceAll("：", ":")
-                .replaceAll("（", "(").replaceAll("）", ")");
 
-        // 兼容 [文件名(N）:]
-        boolean contains = params.contains("文件名(N):");
-        if (contains) {
-            params = params.replace("文件名(N):", "文件名(N)");
+        // 兼容 [文件名(N）:]，此处将 [文件名(N）:] 转换为 [文件名(N)]，通过参数校验
+        Matcher matcher = fileNamePattern.matcher(params);
+        if (matcher.find()) {
+            params = params.replace(matcher.group(0), "文件名(N)");
         }
+        params = params.replaceAll("；", ";").replaceAll("：", ":");
         String[] split;
         String paramCode;
         String value;
@@ -157,15 +157,17 @@ public class PlanExecuteAgent extends ToolAgent {
             paramCode = split[0].trim();
             value = split[1].trim();
 
+            String entryPramCode;
             for (Map<String, Object> v : functionParamMap.values()) {
                 for (Map.Entry<String, Object> entry : v.entrySet()) {
-                    if (contains && entry.getKey().startsWith("文件名(N)")) {
+                    entryPramCode = entry.getKey().split("#")[1];
+                    if ("文件名(N)".equals(paramCode) && fileNamePattern.matcher(entryPramCode).find()) {
                         // 如果当前参数是 [文件名(N):]，将value赋给当前参数
                         entry.setValue(value);
                         continue;
                     }
 
-                    if (entry.getKey().split("#")[1].equals(paramCode)) {
+                    if (entryPramCode.equals(paramCode)) {
                         entry.setValue(value);
                     }
                 }
@@ -231,6 +233,7 @@ public class PlanExecuteAgent extends ToolAgent {
                     this.nodeParameterMap.remove(sessionId);
                     this.softwareNodeMap.remove(sessionId);
                     this.startExecuteStatusMap.remove(sessionId);
+                    this.supplementParamsStatusMap.remove(sessionId);
                 }
             });
 
@@ -274,14 +277,14 @@ public class PlanExecuteAgent extends ToolAgent {
         if (!countDownLatch.await(ymlPropConfig.getPlanExecuteTimeOut(), TimeUnit.MINUTES)) {
             timer.cancel();
             setStartExecute(sessionId, false);
-            log.warn("执行超时。");
+            log.warn("执行超时,超时时间[{}]分钟。", ymlPropConfig.getPlanExecuteTimeOut());
             planExecuteAgentResult.setOutput("执行超时。");
             qaSingle.addMessage(new Message().setRole("tool")
                     .setName("planExecute")
                     .setContent(planExecuteAgentResult.formatResult()));
             log.warn("执行结果{}", planExecuteAgentResult.formatResult());
 
-            return true;
+            throw StatusCodeException.error(StatusCode.E_REQUEST_TIMEOUT, "执行超时，超时时间为[" + ymlPropConfig.getPlanExecuteTimeOut() + "]分钟，可在配置文件中配置");
         }
 
         timer.cancel();
@@ -416,7 +419,7 @@ public class PlanExecuteAgent extends ToolAgent {
                 continue;
             }
             String functionPath = functionPathObj.toString();
-            Matcher matcher = pattern.matcher(functionPath);
+            Matcher matcher = pathPattern.matcher(functionPath);
             if (!matcher.find()) {
                 log.warn("软件操作路径[functionPath={}]格式错误！", functionPath);
                 continue;
