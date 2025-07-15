@@ -324,13 +324,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
             @KLServiceParameter(code = "toolCode", name = "toolCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String toolCode,
             @KLServiceParameter(code = "params", name = "params", dataType = "MAP") Map<String, Object> params
     ) throws Exception {
-        // gaode#maps_service
-        if (!toolCode.contains("#")) {
-            return new McpSchema.CallToolResult("该实体未配置mcp服务", true);
-        }
-        String[] split = toolCode.split("#");
-        String mcpCode = split[0];
-        String detailToolCode = split[1];
+        // 若是js服务，则直接调用
         McpSchema.ListToolsResult superListToolsResult = super.listTools(ThreadLocalUtil.getEntityCode(), null);
         if (null != superListToolsResult) {
             boolean superMatch = superListToolsResult.tools().stream().anyMatch(tool -> tool.name().equalsIgnoreCase(toolCode));
@@ -344,6 +338,14 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         if (null == mcps) {
             return new McpSchema.CallToolResult("该实体未配置mcp服务", true);
         }
+
+        // gaode#maps_service
+        if (!toolCode.contains("#")) {
+            return new McpSchema.CallToolResult("该实体未配置mcp服务", true);
+        }
+        String[] split = toolCode.split("#");
+        String mcpCode = split[0];
+        String detailToolCode = split[1];
         JSONObject mcpJsonObject = null;
         for (Object mcp : mcps) {
             JSONObject jsonObject = (JSONObject) mcp;
