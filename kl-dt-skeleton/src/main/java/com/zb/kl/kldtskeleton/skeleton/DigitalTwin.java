@@ -34,6 +34,7 @@ import com.zb.kl.kldtmetadata.types.*;
 import com.zb.kl.kldtmetadata.types.basictypes.*;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
+import com.zb.kl.kldtmetadata.types.constants.ExtraInfos;
 import com.zb.kl.kldtmetadata.types.data.filters.*;
 import com.zb.kl.kldtmetadata.types.data.sorters.GenericSorter;
 import com.zb.kl.kldtmetadata.types.data.sorters.SortCollection;
@@ -533,7 +534,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         Map<String, ServiceDefinition> serviceDefMap = this.getServiceDefinitionMap();
         List<McpSchema.Tool> tools = new ArrayList<>();
         for (ServiceDefinition serviceDefinition : serviceDefMap.values()) {
-            if (OriginType.UserDef.name().equals(serviceDefinition.getSourceType())) {
+            Map<String, Object> extraInfos = serviceDefinition.getExtraInfos();
+            Object isExternalMcp = null;
+            if (extraInfos != null) {
+                isExternalMcp = extraInfos.get(ExtraInfos.EXTRA_INFO_ISEXTERNALMCP);
+            }
+            if (OriginType.UserDef.name().equals(serviceDefinition.getSourceType()) && (isExternalMcp != null && isExternalMcp.equals(true))) {
                 McpSchema.Tool tool = new McpSchema.Tool(serviceDefinition.getCode(), serviceDefinition.getDescription(), parseJsonSchema(serviceDefinition));
                 tools.add(tool);
             }
@@ -551,7 +557,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         Map<String, ServiceDefinition> serviceDefMap = this.getServiceDefinitionMap();
         List<McpSchema.Tool> tools = new ArrayList<>();
         for (ServiceDefinition serviceDefinition : serviceDefMap.values()) {
-            if (OriginType.UserDef.name().equals(serviceDefinition.getSourceType())) {
+            Map<String, Object> extraInfos = serviceDefinition.getExtraInfos();
+            Object isExternalMcp = null;
+            if (extraInfos != null) {
+                isExternalMcp = extraInfos.get(ExtraInfos.EXTRA_INFO_ISEXTERNALMCP);
+            }
+            if (OriginType.UserDef.name().equals(serviceDefinition.getSourceType()) && (isExternalMcp != null && isExternalMcp.equals(true))) {
                 McpSchema.Tool tool = new McpSchema.Tool(serviceDefinition.getCode(), serviceDefinition.getDescription(), parseJsonSchema(serviceDefinition));
                 tools.add(tool);
             }
@@ -3321,7 +3332,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         twinEntityQuery.setOrganizationCode(organizationCode);
 
         List<DigitalTwinEntity> entityList = digitalTwinEntityMapper.getDigitalTwinEntityList(twinEntityQuery);
-        return new DigitalTwin.Result(entityList, filterCollection, filterPropCodes);
+        return new Result(entityList, filterCollection, filterPropCodes);
     }
 
     public FilterCollection parseFilter(JSONObject jsonObject, FilterCollection

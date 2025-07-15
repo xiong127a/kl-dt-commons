@@ -79,6 +79,8 @@ public final class ExtraInfos {
     public static final String EXTRA_INFO_ISEDITABLEEXTENSIONOBJECT = "isEditableExtensionObject";
     public static final String EXTRA_INFO_ISTHEMEOBJECT = "isThemeObject";
     public static final String EXTRA_INFO_ISEXTENSION = "isExtension";
+    public static final String EXTRA_INFO_ISEXTERNAL = "isExternal";
+    public static final String EXTRA_INFO_ISEXTERNALMCP = "isExternalMcp";
     public static final String EXTRA_INFO_ISCREATABLE = "isCreatable";
     public static final String EXTRA_INFO_ISRESPONSIVE = "isResponsive";
     public static final String EXTRA_INFO_SOURCENAME = "sourceName";
@@ -150,6 +152,8 @@ public final class ExtraInfos {
         ALL_EXTRA_INFOS.put(EXTRA_INFO_ISEDITABLEEXTENSIONOBJECT, DataType.BOOLEAN);
         ALL_EXTRA_INFOS.put(EXTRA_INFO_ISTHEMEOBJECT, DataType.BOOLEAN);
         ALL_EXTRA_INFOS.put(EXTRA_INFO_ISEXTENSION, DataType.BOOLEAN);
+        ALL_EXTRA_INFOS.put(EXTRA_INFO_ISEXTERNAL, DataType.BOOLEAN);
+        ALL_EXTRA_INFOS.put(EXTRA_INFO_ISEXTERNALMCP, DataType.BOOLEAN);
         ALL_EXTRA_INFOS.put(EXTRA_INFO_ISENTITYDATASCHEMA, DataType.BOOLEAN);
         ALL_EXTRA_INFOS.put(EXTRA_INFO_ISSTREAMENTRY, DataType.BOOLEAN);
         ALL_EXTRA_INFOS.put(EXTRA_INFO_ISDATATABLEENTRY, DataType.BOOLEAN);
