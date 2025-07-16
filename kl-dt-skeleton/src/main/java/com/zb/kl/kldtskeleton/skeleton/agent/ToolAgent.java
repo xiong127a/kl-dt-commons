@@ -264,11 +264,12 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
 
     private void handleCompletion(Sinks.Many<String> sink, int currentStep, boolean withPlan, int steps, QASingle qaSingle) {
         if (currentStep >= steps) {
-            if (null != sink) sink.tryEmitNext("最多规划" + steps + "次\\n");
             log.warn("达到最大规划次数，使用最后一次的工具执行结果作为最终结果返回");
-            if (!qaSingle.getLastMessage().getContent().isEmpty()){
+            if (!qaSingle.getLastMessage().getContent().isEmpty()) {
+                if (null != sink) sink.tryEmitNext(qaSingle.getLastMessage().getContent() + "\\n");
                 ThreadLocalUtil.setExtraInfo("result", qaSingle.getLastMessage().getContent());
-            }else{
+            } else {
+                if (null != sink) sink.tryEmitNext("达到最大规划次数，不再反思执行\\n");
                 ThreadLocalUtil.setExtraInfo("result", "达到最大规划次数，不再反思执行");
             }
         }
