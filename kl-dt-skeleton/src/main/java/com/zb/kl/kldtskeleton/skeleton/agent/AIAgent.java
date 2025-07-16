@@ -9,6 +9,7 @@ import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
 import com.zb.kl.kldtcommons.entity.LLMChat;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.*;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
+import com.zb.kl.kldtmetadata.types.CategoryType;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicBoolean;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
@@ -105,7 +106,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
     void updateMemory(String role, String content, Map<String, Object> otherArgs) {
     }
 
-    @KLServiceDefinition(code = "getMcpConfig", name = "获取mcp配置信息", description = "获取mcp配置信息")
+    @KLServiceDefinition(code = "getMcpConfig", name = "获取mcp配置信息", description = "获取mcp配置信息", category = CategoryType.MCP)
     @KLServiceResult(code = "result", name = "mcp配置信息", description = "mcp配置信息", dataType = "JSON_ARRAY")
     public JSONArray getMcpConfig(@KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING") String entityCode) {
         JSONArray result = new JSONArray();
@@ -128,7 +129,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         return jsonObject.getJSONArray("mcp");
     }
 
-    @KLServiceDefinition(code = "cancelTask", name = "取消任务", description = "取消任务")
+    @KLServiceDefinition(code = "cancelTask", name = "取消任务", description = "取消任务", category = CategoryType.AGENT)
     @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "BOOLEAN")
     @Override
     public boolean cancelTask(
@@ -144,7 +145,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         return true;
     }
 
-    @KLServiceDefinition(code = "executeTaskBlock", name = "阻塞回复用户提问", description = "阻塞回复用户提问")
+    @KLServiceDefinition(code = "executeTaskBlock", name = "阻塞回复用户提问", description = "阻塞回复用户提问", category = CategoryType.AGENT)
     @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "MONO")
     public Mono<String> executeTaskBlock(
             @KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
@@ -249,7 +250,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         return resultArr;
     }
 
-    @KLServiceDefinition(code = "listTools", name = "查询工具列表", description = "查询工具列表")
+    @KLServiceDefinition(code = "listTools", name = "查询工具列表", description = "查询工具列表", category = CategoryType.MCP)
     @KLServiceResult(code = "result", name = "result", description = "true", dataType = "LIST_TOOLS_RESULT")
     @Override
     public McpSchema.ListToolsResult listTools(
@@ -316,7 +317,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         }
     }
 
-    @KLServiceDefinition(code = "executeTool", name = "执行工具", description = "执行工具")
+    @KLServiceDefinition(code = "executeTool", name = "执行工具", description = "执行工具", category = CategoryType.MCP)
     @KLServiceResult(code = "result", name = "工具执行结果", description = "工具执行结果", dataType = "CALL_TOOL_RESULT")
     @Override
     public McpSchema.CallToolResult executeTool(
@@ -393,7 +394,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         }
     }
 
-    @KLServiceDefinition(code = "executeTask", name = "流式回复用户提问", description = "流式回复用户提问")
+    @KLServiceDefinition(code = "executeTask", name = "流式回复用户提问", description = "流式回复用户提问", category = CategoryType.AGENT)
     @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STREAM")
     public Flux<String> executeTask(
             @KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
@@ -587,7 +588,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
      *
      * @return
      */
-    @KLServiceDefinition(code = "agentCard", name = "获取智能体信息", description = "获取智能体信息")
+    @KLServiceDefinition(code = "agentCard", name = "获取智能体信息", description = "获取智能体信息", category = CategoryType.AGENT)
     @KLServiceResult(code = "result", name = "智能体描述信息", description = "智能体描述信息", dataType = "STRING")
     @Override
     public AgentCard agentCard() {

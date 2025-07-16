@@ -1,5 +1,7 @@
 package com.zb.kl.kldtmetadata.metadata.annotations;
 
+import com.zb.kl.kldtmetadata.types.CategoryType;
+
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -15,7 +17,7 @@ public @interface KLServiceDefinition {
 
     String description() default "";
 
-    //String category() default "";
+    String category() default CategoryType.UNKNOWN;
 
     //boolean isPrivate() default false;
 
