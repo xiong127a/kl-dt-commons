@@ -1,5 +1,7 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
+import com.google.common.collect.Maps;
+import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtmetadata.metadata.*;
@@ -16,6 +18,7 @@ import com.zb.kl.kldtskeleton.skeleton.option.ModelOption;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.MinioAble;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
+import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
@@ -120,7 +123,7 @@ public abstract class BaseAspectModel extends BaseSkeleton implements IServicePr
     }
 
     protected void initializeProperties() {
-        Map<String, PropertyDefinition> propertyDefinitions = getPropertyDefinitions();
+       /* Map<String, PropertyDefinition> propertyDefinitions = getPropertyDefinitions();
 
         if (null == propertyDefinitions || propertyDefinitions.isEmpty()) {
             return;
@@ -156,7 +159,65 @@ public abstract class BaseAspectModel extends BaseSkeleton implements IServicePr
             //todo need special handle, because everyone digital twin has this value
             default_test_properties.put(propName, prop);
         }
-        getPropertyCollection().put("default_test_properties", default_test_properties);
+        getPropertyCollection().put("default_test_properties", default_test_properties);*/
+
+        Map<String, PropertyDefinition> propertyDefinitions = getPropertyDefinitions();
+        if (null == propertyDefinitions) {
+            log.error("孪生体[孪生体编码={}]属性[属性编码={}]关联的数字模型字段值为空。", ThreadLocalUtil.getTwinCode(), getDigitalTwinPropertyName());
+            return;
+        }
+
+        LinkedHashMap<String, AspectProperty> propertyLinkedHashMap = Maps.newLinkedHashMap();
+        String hashKey;
+        //初始化数字模型内置属性
+        for (PropertyDefinition propertyDefinition : propertyDefinitions.values()) {
+            String propName = propertyDefinition.getCode();
+
+            AspectProperty prop = new AspectProperty(getCode(), propertyDefinition);
+            // get the binding information for property
+            if (isInnerProperty(propName)) {
+                TimeValue tv;
+                switch (propName) {
+                    case "code":
+                        tv = new TimeValue(null, new BasicString(getDigitalTwin().getCode()));
+                        break;
+                    case "name":
+                        tv = new TimeValue(null, new BasicString(getDigitalTwin().getName()));
+                        break;
+                    case DESCRIPTION:
+                        tv = new TimeValue(null, new BasicString(getDigitalTwin().getDescription()));
+                        break;
+                    default:
+                        continue;
+                }
+
+                // inner property's value only saved in memory, and will save to RDB in batch for performance
+                prop.setTimeValue(tv);
+
+                hashKey = propName;
+            } else if (propertyDefinition.getIsEntityKey()) {
+                hashKey = getDigitalTwinPropertyName() + "_" + propName;
+
+                TimeValue tv = new TimeValue(null, new BasicString(ThreadLocalUtil.getEntityDataId()));
+                prop.setTimeValue(tv);
+            } else {
+                hashKey = getDigitalTwinPropertyName() + "_" + propName;
+            }
+
+            // 属性在内存中初始化
+            propertyLinkedHashMap.put(getDigitalTwinPropertyName() + "#" + propName, prop);
+
+            if (null != prop.getTimeValue() && null != prop.getTimeValue().getValue() && null == getIgniteCacheAble().getHashValue(getEntityDataKey(), hashKey)) {
+                // 属性为内置或者主键时，将值存放到ignite中
+                getIgniteCacheAble().addHashValue(getEntityDataKey(), hashKey, prop.getTimeValue().serialize());
+            }
+        }
+
+        getPropertyCollection().put(ThreadLocalUtil.getEntityCode(), propertyLinkedHashMap);
+    }
+
+    private String getEntityDataKey() {
+        return Constant.DIGITAL_TWIN_ENTITY_PRE + ThreadLocalUtil.getAbilityCode() + ":" + getDigitalTwin().getCode() + ":" + ThreadLocalUtil.getEntityDataId();
     }
 
     protected void initializeServiceHandlers() {
@@ -182,9 +243,9 @@ public abstract class BaseAspectModel extends BaseSkeleton implements IServicePr
         return options.option(ModelOption.serviceHandlerCollection);
     }
 
-    public IServiceHandler getServiceHandlerCollection(String key){
+    public IServiceHandler getServiceHandlerCollection(String key) {
         Map<String, IServiceHandler> serviceHandlerCollection = getServiceHandlerCollection();
-        if(serviceHandlerCollection == null || serviceHandlerCollection.isEmpty()){
+        if (serviceHandlerCollection == null || serviceHandlerCollection.isEmpty()) {
             return null;
         }
         return serviceHandlerCollection.get(key);
@@ -192,33 +253,33 @@ public abstract class BaseAspectModel extends BaseSkeleton implements IServicePr
 
     public IServiceHandler getServiceHandler(String serviceCode) {
         Map<String, IServiceHandler> serviceHandlerCollection = getServiceHandlerCollection();
-        if(serviceHandlerCollection == null || serviceHandlerCollection.isEmpty()){
+        if (serviceHandlerCollection == null || serviceHandlerCollection.isEmpty()) {
             throw new RuntimeException("AspectModel[" + getCode() + "] service handler not initialize.");
         }
         return serviceHandlerCollection.get(serviceCode);
     }
 
-    public void setModelBaseInfo(BaseAspectModel baseAspectModel, BaseModelDefinition baseModelDef){
+    public void setModelBaseInfo(BaseAspectModel baseAspectModel, BaseModelDefinition baseModelDef) {
         baseAspectModel.setId(baseModelDef.getId());
         baseAspectModel.setCode(baseModelDef.getCode());
         baseAspectModel.setDescription(baseModelDef.getDescription());
         baseAspectModel.setBaseModelDef(baseModelDef);
         // 设置模型的属性定义
         Map<String, PropertyDefinition> propertyDefinitionMap = baseAspectModel.setPropertyDefinitionMap(baseModelDef.getProperties());
-        if(propertyDefinitionMap != null && !propertyDefinitionMap.isEmpty()){
+        if (propertyDefinitionMap != null && !propertyDefinitionMap.isEmpty()) {
             baseAspectModel.option(ModelOption.propertyDefinitionMap, propertyDefinitionMap);
         }
-        if (ModelType.DataSchema.equals(baseAspectModel.getModelType())){
+        if (ModelType.DataSchema.equals(baseAspectModel.getModelType())) {
             return;
         }
         // 设置模型的服务定义
         Map<String, ServiceDefinition> serviceDefinitionsMap = baseAspectModel.setServiceDefinitionsMap(baseModelDef.getServices());
-        if(serviceDefinitionsMap != null && !serviceDefinitionsMap.isEmpty()){
+        if (serviceDefinitionsMap != null && !serviceDefinitionsMap.isEmpty()) {
             baseAspectModel.option(ModelOption.serviceDefinitionsMap, serviceDefinitionsMap);
         }
         // 设置模型的服务实现定义
         Map<String, ServiceImplementationDefinition> serviceImplDefMap = baseAspectModel.setServiceImplDefMap(baseModelDef.getServiceImplementations());
-        if(serviceImplDefMap != null && !serviceImplDefMap.isEmpty()){
+        if (serviceImplDefMap != null && !serviceImplDefMap.isEmpty()) {
             baseAspectModel.option(ModelOption.serviceImplDefMap, serviceImplDefMap);
         }
     }
@@ -238,21 +299,22 @@ public abstract class BaseAspectModel extends BaseSkeleton implements IServicePr
             propertyDefinition.setDataType(propertyDefinition.getDataType().toUpperCase(Locale.ROOT));
         }).collect(Collectors.toMap(PropertyDefinition::getCode, p -> p));
     }
+
     protected Map<String, PropertyDefinition> getPropertyDefinitions() {
         return options.option(ModelOption.propertyDefinitionMap);
     }
 
-    protected void clearPropertyDef(){
+    protected void clearPropertyDef() {
         Map<String, PropertyDefinition> map = options.option(ModelOption.propertyDefinitionMap);
-        if(map == null || map.isEmpty()){
-            return ;
+        if (map == null || map.isEmpty()) {
+            return;
         }
         map.clear();
     }
 
     public PropertyDefinition getPropertyDefinition(String propertyCode) {
         Map<String, PropertyDefinition> map = options.option(ModelOption.propertyDefinitionMap);
-        if(map == null || map.isEmpty()){
+        if (map == null || map.isEmpty()) {
             return null;
         }
         return map.get(propertyCode);
@@ -288,6 +350,7 @@ public abstract class BaseAspectModel extends BaseSkeleton implements IServicePr
 
         return serviceDefinitionsMap.get(serviceCode);
     }
+
     public void clearServiceDef() {
         Map<String, ServiceDefinition> serviceDefinitionsMap = options.option(ModelOption.serviceDefinitionsMap);
         if (null == serviceDefinitionsMap || serviceDefinitionsMap.isEmpty()) {
@@ -323,17 +386,17 @@ public abstract class BaseAspectModel extends BaseSkeleton implements IServicePr
         serviceImplDefMap.clear();
     }
 
-    public void clearPropertyCollection(){
+    public void clearPropertyCollection() {
         Map<String, LinkedHashMap<String, AspectProperty>> map = options.option(ModelOption.propertyCollection);
-        if(map == null || map.isEmpty()){
+        if (map == null || map.isEmpty()) {
             return;
         }
         map.clear();
     }
 
-    public void clearServiceHandlerCollection(){
+    public void clearServiceHandlerCollection() {
         Map<String, IServiceHandler> map = options.option(ModelOption.serviceHandlerCollection);
-        if(map == null || map.isEmpty()){
+        if (map == null || map.isEmpty()) {
             return;
         }
         map.clear();

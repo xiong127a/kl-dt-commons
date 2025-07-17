@@ -6,7 +6,6 @@ import cn.hutool.core.util.StrUtil;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Lists;
-import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
@@ -17,7 +16,10 @@ import com.zb.kl.kldtmetadata.metadata.annotations.KLAspectModel;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
-import com.zb.kl.kldtmetadata.types.*;
+import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtmetadata.types.DataType;
+import com.zb.kl.kldtmetadata.types.ModelType;
+import com.zb.kl.kldtmetadata.types.TimeValue;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
@@ -359,7 +361,7 @@ public class AspectModel extends BaseAspectModel implements IPropertyProvider, I
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "Property [" + propertyName + "] in [" + getCode() + "] can not set to null");
         }
 
-        initBuildInProperties();
+//        initBuildInProperties();
 
         AspectProperty property = getPropertyCollection().get(ThreadLocalUtil.getEntityCode()).get(getDigitalTwinPropertyName() + "#" + propertyName);
         if (null == property) {
@@ -394,90 +396,19 @@ public class AspectModel extends BaseAspectModel implements IPropertyProvider, I
         return Constant.DIGITAL_TWIN_ENTITY_PRE + ThreadLocalUtil.getAbilityCode() + ":" + getDigitalTwin().getCode() + ":" + ThreadLocalUtil.getEntityDataId();
     }
 
-    public void initBuildInProperties() {
-        /*Map<String, PropertyDefinition> propertyDefinitions = getPropertyDefinitions();
-        Map<String, AspectProperty> propertyLinkedHashMap = getPropertyCollection().computeIfAbsent(ThreadLocalUtil.getEntityCode(), k -> Maps.newLinkedHashMap());
-
-        boolean needInit = true;
-
-        // 如果内存中没有将要初始化的属性，则初始化，否则不初始化
-        String currentProp = getDigitalTwinPropertyName() + "#" + propertyDefinitions.keySet().stream().toList().get(0);
-        for (String waitCompareProp : propertyLinkedHashMap.keySet()) {
-
-            if (currentProp.equals(getDigitalTwinPropertyName() + "#" + waitCompareProp)) {
-                needInit = false;
-                break;
-            }
-        }
-
-        //Aim at entity data already deleted, but memory data not deleted.
-        if (needInit || propertyDefinitions.size() != propertyLinkedHashMap.size() || !getIgniteCacheAble().hasHashKey(getEntityDataKey(), getDigitalTwinPropertyName() + INIT_PROP_FLAG)) {
-
-
-            String hashKey;
-            //初始化数字模型内置属性
-            for (PropertyDefinition propertyDefinition : propertyDefinitions.values()) {
-                String propName = propertyDefinition.getCode();
-
-                AspectProperty prop = new AspectProperty(getCode(), propertyDefinition);
-                // get the binding information for property
-                if (isInnerProperty(propName)) {
-                    TimeValue tv;
-                    switch (propName) {
-                        case "code":
-                            tv = new TimeValue(null, new BasicString(getDigitalTwin().getCode()));
-                            break;
-                        case "name":
-                            tv = new TimeValue(null, new BasicString(getDigitalTwin().getName()));
-                            break;
-                        case DESCRIPTION:
-                            tv = new TimeValue(null, new BasicString(getDigitalTwin().getDescription()));
-                            break;
-                        default:
-                            continue;
-                    }
-
-                    // inner property's value only saved in memory, and will save to RDB in batch for performance
-                    prop.setTimeValue(tv);
-
-                    hashKey = propName;
-                } else if (propertyDefinition.getIsEntityKey()) {
-                    hashKey = getDigitalTwinPropertyName() + "_" + propName;
-
-                    TimeValue tv = new TimeValue(null, new BasicString(ThreadLocalUtil.getEntityDataId()));
-                    prop.setTimeValue(tv);
-                } else {
-                    hashKey = getDigitalTwinPropertyName() + "_" + propName;
-                }
-
-                propertyLinkedHashMap.put(propName, prop);
-
-                if (!getIgniteCacheAble().hasHashKey(getEntityDataKey(), getDigitalTwinPropertyName() + INIT_PROP_FLAG) && null != prop.getTimeValue()) {
-                    if (null != prop.getTimeValue().getValue() && null == getIgniteCacheAble().getHashValue(getEntityDataKey(), hashKey)) {
-                        //Not need set if already has value, aim at data-driven
-                        getIgniteCacheAble().addHashValue(getEntityDataKey(), hashKey, prop.getTimeValue().serialize());
-                    }
-                }
-
-            }
-
-            getIgniteCacheAble().addHashValue(getEntityDataKey(), getDigitalTwinPropertyName() + INIT_PROP_FLAG, INIT_PROP_FLAG);
-        }*/
+    /*public void initBuildInProperties() {
         Map<String, PropertyDefinition> propertyDefinitions = getPropertyDefinitions();
         Map<String, AspectProperty> propertyLinkedHashMap = getPropertyCollection().computeIfAbsent(ThreadLocalUtil.getEntityCode(), k -> Maps.newLinkedHashMap());
 
-        boolean needInit = true;
-
-        String currentProp = getDigitalTwinPropertyName() + "#" + propertyDefinitions.keySet().stream().toList().get(0);
-        for (String waitCompareProp : propertyLinkedHashMap.keySet()) {
-
-            if (currentProp.equals(waitCompareProp)) {
-                needInit = false;
-                break;
-            }
+        if (null == propertyDefinitions) {
+            LOG.error("孪生体[孪生体编码={}]属性[属性编码={}]关联的数字模型字段值为空。", ThreadLocalUtil.getTwinCode(), getDigitalTwinPropertyName());
+            return;
         }
 
-        if (needInit) {
+        String definitionNames = propertyDefinitions.keySet().stream().map(propertyName -> getDigitalTwinPropertyName() + "#" + propertyName).collect(Collectors.joining("&"));
+        String aspectNames = propertyLinkedHashMap.keySet().stream().map(propertyName -> getDigitalTwinPropertyName() + "#" + propertyName).collect(Collectors.joining("&"));
+
+        if (!definitionNames.equals(aspectNames)) {
             String hashKey;
             //初始化数字模型内置属性
             for (PropertyDefinition propertyDefinition : propertyDefinitions.values()) {
@@ -523,14 +454,14 @@ public class AspectModel extends BaseAspectModel implements IPropertyProvider, I
                 }
             }
         }
-    }
+    }*/
 
     private AspectProperty internalGetProperty(String propertyName) throws Exception {
-        initBuildInProperties();
+//        initBuildInProperties();
 
         AspectProperty aspectProperty = getPropertyCollection().get(ThreadLocalUtil.getEntityCode()).get(getDigitalTwinPropertyName() + "#" + propertyName);
 
-        if (!getPropertyDefinition(propertyName).getIsPersistent()){
+        if (!getPropertyDefinition(propertyName).getIsPersistent()) {
             return aspectProperty;
         }
 
@@ -648,7 +579,7 @@ public class AspectModel extends BaseAspectModel implements IPropertyProvider, I
 
 //            if (definition.getIsPersistent()) {
             // 去掉是否持久化校验 --0213
-                getIgniteCacheAble().addHashValue(getEntityDataKey(), getDigitalTwinPropertyName() + "_" + propertyName, newTimeValue.serialize());
+            getIgniteCacheAble().addHashValue(getEntityDataKey(), getDigitalTwinPropertyName() + "_" + propertyName, newTimeValue.serialize());
 //            }
         } else {
             String oldStrValue = oldTimeValue == null || oldTimeValue.getValue() == null ? "NULL" : oldTimeValue.getStringValue();

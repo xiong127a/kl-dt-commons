@@ -607,7 +607,11 @@ public class PlanExecuteAgent extends ToolAgent {
             }
         }
 
-        nodes.remove(nodes.size() - 1);
+        // 去掉软件名
+        if (!nodes.isEmpty()) {
+            nodes.remove(nodes.size() - 1);
+        }
+
         if (pids.isEmpty()) {
             return currentFun;
         }
