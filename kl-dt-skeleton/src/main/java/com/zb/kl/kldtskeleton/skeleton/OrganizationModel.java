@@ -28,10 +28,7 @@ import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.DataSchemaDefinitionFactory;
 import com.zb.kl.kldtmetadata.utils.DataSetInstanceFactory;
 import com.zb.kl.kldtmetadata.utils.EntityUtilities;
-import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import com.zb.kl.kldtskeleton.eventrouting.EventRouter;
-import com.zb.kl.kldtskeleton.managers.BaseManager;
-import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.managers.ResourceManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.resource.entity.DigitalTwinEntityService;
@@ -39,10 +36,7 @@ import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import com.zb.kl.kldtskeleton.utils.tree.Nodes;
-import lombok.Getter;
-import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.util.CollectionUtils;
 
 import java.util.*;
@@ -65,7 +59,7 @@ import static com.zb.kl.kldtskeleton.utils.tree.CompleteTreeUtils.*;
                 modelId = "DigitalTwin", modelCode = "DigitalTwin", modelName = "对象", modelType = ModelType.DigitalTwin,
                 memberName = "组织包含某些实体", memberType = MemberType.Relation, relationshipType = RelationshipType.ASSOCIATION, sourceCode = "DT_organization", sourceType = OriginType.Builtin),
 })
-@KLDigitalTwin(id = "a2c8d521d473471ba2aece630b8e9845", name = "组织", code = "DT_organization", description = "组织孪生体")
+@KLDigitalTwin(id = "a2c8d521d473471ba2aece630b8e9845", name = "组织", code = "DT_organization", description = "组织本体")
 public class OrganizationModel extends DigitalTwin {
 
     private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
@@ -223,10 +217,10 @@ public class OrganizationModel extends DigitalTwin {
         List<Nodes> list = getDirectChildren(findFirstNode(nodes, node -> node.getCode().equals(entityCode)));
         JSONArray jsonArray = new JSONArray();
         List<FieldDefinition> fieldDefinitions = Lists.newArrayList();
-        fieldDefinitions.add(new FieldDefinition("id", "孪生体实体id", DataType.STRING));
-        fieldDefinitions.add(new FieldDefinition("parentId", "孪生体实体父级id", DataType.STRING));
-        fieldDefinitions.add(new FieldDefinition("name", "孪生体实体名称", DataType.STRING));
-        fieldDefinitions.add(new FieldDefinition("code", "孪生体实体编码", DataType.STRING));
+        fieldDefinitions.add(new FieldDefinition("id", "本体实体id", DataType.STRING));
+        fieldDefinitions.add(new FieldDefinition("parentId", "本体实体父级id", DataType.STRING));
+        fieldDefinitions.add(new FieldDefinition("name", "本体实体名称", DataType.STRING));
+        fieldDefinitions.add(new FieldDefinition("code", "本体实体编码", DataType.STRING));
         fieldDefinitions.add(new FieldDefinition("type", "分类", DataType.STRING));
         DataSchemaDefinition dataSchemaDefinition = new DataSchemaDefinition(fieldDefinitions);
         DataSet result = new DataSet(dataSchemaDefinition);
@@ -262,8 +256,8 @@ public class OrganizationModel extends DigitalTwin {
         return JSONObject.toJSONString(map);
     }
 
-    @KLServiceDefinition(code = "getSubEntities", name = "获取下位元素实体集合", description = "获取当前组织的下位元素实体（可选参数：孪生体code<默认不指定>、是否递归<默认不做递归>）")
-    @KLServiceResult(code = "result", name = "result", description = "获取当前组织的下位元素实体（可选参数：孪生体code<默认不指定>、是否递归<默认不做递归>）", dataType = "DATASET")
+    @KLServiceDefinition(code = "getSubEntities", name = "获取下位元素实体集合", description = "获取当前组织的下位元素实体（可选参数：本体code<默认不指定>、是否递归<默认不做递归>）")
+    @KLServiceResult(code = "result", name = "result", description = "获取当前组织的下位元素实体（可选参数：本体code<默认不指定>、是否递归<默认不做递归>）", dataType = "DATASET")
     public DataSet getSubEntities(
             @KLServiceParameter(code = "twinCode", name = "twinCode", description = "下位实体的本体编码", dataType = "STRING", extraInfos = {"isRequired:false"}) String twinCode,
             @KLServiceParameter(code = "recursive", name = "recursive", description = "是否递归(默认不做递归)", dataType = "BOOLEAN", extraInfos = {"isRequired:false", "defaultValue:false"}) Boolean recursive
@@ -308,10 +302,10 @@ public class OrganizationModel extends DigitalTwin {
         }
         List<DigitalTwinEntity> resultList = digitalTwinEntityMapper.selectList(queryWrapper);
         List<FieldDefinition> fieldDefinitions = Lists.newArrayList();
-        fieldDefinitions.add(new FieldDefinition("id", "孪生体实体id", DataType.STRING));
-        fieldDefinitions.add(new FieldDefinition("entityCode", "孪生体实体code", DataType.STRING));
-        fieldDefinitions.add(new FieldDefinition("entityName", "孪生体实体名称", DataType.STRING));
-        fieldDefinitions.add(new FieldDefinition("description", "孪生体实体描述", DataType.STRING));
+        fieldDefinitions.add(new FieldDefinition("id", "本体实体id", DataType.STRING));
+        fieldDefinitions.add(new FieldDefinition("entityCode", "本体实体code", DataType.STRING));
+        fieldDefinitions.add(new FieldDefinition("entityName", "本体实体名称", DataType.STRING));
+        fieldDefinitions.add(new FieldDefinition("description", "本体实体描述", DataType.STRING));
         fieldDefinitions.add(new FieldDefinition("organizationId", "组织id", DataType.STRING));
         DataSchemaDefinition dataSchemaDefinition = new DataSchemaDefinition(fieldDefinitions);
         DataSet result = new DataSet(dataSchemaDefinition);
