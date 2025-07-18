@@ -6,7 +6,6 @@ import cn.hutool.core.util.StrUtil;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Lists;
-import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
@@ -366,7 +365,8 @@ public class AspectModel extends BaseAspectModel implements IPropertyProvider, I
 
 //        initBuildInProperties();
 
-        AspectProperty property = getPropertyCollection().get(ThreadLocalUtil.getEntityCode()).get(getDigitalTwinPropertyName() + "#" + propertyName);
+        String key = getDigitalTwinPropertyName() + "#" + propertyName;
+        AspectProperty property = initAndGetPropertyCollection(key).get(ThreadLocalUtil.getEntityCode()).get(key);
         if (null == property) {
             throw new StatusCodeException(StatusCode.E_NOT_FOUND, "Property [" + propertyName + "] not found in AspectModel[" + getCode() + "]");
         }
@@ -469,7 +469,7 @@ public class AspectModel extends BaseAspectModel implements IPropertyProvider, I
             return;
         }
 
-        LinkedHashMap<String, AspectProperty> propertyLinkedHashMap = Maps.newLinkedHashMap();
+        LinkedHashMap<String, AspectProperty> propertyLinkedHashMap = options.option(ModelOption.propertyCollection).computeIfAbsent(ThreadLocalUtil.getEntityCode(),k -> new LinkedHashMap<>());
         for (Map.Entry<String, PropertyDefinition> entry : propertyDefinitions.entrySet()) {
             String newProp = entry.getKey();
             PropertyDefinition definition = entry.getValue();
@@ -502,14 +502,13 @@ public class AspectModel extends BaseAspectModel implements IPropertyProvider, I
 
             propertyLinkedHashMap.put(getDigitalTwinPropertyName() + "#" + newProp, prop);
         }
-
-        options.option(ModelOption.propertyCollection).put(ThreadLocalUtil.getEntityCode(), propertyLinkedHashMap);
     }
 
     private AspectProperty internalGetProperty(String propertyName) throws Exception {
 //        initBuildInProperties();
 
-        AspectProperty aspectProperty = getPropertyCollection().get(ThreadLocalUtil.getEntityCode()).get(getDigitalTwinPropertyName() + "#" + propertyName);
+        String key = getDigitalTwinPropertyName() + "#" + propertyName;
+        AspectProperty aspectProperty = initAndGetPropertyCollection(key).get(ThreadLocalUtil.getEntityCode()).get(key);
 
         if (!getPropertyDefinition(propertyName).getIsPersistent()) {
             return aspectProperty;
@@ -589,7 +588,8 @@ public class AspectModel extends BaseAspectModel implements IPropertyProvider, I
      */
     @Override
     public DataType getPropertyType(String propertyName) {
-        AspectProperty aspectProperty = getPropertyCollection().get(ThreadLocalUtil.getEntityCode()).get(getDigitalTwinPropertyName() + "#" + propertyName);
+        String key = getDigitalTwinPropertyName() + "#" + propertyName;
+        AspectProperty aspectProperty = initAndGetPropertyCollection(key).get(ThreadLocalUtil.getEntityCode()).get(key);
 
         return DataType.lookup(aspectProperty.getPropertyDefinition().getDataType());
     }

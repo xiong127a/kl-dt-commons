@@ -383,21 +383,23 @@ public abstract class BaseAspectModel extends BaseSkeleton implements IServicePr
         map.clear();
     }
 
-    protected Map<String, LinkedHashMap<String, AspectProperty>> getPropertyCollection() {
+    protected Map<String, LinkedHashMap<String, AspectProperty>> initAndGetPropertyCollection(String key) {
         Map<String, LinkedHashMap<String, AspectProperty>> option = options.option(ModelOption.propertyCollection);
         if (option.isEmpty()) {
             options.option(ModelOption.propertyCollection, option);
         }
 
-        if (null == option.get(ThreadLocalUtil.getEntityCode())) {
+        if (null == option.get(ThreadLocalUtil.getEntityCode()) || null == option.get(ThreadLocalUtil.getEntityCode()).get(key)) {
             initPropertyCollection();
         }
 
         return options.option(ModelOption.propertyCollection);
     }
 
-    protected void initPropertyCollection() {
+    protected Map<String, LinkedHashMap<String, AspectProperty>> getPropertyCollection() {
+        return options.option(ModelOption.propertyCollection);
     }
 
-    ;
+    protected void initPropertyCollection() {
+    }
 }
