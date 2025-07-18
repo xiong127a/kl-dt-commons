@@ -11,7 +11,8 @@ import com.zb.kl.kldtskeleton.managers.DataSchemaModelManager;
 public class DataSchemaModel extends AspectModel{
     @Override
     public void initializeEntity() {
-        initializeProperties();
+        // 创建实体时初始化属性，在ignite中缓存数据；并在内存中构建对象
+//        initializeProperties();
 
         try {
             DataSchemaModelManager.getInstance().createEntity(this);

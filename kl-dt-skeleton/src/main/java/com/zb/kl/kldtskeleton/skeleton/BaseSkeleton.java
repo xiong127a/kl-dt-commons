@@ -94,7 +94,7 @@ public abstract class BaseSkeleton implements AttrOptionDynamic {
     }
 
     /**
-     * todo 初始化对象，目前是设置对象的属性值
+     * 初始化目标属性、服务
      */
     public abstract void initializeEntity();
 

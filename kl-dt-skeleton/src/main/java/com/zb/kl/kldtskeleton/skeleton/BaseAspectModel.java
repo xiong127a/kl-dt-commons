@@ -1,6 +1,5 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
-import com.google.common.collect.Maps;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
@@ -123,7 +122,7 @@ public abstract class BaseAspectModel extends BaseSkeleton implements IServicePr
     }
 
     protected void initializeProperties() {
-       /* Map<String, PropertyDefinition> propertyDefinitions = getPropertyDefinitions();
+        /*Map<String, PropertyDefinition> propertyDefinitions = getPropertyDefinitions();
 
         if (null == propertyDefinitions || propertyDefinitions.isEmpty()) {
             return;
@@ -167,57 +166,39 @@ public abstract class BaseAspectModel extends BaseSkeleton implements IServicePr
             return;
         }
 
-        LinkedHashMap<String, AspectProperty> propertyLinkedHashMap = Maps.newLinkedHashMap();
-        String hashKey;
-        //初始化数字模型内置属性
-        for (PropertyDefinition propertyDefinition : propertyDefinitions.values()) {
-            String propName = propertyDefinition.getCode();
+        for (Map.Entry<String, PropertyDefinition> entry : propertyDefinitions.entrySet()) {
+            String newProp = entry.getKey();
 
-            AspectProperty prop = new AspectProperty(getCode(), propertyDefinition);
             // get the binding information for property
-            if (isInnerProperty(propName)) {
-                TimeValue tv;
-                switch (propName) {
+            String hashKey;
+            TimeValue tv;
+            if (isInnerProperty(newProp)) {
+                switch (newProp) {
                     case "code":
-                        tv = new TimeValue(null, new BasicString(getDigitalTwin().getCode()));
+                        tv = new TimeValue(null, new BasicString(getCode()));
                         break;
                     case "name":
-                        tv = new TimeValue(null, new BasicString(getDigitalTwin().getName()));
+                        tv = new TimeValue(null, new BasicString(getName()));
                         break;
                     case DESCRIPTION:
-                        tv = new TimeValue(null, new BasicString(getDigitalTwin().getDescription()));
+                        tv = new TimeValue(null, new BasicString(getDescription()));
                         break;
                     default:
                         continue;
                 }
-
-                // inner property's value only saved in memory, and will save to RDB in batch for performance
-                prop.setTimeValue(tv);
-
-                hashKey = propName;
-            } else if (propertyDefinition.getIsEntityKey()) {
-                hashKey = getDigitalTwinPropertyName() + "_" + propName;
-
-                TimeValue tv = new TimeValue(null, new BasicString(ThreadLocalUtil.getEntityDataId()));
-                prop.setTimeValue(tv);
+                hashKey = newProp;
             } else {
-                hashKey = getDigitalTwinPropertyName() + "_" + propName;
+                hashKey = getDigitalTwinPropertyName() + "_" + newProp;
+
+                tv = new TimeValue(null, new BasicString(ThreadLocalUtil.getEntityCode()));
             }
 
-            // 属性在内存中初始化
-            propertyLinkedHashMap.put(getDigitalTwinPropertyName() + "#" + propName, prop);
-
-            if (null != prop.getTimeValue() && null != prop.getTimeValue().getValue() && null == getIgniteCacheAble().getHashValue(getEntityDataKey(), hashKey)) {
-                // 属性为内置或者主键时，将值存放到ignite中
-                getIgniteCacheAble().addHashValue(getEntityDataKey(), hashKey, prop.getTimeValue().serialize());
-            }
+            getIgniteCacheAble().addHashValue(getEntityDataKey(), hashKey, tv.serialize());
         }
-
-        getPropertyCollection().put(ThreadLocalUtil.getEntityCode(), propertyLinkedHashMap);
     }
 
     private String getEntityDataKey() {
-        return Constant.DIGITAL_TWIN_ENTITY_PRE + ThreadLocalUtil.getAbilityCode() + ":" + getDigitalTwin().getCode() + ":" + ThreadLocalUtil.getEntityDataId();
+        return Constant.DIGITAL_TWIN_ENTITY_PRE + getDigitalTwin().getAbilityCode() + ":" + getDigitalTwin().getCode() + ":" + ThreadLocalUtil.getEntityDataId();
     }
 
     protected void initializeServiceHandlers() {
@@ -403,6 +384,20 @@ public abstract class BaseAspectModel extends BaseSkeleton implements IServicePr
     }
 
     protected Map<String, LinkedHashMap<String, AspectProperty>> getPropertyCollection() {
+        Map<String, LinkedHashMap<String, AspectProperty>> option = options.option(ModelOption.propertyCollection);
+        if (option.isEmpty()) {
+            options.option(ModelOption.propertyCollection, option);
+        }
+
+        if (null == option.get(ThreadLocalUtil.getEntityCode())) {
+            initPropertyCollection();
+        }
+
         return options.option(ModelOption.propertyCollection);
     }
+
+    protected void initPropertyCollection() {
+    }
+
+    ;
 }

@@ -18,7 +18,7 @@ public enum DigitalTwinStatus {
      * 孪生体状态
      */
     INITIALIZE_ENTITY(1, "Initialize(Entity)", "初始化Entity,用于初始化孪生体初始化所需的一切"),
-    INITIALIZE(2, "Initialize", "初始化Digital,其主要功能用于构造Digital的initial状态"),
+    INITIALIZE(2, "Initialize", "初始化状态"),
     START(3, "Start", "Start状态,可以提供服务"),
     DISABLE(4, "Disable", "不可用状态"),
     STOP(5, "Stop", "Digital已经收到stop请求。所有的后端处理进程将被终结");

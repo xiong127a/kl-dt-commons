@@ -87,9 +87,6 @@ public class EventRouter implements Serializable {
         log.warn("EventRouter shutdown completed !");
     }
 
-
-    //TODO: 后续需要根据事件触发者、订阅者
-
     /**
      *
      * @param triggerCode 触发者孪生体/数据源code

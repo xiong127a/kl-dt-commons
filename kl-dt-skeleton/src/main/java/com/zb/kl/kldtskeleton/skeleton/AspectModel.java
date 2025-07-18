@@ -6,6 +6,7 @@ import cn.hutool.core.util.StrUtil;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
@@ -39,6 +40,7 @@ import com.zb.kl.kldtskeleton.parser.managers.InternalDigitalSystemManager;
 import com.zb.kl.kldtskeleton.service.IEventObserver;
 import com.zb.kl.kldtskeleton.service.IEventProvider;
 import com.zb.kl.kldtskeleton.service.IPropertyProvider;
+import com.zb.kl.kldtskeleton.skeleton.option.ModelOption;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
@@ -151,7 +153,8 @@ public class AspectModel extends BaseAspectModel implements IPropertyProvider, I
      */
     @Override
     public void initializeEntity() {
-        initializeProperties();
+        // 创建实体时初始化属性，在ignite中缓存数据；并在内存中构建对象
+//        initializeProperties();
 
         initializeServiceHandlers();
     }
@@ -372,7 +375,7 @@ public class AspectModel extends BaseAspectModel implements IPropertyProvider, I
 
         internalSetProperty(property, propertyValue, utcMillis);
 
-        if ((definition.getIsLogged() || getDigitalTwin().getPropertyDefinition(getDigitalTwinPropertyName()).getIsLogged())) {
+        if (definition.getIsLogged() || getDigitalTwin().getPropertyDefinition(getDigitalTwinPropertyName()).getIsLogged()) {
             try {
                 tsdbPersistence.save(TSDBSaveDto.builder()
                         .abilityCode(ThreadLocalUtil.getAbilityCode())
@@ -405,28 +408,28 @@ public class AspectModel extends BaseAspectModel implements IPropertyProvider, I
             return;
         }
 
-        String definitionNames = propertyDefinitions.keySet().stream().map(propertyName -> getDigitalTwinPropertyName() + "#" + propertyName).collect(Collectors.joining("&"));
-        String aspectNames = propertyLinkedHashMap.keySet().stream().map(propertyName -> getDigitalTwinPropertyName() + "#" + propertyName).collect(Collectors.joining("&"));
+        for (Map.Entry<String, PropertyDefinition> entry : propertyDefinitions.entrySet()) {
 
-        if (!definitionNames.equals(aspectNames)) {
-            String hashKey;
-            //初始化数字模型内置属性
-            for (PropertyDefinition propertyDefinition : propertyDefinitions.values()) {
-                String propName = propertyDefinition.getCode();
+            String newProp = entry.getKey();
+            PropertyDefinition definition = entry.getValue();
 
-                AspectProperty prop = new AspectProperty(getCode(), propertyDefinition);
+            boolean contains = propertyLinkedHashMap.keySet().stream().map(propertyName -> getDigitalTwinPropertyName() + "#" + propertyName).toList().contains(newProp);
+            if (!contains) {
+                // 有新属性出现时，初始化新属性
+                AspectProperty prop = new AspectProperty(getCode(), definition);
                 // get the binding information for property
-                if (isInnerProperty(propName)) {
-                    TimeValue tv;
-                    switch (propName) {
+                String hashKey;
+                TimeValue tv = null;
+                if (isInnerProperty(newProp)) {
+                    switch (newProp) {
                         case "code":
-                            tv = new TimeValue(null, new BasicString(getDigitalTwin().getCode()));
+                            tv = new TimeValue(null, new BasicString(getCode()));
                             break;
                         case "name":
-                            tv = new TimeValue(null, new BasicString(getDigitalTwin().getName()));
+                            tv = new TimeValue(null, new BasicString(getName()));
                             break;
                         case DESCRIPTION:
-                            tv = new TimeValue(null, new BasicString(getDigitalTwin().getDescription()));
+                            tv = new TimeValue(null, new BasicString(getDescription()));
                             break;
                         default:
                             continue;
@@ -435,26 +438,73 @@ public class AspectModel extends BaseAspectModel implements IPropertyProvider, I
                     // inner property's value only saved in memory, and will save to RDB in batch for performance
                     prop.setTimeValue(tv);
 
-                    hashKey = propName;
-                } else if (propertyDefinition.getIsEntityKey()) {
-                    hashKey = getDigitalTwinPropertyName() + "_" + propName;
+                    hashKey = newProp;
+                } else if (definition.getIsEntityKey()) {
+                    hashKey = getDigitalTwinPropertyName() + "_" + newProp;
 
-                    TimeValue tv = new TimeValue(null, new BasicString(ThreadLocalUtil.getEntityDataId()));
+                    tv = new TimeValue(null, new BasicString(ThreadLocalUtil.getEntityCode()));
                     prop.setTimeValue(tv);
                 } else {
-                    hashKey = getDigitalTwinPropertyName() + "_" + propName;
+                    hashKey = getDigitalTwinPropertyName() + "_" + newProp;
                 }
 
                 // 属性在内存中初始化
-                propertyLinkedHashMap.put(getDigitalTwinPropertyName() + "#" + propName, prop);
+                propertyLinkedHashMap.put(getDigitalTwinPropertyName() + "#" + newProp, prop);
 
-                if (null != prop.getTimeValue() && null != prop.getTimeValue().getValue() && null == getIgniteCacheAble().getHashValue(getEntityDataKey(), hashKey)) {
-                    // 属性为内置或者主键时，将值存放到ignite中
-                    getIgniteCacheAble().addHashValue(getEntityDataKey(), hashKey, prop.getTimeValue().serialize());
+                if (null != tv) {
+                    getIgniteCacheAble().addHashValue(getEntityDataKey(), hashKey, tv.serialize());
                 }
             }
         }
     }*/
+
+    /**
+     * 属性在内存中初始化
+     */
+    @Override
+    protected void initPropertyCollection() {
+        Map<String, PropertyDefinition> propertyDefinitions = getPropertyDefinitions();
+        if (null == propertyDefinitions) {
+            LOG.error("孪生体[孪生体编码={}]属性[属性编码={}]关联的数字模型字段值为空。", ThreadLocalUtil.getTwinCode(), getDigitalTwinPropertyName());
+            return;
+        }
+
+        LinkedHashMap<String, AspectProperty> propertyLinkedHashMap = Maps.newLinkedHashMap();
+        for (Map.Entry<String, PropertyDefinition> entry : propertyDefinitions.entrySet()) {
+            String newProp = entry.getKey();
+            PropertyDefinition definition = entry.getValue();
+
+            // 内存中初始化属性
+            AspectProperty prop = new AspectProperty(getCode(), definition);
+            // get the binding information for property
+            TimeValue tv;
+            if (isInnerProperty(newProp)) {
+                switch (newProp) {
+                    case "code":
+                        tv = new TimeValue(null, new BasicString(getCode()));
+                        break;
+                    case "name":
+                        tv = new TimeValue(null, new BasicString(getName()));
+                        break;
+                    case DESCRIPTION:
+                        tv = new TimeValue(null, new BasicString(getDescription()));
+                        break;
+                    default:
+                        continue;
+                }
+
+                // inner property's value only saved in memory, and will save to RDB in batch for performance
+                prop.setTimeValue(tv);
+            } else {
+                tv = new TimeValue(null, new BasicString(ThreadLocalUtil.getEntityCode()));
+                prop.setTimeValue(tv);
+            }
+
+            propertyLinkedHashMap.put(getDigitalTwinPropertyName() + "#" + newProp, prop);
+        }
+
+        options.option(ModelOption.propertyCollection).put(ThreadLocalUtil.getEntityCode(), propertyLinkedHashMap);
+    }
 
     private AspectProperty internalGetProperty(String propertyName) throws Exception {
 //        initBuildInProperties();
@@ -523,8 +573,6 @@ public class AspectModel extends BaseAspectModel implements IPropertyProvider, I
         if (INNER_PROPERTIES.contains(propertyName)) {
             return true;
         }
-
-        //return igniteCacheAble.hasHashKey(getEntityDataKey(), digitalTwinPropertyName + "_" + propertyName);
 
         if (null == getPropertyDefinitions() || getPropertyDefinitions().isEmpty()) {
             return false;

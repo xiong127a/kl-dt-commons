@@ -657,8 +657,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         // 事件定义
         entity.option(DigitalTwinOption.EVENT_DEFINITION_MAP, entity.setEventDefinitionMap(document.getEvents()));
 
-        String hostAddress = NetUtil.getFirstNonLoopbackAddress(true, false);
-        entity.setHostAddress(hostAddress);
+        entity.setHostAddress(LOCAL_HOST_IPV4);
 
         return entity;
     }
@@ -1148,7 +1147,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     IServiceHandler eventHandler = createEventHandler(subscript, null, clazz, objectMapper);
                     SubscriptionDefinition.Trigger trigger = subscript.getTrigger();
 
-                    //TODO:
                     String topic = eventRouter.generateTopic(trigger.getTriggerCode(), subscript.getEventCode());
 
                     //在一个孪生体中，一个订阅者对应一个处理器
@@ -1862,15 +1860,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         if (null != propertyBindingDefinitionMap && !propertyBindingDefinitionMap.isEmpty()) {
             propertyBindingDefinitionMap.forEach((propertyCode, bindingDocument) -> {
                 try {
-                    String id;
+                    String id = null;
                     if (bindingDocument.getAspectId() != null) {
                         id = bindingDocument.getAspectId();
                     } else if (bindingDocument.getDataSchemaId() != null) {
                         id = bindingDocument.getDataSchemaId();
                     } else if (bindingDocument.getDataTableId() != null) {
                         id = bindingDocument.getDataTableId();
-                    } else {
-                        id = null;
                     }
 
                     if (null == id) {
@@ -1879,7 +1875,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     }
                     BaseModelDefinition aspectDefinition = getAspectDefinitionMap(id);
                     if (null == aspectDefinition) {
-                        log.warn("无法找到孪生体[{}]属性[{}]绑定的模型定义}", getCode(), id);
+                        log.warn("无法找到孪生体[{}]属性[{}]绑定的模型定义", getCode(), id);
                         return;
                     }
                     if (bindingDocument.getDataTableId() != null) {
@@ -2918,15 +2914,16 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 .build();
 
         try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
-            /*if (propertyCollection != null && !propertyCollection.isEmpty()) {
+            if (propertyCollection != null && !propertyCollection.isEmpty()) {
                 Set<Map.Entry<String, DigitalTwinProperty>> entries = propertyCollection.entrySet();
                 for (Map.Entry<String, DigitalTwinProperty> entry : entries) {
                     DigitalTwinProperty twinProperty = entry.getValue();
                     if (!AspectType.DATA_TABLE.getName().equals(twinProperty.getAspectModel().getCategory())) {
-                        ((AspectModel) twinProperty.getAspectModel()).initBuildInProperties();
+//                        ((AspectModel) twinProperty.getAspectModel()).initBuildInProperties();
+                        twinProperty.getAspectModel().initializeProperties();
                     }
                 }
-            }*/
+            }
 
             StringBuilder lineagesPathBuilder = new StringBuilder();
             List<String> lineages = getTwinningDefinition().getEntityReferences().getLineages();
@@ -4256,7 +4253,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     public void deleteTableByEntityCode(String abilityCode, String entityCode) {
-        if(propName2AspectCollection == null || propName2AspectCollection.isEmpty()){
+        if (propName2AspectCollection == null || propName2AspectCollection.isEmpty()) {
             return;
         }
         for (Map.Entry<String, BaseAspectModel> aspectModelEntry : propName2AspectCollection.entrySet()) {

@@ -76,8 +76,10 @@ public class FieldDefinition extends BaseObject implements Cloneable {
         if (jsonObj.has("name")) {
             field.setName(jsonObj.getString("name").trim());
         }
+        if (jsonObj.has("dataType")) {
+            field.setDataType(jsonObj.getString("dataType"));
+        }
         field.setDescription(jsonObj.optString("description", ""));
-        field.setDataType(jsonObj.getString("dataType"));
         field.setOrder(jsonObj.optInt("ordinal", 0));
 
         JSONObject jsonExtraInfos = jsonObj.optJSONObject("extraInfos");

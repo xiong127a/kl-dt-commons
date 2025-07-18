@@ -69,7 +69,8 @@ public class DataTableModel extends BaseAspectModel {
 
     @Override
     public void initializeEntity() {
-        initializeProperties();
+        // 创建实体时初始化属性，在ignite中缓存数据；并在内存中构建对象
+//        initializeProperties();
         initializeServiceHandlers();
         try{
             createTable();
