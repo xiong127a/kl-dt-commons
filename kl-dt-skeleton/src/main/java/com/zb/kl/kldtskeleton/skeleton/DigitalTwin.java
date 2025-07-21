@@ -529,8 +529,13 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return resultArr;
     }
 
+    @KLServiceDefinition(code = "listTools", name = "查询工具列表", description = "查询工具列表", category = CategoryType.MCP)
+    @KLServiceResult(code = "result", name = "result", description = "true", dataType = "LIST_TOOLS_RESULT")
     @Override
-    public McpSchema.ListToolsResult listTools(String entityCode, String userId) {
+    public McpSchema.ListToolsResult listTools(
+            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
+            @KLServiceParameter(code = "userId", name = "userId", dataType = "STRING") String userId
+    ) {
         Map<String, ServiceDefinition> serviceDefMap = this.getServiceDefinitionMap();
         List<McpSchema.Tool> tools = new ArrayList<>();
         for (ServiceDefinition serviceDefinition : serviceDefMap.values()) {
@@ -591,8 +596,14 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         return new McpSchema.JsonSchema(type, properties, required, additionalProperties);
     }
 
+    @KLServiceDefinition(code = "executeTool", name = "执行工具", description = "执行工具", category = CategoryType.MCP)
+    @KLServiceResult(code = "result", name = "工具执行结果", description = "工具执行结果", dataType = "CALL_TOOL_RESULT")
     @Override
-    public McpSchema.CallToolResult executeTool(String entityCode, String toolCode, Map<String, Object> params) throws Exception {
+    public McpSchema.CallToolResult executeTool(
+            @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
+            @KLServiceParameter(code = "toolCode", name = "toolCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String toolCode,
+            @KLServiceParameter(code = "params", name = "params", dataType = "MAP") Map<String, Object> params
+    ) throws Exception {
         KVCollection kvCollection = new KVCollection();
         for (String key : params.keySet()) {
             Object o = params.get(key);

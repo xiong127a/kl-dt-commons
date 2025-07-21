@@ -250,8 +250,6 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         return resultArr;
     }
 
-    @KLServiceDefinition(code = "listTools", name = "查询工具列表", description = "查询工具列表", category = CategoryType.MCP)
-    @KLServiceResult(code = "result", name = "result", description = "true", dataType = "LIST_TOOLS_RESULT")
     @Override
     public McpSchema.ListToolsResult listTools(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
@@ -317,8 +315,6 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         }
     }
 
-    @KLServiceDefinition(code = "executeTool", name = "执行工具", description = "执行工具", category = CategoryType.MCP)
-    @KLServiceResult(code = "result", name = "工具执行结果", description = "工具执行结果", dataType = "CALL_TOOL_RESULT")
     @Override
     public McpSchema.CallToolResult executeTool(
             @KLServiceParameter(code = "entityCode", name = "entityCode", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
