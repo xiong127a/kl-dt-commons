@@ -360,6 +360,7 @@ public class PlanExecuteAgent extends ToolAgent {
         String functionId;
         Function function;
         int index = 1;
+        boolean alreadyPrint = false;
         for (Message copyMessage : BeanUtil.copyToList(qaSingle.getMessages(), Message.class)) {
             if ("user".equals(copyMessage.getRole())) {
                 continue;
@@ -372,7 +373,10 @@ public class PlanExecuteAgent extends ToolAgent {
             functionId = function.getName();// 102
             functionIdList.add(functionId);
 
-            eventSink.tryEmitNext("AIAgent的任务规化，需要进行如下操作：");
+            if (!alreadyPrint){
+                eventSink.tryEmitNext("AIAgent的任务规化，需要进行如下操作：");
+                alreadyPrint = true;
+            }
             Map<String, Object> softwareMap = softwareNodeMap.get(sessionId).get(functionId);
             eventSink.tryEmitNext("在" + softwareMap.get("softwareName"));
 
