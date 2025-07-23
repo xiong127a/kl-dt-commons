@@ -4,20 +4,19 @@ import cn.hutool.core.util.StrUtil;
 import com.zb.kl.kldtcommons.utils.InstallationUtil;
 import com.zb.kl.kldtmetadata.metadata.*;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
+import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.ModelType;
 import com.zb.kl.kldtmetadata.types.OriginType;
+import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
+import com.zb.kl.kldtmetadata.types.collections.ExtraInfoCollection;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.ignite.internal.util.typedef.internal.D;
 import org.reflections.Reflections;
 import org.springframework.core.annotation.AnnotationUtils;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 
 @Slf4j
 @Component
@@ -131,6 +130,17 @@ public class InternalTwinningParser extends AnnotationParser<DigitalTwin, Twinni
                 fieldDefinition.setDescription(item.description());
                 fieldDefinition.setDataType(item.dataType());
                 fieldDefinition.setOrder(item.ordinal());
+                try {
+                    ExtraInfoCollection extraInfoCollection = ExtraInfoCollection.fromArray(item.extraInfos(), DataType.lookup(fieldDefinition.getDataType()));
+                    Map<String, Object> extraInfos = new HashMap<>();
+                    for (String key : extraInfoCollection.keySet()) {
+                        IBasicType iBasicType = extraInfoCollection.get(key);
+                        extraInfos.put(key, iBasicType.getValue());
+                    }
+                    fieldDefinition.setExtraInfos(extraInfos);
+                } catch (Exception e) {
+                    log.error("配置项参数的扩展信息错误！ -> " + e.getMessage());
+                }
                 fields.add(fieldDefinition);
             }
             document.setItems(fields);

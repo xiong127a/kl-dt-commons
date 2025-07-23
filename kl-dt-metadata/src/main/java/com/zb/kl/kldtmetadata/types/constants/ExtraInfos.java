@@ -45,6 +45,7 @@ public final class ExtraInfos {
     public static final String EXTRA_INFO_TAGTYPE = "tagType";
     public static final String EXTRA_INFO_ISPRIMARYKEY = "isPrimaryKey";
     public static final String EXTRA_INFO_ISREQUIRED = "isRequired";
+    public static final String EXTRA_INFO_CONFTYPE = "confType";
     public static final String EXTRA_INFO_ISENTITYDATASCHEMA = "isEntityDataSchema";
     public static final String EXTRA_INFO_ISPRIVATE = "isPrivate";
     public static final String EXTRA_INFO_ISSTREAMENTRY = "isStreamEntry";
@@ -132,6 +133,7 @@ public final class ExtraInfos {
         ALL_EXTRA_INFOS.put(EXTRA_INFO_MININCLUSIVE, DataType.BOOLEAN);
         ALL_EXTRA_INFOS.put(EXTRA_INFO_MAXLENGTH, DataType.INT);
         ALL_EXTRA_INFOS.put(EXTRA_INFO_DEFAULTVALUE, DataType.STRING);
+        ALL_EXTRA_INFOS.put(EXTRA_INFO_CONFTYPE, DataType.STRING);
         ALL_EXTRA_INFOS.put(EXTRA_INFO_UNITS, DataType.STRING);
         ALL_EXTRA_INFOS.put(EXTRA_INFO_CACHETIME, DataType.DOUBLE);
         ALL_EXTRA_INFOS.put(EXTRA_INFO_PATTERN, DataType.STRING);

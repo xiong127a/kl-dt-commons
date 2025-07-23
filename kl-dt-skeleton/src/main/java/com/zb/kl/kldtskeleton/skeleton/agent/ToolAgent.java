@@ -36,7 +36,7 @@ import java.util.*;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @KLConfigurationTables(definitions = {
         @KLConfigurationTable(code = "toolList", name = "工具集合", description = "当前智能体可用的工具集合", hidden = false, multiRow = false, order = 1, items = {
-                @KLFieldDefinition(code = "toolCodeArray", name = "工具编码集合", dataType = "JSON", description = "当前智能体可用的工具编码集合", ordinal = 1)
+                @KLFieldDefinition(code = "toolCodeArray", name = "工具编码集合", dataType = "JSON", description = "当前智能体可用的工具编码集合", ordinal = 1, extraInfos = {"confType:AGENT_TOOLS", "isRequired:true"})
         }),
         @KLConfigurationTable(code = "reAct", name = "reAct配置", description = "reAct配置", order = 3, items = {
                 @KLFieldDefinition(code = "maxSteps", name = "反思最大执行次数", dataType = "STRING", description = "反思最大执行次数", ordinal = 2),
