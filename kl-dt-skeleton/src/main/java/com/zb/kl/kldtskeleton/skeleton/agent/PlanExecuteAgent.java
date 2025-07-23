@@ -482,7 +482,7 @@ public class PlanExecuteAgent extends ToolAgent {
         log.info("生成调用山哥工具参数（补充完参数）{}", DigitalTwin.objectMapper.writeValueAsString(maps));
         APIResponse<JSONObject> jsonObjectAPIResponse = magicAgentUserToolsService.executePlan(DigitalTwin.objectMapper.writeValueAsString(maps));
         if (ResponseCode.SUCCESS.getCode().equals(jsonObjectAPIResponse.getCode())) {
-            planExecuteAgentResult.setOutput(jsonObjectAPIResponse.getData().toString());
+            planExecuteAgentResult.setOutput("执行成功");
         } else {
             planExecuteAgentResult.setOutput(jsonObjectAPIResponse.getMessage());
         }
