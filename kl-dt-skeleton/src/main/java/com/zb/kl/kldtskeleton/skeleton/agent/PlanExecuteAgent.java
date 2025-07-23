@@ -689,6 +689,7 @@ public class PlanExecuteAgent extends ToolAgent {
          * }
          * """
          */
+        String entityName = digitalTwinEntityMapper.queryEntityByCode(softwareEntityCode).getEntityName();
         PlanExecuteFunction.FunctionDTO.ParametersDTO parametersDTO = new PlanExecuteFunction.FunctionDTO.ParametersDTO();
         Map<String, Object> properties = new HashMap<>();
         parametersDTO.setProperties(properties);
@@ -697,7 +698,7 @@ public class PlanExecuteAgent extends ToolAgent {
 
         PlanExecuteFunction.FunctionDTO functionDTO = new PlanExecuteFunction.FunctionDTO();
         functionDTO.setParameters(parametersDTO);
-        functionDTO.setName(functionId);
+        functionDTO.setName(entityName);
         functionDTO.setDescription(nodeDescribe);
 
         PlanExecuteFunction toolCodeDTO = new PlanExecuteFunction();
@@ -707,7 +708,7 @@ public class PlanExecuteAgent extends ToolAgent {
         functionParameterMap.computeIfAbsent(sessionId, k -> new HashMap<>()).computeIfAbsent(functionId, k -> new HashMap<>());
         nodeParameterMap.computeIfAbsent(sessionId, k -> new HashMap<>()).computeIfAbsent(functionId, k -> new ArrayList<>());
         Map<String, Object> sortwareMap = softwareNodeMap.computeIfAbsent(sessionId, k -> new HashMap<>()).computeIfAbsent(functionId, k -> new HashMap<>());
-        sortwareMap.put("softwareName", digitalTwinEntityMapper.queryEntityByCode(softwareEntityCode).getEntityName());
+        sortwareMap.put("softwareName", entityName);
         sortwareMap.put("operation", Lists.newArrayList(funTreeJson.getString("ATTR_NAME")));
 
         if (null == funParamJsonArray || funParamJsonArray.isEmpty()) {
