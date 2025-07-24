@@ -112,7 +112,7 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
             //调用山哥工具保存录制结果
             String method = "saveRecord";
             //jsonParam格式：{"userId":"222","category":"组合场景","name":"测试_0514","description":"测试_0514"}
-            APIResponse<org.json.JSONObject> invokeMagicDeskResponse = magicAgentUserToolsService.invokeMagicDesk(method, jsonParam);
+            APIResponse<org.json.JSONObject> invokeMagicDeskResponse = magicAgentUserToolsService.invokeMagicDesk(method, jsonParam, null);
             if (invokeMagicDeskResponse.getCode() != APIResponse.success().getCode()){
                 return APIResponse.failure(-1, "调用MagicAgent保存工具失败");
             }
@@ -422,7 +422,7 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
                     description = "{\"action\":\"key\",\"name\":\"输入SQL\",\"par\":\"input\",\"val\":\"SELECT * from m_dict\",\"dsc\":\"输入要执行的SQL\",\"timestamp\":\"2025-03-29T02:11:05.407Z\"}")
             org.json.JSONObject jsonParam) {
         log.info("Software.invokeMagicDesk的请求参数为:method={},jsonParam={}", method, jsonParam);
-        APIResponse<org.json.JSONObject> jsonObjectAPIResponse = magicAgentUserToolsService.invokeMagicDesk(method, jsonParam);
+        APIResponse<org.json.JSONObject> jsonObjectAPIResponse = magicAgentUserToolsService.invokeMagicDesk(method, jsonParam, "plan");
         return jsonObjectAPIResponse;
     }
 

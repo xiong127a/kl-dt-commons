@@ -175,12 +175,14 @@ public class MagicAgentUserToolsServiceImpl extends ServiceImpl<MagicAgentUserTo
      *
      * @param method
      * @param request
+     * @param agentType 智能体类型: “run”-执行智能体;“plan”-规划智能体
+     *                  因为执行智能体录制时能标记参数,规划智能体生成功能树录制时是自动识别参数,所以录制要区分开，默认为plan
      * @return
      */
     @Override
-    public APIResponse<JSONObject> invokeMagicDesk(String method, JSONObject request) {
+    public APIResponse<JSONObject> invokeMagicDesk(String method, JSONObject request, String agentType) {
         Map<String, String> methodUrls = Map.of(
-            "startRecord", "http://localhost:5000/api/record/0", //开始录制
+            "startRecord", "http://localhost:5000/api/record/" + (agentType != null ? agentType + "/0" : "plan/0"), //开始录制
             "pauseRecord", "http://localhost:5000/api/pauserecord", //暂停录制
             "setParm", "http://localhost:5000/api/setparm", //设置参数
             "recoveryRecord", "http://localhost:5000/api/recoveryrecord", //恢复录制
