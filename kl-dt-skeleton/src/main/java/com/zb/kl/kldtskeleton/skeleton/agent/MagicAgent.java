@@ -210,7 +210,7 @@ public class MagicAgent extends ToolAgent implements IMagicDeskServiceProvider {
                     description = "{\"action\":\"key\",\"name\":\"输入SQL\",\"par\":\"input\",\"val\":\"SELECT * from m_dict\",\"dsc\":\"输入要执行的SQL\",\"timestamp\":\"2025-03-29T02:11:05.407Z\"}")
             JSONObject jsonParam) {
         log.info("MagicAgent.invokeMagicDesk的请求参数为:method={},jsonParam={}", method, jsonParam);
-        APIResponse<JSONObject> jsonObjectAPIResponse = magicAgentUserToolsService.invokeMagicDesk(method, jsonParam);
+        APIResponse<JSONObject> jsonObjectAPIResponse = magicAgentUserToolsService.invokeMagicDesk(method, jsonParam, "run");
         return jsonObjectAPIResponse;
     }
 
