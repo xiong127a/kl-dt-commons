@@ -126,7 +126,12 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
             return result;
         }
 
-        return jsonObject.getJSONArray("mcp");
+        JSONArray mcp = jsonObject.getJSONArray("mcp");
+        if (mcp.isEmpty()){
+            return null;
+        }
+
+        return mcp;
     }
 
     @KLServiceDefinition(code = "cancelTask", name = "取消任务", description = "取消任务", category = CategoryType.AGENT)
