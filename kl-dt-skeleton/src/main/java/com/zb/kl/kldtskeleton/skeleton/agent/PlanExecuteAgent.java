@@ -246,7 +246,7 @@ public class PlanExecuteAgent extends ToolAgent {
     }
 
     @Override
-    public boolean act(QASingle qaSingle, Sinks.Many<String> eventSink, ToolAgent toolAgent, String sessionId) throws Exception {
+    public boolean act(QASingle qaSingle, Sinks.Many<String> eventSink, ToolAgent toolAgent, String sessionId, ToolValidator validator) throws Exception {
         // 根据记忆判断规划迭代是否生成了工具调用信息
         if ("stop".equals(ThreadLocalUtil.getExtraInfo("finish_reason"))) {
             log.info("大模型建议停止，取记忆中最后一条数据作为结果返回");

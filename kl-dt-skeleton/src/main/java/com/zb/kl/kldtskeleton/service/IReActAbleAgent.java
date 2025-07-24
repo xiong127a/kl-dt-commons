@@ -22,9 +22,11 @@ import com.zb.kl.kldtskeleton.managers.AiToolsManager;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.mapper.MagicAgentUserToolsMapper;
 import com.zb.kl.kldtskeleton.skeleton.agent.ToolAgent;
+import com.zb.kl.kldtskeleton.skeleton.agent.ToolValidator;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import io.modelcontextprotocol.spec.McpSchema;
+import org.everit.json.schema.ValidationException;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.slf4j.Logger;
@@ -49,7 +51,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
     int duplicate_threshold = 2;
 
     default boolean think(String task, List<QASingle> copyQASingles, JSONObject settingInfo, String userId,
-                          QASingle qaSingle, Sinks.Many<String> eventSink, ToolAgent toolAgent, String sessionId) {
+                          QASingle qaSingle, Sinks.Many<String> eventSink, ToolAgent toolAgent, String sessionId, List<Map<String, Object>> toolsList) {
         String llmCode = settingInfo.getJSONArray("datasource").getJSONObject(0).getString("vllmDatasource");
         DigitalSystem<?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
         if (llmDigitalSystem == null) {
@@ -71,22 +73,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
         try {
             KVCollection params = new KVCollection();
             params.setStringValue("content", JSON.toJSONString(allMessages));
-            /*
-             * 生成大模型function call的tools定义
-             *
-             * toolCodesMap:工具code,结构为：
-             * {
-             * 	"internalTools":["123", "6456"],//内置工具code集合
-             * 	"customTools":["gfdsgger5435", "5435435435bfggsg"]//自定义工具code集合
-             *    }
-             */
-            List<Map<String, Object>> toolsList;
-            try {
-                toolsList = generateFunctionCallTools(task, settingInfo, userId, toolAgent, sessionId);
-            } catch (Exception e) {
-                if (null != eventSink) eventSink.tryEmitNext(e.getMessage());
-                return false;
-            }
+
             if (toolsList != null && !toolsList.isEmpty()) {
                 params.setStringValue("tools", objectMapper.writeValueAsString(toolsList));
             }
@@ -191,7 +178,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
         return true;
     }
 
-    default boolean act(QASingle qaSingle, Sinks.Many<String> eventSink, ToolAgent toolAgent, String sessionId) throws Exception {
+    default boolean act(QASingle qaSingle, Sinks.Many<String> eventSink, ToolAgent toolAgent, String sessionId, ToolValidator validator) throws Exception {
         // 根据记忆判断规划迭代是否生成了工具调用信息
         if ("stop".equals(ThreadLocalUtil.getExtraInfo("finish_reason"))) {
             log.info("大模型建议停止，取记忆中最后一条数据作为结果返回");
@@ -247,13 +234,21 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
                 return true;
             }
 
+            try {
+                validator.validate(functionName, new JSONObject(function.getArguments()));
+            } catch (ValidationException e) {
+                qaSingle.addMessage(new Message().setRole("assistant")
+                        .setContent("参数验证错误: " + e.getMessage()));
+                return true;
+            }
+
             ToolResult<?> toolResult = executeTool(functionName, function.getArguments(), outName, eventSink);
 
             String formatResult = toolResult.formatResult();
             if (null != eventSink) {
                 eventSink.tryEmitNext("* `" + outName + "执行完成`" + formatResult);
             }
-            if ("terminate".equals(outName)) {
+            if ("terminate".equals(outName) || "userCall".equals(outName)) {
                 toolAgent.setAgentState(AgentState.FINISHED);
                 toolAgent.buildAndReturn(qaSingle, eventSink,formatResult);
             }
@@ -270,13 +265,40 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
         if (null != nextStepPrompt) {
             qa.addMessage(nextStepPrompt);
         }
-        if (!think(task, requestMemoryList, settingInfo, userId, qa, sink, toolAgent, sessionId)) {
+
+        /*
+         * 生成大模型function call的tools定义
+         *
+         * toolCodesMap:工具code,结构为：
+         * {
+         * 	"internalTools":["123", "6456"],//内置工具code集合
+         * 	"customTools":["gfdsgger5435", "5435435435bfggsg"]//自定义工具code集合
+         *    }
+         */
+        List<Map<String, Object>> toolsList;
+        toolsList = generateFunctionCallTools(task, settingInfo, userId, toolAgent, sessionId);
+        if(toolsList.isEmpty()) {
+            log.warn("没有提供任何工具");
+            if (null != sink) sink.tryEmitNext("步骤执行结束-没有提供任何工具。\\n");
+            return;
+        }
+
+        if (!think(task, requestMemoryList, settingInfo, userId, qa, sink, toolAgent, sessionId, toolsList)) {
             log.warn("think返回false，模型未返回需要调用的工具");
             if (null != sink) sink.tryEmitNext("步骤执行结束-不需要执行任何工具。\\n");
             return;
         }
 
-        if (!act(qa, sink, toolAgent, sessionId)) {
+        ToolValidator validator;
+        try {
+            validator = ToolValidator.build().load(toolsList);
+        } catch (Exception e) {
+            log.error("工具验证器加载失败", e);
+            if (null != sink) sink.tryEmitNext("步骤执行结束-工具验证器加载失败 {}。\\n");
+            return;
+        }
+
+        if (!act(qa, sink, toolAgent, sessionId, validator)) {
             toolAgent.buildAndReturn(qa, sink);
             log.warn("act返回false {}", qa.getLastMessage().getContent());
         }

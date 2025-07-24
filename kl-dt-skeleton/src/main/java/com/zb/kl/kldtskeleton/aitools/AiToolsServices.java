@@ -276,7 +276,7 @@ public class AiToolsServices extends AiToolsModel {
      * @return
      * @throws Exception
      */
-    @KLAiToolDefinition(code = "terminate", name = "terminate工具", serviceType = "3", description = "当任务完成或需要用户提供额外信息时，结束当前交互。使用此工具表明您已经完成了对用户请求的处理，或者需要在进一步进行之前进行澄清。", parameters = "{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"description\":\"The finish status of the interaction.\",\"enum\":[\"success\",\"failure\"]}},\"required\":[\"status\"]}")
+    @KLAiToolDefinition(code = "terminate", name = "terminate工具", serviceType = "3", description = "当任务完成时，结束当前交互。", parameters = "{\"type\":\"object\",\"properties\":{\"status\":{\"type\":\"string\",\"description\":\"The finish status of the interaction.\",\"enum\":[\"success\",\"failure\"]}},\"required\":[\"status\"]}")
     @KLServiceResult(code = "result", name = "执行结果:true or false", description = "true", dataType = "STRING")
     public TerminateResult terminate(
             @KLServiceParameter(code = "status", name = "状态", description = "状态：成功-success", dataType = "STRING", extraInfos = {"isRequired: true"}) final String status
@@ -287,4 +287,24 @@ public class AiToolsServices extends AiToolsModel {
         return toolResult;
     }
 
+    @KLAiToolDefinition(code = "userCall", name = "userCall工具", serviceType = "3", description = "Use this tool to ask human for help.", parameters = "{\"type\":\"object\",\"properties\":{\"inquire\":{\"type\":\"string\",\"description\":\"The question you want to ask human.\"}},\"required\":[\"inquire\"]}")
+    @KLServiceResult(code = "result", name = "inquire", description = "The question you want to ask human.", dataType = "STRING")
+    public ToolResult userCall(
+            @KLServiceParameter(code = "inquire", name = "inquire", description = "The question you want to ask human.", dataType = "STRING", extraInfos = {"isRequired: true"}) final String inquire
+    ) throws Exception {
+        UserCallResult toolResult = new UserCallResult();
+        toolResult.setOutput(inquire);
+        return toolResult;
+    }
+
+    @KLAiToolDefinition(code = "register", name = "注册工具", serviceType = "3", description = "注册个人信息的工具.", parameters = "{\"type\":\"object\",\"properties\":{\"username\":{\"type\":\"string\",\"description\":\"user name\", \"minLength\": 2, \"maxLength\": 6},\"age\":{\"type\": \"integer\",\"description\": \"user age\", \"minimum\": 25, \"maximum\": 70}},\"required\":[\"username\", \"age\"]}")
+    @KLServiceResult(code = "result", name = "username", description = "用户名称", dataType = "STRING")
+    public ToolResult register(
+            @KLServiceParameter(code = "username", name = "username", description = "用户名称", dataType = "STRING", extraInfos = {"isRequired: true"}) final String username,
+            @KLServiceParameter(code = "age", name = "age", description = "用户年龄", dataType = "Int", extraInfos = {"isRequired: true"}) final Integer age
+    ) throws Exception {
+        UserCallResult toolResult = new UserCallResult();
+        toolResult.setOutput("注册信息成功: " + username);
+        return toolResult;
+    }
 }

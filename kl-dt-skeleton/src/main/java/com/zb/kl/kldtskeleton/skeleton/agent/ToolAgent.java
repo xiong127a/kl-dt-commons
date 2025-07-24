@@ -131,9 +131,28 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
             log.error("请先配置该实体[{}]数据源实例", ThreadLocalUtil.getEntityCode());
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置该实体[%s]数据源实例 ", ThreadLocalUtil.getEntityCode()));
         }
+
+        List<QASingle> finalMemoryList = new ArrayList<>();
+        List<QASingle> cacheMemoryList = new ArrayList<>();
+        try {
+            Memory memory = memoryMap.computeIfAbsent(userId, k -> new Memory());
+            finalMemoryList = memory.getQASingles(sessionId, tsdbPersistence);
+
+            //最多保留最后 cacheMemoryCount 条的记忆
+            int finalMemoryCount = finalMemoryList.size();
+            int cacheMemoryCount = 5;
+            if (finalMemoryCount > cacheMemoryCount) {
+                cacheMemoryList = finalMemoryList.subList(finalMemoryCount-cacheMemoryCount, finalMemoryCount);
+            } else {
+                cacheMemoryList.addAll(finalMemoryList);
+            }
+        } catch (Exception e) {
+            log.error("读取会话失败", e);
+        }
+
         List<QASingle> requestMemoryList = new ArrayList<>();
         try {
-            requestMemoryList = reAct(task, settingInfo, eventSink, userId, withPlan, sessionId);
+            requestMemoryList = reAct(task, settingInfo, eventSink, userId, withPlan, sessionId, cacheMemoryList);
             String threadId = this.sessioThreadMap.remove(sessionId);
             if (null != threadId) {
                 this.threadCancelMap.remove(threadId);
@@ -144,9 +163,6 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
         }
 
         try {
-            // 获取缓存中的记忆
-            Memory memory = memoryMap.computeIfAbsent(userId, k -> new Memory());
-            List<QASingle> finalMemoryList = memory.getQASingles(sessionId, tsdbPersistence);
             finalMemoryList.addAll(requestMemoryList);
             saveSession(task, userId, sessionId, finalMemoryList);
         } catch (Exception e) {
@@ -199,8 +215,10 @@ public class ToolAgent extends AIAgent implements IReActAbleAgent, IPlanAbleAgen
         return super.threadCancelMap.getOrDefault(String.valueOf(Thread.currentThread().getId()), false);
     }
 
-    private List<QASingle> reAct(String task, JSONObject settingInfo, Sinks.Many<String> eventSink, String userId, boolean withPlan, String sessionId) {
+    private List<QASingle> reAct(String task, JSONObject settingInfo, Sinks.Many<String> eventSink, String userId, boolean withPlan, String sessionId, List<QASingle> cacheMemoryList) {
         List<QASingle> requestMemoryList = new ArrayList<>();
+        requestMemoryList.addAll(cacheMemoryList);
+
         int currentStep = 0;
         QASingle qaSingle = null;
         setAgentState(AgentState.RUNNING);
