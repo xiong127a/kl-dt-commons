@@ -167,15 +167,22 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
 
                 String name = funcInfo.getString("name");
                 String arguments = funcInfo.getString("arguments");
-                qaSingle.addMessage(new Message().setRole("assistant")
-                        .setContent(content)
-                        .setFunctionCall(new Function().setName(name).setArguments(arguments)));
                 String outName = name;
-                if (name.contains("#")){
+                if (name.startsWith(ToolTypeEnum.PLAN_EXECUTE_SERVICE.name())) {
+                    // PLAN_EXECUTE_SERVICE#阿里企业邮箱#6cf50bef29f1465f89e4dbf2467c3a5c；为了在客户端准备工具时展示软件名称
+                    String[] split = name.split("#");
+                    outName = split[1];
+                    // 将functionName替换成叶子节点functionId，兼容planExecuteAgent后续处理流程
+                    name = split[2];
+                } else if (name.contains("#")) {
                     outName = name.substring(name.indexOf("#") + 1);
                 }
 
                 if (null != eventSink) eventSink.tryEmitNext("* `" + outName + "`\\n");
+
+                qaSingle.addMessage(new Message().setRole("assistant")
+                        .setContent(content)
+                        .setFunctionCall(new Function().setName(name).setArguments(arguments)));
             }
             return true;
         }
@@ -255,7 +262,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
             }
             if ("terminate".equals(outName)) {
                 toolAgent.setAgentState(AgentState.FINISHED);
-                toolAgent.buildAndReturn(qaSingle, eventSink,formatResult);
+                toolAgent.buildAndReturn(qaSingle, eventSink, formatResult);
             }
             qaSingle.addMessage(new Message().setRole("tool")
                     .setName(functionName)

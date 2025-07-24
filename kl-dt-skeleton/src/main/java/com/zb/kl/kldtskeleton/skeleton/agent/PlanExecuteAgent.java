@@ -8,6 +8,7 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
 import com.zb.kl.kldtcommons.entity.dto.aitools.PlanExecuteAgentResult;
+import com.zb.kl.kldtcommons.enums.ToolTypeEnum;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
@@ -360,6 +361,7 @@ public class PlanExecuteAgent extends ToolAgent {
         String functionId;
         Function function;
         int index = 1;
+        boolean alreadyPrint = false;
         for (Message copyMessage : BeanUtil.copyToList(qaSingle.getMessages(), Message.class)) {
             if ("user".equals(copyMessage.getRole())) {
                 continue;
@@ -372,8 +374,11 @@ public class PlanExecuteAgent extends ToolAgent {
             functionId = function.getName();// 102
             functionIdList.add(functionId);
 
-            eventSink.tryEmitNext("AIAgent的任务规化，需要进行如下操作：");
-            Map<String, Object> softwareMap = softwareNodeMap.get(sessionId).get(functionId);
+            if (!alreadyPrint) {
+                eventSink.tryEmitNext("AIAgent的任务规化，需要进行如下操作：");
+                alreadyPrint = true;
+            }
+                Map<String, Object> softwareMap = softwareNodeMap.get(sessionId).get(functionId);
             eventSink.tryEmitNext("在" + softwareMap.get("softwareName"));
 
             List<String> operationList = (List<String>) softwareMap.get("operation");
@@ -698,7 +703,8 @@ public class PlanExecuteAgent extends ToolAgent {
 
         PlanExecuteFunction.FunctionDTO functionDTO = new PlanExecuteFunction.FunctionDTO();
         functionDTO.setParameters(parametersDTO);
-        functionDTO.setName(entityName);
+        // PLAN_EXECUTE_SERVICE#阿里企业邮箱#6cf50bef29f1465f89e4dbf2467c3a5c 为了在客户端准备工具时展示软件名称
+        functionDTO.setName(String.format("%s#%s#%s", ToolTypeEnum.PLAN_EXECUTE_SERVICE.name(), entityName, functionId));
         functionDTO.setDescription(nodeDescribe);
 
         PlanExecuteFunction toolCodeDTO = new PlanExecuteFunction();
