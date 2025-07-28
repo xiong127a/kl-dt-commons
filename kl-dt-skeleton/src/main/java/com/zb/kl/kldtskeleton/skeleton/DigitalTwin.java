@@ -11,6 +11,7 @@ import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -501,6 +502,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             JSONObject toolObj = new JSONObject();
             toolObj.put("code", tool.name());
             toolObj.put("description", tool.description());
+            try {
+                String s = objectMapper.writeValueAsString(tool.inputSchema());
+                toolObj.put("inputSchema", new JSONObject(s));
+            } catch (JsonProcessingException e) {
+                throw new RuntimeException(e);
+            }
             tools.add(toolObj);
         }
         JSONObject internalObj = new JSONObject();
@@ -518,6 +525,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 JSONObject toolObj = new JSONObject();
                 toolObj.put("code", tool.name());
                 toolObj.put("description", tool.description());
+                try {
+                    String s = objectMapper.writeValueAsString(tool.inputSchema());
+                    toolObj.put("inputSchema", new JSONObject(s));
+                } catch (JsonProcessingException e) {
+                    throw new RuntimeException(e);
+                }
                 jsTools.add(toolObj);
             }
         }

@@ -3,6 +3,7 @@ package com.zb.kl.kldtskeleton.skeleton.agent;
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import com.alibaba.fastjson.JSON;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
@@ -243,6 +244,12 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
                 JSONObject obj = new JSONObject();
                 obj.put("code", tool.name());
                 obj.put("name", tool.name());
+                try {
+                    String s = objectMapper.writeValueAsString(tool.inputSchema());
+                    obj.put("inputSchema", new JSONObject(s));
+                } catch (JsonProcessingException e) {
+                    throw new RuntimeException(e);
+                }
                 obj.put("description", tool.description());
                 return obj;
             }).toList();
