@@ -128,7 +128,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         }
 
         JSONArray mcp = jsonObject.getJSONArray("mcp");
-        if (mcp.isEmpty()){
+        if (mcp.isEmpty()) {
             return null;
         }
 
@@ -185,7 +185,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
             JSONObject settingInfo = new JSONObject(llmConfiguration.getConfigInfo());
 
             this.sessioThreadMap.put(sessionId, String.valueOf(Thread.currentThread().getId()));
-            Object result = run(settingInfo, qaSingle);
+            Object result = run(settingInfo, qaSingle, null);
 
             setAgentState(AgentState.IDLE);
             finalMemoryList.add(qaSingle);
@@ -443,7 +443,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
                 try {
                     ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
                     JSONObject settingInfo = new JSONObject(configuration.getConfigInfo());
-                    Object result = run(settingInfo, qaSingle);
+                    Object result = run(settingInfo, qaSingle, eventSink);
                     if (result instanceof Boolean) {
                         log.info("任务已取消 {}", task);
                     } else if (result != null) {
@@ -488,17 +488,19 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
         return null;
     }
 
-    Object run(JSONObject settingInfo, QASingle qaSingle) {
+    Object run(JSONObject settingInfo, QASingle qaSingle, Sinks.Many<String> eventSink) {
         setAgentState(AgentState.RUNNING);
         // VLLM数据源
-        if (!settingInfo.has("datasource") || !settingInfo.getJSONArray("datasource").getJSONObject(0).has("vllmDatasource")) {
-            log.error("请先配置该实体[{}]数据源实例", ThreadLocalUtil.getEntityCode());
-            throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置该实体[%s]数据源实例 ", ThreadLocalUtil.getEntityCode()));
+        if (!settingInfo.has("datasource") || settingInfo.getJSONArray("datasource").isEmpty() ||
+                !settingInfo.getJSONArray("datasource").getJSONObject(0).has("vllmDatasource")) {
+            if (null != eventSink) eventSink.tryEmitNext("请选择大模型并保存当前配置");
+            throw StatusCodeException.error(StatusCode.E_NOT_FOUND, "请选择大模型并保存当前配置");
         }
         String llmCode = settingInfo.getJSONArray("datasource").getJSONObject(0).getString("vllmDatasource");
         DigitalSystem<?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
         if (llmDigitalSystem == null) {
-            throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("数据源实例[id=%s]不存在", llmCode));
+            if ((null != eventSink)) eventSink.tryEmitNext(String.format("数据源实例[id=%s]不存在，请检查数据源实例初始化逻辑", llmCode));
+            throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("数据源实例[id=%s]不存在，请检查数据源实例初始化逻辑", llmCode));
         }
         List<Message> allMessages = new ArrayList<>();
         if (settingInfo.has("prompt") && settingInfo.getJSONArray("prompt").getJSONObject(0).has("systemPrompt")) {

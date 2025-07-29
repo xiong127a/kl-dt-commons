@@ -50,10 +50,16 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
 
     default boolean think(String task, List<QASingle> copyQASingles, JSONObject settingInfo, String userId,
                           QASingle qaSingle, Sinks.Many<String> eventSink, ToolAgent toolAgent, String sessionId) {
+        if (!settingInfo.has("datasource") || settingInfo.getJSONArray("datasource").isEmpty() ||
+                !settingInfo.getJSONArray("datasource").getJSONObject(0).has("vllmDatasource")) {
+            if ((null != eventSink)) eventSink.tryEmitNext("请选择大模型并保存当前配置");
+            throw StatusCodeException.error(StatusCode.E_NOT_FOUND, "请选择大模型并保存当前配置");
+        }
         String llmCode = settingInfo.getJSONArray("datasource").getJSONObject(0).getString("vllmDatasource");
         DigitalSystem<?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
         if (llmDigitalSystem == null) {
-            throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("数据源实例[id=%s]不存在", llmCode));
+            if ((null != eventSink)) eventSink.tryEmitNext(String.format("数据源实例[id=%s]不存在，请检查数据源实例初始化逻辑", llmCode));
+            throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("数据源实例[id=%s]不存在，请检查数据源实例初始化逻辑", llmCode));
         }
         List<Message> allMessages = new ArrayList<>();
         if (settingInfo.has("prompt") && settingInfo.getJSONArray("prompt").getJSONObject(0).has("systemPrompt")) {
@@ -171,7 +177,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
                         .setContent(content)
                         .setFunctionCall(new Function().setName(name).setArguments(arguments)));
                 String outName = name;
-                if (name.contains("#")){
+                if (name.contains("#")) {
                     outName = name.substring(name.indexOf("#") + 1);
                 }
 
@@ -255,7 +261,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
             }
             if ("terminate".equals(outName)) {
                 toolAgent.setAgentState(AgentState.FINISHED);
-                toolAgent.buildAndReturn(qaSingle, eventSink,formatResult);
+                toolAgent.buildAndReturn(qaSingle, eventSink, formatResult);
             }
             qaSingle.addMessage(new Message().setRole("tool")
                     .setName(functionName)
