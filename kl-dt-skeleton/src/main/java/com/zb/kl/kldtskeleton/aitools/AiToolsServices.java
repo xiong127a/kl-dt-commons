@@ -297,14 +297,17 @@ public class AiToolsServices extends AiToolsModel {
         return toolResult;
     }
 
-    @KLAiToolDefinition(code = "register", name = "注册工具", serviceType = "3", description = "注册个人信息的工具.", parameters = "{\"type\":\"object\",\"properties\":{\"username\":{\"type\":\"string\",\"description\":\"user name\", \"minLength\": 2, \"maxLength\": 6},\"age\":{\"type\": \"integer\",\"description\": \"user age\", \"minimum\": 25, \"maximum\": 70}},\"required\":[\"username\", \"age\"]}")
-    @KLServiceResult(code = "result", name = "username", description = "用户名称", dataType = "STRING")
+    @KLAiToolDefinition(code = "register", name = "注册工具", serviceType = "3", description = "注册个人信息的工具.", parameters = "{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\",\"description\":\"name\", \"minLength\": 2, \"maxLength\": 6},\"age\":{\"type\": \"integer\",\"description\": \"age\", \"minimum\": 25, \"maximum\": 70},\"telephone\":{\"type\":\"string\",\"description\":\"telephone\",\"pattern\":\"^1[3-9]\\\\d{9}$\"}},\"required\":[\"name\", \"age\", \"telephone\"]}")
+    @KLServiceResult(code = "result", name = "info", description = "个人信息", dataType = "STRING")
     public ToolResult register(
-            @KLServiceParameter(code = "username", name = "username", description = "用户名称", dataType = "STRING", extraInfos = {"isRequired: true"}) final String username,
-            @KLServiceParameter(code = "age", name = "age", description = "用户年龄", dataType = "Int", extraInfos = {"isRequired: true"}) final Integer age
+            @KLServiceParameter(code = "name", name = "name", description = "名称", dataType = "STRING", extraInfos = {"isRequired: true"}) final String name,
+            @KLServiceParameter(code = "age", name = "age", description = "年龄", dataType = "Int", extraInfos = {"isRequired: true"}) final Integer age,
+            @KLServiceParameter(code = "telephone", name = "telephone", description = "电话", dataType = "STRING", extraInfos = {"isRequired: true"}) final String telephone
     ) throws Exception {
         UserCallResult toolResult = new UserCallResult();
-        toolResult.setOutput("注册信息成功: " + username);
+        toolResult.setOutput("\n注册信息成功: \n名称:" + name +
+                "\n年龄:" + age +
+                "\n电话:" + telephone);
         return toolResult;
     }
 }
