@@ -69,10 +69,10 @@ import java.util.concurrent.atomic.AtomicReference;
                 @KLFieldDefinition(code = "vllmDatasource", name = "VLLM数据源", dataType = "STRING", description = "VLLM数据源", ordinal = 1, extraInfos = {"confType:DATASOURCE_VLLM", "isRequired:true"})
         }),
         @KLConfigurationTable(code = "mcp", name = "MCP服务配置", description = "MCP服务配置", hidden = false, multiRow = true, order = 2, items = {
-                @KLFieldDefinition(code = "code", name = "MCP服务编码", dataType = "STRING", description = "MCP服务编码", ordinal = 1),
-                @KLFieldDefinition(code = "url", name = "MCP服务路径配置", dataType = "STRING", description = "MCP服务路径配置", ordinal = 2),
-                @KLFieldDefinition(code = "name", name = "MCP服务名称", dataType = "STRING", description = "MCP服务名称", ordinal = 3),
-                @KLFieldDefinition(code = "description", name = "MCP服务描述", dataType = "STRING", description = "MCP服务描述", ordinal = 4)
+                @KLFieldDefinition(code = "code", name = "编码", dataType = "STRING", description = "MCP服务编码", ordinal = 1, extraInfos = {"isRequired:true"}),
+                @KLFieldDefinition(code = "url", name = "路径配置", dataType = "STRING", description = "MCP服务路径配置", ordinal = 2, extraInfos = {"isRequired:true"}),
+                @KLFieldDefinition(code = "name", name = "名称", dataType = "STRING", description = "MCP服务名称", ordinal = 3, extraInfos = {"isRequired:true"}),
+                @KLFieldDefinition(code = "description", name = "描述", dataType = "STRING", description = "MCP服务描述", ordinal = 4, extraInfos = {"isRequired:false"})
         }),
 })
 @KLDigitalTwin(code = "AIAgent", name = "智能体", description = "智能体")
