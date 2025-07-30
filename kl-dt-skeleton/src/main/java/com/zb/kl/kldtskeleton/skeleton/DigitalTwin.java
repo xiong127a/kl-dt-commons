@@ -2370,11 +2370,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         String entityCode = ThreadLocalUtil.getEntityCode();
         DigitalTwinEntityConfig configuration = entityConfigMapper.getByEntityCode(entityCode);
         if (configuration == null) {
-            return null;
+            return getConfigurationTableDefinition();
         }
         String settingInfo = configuration.getConfigInfo();
         if (settingInfo == null) {
-            return null;
+            return getConfigurationTableDefinition();
         }
         // 变更标识
         boolean isChange = false;
@@ -2423,6 +2423,28 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             entityConfigMapper.updateById(configuration);
         }
 
+        return BasicArray.convertFromObject(configs, DataType.DATASET, ConfigurationTableDataSet.class);
+    }
+
+    public BasicArray<ConfigurationTableDataSet> getConfigurationTableDefinition() throws Exception {
+        if(configurationTableDefinitionMap == null || configurationTableDefinitionMap.isEmpty()){
+            return null;
+        }
+        DataSchemaDefinition ds;
+        List<ConfigurationTableDataSet> configs = new ArrayList<>();
+        List<ConfigurationTableDefinition> definitions = configurationTableDefinitionMap.values().stream().sorted(Comparator.comparingInt(ConfigurationTableDefinition::getOrder)).toList();
+        for(ConfigurationTableDefinition definition : definitions){
+            ConfigurationTableDataSet config = new ConfigurationTableDataSet();
+            config.setCode(definition.getCode()).setName(definition.getName()).setDescription(definition.getDescription())
+                    .setHidden(definition.getHidden()).setMultiRow(definition.getMultiRow()).setOrder(definition.getOrder());
+            // 添加Schema字段定义
+            ds = new DataSchemaDefinition();
+            for (FieldDefinition field : definition.getItems()) {
+                ds.addFieldDefinition(field);
+            }
+            config.setSchema(ds);
+            configs.add(config);
+        }
         return BasicArray.convertFromObject(configs, DataType.DATASET, ConfigurationTableDataSet.class);
     }
 
