@@ -50,14 +50,13 @@ import com.zb.kl.kldtskeleton.entity.DtEvent;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.eventrouting.EventRouter;
 import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
-import com.zb.kl.kldtskeleton.managers.BaseManager;
-import com.zb.kl.kldtskeleton.managers.DigitalEntitiesManager;
-import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
+import com.zb.kl.kldtskeleton.managers.*;
 import com.zb.kl.kldtskeleton.mapper.*;
 import com.zb.kl.kldtskeleton.parser.managers.InternalAiToolsManager;
 import com.zb.kl.kldtskeleton.service.*;
 import com.zb.kl.kldtskeleton.skeleton.option.DigitalTwinOption;
 import com.zb.kl.kldtskeleton.utils.*;
+import io.camunda.zeebe.client.ZeebeClient;
 import io.modelcontextprotocol.spec.McpSchema;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
@@ -242,6 +241,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
     private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool();
     private final TSDBPersistence tsdbPersistence = SpringContextUtil.getBean(TSDBPersistence.class);
+    private final ZeebeClient zeebeClient = SpringContextUtil.getBean(ZeebeClient.class);
+    private final ServiceTaskWorker serviceTaskWorker = SpringContextUtil.getBean(ServiceTaskWorker.class);
+    private final ZeebeJobWorkerManager zeebeJobWorkerManager = SpringContextUtil.getBean(ZeebeJobWorkerManager.class);
 
     public DigitalTwin() {
     }
@@ -956,7 +958,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         } else {
             this.setStatus(twinStatus);
         }
+
+        zeebeJobWorkerManager.addJobWorker(zeebeClient, getCode(), serviceTaskWorker);
     }
+
 
     public void startDigitalTwin() {
         /*
@@ -1037,6 +1042,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
     @Override
     public void cleanupEntity() throws Exception {
+        // 关闭JobWorker
+        zeebeJobWorkerManager.destroy(getCode());
         if (propName2AspectCollection != null && !propName2AspectCollection.isEmpty()) {
             for (BaseAspectModel aspectModel : propName2AspectCollection.values()) {
                 aspectModel.cleanupEntity();
