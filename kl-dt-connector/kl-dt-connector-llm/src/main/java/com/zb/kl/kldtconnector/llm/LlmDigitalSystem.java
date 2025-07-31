@@ -76,8 +76,8 @@ public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam> i
     }
 
     @Override
-    public void destroyDatasource() {
-        llmServerMap.remove(ThreadLocalUtil.getEntityCode());
+    public void destroyDatasource(String entityCode) {
+        llmServerMap.remove(entityCode);
     }
 
     @Override
@@ -138,6 +138,7 @@ public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam> i
         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
         if (!(digitalTwin instanceof DigitalSystem<?>)) {
             // 如果不是通过数字系统实体调用时，不需要这种方式初始化
+            log.warn("不是数字系统实体调用服务，不需要通过这种方式初始化");
             return;
         }
         if (noUpdateDigitalSystem()) {

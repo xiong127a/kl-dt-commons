@@ -1102,7 +1102,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
     }
 
-    public void initializeHandlers() {
+    public final void initializeHandlers() {
         try {
             Class<? extends DigitalTwin> clazz = getSkeletonClass(twinningDefinition);
 

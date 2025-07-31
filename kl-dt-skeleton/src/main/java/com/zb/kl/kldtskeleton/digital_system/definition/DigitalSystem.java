@@ -140,7 +140,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Di
             setConnParam((T) digitalSystemConnection);
             setId(Convert.toStr(definition.getDigitalSystemConnParam().get("id")));
             init(connParam);
-            initializeHandlers();
+            initializeDigitalSystemHandlers();
         } catch (Exception e) {
             throw new RuntimeException("Digital system init error !", e);
         }
@@ -161,8 +161,11 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Di
         return Class.forName(document.getSkeleton(), true, classLoader).asSubclass(DigitalSystem.class);
     }
 
-    @Override
-    public final void initializeHandlers() {
+    /**
+     * DigitalSystemCollection 类初始化数字系统实例时，通过此方法初始化数字系统服务
+     * 数字系统本体初始化服务时，通过 DigitalTwin 的 initializeHandlers 方法初始化数字系统本体服务
+     */
+    public void initializeDigitalSystemHandlers() {
         try {
             Class<? extends DigitalSystem> clazz = getSkeletonClass(definition);
 
@@ -247,7 +250,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Di
         return result;
     }
 
-    public void destroyDatasource() {
+    public void destroyDatasource(String entityCode) {
 
     }
 
@@ -265,7 +268,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Di
         if (null != oldConfigInfo) {
             if (!oldConfigInfo.equals(configInfo)) {
                 // 如果配置信息有改动，则重新创建
-                destroyDatasource();
+                destroyDatasource(entityCode);
             } else {
                 return true;
             }

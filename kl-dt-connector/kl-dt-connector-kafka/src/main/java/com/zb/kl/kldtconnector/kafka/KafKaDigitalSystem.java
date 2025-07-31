@@ -77,10 +77,11 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
     @KLServiceResult(code = "result", name = "result", dataType = "NOTHING")
     @KLServiceDefinition(code = "destroyDatasource", name = "destroyDatasource", description = "销毁数据源")
     @Override
-    public void destroyDatasource() {
-        String entityCode = ThreadLocalUtil.getEntityCode();
+    public void destroyDatasource(String entityCode) {
         kafkaMessageQueueServerMap.remove(entityCode);
-        taskState.put(entityCode, false);
+        if (taskState.containsKey(entityCode)){
+            taskState.put(entityCode, false);
+        }
         configInfoMap.remove(entityCode);
     }
 
@@ -113,21 +114,23 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
      * pull and event
      */
     private void pullAndEvent() {
+        String entityCode = ThreadLocalUtil.getEntityCode();
 
-        try (Consumer<String, String> consumer = kafkaMessageQueueServerMap.get(ThreadLocalUtil.getEntityCode()).createConsumer();) {
-            this.executor.execute(() -> {
-                while (taskState.computeIfAbsent(ThreadLocalUtil.getEntityCode(), k -> true)) {
-                    try {
+        this.executor.execute(() -> {
+            try (Consumer<String, String> consumer = kafkaMessageQueueServerMap.get(entityCode).createConsumer();) {
+                try {
+                    while (taskState.computeIfAbsent(entityCode, k -> true)) {
                         ConsumerRecords<String, String> records = consumer.poll(Duration.ofMillis(1000));
                         this.launchEvent(records);
-                    } catch (Exception e) {
-                        log.error("Pull message exception!", e);
                     }
+                    taskState.remove(entityCode);
+                } catch (Exception e) {
+                    log.error("Pull message exception!", e);
                 }
-            });
-        } catch (Exception e) {
-            log.error("create consumer exception!", e);
-        }
+            } catch (Exception e) {
+                log.error("create consumer exception!", e);
+            }
+        });
     }
 
     /**
@@ -172,11 +175,16 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
 
     @Override
     public void init() {
-        if (noUpdateDigitalSystem()){
+        if (noUpdateDigitalSystem()) {
             return;
         }
 
-        JSONObject jsonObject = JSONUtilities.readJSON(configInfoMap.get(ThreadLocalUtil.getEntityCode()));
+        String entityCode = ThreadLocalUtil.getEntityCode();
+        // 如果存在该实体配置，则停止该实体配置之前配置创建的kafka consumer
+        if (taskState.containsKey(entityCode)){
+            taskState.put(entityCode, false);
+        }
+        JSONObject jsonObject = JSONUtilities.readJSON(configInfoMap.get(entityCode));
 
         KafkaDigitalSystemConnParam digitalSystemConnParam = new KafkaDigitalSystemConnParam();
         KafkaCustomParam kafkaCustomParam = new KafkaCustomParam();
