@@ -43,7 +43,7 @@ public class DigitalSystemManager extends BaseManager<DigitalSystem<?>, DigitalS
     }
 
     @Override
-    public void createEntity(DigitalSystem entity) throws Exception {
+    public void createEntity(DigitalSystem<?> entity) throws Exception {
         //此处使用数字系统id作为唯一key，因为同一类型的连接可能有多个，如KAFKA连接可能有多个,topic不一样
         digitalSystemCollection.put(entity.getId(), entity);
     }

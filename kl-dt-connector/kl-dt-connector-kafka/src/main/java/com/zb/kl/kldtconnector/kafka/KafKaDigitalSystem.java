@@ -1,6 +1,8 @@
 package com.zb.kl.kldtconnector.kafka;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.date.DateTime;
+import com.zb.kl.kldtcommons.enums.DbType;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.EventDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
@@ -8,9 +10,10 @@ import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.*;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
+import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
-import org.apache.commons.logging.Log;
-import org.apache.commons.logging.LogFactory;
+import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
@@ -18,6 +21,8 @@ import org.json.JSONObject;
 import org.springframework.util.StringUtils;
 
 import java.time.Duration;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
@@ -26,6 +31,12 @@ import java.util.concurrent.Executors;
  * @date: 2024/5/27 16:19
  * @description: kafka digital system
  */
+
+@KLConfigurationTable(code = "authentication", name = "authentication", description = "认证信息", items = {
+        @KLFieldDefinition(code = "kafkaUrl", name = "kafkaUrl", dataType = "STRING", ordinal = 0),
+        @KLFieldDefinition(code = "authType", name = "认证方式", dataType = "STRING", ordinal = 1),
+        @KLFieldDefinition(code = "topicName", name = "端口", dataType = "STRING", description = "如果不存在将自动创建", ordinal = 2)
+})
 @KLEventDefinitions(events = {
         @KLEventDefinition(code = "EVENT_KafkaMessageReceivedEvent", name = "EVENT_KafkaMessageReceivedEvent",
                 category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.SERVICE,
@@ -34,16 +45,21 @@ import java.util.concurrent.Executors;
                 })
 })
 @KLDigitalSystem(code = "KAFKA")
+@KLDigitalTwin(code = "KAFKA", name = "KAFKA数字系统", description = "KAFKA数字系统")
+@Slf4j
 public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnParam> {
     private static final String KAFKA_MESSAGE_RECEIVED_EVENT = "EVENT_KafkaMessageReceivedEvent";
 
-    private static final Log logger = LogFactory.getLog(KafKaDigitalSystem.class);
-
     private static final String KAFKA_MESSAGE = "kafkaMessage";
 
-    private final Executor executor = Executors.newSingleThreadExecutor();
+    private final Executor executor = Executors.newCachedThreadPool();
 
-    private KafkaMessageQueueServer<String, String> kafkaMessageQueueServer;
+    /**
+     * <EntityCode, KafkaMessageQueueServer>
+     */
+    private final Map<String, KafkaMessageQueueServer<String, String>> kafkaMessageQueueServerMap = new ConcurrentHashMap<>();
+
+    private final Map<String, Boolean> taskState = new ConcurrentHashMap<>();
 
     @Override
     public void init(KafkaDigitalSystemConnParam connParam) {
@@ -52,13 +68,20 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
 
         connParam.init();
 
-        this.kafkaMessageQueueServer = new KafkaMessageQueueServer<>(this.getId(), this.getDbType().name(),
-                this.getConnParam().getCustomParam());
+        kafkaMessageQueueServerMap.put(ThreadLocalUtil.getEntityCode(),
+                new KafkaMessageQueueServer<>(this.getId(), DbType.KAFKA.getName(), this.getConnParam().getCustomParam()));
 
-        //todo
-//        if (this.getConnParam().getCustomParam().isSendMsgReceiveEventFlag()) {
         this.pullAndEvent();
-//        }
+    }
+
+    @KLServiceResult(code = "result", name = "result", dataType = "NOTHING")
+    @KLServiceDefinition(code = "destroyDatasource", name = "destroyDatasource", description = "销毁数据源")
+    @Override
+    public void destroyDatasource() {
+        String entityCode = ThreadLocalUtil.getEntityCode();
+        kafkaMessageQueueServerMap.remove(entityCode);
+        taskState.put(entityCode, false);
+        configInfoMap.remove(entityCode);
     }
 
     @Override
@@ -66,89 +89,44 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
         return true;
     }
 
-    @KLServiceDefinition(code = "sendOne", name = "sendOne", description = "发送消息")
-    public void sendOne(@KLServiceParameter(code = "message", name = "message", dataType = "JSON", extraInfos = {"isRequired: true"}) JSONObject object,
-                        @KLServiceParameter(code = "topic", name = "topic", dataType = "STRING", extraInfos = {"isRequired: false"}) String topic) throws Exception {
-        if (!this.checkParams(object)) {
+    @KLServiceResult(code = "result", name = "result", dataType = "NOTHING")
+    @KLServiceDefinition(code = "sendMessage", name = "发送消息", description = "发送消息")
+    public void sendMessage(@KLServiceParameter(code = "message", name = "message", dataType = "JSON", extraInfos = {"isRequired: true"}) JSONObject message,
+                            @KLServiceParameter(code = "topic", name = "topic", dataType = "STRING", extraInfos = {"isRequired: false"}) String topic,
+                            @KLServiceParameter(code = "key", name = "key", dataType = "STRING", extraInfos = {"isRequired: false"}) String key,
+                            @KLServiceParameter(code = "partition", name = "partition", dataType = "INT", extraInfos = {"isRequired: false"}) Integer partition,
+                            @KLServiceParameter(code = "timestamp", name = "timestamp", dataType = "LONG", extraInfos = {"isRequired: false"}) Long timestamp) throws Exception {
+        if (!this.checkParams(message)) {
             throw new RuntimeException("Parameter message cannot be empty!");
         }
 
+        String entityCode = ThreadLocalUtil.getEntityCode();
+        init();
         if (StringUtils.hasText(topic)) {
-            this.kafkaMessageQueueServer.setTopic(topic);
+            this.kafkaMessageQueueServerMap.get(entityCode).setTopic(topic);
         }
 
-        this.kafkaMessageQueueServer.send(object.toString());
-    }
-
-    @KLServiceDefinition(code = "sendTwo", name = "sendTwo", description = "发送消息")
-    public void sendTwo(@KLServiceParameter(code = "message", name = "message", dataType = "JSON", extraInfos = {"isRequired: true"}) JSONObject object,
-                        @KLServiceParameter(code = "topic", name = "topic", dataType = "STRING", extraInfos = {"isRequired: false"}) String topic,
-                        @KLServiceParameter(code = "key", name = "key", dataType = "STRING", extraInfos = {"isRequired: true"}) String key) throws Exception {
-        if (!this.checkParams(object, key)) {
-            throw new RuntimeException("Parameter message or key cannot be empty!");
-        }
-
-        if (StringUtils.hasText(topic)) {
-            this.kafkaMessageQueueServer.setTopic(topic);
-        }
-
-        this.kafkaMessageQueueServer.send(key, object.toString());
-    }
-
-    @KLServiceDefinition(code = "sendThree", name = "sendThree", description = "发送消息")
-    public void sendThree(@KLServiceParameter(code = "message", name = "message", dataType = "JSON", extraInfos = {"isRequired: true"}) JSONObject object,
-                          @KLServiceParameter(code = "topic", name = "topic", dataType = "STRING", extraInfos = {"isRequired: false"}) String topic,
-                          @KLServiceParameter(code = "key", name = "key", dataType = "STRING", extraInfos = {"isRequired: true"}) String key,
-                          @KLServiceParameter(code = "partition", name = "partition", dataType = "INT", extraInfos = {"isRequired: true"}) int partition) throws Exception {
-        if (!this.checkParams(object, key)) {
-            throw new RuntimeException("Parameter message or key or partition cannot be empty!");
-        }
-
-        if (StringUtils.hasText(topic)) {
-            this.kafkaMessageQueueServer.setTopic(topic);
-        }
-
-        this.kafkaMessageQueueServer.send(partition, key, object.toString());
-    }
-
-    @KLServiceDefinition(code = "sendFour", name = "sendFour", description = "发送消息")
-    public void sendFour(@KLServiceParameter(code = "message", name = "message", dataType = "JSON", extraInfos = {"isRequired: true"}) JSONObject object,
-                         @KLServiceParameter(code = "topic", name = "topic", dataType = "STRING", extraInfos = {"isRequired: false"}) String topic,
-                         @KLServiceParameter(code = "key", name = "key", dataType = "STRING", extraInfos = {"isRequired: true"}) String key,
-                         @KLServiceParameter(code = "partition", name = "partition", dataType = "INT", extraInfos = {"isRequired: true"}) int partition,
-                         @KLServiceParameter(code = "timestamp", name = "timestamp", dataType = "LONG", extraInfos = {"isRequired: true"}) long timestamp) throws Exception {
-        if (!this.checkParams(object, key)) {
-            throw new RuntimeException("Parameter message or key or partition or timestamp cannot be empty!");
-        }
-
-        if (StringUtils.hasText(topic)) {
-            this.kafkaMessageQueueServer.setTopic(topic);
-        }
-
-        this.kafkaMessageQueueServer.send(partition, timestamp, key, object.toString());
+        this.kafkaMessageQueueServerMap.get(entityCode).send(topic, partition, timestamp, key, message.toString());
     }
 
     /**
      * pull and event
      */
     private void pullAndEvent() {
-        Consumer<String, String> consumer = null;
-        try {
-            consumer = this.kafkaMessageQueueServer.createConsumer();
-            Consumer<String, String> finalConsumer = consumer;
+
+        try (Consumer<String, String> consumer = kafkaMessageQueueServerMap.get(ThreadLocalUtil.getEntityCode()).createConsumer();) {
             this.executor.execute(() -> {
-                ConsumerRecords<String, String> records;
-                while (true) {
+                while (taskState.computeIfAbsent(ThreadLocalUtil.getEntityCode(), k -> true)) {
                     try {
-                        records = finalConsumer.poll(Duration.ofMillis(1000));
+                        ConsumerRecords<String, String> records = consumer.poll(Duration.ofMillis(1000));
                         this.launchEvent(records);
                     } catch (Exception e) {
-                        logger.error("Pull message exception!", e);
+                        log.error("Pull message exception!", e);
                     }
                 }
             });
         } catch (Exception e) {
-            logger.error("create consumer exception!", e);
+            log.error("create consumer exception!", e);
         }
     }
 
@@ -161,7 +139,7 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
 
         EventDefinition dataEvent = this.getEventDefinition(KAFKA_MESSAGE_RECEIVED_EVENT);
         if (dataEvent == null) {
-            logger.error("The KafkaMessageReceivedEvent is null!");
+            log.error("The KafkaMessageReceivedEvent is null!");
             return;
         }
 
@@ -172,7 +150,7 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
             if (!StringUtils.hasText(message = record.value())) {
                 continue;
             }
-            logger.debug("Receive message: " + message);
+            log.debug("Receive message: " + message);
 
             row = new KVCollection();
             row.put(KAFKA_MESSAGE, new BasicString(message));
@@ -190,5 +168,22 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
         DataSchemaDefinition dataSchemaDefinition = new DataSchemaDefinition();
         dataSchemaDefinition.addFieldDefinition(new FieldDefinition(KAFKA_MESSAGE, DataType.STRING.name()));
         return dataSchemaDefinition;
+    }
+
+    @Override
+    public void init() {
+        if (noUpdateDigitalSystem()){
+            return;
+        }
+
+        JSONObject jsonObject = JSONUtilities.readJSON(configInfoMap.get(ThreadLocalUtil.getEntityCode()));
+
+        KafkaDigitalSystemConnParam digitalSystemConnParam = new KafkaDigitalSystemConnParam();
+        KafkaCustomParam kafkaCustomParam = new KafkaCustomParam();
+        digitalSystemConnParam.setCustomParam(kafkaCustomParam);
+
+        BeanUtil.copyProperties(jsonObject.getJSONArray("authentication").getJSONObject(0).toMap(), kafkaCustomParam);
+
+        init(digitalSystemConnParam);
     }
 }

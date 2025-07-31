@@ -9,11 +9,11 @@ import com.zb.kl.kldtmetadata.metadata.DigitalSystemDefinition;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.parser.managers.InternalDigitalSystemManager;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
-import jakarta.annotation.Resource;
 import java.io.Serial;
 import java.util.Map;
 import java.util.Set;
@@ -64,13 +64,14 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
             // DIGITAL:SYSTEM:[abilityCode]:[digitalSystemId]
             if (digitalSystemInstanceId.equals(digitalSystemKey.split(":")[3])) {
                 digitalSystemConnParamObj = igniteCacheAble.getObjValue(digitalSystemKey);
-                String[] parts = digitalSystemKey.split(":");;
+                String[] parts = digitalSystemKey.split(":");
+                ;
                 abilityCode = parts[2];
                 break;
             }
         }
 
-        if (null == digitalSystemConnParamObj){
+        if (null == digitalSystemConnParamObj) {
             log.warn("缺少数据源定义[id={}]信息", digitalSystemInstanceId);
             return null;
         }
@@ -102,7 +103,7 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
             throw new RuntimeException(e);
         }
 
-        digitalSystem.initializeEntity();
+        digitalSystem.initializeDigitalSystem();
         digitalSystem.setAbilityCode(abilityCode);
 
         return digitalSystem;

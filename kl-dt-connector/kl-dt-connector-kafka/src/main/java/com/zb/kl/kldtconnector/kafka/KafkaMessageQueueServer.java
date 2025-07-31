@@ -112,33 +112,33 @@ public class KafkaMessageQueueServer<K, V> extends AbstractMessageQueueServer {
      * @param data
      * @exception
      */
-    public void send(V data) throws Exception {
+    /*public void send(V data) throws Exception {
         ProducerRecord<K, V> record = new ProducerRecord<>(this.customParam.getTopicName(), data);
         this.send(record);
     }
 
-    /**
+    *//**
      * send
      * @param key
      * @param data
      * @exception
-     */
+     *//*
     public void send(K key, V data) throws Exception {
         ProducerRecord<K, V> record = new ProducerRecord<>(this.customParam.getTopicName(), key, data);
         this.send(record);
     }
 
-    /**
+    *//**
      * send
      * @param partition
      * @param key
      * @param data
      * @exception
-     */
+     *//*
     public void send(int partition, K key, V data) throws Exception {
         ProducerRecord<K, V> record = new ProducerRecord<>(this.customParam.getTopicName(), partition, key, data);
         this.send(record);
-    }
+    }*/
 
     /**
      * send
@@ -148,8 +148,11 @@ public class KafkaMessageQueueServer<K, V> extends AbstractMessageQueueServer {
      * @param data
      * @exception
      */
-    public void send(int partition, long timestamp, K key, V data) throws Exception {
-        ProducerRecord<K, V> record = new ProducerRecord<>(this.customParam.getTopicName(), partition, timestamp, key, data);
+    public void send(String topic,Integer partition, Long timestamp, K key, V data) throws Exception {
+        if (!StringUtils.hasText(topic)) {
+            topic = this.customParam.getTopicName();
+        }
+        ProducerRecord<K, V> record = new ProducerRecord<>(topic, partition, timestamp, key, data);
         this.send(record);
     }
 

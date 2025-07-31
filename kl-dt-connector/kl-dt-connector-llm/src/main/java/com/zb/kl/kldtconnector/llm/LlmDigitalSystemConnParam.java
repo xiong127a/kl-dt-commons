@@ -3,7 +3,8 @@ package com.zb.kl.kldtconnector.llm;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystemConnParam;
-import com.zb.kl.kldtskeleton.digital_system.enums.StringEnum;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.util.ObjectUtils;
@@ -15,6 +16,8 @@ import java.util.Map;
 /**
  * @description: LLM digital system connection params
  */
+@EqualsAndHashCode(callSuper = true)
+@Data
 public class LlmDigitalSystemConnParam extends DigitalSystemConnParam {
 
     @Serial
@@ -66,10 +69,6 @@ public class LlmDigitalSystemConnParam extends DigitalSystemConnParam {
                 logger.error("Failed to parse LLM connection-params " + connectionParams, e);
             }
         }
-    }
-
-    public LlmCustomParam getLlmCustomParam() {
-        return llmCustomParam;
     }
 
     public static void main(String[] args) {

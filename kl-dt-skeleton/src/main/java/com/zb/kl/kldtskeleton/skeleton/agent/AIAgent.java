@@ -192,9 +192,9 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
             }
             throw new RuntimeException("任务执行失败");
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            interruptExecutionReturn(null, "reAct出错\\n", sessionId);
+            return Mono.just("任务执行失败");
         }
-
     }
 
     protected void saveSession(String task, String userId, String sessionId, List<QASingle> finalMemoryList) {

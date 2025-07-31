@@ -8,7 +8,6 @@ import com.zb.kl.kldtmetadata.types.ModelType;
 import com.zb.kl.kldtmetadata.types.OriginType;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.ignite.internal.util.typedef.internal.D;
 import org.reflections.Reflections;
 import org.springframework.core.annotation.AnnotationUtils;
 import org.springframework.stereotype.Component;
@@ -70,7 +69,11 @@ public class InternalTwinningParser extends AnnotationParser<DigitalTwin, Twinni
     }
 
     public List<TwinningDefinition> createInternalShapes(Class<KLDigitalTwin> annotationClass) {
-        return createInternalShapes(annotationClass, "com.zb.kl.kldtskeleton");
+        List<TwinningDefinition> internalShapes = createInternalShapes(annotationClass, "com.zb.kl.kldtskeleton");
+        List<TwinningDefinition> internalShapes2 = createInternalShapes(annotationClass, "com.zb.kl.kldtconnector");
+        internalShapes.addAll(internalShapes2);
+        return internalShapes;
+
     }
 
     @Override

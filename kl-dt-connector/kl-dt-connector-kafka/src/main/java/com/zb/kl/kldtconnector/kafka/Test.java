@@ -28,7 +28,7 @@ public class Test {
             object.put("name", "Zed");
             object.put("R", "瞬狱影杀阵");
             object.put("count", i + 1);
-            digitalSystem.sendOne(object, null);
+//            digitalSystem.sendOne(object, null);
         }
 
     }

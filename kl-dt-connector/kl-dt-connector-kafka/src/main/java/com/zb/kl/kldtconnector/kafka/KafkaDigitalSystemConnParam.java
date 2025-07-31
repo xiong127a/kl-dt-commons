@@ -3,6 +3,8 @@ package com.zb.kl.kldtconnector.kafka;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystemConnParam;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.util.StringUtils;
@@ -14,6 +16,8 @@ import java.io.Serial;
  * @date: 2024/5/27 15:41
  * @description: kafka digital system connection params
  */
+@EqualsAndHashCode(callSuper = true)
+@Getter
 public class KafkaDigitalSystemConnParam extends DigitalSystemConnParam {
 
     @Serial
@@ -37,9 +41,5 @@ public class KafkaDigitalSystemConnParam extends DigitalSystemConnParam {
                 logger.error("Failed to parse connection-params " + connectionParams, e);
             }
         }
-    }
-
-    public KafkaCustomParam getCustomParam() {
-        return customParam;
     }
 }

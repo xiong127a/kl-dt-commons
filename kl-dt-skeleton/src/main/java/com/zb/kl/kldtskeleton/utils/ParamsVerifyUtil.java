@@ -27,7 +27,9 @@ public class ParamsVerifyUtil {
             "hasTwinEntity", "saveOrUpdateTwinEntityIntoGraph", "removeTwinEntityFromGraph", "getRelaEntitiesFromGraph", "SetPropertyValue",
             "setPropertyValues", "getIntPropertyValue", "getDouPropertyValue", "getFloPropertyValue", "getAspectPropertiesValueHis",
             "getPropertiesValueHis", "getAspectValues", "getAllValues", "dataQueryList", "addDataTable", "dataTableDelete", "fireEvent",
-            "getMcpConfig", "executeTaskBlock", "listTools", "executeTool", "executeTask", "checkToolExistsByEntityCodeAndToolName", "saveMagicAgentUserTool", "findToolsPageByEntiyCodeAndUserId");
+            "getMcpConfig", "executeTaskBlock", "listTools", "executeTool", "executeTask", "checkToolExistsByEntityCodeAndToolName",
+            "saveMagicAgentUserTool", "findToolsPageByEntiyCodeAndUserId", "sendMessage", "chatNoStream", "chatNoStreamOrigin", "chatStream",
+            "select", "selectPage", "selectBySql", "selectPageBySql", "pageServiceRecords", "listFlightPlanPage","destroyDatasource");
 
 
     public static Response<?> verifyTwinCode(Object abilityObj, Object entityCodeObj, String twinCode, IgniteCacheAble igniteCacheAble) {

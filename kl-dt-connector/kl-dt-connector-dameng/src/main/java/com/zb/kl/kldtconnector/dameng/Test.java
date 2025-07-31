@@ -1,8 +1,7 @@
 package com.zb.kl.kldtconnector.dameng;
 
-import com.zb.kl.kldtskeleton.digital_system.digital_system.database.DatabaseDigitalSystemConnParam;
 import com.zb.kl.kldtcommons.enums.DbType;
-import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtskeleton.digital_system.digital_system.database.DatabaseDigitalSystemConnParam;
 
 /**
  * @author: guo hao
@@ -26,8 +25,8 @@ public class Test {
 
         digitalSystem.init(connParam);
 
-        DataSet dataSet = digitalSystem.select("KUNLUN", "t_static_coor", null);
-        System.out.println(dataSet.getData());
+//        DataSet dataSet = digitalSystem.select("KUNLUN", "t_static_coor", null);
+//        System.out.println(dataSet.getData());
 
     }
 }
