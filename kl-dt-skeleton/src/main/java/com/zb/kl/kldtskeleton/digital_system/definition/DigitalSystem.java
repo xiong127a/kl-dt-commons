@@ -45,7 +45,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Getter
 @Setter
 @Slf4j
-public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends DigitalTwin {
+public abstract class DigitalSystem<T extends DigitalSystemConnParam, E> extends DigitalTwin {
     private DigitalSystemDefinition definition;
 
     private ILLMService llmService;
@@ -63,9 +63,11 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Di
      */
     protected final Map<String, String> configInfoMap = new ConcurrentHashMap<>();
 
-    public static DigitalSystem<DigitalSystemConnParam> fromDocument(DigitalSystemDefinition definition) {
+    protected final Map<String, E> entityDatasourceMap = new ConcurrentHashMap<>();
+
+    public static DigitalSystem<?, ?> fromDocument(DigitalSystemDefinition definition) {
         try {
-            DigitalSystem<DigitalSystemConnParam> digitalSystem;
+            DigitalSystem<?, ?> digitalSystem;
             if ("LLM".equals(definition.getDigitalSystemConnParam().get("dbType"))) {
                 ILLMService service = Class.forName(definition.getSkeleton(), true, DigitalTwin.class.getClassLoader()).asSubclass(ILLMService.class)
                         .getDeclaredConstructor().newInstance();

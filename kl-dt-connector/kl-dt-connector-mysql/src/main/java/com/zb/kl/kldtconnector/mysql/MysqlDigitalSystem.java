@@ -15,7 +15,6 @@ import org.json.JSONObject;
 
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Mysql数字系统
@@ -34,9 +33,8 @@ import java.util.concurrent.ConcurrentHashMap;
 @Slf4j
 @KLDigitalSystem(code = "MYSQL")
 @KLDigitalTwin(code = "MYSQL", name = "MYSQL数字系统", description = "MYSQL数字系统")
-public class MysqlDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnParam> {
-    private final Map<String, DatabaseServer> databaseServerMap = new ConcurrentHashMap<>();
-
+public class MysqlDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnParam, DatabaseServer> {
+    
     @Override
     public void init(DatabaseDigitalSystemConnParam connParam) {
 
@@ -44,7 +42,7 @@ public class MysqlDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnP
 
         connParam.init();
 
-        databaseServerMap.put(ThreadLocalUtil.getEntityCode(), new MysqlDatabaseServer(connParam));
+        entityDatasourceMap.put(ThreadLocalUtil.getEntityCode(), new MysqlDatabaseServer(connParam));
     }
 
     @Override
@@ -65,7 +63,7 @@ public class MysqlDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnP
             throw new RuntimeException("Parameter database or tableName cannot be empty!");
         }
 
-        return this.databaseServerMap.get(ThreadLocalUtil.getEntityCode()).select(database, tableName, this.jsonArrayToListMap(condition));
+        return this.entityServiceMap.get(ThreadLocalUtil.getEntityCode()).select(database, tableName, this.jsonArrayToListMap(condition));
     }
 
     @KLServiceDefinition(code = "selectPage", name = "selectPage", description = "分页查询数据列表")
@@ -82,7 +80,7 @@ public class MysqlDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnP
             throw new RuntimeException("Parameter database or tableName cannot be empty!");
         }
 
-        return this.databaseServerMap.get(ThreadLocalUtil.getEntityCode()).selectPage(database, tableName, currentPage, pageSize, this.jsonArrayToListMap(condition));
+        return this.entityServiceMap.get(ThreadLocalUtil.getEntityCode()).selectPage(database, tableName, currentPage, pageSize, this.jsonArrayToListMap(condition));
     }*/
 
     @KLServiceDefinition(code = "select", name = "查询", description = "查询数据列表")
@@ -100,10 +98,10 @@ public class MysqlDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnP
 
         init();
         if (columns == null) {
-            return this.databaseServerMap.get(ThreadLocalUtil.getEntityCode()).select(database, tableName, this.jsonArrayToListMap(condition));
+            return this.entityDatasourceMap.get(ThreadLocalUtil.getEntityCode()).select(database, tableName, this.jsonArrayToListMap(condition));
         }
 
-        return this.databaseServerMap.get(ThreadLocalUtil.getEntityCode()).selectSpecialColumn(database, tableName, columns, this.jsonArrayToListMap(condition));
+        return this.entityDatasourceMap.get(ThreadLocalUtil.getEntityCode()).selectSpecialColumn(database, tableName, columns, this.jsonArrayToListMap(condition));
     }
 
     @KLServiceDefinition(code = "selectPage", name = "分页查询", description = "分页查询数据列表")
@@ -122,10 +120,10 @@ public class MysqlDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnP
         }
         init();
         if (columns == null) {
-            return this.databaseServerMap.get(ThreadLocalUtil.getEntityCode()).selectPage(database, tableName, currentPage, pageSize, this.jsonArrayToListMap(condition));
+            return this.entityDatasourceMap.get(ThreadLocalUtil.getEntityCode()).selectPage(database, tableName, currentPage, pageSize, this.jsonArrayToListMap(condition));
         }
 
-        return this.databaseServerMap.get(ThreadLocalUtil.getEntityCode()).selectPageSpecialColumn(database, tableName, columns, currentPage, pageSize,
+        return this.entityDatasourceMap.get(ThreadLocalUtil.getEntityCode()).selectPageSpecialColumn(database, tableName, columns, currentPage, pageSize,
                 this.jsonArrayToListMap(condition));
     }
 
@@ -138,7 +136,7 @@ public class MysqlDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnP
             throw new RuntimeException("Parameter database or sql cannot be empty!");
         }
         init();
-        return this.databaseServerMap.get(ThreadLocalUtil.getEntityCode()).selectBySql(database, sql);
+        return this.entityDatasourceMap.get(ThreadLocalUtil.getEntityCode()).selectBySql(database, sql);
     }
 
     @KLServiceDefinition(code = "selectPageBySql", name = "根据SQL分页查询", description = "分页查询数据列表 根据 sql")
@@ -152,7 +150,7 @@ public class MysqlDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnP
             throw new RuntimeException("Parameter database or sql cannot be empty!");
         }
         init();
-        return this.databaseServerMap.get(ThreadLocalUtil.getEntityCode()).selectPageBySql(database, sql, currentPage, pageSize);
+        return this.entityDatasourceMap.get(ThreadLocalUtil.getEntityCode()).selectPageBySql(database, sql, currentPage, pageSize);
     }
 
     @Override

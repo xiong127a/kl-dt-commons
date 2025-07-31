@@ -51,7 +51,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
     default boolean think(String task, List<QASingle> copyQASingles, JSONObject settingInfo, String userId,
                           QASingle qaSingle, Sinks.Many<String> eventSink, ToolAgent toolAgent, String sessionId) {
         String llmCode = settingInfo.getJSONArray("datasource").getJSONObject(0).getString("vllmDatasource");
-        DigitalSystem<?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
+        DigitalSystem<?, ?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
         if (llmDigitalSystem == null) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("数据源实例[id=%s]不存在", llmCode));
         }

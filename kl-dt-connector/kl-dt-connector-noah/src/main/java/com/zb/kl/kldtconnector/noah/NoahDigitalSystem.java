@@ -86,7 +86,7 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 @KLDigitalSystem(code = "NOAH")
 //@KLDigitalTwin(code = "NOAH")
 @Slf4j
-public class NoahDigitalSystem extends AbstractDigitalSystemAdapterProvider<NoahDigitalSystemConnParam> {
+public class NoahDigitalSystem<E> extends AbstractDigitalSystemAdapterProvider<NoahDigitalSystemConnParam, E> {
 
     private static final ReadWriteLock LOCK = new ReentrantReadWriteLock();
 
@@ -249,7 +249,7 @@ public class NoahDigitalSystem extends AbstractDigitalSystemAdapterProvider<Noah
 
     @Override
     public void init() {
-        if (noUpdateDigitalSystem()){
+        if (noUpdateDigitalSystem()) {
             return;
         }
         JSONObject jsonObject = JSONUtilities.readJSON(configInfoMap.get(ThreadLocalUtil.getEntityCode()));

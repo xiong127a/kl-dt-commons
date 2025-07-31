@@ -7,8 +7,8 @@ package com.zb.kl.kldtskeleton.digital_system.definition;
  */
 
 //@KLDigitalSystem(code = "AbstractDigitalSystemAdapterProvider")
-public abstract class AbstractDigitalSystemAdapterProvider<D extends DigitalSystemConnParam>
-        extends DigitalSystem<D>
+public abstract class AbstractDigitalSystemAdapterProvider<D extends DigitalSystemConnParam, E>
+        extends DigitalSystem<D, E>
         implements DigitalSystemAdapterProvider {
 
     @Override

@@ -16,9 +16,6 @@ import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
 
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-
 /**
  * Temperature：
  * 	Temperature作用于模型的输出层概率分布，通过调节softmax函数的温度系数来改变输出结果的随机性。
@@ -59,8 +56,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @KLDigitalSystem(code = "LLM")
 @KLDigitalTwin(code = "LLM", name = "LLM数字系统", description = "LLM数字系统")
 @Slf4j
-public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam> implements ILLMService {
-    private final Map<String, LlmServer> llmServerMap = new ConcurrentHashMap<>();
+public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam, LlmServer> implements ILLMService {
 
     @Override
     public void init(LlmDigitalSystemConnParam connParam) {
@@ -72,12 +68,12 @@ public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam> i
         connParam.init();
 
         //创建LLM连接实例
-        llmServerMap.put(ThreadLocalUtil.getEntityCode(), new LlmServer(this.getId(), DbType.LLM.getName(), connParam.getLlmCustomParam()));
+        entityDatasourceMap.put(ThreadLocalUtil.getEntityCode(), new LlmServer(this.getId(), DbType.LLM.getName(), connParam.getLlmCustomParam()));
     }
 
     @Override
     public void destroyDatasource(String entityCode) {
-        llmServerMap.remove(entityCode);
+        entityDatasourceMap.remove(entityCode);
     }
 
     @Override
@@ -98,7 +94,7 @@ public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam> i
             throw new RuntimeException("Parameter content cannot be empty!,e.g. :你好，介绍下你自己 ");
         }
         init();
-        return llmServerMap.get(ThreadLocalUtil.getEntityCode()).chatNoStream(content);
+        return entityDatasourceMap.get(ThreadLocalUtil.getEntityCode()).chatNoStream(content);
     }
 
     /**
@@ -113,7 +109,7 @@ public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam> i
             throw new RuntimeException("Parameter content cannot be empty!,e.g. :你好，介绍下你自己 ");
         }
         init();
-        return llmServerMap.get(ThreadLocalUtil.getEntityCode()).chatNoStreamOrigin(content, tools);
+        return entityDatasourceMap.get(ThreadLocalUtil.getEntityCode()).chatNoStreamOrigin(content, tools);
     }
 
     /**
@@ -129,14 +125,14 @@ public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam> i
     @KLServiceResult(code = "result", name = "result", dataType = "STREAM", description = "LLM返回结果")
     public Flux<String> chatStream(@KLServiceParameter(code = "content", name = "content", dataType = "STRING", extraInfos = {"isRequired: true"}) String content) {
         init();
-        return llmServerMap.get(ThreadLocalUtil.getEntityCode()).chatStream(content);
+        return entityDatasourceMap.get(ThreadLocalUtil.getEntityCode()).chatStream(content);
     }
 
     @Override
     public void init() {
         String twinCode = ThreadLocalUtil.getTwinCode();
         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
-        if (!(digitalTwin instanceof DigitalSystem<?>)) {
+        if (!(digitalTwin instanceof DigitalSystem<?, ?>)) {
             // 如果不是通过数字系统实体调用时，不需要这种方式初始化
             log.warn("不是数字系统实体调用服务，不需要通过这种方式初始化");
             return;

@@ -12,8 +12,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
 
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * @author: guo hao
@@ -30,8 +28,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @KLDigitalSystem(code = "DAMENG")
 @KLDigitalTwin(code = "DAMENG", name = "达梦数字系统", description = "达梦数字系统")
 @Slf4j
-public class DamengDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnParam> {
-    private final Map<String, DatabaseServer> databaseServerMap = new ConcurrentHashMap<>();
+public class DamengDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnParam,DatabaseServer> {
 
     @Override
     public void init(DatabaseDigitalSystemConnParam connParam) {
@@ -40,7 +37,7 @@ public class DamengDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConn
 
         connParam.init();
 
-        databaseServerMap.put(ThreadLocalUtil.getEntityCode(), new DamengDatabaseServer(connParam));
+        entityDatasourceMap.put(ThreadLocalUtil.getEntityCode(), new DamengDatabaseServer(connParam));
     }
 
     @Override
@@ -61,7 +58,7 @@ public class DamengDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConn
             throw new RuntimeException("Parameter database or tableName cannot be empty!");
         }
 
-        return databaseServerMap.get(ThreadLocalUtil.getEntityCode()).select(database, tableName, this.jsonArrayToListMap(condition));
+        return entityServiceMap.get(ThreadLocalUtil.getEntityCode()).select(database, tableName, this.jsonArrayToListMap(condition));
     }
 
     @KLServiceDefinition(code = "selectPage", name = "selectPage", description = "分页查询数据列表")
@@ -79,7 +76,7 @@ public class DamengDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConn
             throw new RuntimeException("Parameter database or tableName cannot be empty!");
         }
 
-        return databaseServerMap.get(ThreadLocalUtil.getEntityCode()).selectPage(database, tableName, currentPage, pageSize, this.jsonArrayToListMap(condition));
+        return entityServiceMap.get(ThreadLocalUtil.getEntityCode()).selectPage(database, tableName, currentPage, pageSize, this.jsonArrayToListMap(condition));
     }*/
 
     @KLServiceDefinition(code = "select", name = "查询数据列表", description = "查询数据列表")
@@ -98,10 +95,10 @@ public class DamengDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConn
 
         init();
         if (null == columns) {
-            return databaseServerMap.get(ThreadLocalUtil.getEntityCode()).select(database, tableName, this.jsonArrayToListMap(condition));
+            return entityDatasourceMap.get(ThreadLocalUtil.getEntityCode()).select(database, tableName, this.jsonArrayToListMap(condition));
         }
 
-        return databaseServerMap.get(ThreadLocalUtil.getEntityCode()).selectSpecialColumn(database, tableName, columns, this.jsonArrayToListMap(condition));
+        return entityDatasourceMap.get(ThreadLocalUtil.getEntityCode()).selectSpecialColumn(database, tableName, columns, this.jsonArrayToListMap(condition));
     }
 
     @KLServiceDefinition(code = "selectPage", name = "分页查询数据列表", description = "分页查询数据列表")
@@ -121,10 +118,10 @@ public class DamengDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConn
         }
         init();
         if (null == columns) {
-            return databaseServerMap.get(ThreadLocalUtil.getEntityCode()).selectPage(database, tableName, currentPage, pageSize, this.jsonArrayToListMap(condition));
+            return entityDatasourceMap.get(ThreadLocalUtil.getEntityCode()).selectPage(database, tableName, currentPage, pageSize, this.jsonArrayToListMap(condition));
         }
 
-        return databaseServerMap.get(ThreadLocalUtil.getEntityCode()).selectPageSpecialColumn(database, tableName, columns, currentPage, pageSize,
+        return entityDatasourceMap.get(ThreadLocalUtil.getEntityCode()).selectPageSpecialColumn(database, tableName, columns, currentPage, pageSize,
                 this.jsonArrayToListMap(condition));
     }
 
@@ -139,7 +136,7 @@ public class DamengDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConn
         }
 
         init();
-        return databaseServerMap.get(ThreadLocalUtil.getEntityCode()).selectBySql(database, sql);
+        return entityDatasourceMap.get(ThreadLocalUtil.getEntityCode()).selectBySql(database, sql);
     }
 
     @KLServiceDefinition(code = "selectPageBySql", name = "根据sql分页查询数据列表", description = "分页查询数据列表 根据 sql")
@@ -155,7 +152,7 @@ public class DamengDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConn
         }
 
         init();
-        return databaseServerMap.get(ThreadLocalUtil.getEntityCode()).selectPageBySql(database, sql, currentPage, pageSize);
+        return entityDatasourceMap.get(ThreadLocalUtil.getEntityCode()).selectPageBySql(database, sql, currentPage, pageSize);
     }
 
     @Override

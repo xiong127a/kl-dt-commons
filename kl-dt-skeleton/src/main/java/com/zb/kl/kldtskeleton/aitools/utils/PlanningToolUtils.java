@@ -411,7 +411,7 @@ public class PlanningToolUtils {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置该实体[%s]数据源实例 ", ThreadLocalUtil.getEntityCode()));
         }
         String llmCode = settingInfo.getJSONArray("datasource").getJSONObject(0).getString("vllmDatasource");
-        DigitalSystem<?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
+        DigitalSystem<?, ?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
         if (llmDigitalSystem == null) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("数据源实例[id=%s]不存在", llmCode));
         }

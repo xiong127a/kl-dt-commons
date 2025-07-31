@@ -47,17 +47,12 @@ import java.util.concurrent.Executors;
 @KLDigitalSystem(code = "KAFKA")
 @KLDigitalTwin(code = "KAFKA", name = "KAFKA数字系统", description = "KAFKA数字系统")
 @Slf4j
-public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnParam> {
+public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnParam, KafkaMessageQueueServer<String, String>> {
     private static final String KAFKA_MESSAGE_RECEIVED_EVENT = "EVENT_KafkaMessageReceivedEvent";
 
     private static final String KAFKA_MESSAGE = "kafkaMessage";
 
     private final Executor executor = Executors.newCachedThreadPool();
-
-    /**
-     * <EntityCode, KafkaMessageQueueServer>
-     */
-    private final Map<String, KafkaMessageQueueServer<String, String>> kafkaMessageQueueServerMap = new ConcurrentHashMap<>();
 
     private final Map<String, Boolean> taskState = new ConcurrentHashMap<>();
 
@@ -68,7 +63,7 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
 
         connParam.init();
 
-        kafkaMessageQueueServerMap.put(ThreadLocalUtil.getEntityCode(),
+        entityDatasourceMap.put(ThreadLocalUtil.getEntityCode(),
                 new KafkaMessageQueueServer<>(this.getId(), DbType.KAFKA.getName(), this.getConnParam().getCustomParam()));
 
         this.pullAndEvent();
@@ -78,8 +73,8 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
     @KLServiceDefinition(code = "destroyDatasource", name = "destroyDatasource", description = "销毁数据源")
     @Override
     public void destroyDatasource(String entityCode) {
-        kafkaMessageQueueServerMap.remove(entityCode);
-        if (taskState.containsKey(entityCode)){
+        entityDatasourceMap.remove(entityCode);
+        if (taskState.containsKey(entityCode)) {
             taskState.put(entityCode, false);
         }
         configInfoMap.remove(entityCode);
@@ -104,10 +99,10 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
         String entityCode = ThreadLocalUtil.getEntityCode();
         init();
         if (StringUtils.hasText(topic)) {
-            this.kafkaMessageQueueServerMap.get(entityCode).setTopic(topic);
+            this.entityDatasourceMap.get(entityCode).setTopic(topic);
         }
 
-        this.kafkaMessageQueueServerMap.get(entityCode).send(topic, partition, timestamp, key, message.toString());
+        this.entityDatasourceMap.get(entityCode).send(topic, partition, timestamp, key, message.toString());
     }
 
     /**
@@ -117,7 +112,7 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
         String entityCode = ThreadLocalUtil.getEntityCode();
 
         this.executor.execute(() -> {
-            try (Consumer<String, String> consumer = kafkaMessageQueueServerMap.get(entityCode).createConsumer();) {
+            try (Consumer<String, String> consumer = entityDatasourceMap.get(entityCode).createConsumer();) {
                 try {
                     while (taskState.computeIfAbsent(entityCode, k -> true)) {
                         ConsumerRecords<String, String> records = consumer.poll(Duration.ofMillis(1000));
@@ -181,7 +176,7 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
 
         String entityCode = ThreadLocalUtil.getEntityCode();
         // 如果存在该实体配置，则停止该实体配置之前配置创建的kafka consumer
-        if (taskState.containsKey(entityCode)){
+        if (taskState.containsKey(entityCode)) {
             taskState.put(entityCode, false);
         }
         JSONObject jsonObject = JSONUtilities.readJSON(configInfoMap.get(entityCode));
