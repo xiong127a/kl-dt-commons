@@ -160,7 +160,7 @@ public class DamengDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConn
 
     @Override
     public void init() {
-        if (noUpdateDigitalSystem()){
+        if (noUpdateDigitalSystem()) {
             return;
         }
 

@@ -3,8 +3,8 @@ package com.zb.kl.kldtconnector.kafka;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystemConnParam;
+import lombok.Data;
 import lombok.EqualsAndHashCode;
-import lombok.Getter;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.util.StringUtils;
@@ -17,7 +17,7 @@ import java.io.Serial;
  * @description: kafka digital system connection params
  */
 @EqualsAndHashCode(callSuper = true)
-@Getter
+@Data
 public class KafkaDigitalSystemConnParam extends DigitalSystemConnParam {
 
     @Serial
