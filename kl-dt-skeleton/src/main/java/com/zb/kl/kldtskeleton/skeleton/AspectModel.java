@@ -495,9 +495,6 @@ public class AspectModel extends BaseAspectModel implements IPropertyProvider, I
 
                 // inner property's value only saved in memory, and will save to RDB in batch for performance
                 prop.setTimeValue(tv);
-            } else {
-                tv = new TimeValue(null, new BasicString(ThreadLocalUtil.getEntityCode()));
-                prop.setTimeValue(tv);
             }
 
             propertyLinkedHashMap.put(getDigitalTwinPropertyName() + "#" + newProp, prop);
