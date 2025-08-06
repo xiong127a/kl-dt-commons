@@ -3932,7 +3932,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     id = propertyDefinition.getId();
                 }
 
-                FieldDefinition fieldDefinition = new FieldDefinition(propertyDefinition.getId(), propertyCode, propertyDefinition.getName(), propertyDefinition.getDescription(), DataType.DATASET);
+                FieldDefinition fieldDefinition = new FieldDefinition(id, propertyCode, propertyDefinition.getName(), propertyDefinition.getDescription(), DataType.DATASET);
                 fieldDefinition.setExtraInfos(new TreeMap<>() {
                     {
                         put("category", propName2AspectCollection.get(propertyCode).getCategory());
