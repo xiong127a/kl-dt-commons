@@ -2377,18 +2377,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             return getConfigurationTableDefinition();
         }
         // 变更标识
-        boolean isChange = false;
         DataSchemaDefinition ds;
         List<ConfigurationTableDataSet> configs = new ArrayList<>();
         JSONObject jsonObject = new JSONObject(settingInfo);
-        for (Iterator<String> it = jsonObject.keys(); it.hasNext(); ) {
-            String key = it.next();
+        for (String key : configurationTableDefinitionMap.keySet()) {
             ConfigurationTableDefinition definition = configurationTableDefinitionMap.get(key);
-            if (definition == null) {
-                isChange = true;
-                it.remove();
-                continue;
-            }
             ConfigurationTableDataSet config = new ConfigurationTableDataSet();
             config.setCode(definition.getCode()).setName(definition.getName()).setDescription(definition.getDescription())
                     .setHidden(definition.getHidden()).setMultiRow(definition.getMultiRow()).setOrder(definition.getOrder());
@@ -2401,26 +2394,19 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
             config.setSchema(ds);
             // 添加数据行
-            JSONArray itemJson = jsonObject.getJSONArray(key);
-            for (int i = 0; i < itemJson.length(); i++) {
-                JSONObject item = itemJson.getJSONObject(i);
-                KVCollection result = new KVCollection();
-                for (Iterator<String> field = item.keys(); field.hasNext(); ) {
-                    String fieldCode = field.next();
-                    if (!fieldMap.containsKey(fieldCode)) {
-                        isChange = true;
-                        field.remove();
-                        continue;
+            if (jsonObject.keySet().contains(key)) {
+                JSONArray itemJson = jsonObject.getJSONArray(key);
+                for (int i = 0; i < itemJson.length(); i++) {
+                    JSONObject item = itemJson.getJSONObject(i);
+                    KVCollection result = new KVCollection();
+                    for (Iterator<String> field = item.keys(); field.hasNext(); ) {
+                        String fieldCode = field.next();
+                        result.put(fieldCode, DataType.convertToPrimitive(item.get(fieldCode), fieldMap.get(fieldCode).getDataType()));
                     }
-                    result.put(fieldCode, DataType.convertToPrimitive(item.get(fieldCode), fieldMap.get(fieldCode).getDataType()));
+                    config.addRow(result);
                 }
-                config.addRow(result);
             }
             configs.add(config);
-        }
-        if (isChange) {
-            configuration.setConfigInfo(jsonObject.toString()).setUpdateTime(new DateTime());
-            entityConfigMapper.updateById(configuration);
         }
 
         return BasicArray.convertFromObject(configs, DataType.DATASET, ConfigurationTableDataSet.class);
