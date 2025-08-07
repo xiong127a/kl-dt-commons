@@ -1,8 +1,7 @@
 package com.zb.kl.kldtconnector.mysql;
 
-import com.zb.kl.kldtskeleton.digital_system.digital_system.database.DatabaseDigitalSystemConnParam;
 import com.zb.kl.kldtcommons.enums.DbType;
-import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtskeleton.digital_system.digital_system.database.DatabaseDigitalSystemConnParam;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
@@ -47,8 +46,8 @@ public class Test {
         createCondition.put("type", 3);
         condition.add(createCondition);
 
-        DataSet dataSet = digitalSystem.select("kl_dt_models", "digital_thread_definition", condition);
-        System.out.println(dataSet.getData());
+//        DataSet dataSet = digitalSystem.select("kl_dt_models", "digital_thread_definition", condition);
+//        System.out.println(dataSet.getData());
 
     }
 

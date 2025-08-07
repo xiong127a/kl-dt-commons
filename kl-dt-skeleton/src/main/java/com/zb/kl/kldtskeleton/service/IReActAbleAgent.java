@@ -56,7 +56,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, "请选择大模型并保存当前配置");
         }
         String llmCode = settingInfo.getJSONArray("datasource").getJSONObject(0).getString("vllmDatasource");
-        DigitalSystem<?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
+        DigitalSystem<?, ?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
         if (llmDigitalSystem == null) {
             if ((null != eventSink)) eventSink.tryEmitNext(String.format("数据源实例[id=%s]不存在，请检查数据源实例初始化逻辑", llmCode));
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("数据源实例[id=%s]不存在，请检查数据源实例初始化逻辑", llmCode));

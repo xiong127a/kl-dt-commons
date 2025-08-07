@@ -5,14 +5,12 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
+import jakarta.annotation.Resource;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.*;
 import okio.BufferedSource;
 import reactor.core.publisher.Flux;
-
-import jakarta.annotation.Resource;
-import java.util.concurrent.TimeUnit;
 
 /**
  * 大模型服务
@@ -26,7 +24,7 @@ public class LlmServer {
     private final String dbType;
     //LLM连接信息
     private final LlmCustomParam customParam;
-    private OkHttpClient okHttpClient;
+//    private OkHttpClient OkHttpClients.getClient();
     @Resource
     private IgniteCacheAble igniteCacheAble;
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -36,12 +34,13 @@ public class LlmServer {
         this.dbType = dbType;
         this.customParam = customParam;
         // 创建OkHttpClient连接池，并增加超时配置
-        this.okHttpClient = new OkHttpClient.Builder()
-                .connectionPool(new ConnectionPool(100, 5, TimeUnit.MINUTES)) // 设置连接池
-                .connectTimeout(30, TimeUnit.SECONDS) // 连接超时时间
-                .readTimeout(300, TimeUnit.SECONDS) // 读取超时时间
-                .writeTimeout(60, TimeUnit.SECONDS) // 写入超时时间
-                .build();
+        // 不同llmServer实例使用一个okHttpClient连接池 
+//        this.OkHttpClients.getClient() = new OkHttpClient.Builder()
+//                .connectionPool(new ConnectionPool(100, 5, TimeUnit.MINUTES)) // 设置连接池
+//                .connectTimeout(30, TimeUnit.SECONDS) // 连接超时时间
+//                .readTimeout(300, TimeUnit.SECONDS) // 读取超时时间
+//                .writeTimeout(60, TimeUnit.SECONDS) // 写入超时时间
+//                .build();
 
     }
 
@@ -171,7 +170,7 @@ public class LlmServer {
             log.error("创建llm请求失败");
             return null;
         }
-        try (Response response = okHttpClient.newCall(request).execute()) {
+        try (Response response = OkHttpClients.getClient().newCall(request).execute()) {
             if (response.isSuccessful()) {
                 String responseBody = response.body().string();
                 jsonObject = JSONObject.parseObject(responseBody);
@@ -207,7 +206,7 @@ public class LlmServer {
             log.error("创建llm请求失败");
             return null;
         }
-        try (Response response = okHttpClient.newCall(request).execute()) {
+        try (Response response = OkHttpClients.getClient().newCall(request).execute()) {
             if (response.isSuccessful()) {
                 String responseBody = response.body().string();
                 jsonObject = JSONObject.parseObject(responseBody);
@@ -241,7 +240,7 @@ public class LlmServer {
         }
         //创建流式响应
         return Flux.create(sink -> {
-            try (Response response = okHttpClient.newCall(request).execute()) {
+            try (Response response = OkHttpClients.getClient().newCall(request).execute()) {
                 if (response.isSuccessful()) {
                     ResponseBody responseBody = response.body();
                     if (responseBody != null) {

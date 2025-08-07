@@ -8,8 +8,8 @@ import com.zb.kl.kldtskeleton.digital_system.definition.AbstractDigitalSystemAda
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystemAdapter;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystemAdapterRequester;
 import com.zb.kl.kldtskeleton.skeleton.AspectModel;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
 
@@ -26,14 +26,15 @@ import lombok.extern.slf4j.Slf4j;
         @KLPropertyDefinition(code = "height", name = "height", description = "height", dataType = "DOUBLE", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"})
 })
 @KLAspectModel(code = "FlightPathAspectModel")
-//@KLAspectModel
 @EqualsAndHashCode(callSuper = true)
-@Data
 @Slf4j
 public class FlightPathAspectModel extends AspectModel implements DigitalSystemAdapterRequester {
+    @Getter
     private FlightPathAdapter adapter;
 
-    @Override
+    @Getter
+    protected AbstractDigitalSystemAdapterProvider provider;
+
     public void setProvider(AbstractDigitalSystemAdapterProvider provider) {
         this.provider = provider;
 

@@ -73,6 +73,7 @@ import org.slf4j.MDC;
 
 import java.time.Instant;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -208,15 +209,15 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @Getter
     private Map<String, ServiceDefinition> serviceDefinitionMap;
     @Getter
-    private Map<String, ServiceImplementationDefinition> serviceImplementationDefinitionMap;
+    protected Map<String, ServiceImplementationDefinition> serviceImplementationDefinitionMap;
 
     /*Handler collection*/
     @JsonIgnore
     @Getter
     @Setter
-    private Map<String, IServiceHandler> serviceHandlerCollection;
+    protected Map<String, IServiceHandler> serviceHandlerCollection;
     private Map<String, IServiceHandler> eventHandlerCollection;
-    private final Map<String, List<SubscriptionDefinition>> eventCodeSubscriptionsCollection = Maps.newHashMap();
+    private final Map<String, List<SubscriptionDefinition>> eventCodeSubscriptionsCollection = new ConcurrentHashMap<>();
     @Getter
     private Map<String, SubscriptionDefinition> subscriptionDefinitionMap;
 
@@ -964,12 +965,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     @Override
-    public final ModelType getModelType() {
+    public ModelType getModelType() {
         return ModelType.DigitalTwin;
     }
 
     @Override
-    public final void initializeEntity() {
+    public void initializeEntity() {
         initializeProperties();
 
         initializeHandlers();
@@ -979,6 +980,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         String twinCodeCacheKey = getTwinCodeCacheKey();
         Integer twinStatus = igniteCacheAble.getHashValue(twinCodeCacheKey, hostAddress);
         if (null == twinStatus) {
+            // 目前没有根据本体状态进行处理的业务逻辑
             this.setStatus(DigitalTwinStatus.INITIALIZE.getCode());
             if (!"edge".equals(ymlPropConfig.getIgniteExecuteModel())) {
                 igniteCacheAble.addHashValue(twinCodeCacheKey, hostAddress, DigitalTwinStatus.INITIALIZE.getCode());
@@ -1137,7 +1139,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         } catch (Exception ex) {
             log.error("DigitalTwin [{}] initialize failed.", getCode(), ex);
 
-//            throw new RuntimeException(ex);
             throw new RuntimeException(String.format("DigitalTwin [%s] initialize failed.", getCode()));
         }
     }

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystemConnParam;
 import com.zb.kl.kldtskeleton.digital_system.enums.StringEnum;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.ToString;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -20,6 +21,7 @@ import java.util.Map;
  * @author qianyue
  * @since 2024-05-20
  */
+@EqualsAndHashCode(callSuper = true)
 @Data
 @ToString(callSuper = true)
 public class DatabaseDigitalSystemConnParam extends DigitalSystemConnParam {

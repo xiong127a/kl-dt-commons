@@ -78,7 +78,7 @@ import java.util.concurrent.atomic.AtomicReference;
 @KLDigitalTwin(code = "AIAgent", name = "智能体", description = "智能体")
 public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
     String system_prompt;
-    DigitalSystem<?> digitalSystem;
+    DigitalSystem<?,?> digitalSystem;
     // key: userId value: 对话记忆
     protected Map<String, Memory> memoryMap = new HashMap<>();
     @Setter
@@ -198,9 +198,9 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
             }
             throw new RuntimeException("任务执行失败");
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            interruptExecutionReturn(null, "reAct出错\\n", sessionId);
+            return Mono.just("任务执行失败");
         }
-
     }
 
     protected void saveSession(String task, String userId, String sessionId, List<QASingle> finalMemoryList) {
@@ -498,7 +498,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, "请选择大模型并保存当前配置");
         }
         String llmCode = settingInfo.getJSONArray("datasource").getJSONObject(0).getString("vllmDatasource");
-        DigitalSystem<?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
+        DigitalSystem<?, ?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
         if (llmDigitalSystem == null) {
             if ((null != eventSink))
                 eventSink.tryEmitNext(String.format("数据源实例[id=%s]不存在，请检查数据源实例初始化逻辑", llmCode));

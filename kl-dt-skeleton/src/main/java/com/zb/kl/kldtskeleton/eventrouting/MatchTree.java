@@ -73,7 +73,7 @@ public class MatchTree {
 
     }
 
-
+    // 解决更新孪生体时数据冲突问题
     private String getTwinIdentity(DigitalTwin digitalTwin){
         return digitalTwin.getCode()+"#"+ System.identityHashCode(digitalTwin);
     }

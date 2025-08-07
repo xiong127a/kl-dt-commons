@@ -1,28 +1,24 @@
 package com.zb.kl.kldtskeleton.digital_system.definition;
 
-import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.date.DateTime;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.google.common.collect.Maps;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
 import com.zb.kl.kldtcommons.enums.DbType;
-import com.zb.kl.kldtmetadata.metadata.*;
+import com.zb.kl.kldtmetadata.metadata.BaseModelDefinition;
+import com.zb.kl.kldtmetadata.metadata.DigitalSystemDefinition;
+import com.zb.kl.kldtmetadata.metadata.EventDefinition;
+import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.ModelType;
-import com.zb.kl.kldtmetadata.types.OriginType;
-import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
-import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
 import com.zb.kl.kldtskeleton.eventrouting.EventRouter;
-import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
 import com.zb.kl.kldtskeleton.llm.ILLMService;
-import com.zb.kl.kldtskeleton.service.IEventProvider;
-import com.zb.kl.kldtskeleton.service.IServiceProvider;
-import com.zb.kl.kldtskeleton.skeleton.BaseSkeleton;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
+import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
@@ -33,79 +29,51 @@ import org.springframework.util.ObjectUtils;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * @author: guo hao
  * @date: 2024/1/31 17:34
  * @description: digital system
  */
-@Slf4j
+
+@KLDigitalTwin(code = "DigitalSystem", name = "数字系统")
 @Getter
 @Setter
-public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends BaseSkeleton implements IEventProvider, IServiceProvider {
-    private static final ObjectMapper objectMapper = new ObjectMapper();
-    private final Map<String, EventDefinition> eventDefinitionMap = Maps.newHashMap();
-    /**
-     * 能力中心 code
-     */
-    private String abilityCode;
-    /**
-     * 数字系统 code
-     */
-    private String digitalSystemCode;
+@Slf4j
+public abstract class DigitalSystem<T extends DigitalSystemConnParam, E> extends DigitalTwin {
     private DigitalSystemDefinition definition;
 
     private ILLMService llmService;
-
+    /**
+     * 数字系统 code: KAFKA、MYSQL、DAMENG、LLM、NOAH
+     */
+    private String digitalSystemCode;
     /**
      * 连接参数
      */
     private T connParam;
-    private Map<String, ServiceDefinition> serviceDefinitionMap;
-    private Map<String, ServiceImplementationDefinition> serviceImplementationDefinitionMap;
-    /*Handler collection*/
-    private Map<String, IServiceHandler> serviceHandlerCollection;
 
-    private static Class<? extends DigitalSystem> getSkeletonClass(DigitalSystemDefinition document) throws ClassNotFoundException {
+    /**
+     * <EntityCode, ConfigInfo>
+     */
+    protected final Map<String, String> configInfoMap = new ConcurrentHashMap<>();
 
-        if (null == document || null == document.getSkeleton()) {
+    protected final Map<String, E> entityDatasourceMap = new ConcurrentHashMap<>();
 
-            return null;
-        }
-
-        ClassLoader classLoader = document.getClassLoader();
-        if (null == classLoader) {
-
-            classLoader = DigitalTwin.class.getClassLoader();
-        }
-
-        return Class.forName(document.getSkeleton(), true, classLoader).asSubclass(DigitalSystem.class);
-    }
-
-    private static Class<? extends ILLMService> getLLMService(DigitalSystemDefinition document) throws ClassNotFoundException {
-        if (null == document || null == document.getSkeleton()) {
-            return null;
-        }
-
-        ClassLoader classLoader = document.getClassLoader();
-        if (null == classLoader) {
-            classLoader = DigitalTwin.class.getClassLoader();
-        }
-
-        return Class.forName(document.getSkeleton(), true, classLoader).asSubclass(ILLMService.class);
-    }
-
-
-    public static DigitalSystem<DigitalSystemConnParam> fromDocument(DigitalSystemDefinition definition) {
+    public static DigitalSystem<?, ?> fromDocument(DigitalSystemDefinition definition) {
         try {
-            DigitalSystem digitalSystem = null;
-            if("LLM".equals(definition.getDigitalSystemConnParam().get("dbType"))){
-                ILLMService service = getLLMService(definition).asSubclass(ILLMService.class).getDeclaredConstructor().newInstance();
+            DigitalSystem<?, ?> digitalSystem;
+            if ("LLM".equals(definition.getDigitalSystemConnParam().get("dbType"))) {
+                ILLMService service = Class.forName(definition.getSkeleton(), true, DigitalTwin.class.getClassLoader()).asSubclass(ILLMService.class)
+                        .getDeclaredConstructor().newInstance();
                 service.getDigitalSystem().llmService = service;
                 digitalSystem = service.getDigitalSystem();
-            }else{
+            } else {
                 digitalSystem = getSkeletonClass(definition).asSubclass(DigitalSystem.class).getDeclaredConstructor().newInstance();
             }
             digitalSystem.setDigitalSystemCode(definition.getCode());
@@ -135,10 +103,13 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
     }
 
     /**
+     *
      * 初始化数字系统
      * @param connParam
      */
     public abstract void init(T connParam);
+
+    public abstract void init();
 
     /**
      * 校验连接状态
@@ -150,10 +121,10 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
      * 获取数字系统名称
      * @return
      */
-    @Override
+    /*@Override
     public String getCode() {
         return this.connParam == null ? "" : this.connParam.getName();
-    }
+    }*/
 
     /**
      * 获取数字系统 db type
@@ -163,36 +134,40 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
         return this.connParam.getDbType();
     }
 
-    public T getConnParam() {
-        return connParam;
-    }
-
-    public void setConnParam(T connParam) {
-        this.connParam = connParam;
-    }
-
-    @Override
-    public OriginType getOrigin() {
-        return OriginType.Extension;
-    }
-
-    @Override
-    public void initializeEntity() {
+    public void initializeDigitalSystem() {
         try {
             Class<? extends DigitalSystemConnParam> connectionClazz = Class.forName(getTypeClass().getName()).asSubclass(DigitalSystemConnParam.class);
             DigitalSystemConnParam digitalSystemConnection = objectMapper.convertValue(definition.getDigitalSystemConnParam(), connectionClazz);
 
-            //todo 数字系统管理器中使用code作为键,定义中也使用code作为键
             setConnParam((T) digitalSystemConnection);
             setId(Convert.toStr(definition.getDigitalSystemConnParam().get("id")));
             init(connParam);
-            initializeHandlers();
+            initializeDigitalSystemHandlers();
         } catch (Exception e) {
             throw new RuntimeException("Digital system init error !", e);
         }
     }
 
-    public final void initializeHandlers() {
+    private static Class<? extends DigitalSystem> getSkeletonClass(BaseModelDefinition document) throws ClassNotFoundException {
+        if (null == document || null == document.getSkeleton()) {
+
+            return null;
+        }
+
+        ClassLoader classLoader = document.getClassLoader();
+        if (null == classLoader) {
+
+            classLoader = DigitalTwin.class.getClassLoader();
+        }
+
+        return Class.forName(document.getSkeleton(), true, classLoader).asSubclass(DigitalSystem.class);
+    }
+
+    /**
+     * DigitalSystemCollection 类初始化数字系统实例时，通过此方法初始化数字系统服务
+     * 数字系统本体初始化服务时，通过 DigitalTwin 的 initializeHandlers 方法初始化数字系统本体服务
+     */
+    public void initializeDigitalSystemHandlers() {
         try {
             Class<? extends DigitalSystem> clazz = getSkeletonClass(definition);
 
@@ -210,95 +185,9 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
         }
     }
 
-    protected KVCollection getKvCollection(String serviceCode, KVCollection params) throws StatusCodeException {
-        ServiceDefinition serviceDefinition = getServiceDefinition(serviceCode);
-
-        if (log.isDebugEnabled()) {
-            StringBuilder sb = new StringBuilder();
-            if (params != null) {
-
-                Set<String> paramSet = params.keySet();
-                for (String param : paramSet) {
-                    sb.append(param).append("=").append(params.getStringValue(param)).append("; ");
-                }
-            }
-
-            log.debug("[{}] Process start: {}({})", getCode(), serviceCode, params == null ? "NULL..." : sb.toString());
-        }
-
-        if (null == serviceDefinition) {
-            throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED,
-                    "DigitalTwin [" + getCode() + "] does not implement [" + serviceCode + "]");
-        }
-
-        if (params == null) {
-            params = new KVCollection();
-        }
-
-        for (FieldDefinition parameter : serviceDefinition.getParameters()) {
-            if (!params.containsKey(parameter.getCode())) {
-                IBasicType<?, ?> defaultValue = parameter.getDefaultValue();
-
-                if (defaultValue != null) {
-                    params.put(parameter.getCode(), defaultValue);
-                }
-            }
-        }
-        return params;
-    }
-
-    @Override
-    public Object executeService(String serviceCode, KVCollection params) throws Exception {
-        params = getKvCollection(serviceCode, params);
-
-        IServiceHandler handler = serviceHandlerCollection.get(serviceCode);
-
-        if (handler != null) {
-            return handler.processService(this, params);
-        }
-
-        throw new StatusCodeException(StatusCode.E_NOT_IMPLEMENTED, "No handler defined for "
-                + serviceCode + "] on thing [" + getCode() + "]");
-    }
-
-    @Override
-    public void cleanupEntity() {
-
-    }
-
-    public void setEventDefinitionMap(List<EventDefinition> eventDefinitions) {
-        if (CollUtil.isEmpty(eventDefinitions)) {
-            log.warn("EventDefinitions is blank. Not set eventDefinitionMap property.");
-
-            return;
-        }
-
-        for (EventDefinition eventDefinition : eventDefinitions) {
-            String name = eventDefinition.getCode();
-
-            eventDefinitionMap.put(name, eventDefinition);
-        }
-    }
-
-    public String getDigitalSystemCode() {
-        return digitalSystemCode;
-    }
-
-    public void setDigitalSystemCode(String digitalSystemCode) {
-        this.digitalSystemCode = digitalSystemCode;
-    }
-
-    public DigitalSystemDefinition getDefinition() {
-        return definition;
-    }
-
     @Override
     public ModelType getModelType() {
         return ModelType.DigitalSystem;
-    }
-
-    private void setDefinition(DigitalSystemDefinition definition) {
-        this.definition = definition;
     }
 
     @Override
@@ -309,9 +198,9 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
 
         DataSet eventData = DataSet.fromFieldDefinitions(fields, dataSet);
         DtEvent dtEvent = DtEvent.builder()
-                .abilityCode(abilityCode)
+                .abilityCode(getAbilityCode())
                 .eventCode(eventDefinition.getCode())
-                .triggerCode(digitalSystemCode)
+                .triggerCode(getDigitalSystemCode())
                 .triggerEntityCode(getId())
                 .sourceEntityCode(getId())
                 .sourceType(getModelType())
@@ -321,17 +210,6 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
 
         String cacheKey = EventRouter.getInstance().getMatchTree().cacheKeyCreate(null, getDigitalSystemCode(), eventCode);
         EventRouter.getInstance().sendEvent(cacheKey, dtEvent);
-    }
-
-    @Override
-    public Map<String, EventDefinition> getEventDefinitions() {
-        return eventDefinitionMap;
-    }
-
-
-    @Override
-    public EventDefinition getEventDefinition(String eventName) {
-        return eventDefinitionMap.get(eventName);
     }
 
     /**
@@ -374,37 +252,31 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
         return result;
     }
 
+    public void destroyDatasource(String entityCode) {
 
-    public void setServiceDefinitionMap(List<ServiceDefinition> serviceDefinitions) {
-        if (null == serviceDefinitions || serviceDefinitions.isEmpty()) {
-            return;
+    }
+
+    protected boolean noUpdateDigitalSystem() {
+        String entityCode = ThreadLocalUtil.getEntityCode();
+        DigitalTwinEntityConfig twinEntityConfig = entityConfigMapper.getByEntityCode(entityCode);
+
+        if (twinEntityConfig == null) {
+            log.warn("无法获取孪生体实体[{}]配置信息。", entityCode);
+            throw StatusCodeException.error(StatusCode.E_LACK_PARAMS, "无法获取孪生体实体[" + entityCode + "]配置信息。");
         }
 
-        this.serviceDefinitionMap = serviceDefinitions.stream().collect(Collectors.toMap(ServiceDefinition::getCode, p -> p));
-    }
-
-    public void setServiceImplementationDefinitionMap(List<ServiceImplementationDefinition> serviceImplementationDefinitions) {
-        if (null == serviceImplementationDefinitions || serviceImplementationDefinitions.isEmpty()) {
-            return;
+        String configInfo = twinEntityConfig.getConfigInfo();
+        String oldConfigInfo = configInfoMap.get(entityCode);
+        if (null != oldConfigInfo) {
+            if (!oldConfigInfo.equals(configInfo)) {
+                // 如果配置信息有改动，则重新创建
+                destroyDatasource(entityCode);
+            } else {
+                return true;
+            }
         }
 
-        this.serviceImplementationDefinitionMap = serviceImplementationDefinitions.stream().collect(Collectors.toMap(ServiceImplementationDefinition::getCode, p -> p));
-    }
-
-    public void setServiceDefinitionMap(Map<String, ServiceDefinition> serviceDefinitionMap) {
-        this.serviceDefinitionMap = serviceDefinitionMap;
-    }
-
-    public void setServiceImplementationDefinitionMap(Map<String, ServiceImplementationDefinition> serviceImplementationDefinitionMap) {
-        this.serviceImplementationDefinitionMap = serviceImplementationDefinitionMap;
-    }
-
-    @Override
-    public ServiceDefinition getServiceDefinition(String name) {
-        return serviceDefinitionMap.get(name);
-    }
-
-    public void setAbilityCode(String abilityCode) {
-        this.abilityCode = abilityCode;
+        configInfoMap.put(entityCode, configInfo);
+        return false;
     }
 }
