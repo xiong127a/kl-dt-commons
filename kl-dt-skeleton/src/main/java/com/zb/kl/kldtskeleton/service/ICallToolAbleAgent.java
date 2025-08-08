@@ -123,7 +123,7 @@ public interface ICallToolAbleAgent {
                 }
 
                 DataSet dataSet = (DataSet) digitalTwin.executeService(split[1], kvCollection);
-                IBasicType<?,?> iBasicType = dataSet.getFirstRow().get("result");
+                IBasicType<?,?> iBasicType = dataSet.getFirstRow().get(serviceDefinition.getResult().getCode());
                 DtJsResult dtJsResult = new DtJsResult();
                 dtJsResult.setOutput(iBasicType.getStringValue());
                 return dtJsResult;
