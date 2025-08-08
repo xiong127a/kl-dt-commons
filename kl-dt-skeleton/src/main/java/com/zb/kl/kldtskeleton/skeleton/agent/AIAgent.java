@@ -62,13 +62,13 @@ import java.util.concurrent.atomic.AtomicReference;
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @KLConfigurationTables(definitions = {
-        @KLConfigurationTable(code = "prompt", name = "提示词", description = "提示词", hidden = false, multiRow = false, order = 0, items = {
-                @KLFieldDefinition(code = "systemPrompt", name = "系统提示词", dataType = "STRING", description = "系统提示词", ordinal = 1)
+        @KLConfigurationTable(code = "prompt", name = "提示词", description = "提示词", hidden = false, multiRow = false, order = 1001, items = {
+                @KLFieldDefinition(code = "systemPrompt", name = "系统提示词", dataType = "STRING", description = "系统提示词", ordinal = 1, extraInfos = {"isRequired:true"})
         }),
-        @KLConfigurationTable(code = "datasource", name = "大模型", description = "大模型", hidden = false, multiRow = false, order = 1, items = {
+        @KLConfigurationTable(code = "datasource", name = "大模型", description = "大模型", hidden = false, multiRow = false, order = 1000, items = {
                 @KLFieldDefinition(code = "vllmDatasource", name = "VLLM数据源", dataType = "STRING", description = "VLLM数据源", ordinal = 1, extraInfos = {"confType:DATASOURCE_VLLM", "isRequired:true"})
         }),
-        @KLConfigurationTable(code = "mcp", name = "MCP服务配置", description = "MCP服务配置", hidden = false, multiRow = true, order = 2, items = {
+        @KLConfigurationTable(code = "mcp", name = "MCP服务配置", description = "MCP服务配置", hidden = false, multiRow = true, order = 1003, items = {
                 @KLFieldDefinition(code = "code", name = "编码", dataType = "STRING", description = "MCP服务编码", ordinal = 1, extraInfos = {"isRequired:true"}),
                 @KLFieldDefinition(code = "url", name = "路径配置", dataType = "STRING", description = "MCP服务路径配置", ordinal = 2, extraInfos = {"isRequired:true"}),
                 @KLFieldDefinition(code = "name", name = "名称", dataType = "STRING", description = "MCP服务名称", ordinal = 3, extraInfos = {"isRequired:true"}),

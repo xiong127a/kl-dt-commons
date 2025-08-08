@@ -2380,22 +2380,28 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         DataSchemaDefinition ds;
         List<ConfigurationTableDataSet> configs = new ArrayList<>();
         JSONObject jsonObject = new JSONObject(settingInfo);
-        for (String key : configurationTableDefinitionMap.keySet()) {
-            ConfigurationTableDefinition definition = configurationTableDefinitionMap.get(key);
+        Collection<ConfigurationTableDefinition> values = configurationTableDefinitionMap.values();
+        List<ConfigurationTableDefinition> sortedValues = values.stream()
+                .sorted(Comparator.comparing(ConfigurationTableDefinition::getOrder))
+                .toList();
+        for (ConfigurationTableDefinition definition : sortedValues) {
             ConfigurationTableDataSet config = new ConfigurationTableDataSet();
             config.setCode(definition.getCode()).setName(definition.getName()).setDescription(definition.getDescription())
                     .setHidden(definition.getHidden()).setMultiRow(definition.getMultiRow()).setOrder(definition.getOrder());
             // 添加Schema字段定义
             ds = new DataSchemaDefinition();
             Map<String, FieldDefinition> fieldMap = new HashMap<>();
-            for (FieldDefinition field : definition.getItems()) {
+            List<FieldDefinition> fieldDefinitionList = definition.getItems().stream()
+                    .sorted(Comparator.comparing(FieldDefinition::getOrder))
+                    .toList();
+            for (FieldDefinition field : fieldDefinitionList) {
                 ds.addFieldDefinition(field);
                 fieldMap.put(field.getCode(), field);
             }
             config.setSchema(ds);
             // 添加数据行
-            if (jsonObject.keySet().contains(key)) {
-                JSONArray itemJson = jsonObject.getJSONArray(key);
+            if (jsonObject.keySet().contains(definition.getCode())) {
+                JSONArray itemJson = jsonObject.getJSONArray(definition.getCode());
                 for (int i = 0; i < itemJson.length(); i++) {
                     JSONObject item = itemJson.getJSONObject(i);
                     KVCollection result = new KVCollection();
