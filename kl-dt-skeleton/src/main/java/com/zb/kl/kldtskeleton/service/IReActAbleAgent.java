@@ -255,7 +255,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
 
             ToolResult<?> toolResult = executeTool(functionName, function.getArguments(), outName, eventSink);
 
-            String formatResult = toolResult.formatResult();
+            String formatResult = toolResult.getOutput() != null ? toolResult.formatResult() : "";
             if (null != eventSink) {
                 eventSink.tryEmitNext("* `" + outName + "执行完成`" + formatResult);
             }
