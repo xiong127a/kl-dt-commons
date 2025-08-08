@@ -105,4 +105,6 @@ public interface DigitalTwinEntityMapper extends BaseMapper<DigitalTwinEntity> {
 
 
     List<DigitalTwinEntity> getParentEntityCodeByEntityCodeAndAbilityCode(@Param("entityCode") String entityCode, @Param("abilityCode") String abilityCode,@Param("entityType") Integer entityType);
+
+    Long organizationExistEntity(@Param("abilityCode") String abilityCode, @Param("organizationId") String organizationId);
 }
