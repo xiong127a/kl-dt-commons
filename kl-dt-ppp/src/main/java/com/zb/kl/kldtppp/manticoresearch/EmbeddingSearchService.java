@@ -4,9 +4,7 @@ import cn.hutool.http.HttpRequest;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
-import com.manticoresearch.client.model.SearchResponse;
 import com.manticoresearch.client.model.SqlResponse;
-import com.manticoresearch.client.model.SuccessResponse;
 import com.zb.kl.kldtppp.entity.dto.ColumnDefinition;
 import com.zb.kl.kldtppp.entity.dto.EmbeddingParam;
 import com.zb.kl.kldtppp.entity.dto.TableData;
@@ -20,14 +18,14 @@ import java.util.stream.Collectors;
  * @CreateTime: 2025-08-11  10:11
  * @Description: 向量数据库操作
  */
-public interface ManticoreSearchService {
+public interface EmbeddingSearchService {
 
     /**
      * 执行SQL
      * @param body 例：select * from tableName
      * @param rawResponse true
      */
-    SqlResponse exeSql(String body, Boolean rawResponse);
+    Object exeSql(String body, Boolean rawResponse);
 
     /**
      * 创建表
@@ -39,27 +37,27 @@ public interface ManticoreSearchService {
      * morphology = 'stem_en,icu_chinese'：在处理英文内容时应用词干提取，在处理中文内容时使用 ICU 提供的中文特定处理方法。
      * @param columns 列定义
      */
-    SqlResponse create(List<ColumnDefinition> columns);
+    Object create(List<ColumnDefinition> columns);
 
     /**
      * 添加列
      * 向量字段类型： float_vector
      * @param c 列定义
      */
-    SqlResponse addColumn(ColumnDefinition c);
+    Object addColumn(ColumnDefinition c);
 
     /**
      * 删除列
      * @param tableName 表名
      * @param columnName 列名
      */
-    SqlResponse deleteColumn(String tableName, String columnName);
+    Object deleteColumn(String tableName, String columnName);
 
     /**
      * 插入数据
      * @param tableData 表数据
      */
-    SuccessResponse insert(TableData tableData);
+    Object insert(TableData tableData);
 
     /**
      * 更新数据
@@ -72,7 +70,7 @@ public interface ManticoreSearchService {
      * @param tableName 表名
      * @param queryConditions 查询条件
      */
-    SqlResponse delete(String tableName, Map<String, Object> queryConditions);
+    Object delete(String tableName, Map<String, Object> queryConditions);
 
     /**
      * 搜索数据
@@ -81,7 +79,7 @@ public interface ManticoreSearchService {
      * @param vectorField 向量字段
      * @param tableName 表名
      */
-    SearchResponse search(int limit, String queryParam, String vectorField, String tableName);
+    Object search(int limit, String queryParam, String vectorField, String tableName);
 
     /**
      * 获取向量参数
@@ -117,17 +115,20 @@ public interface ManticoreSearchService {
      */
     default Set<String> getTableFieldsByType(String tableName, boolean vector) throws  Exception{
         Set<String> fields = new HashSet<>();
-        SqlResponse result = exeSql("DESCRIBE " + tableName, true);
-        if (result != null && result.getActualInstance() != null) {
-            JSONArray data = JSONUtil.parseArray(result.getActualInstance());
-            JSONArray jsonArray = data.getJSONObject(0).getJSONArray("data");
-            fields = jsonArray.stream()
-                    .filter(json -> {
-                        boolean isVectorType = "float_vector".equals(((JSONObject) json).getStr("Type"));
-                        return vector == isVectorType;
-                    })
-                    .map(json -> ((JSONObject) json).getStr("Field"))
-                    .collect(Collectors.toSet());
+        Object result = exeSql("DESCRIBE " + tableName, true);
+        if (result != null) {
+            SqlResponse sqlResponse = (SqlResponse) result;
+            if(sqlResponse.getActualInstance() != null){
+                JSONArray data = JSONUtil.parseArray(sqlResponse.getActualInstance());
+                JSONArray jsonArray = data.getJSONObject(0).getJSONArray("data");
+                fields = jsonArray.stream()
+                        .filter(json -> {
+                            boolean isVectorType = "float_vector".equals(((JSONObject) json).getStr("Type"));
+                            return vector == isVectorType;
+                        })
+                        .map(json -> ((JSONObject) json).getStr("Field"))
+                        .collect(Collectors.toSet());
+            }
         }
         return fields;
     }
