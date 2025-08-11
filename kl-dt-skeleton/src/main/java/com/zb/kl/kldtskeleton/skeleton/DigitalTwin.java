@@ -575,12 +575,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         Map<String, ServiceDefinition> serviceDefMap = this.getServiceDefinitionMap();
         List<McpSchema.Tool> tools = new ArrayList<>();
         for (ServiceDefinition serviceDefinition : serviceDefMap.values()) {
-            Map<String, Object> extraInfos = serviceDefinition.getExtraInfos();
-            Object isExternalMcp = null;
-            if (extraInfos != null) {
-                isExternalMcp = extraInfos.get(ExtraInfos.EXTRA_INFO_ISEXTERNALMCP);
-            }
-            if (OriginType.UserDef.name().equals(serviceDefinition.getSourceType()) && (isExternalMcp != null && isExternalMcp.equals(true))) {
+            if (OriginType.UserDef.name().equals(serviceDefinition.getSourceType())) {
                 McpSchema.Tool tool = new McpSchema.Tool(serviceDefinition.getCode(), serviceDefinition.getDescription(), parseJsonSchema(serviceDefinition));
                 tools.add(tool);
             }
