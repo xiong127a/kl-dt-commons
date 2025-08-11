@@ -35,6 +35,9 @@ public class ThreadLocalUtil {
         if (null != localStoreInfo.getServiceCode() && !localStoreInfo.getServiceCode().isEmpty()) {
             MDC.put("serviceCode", localStoreInfo.getServiceCode());
         }
+        if (null != localStoreInfo.getSessionId() && !localStoreInfo.getSessionId().isEmpty()) {
+            MDC.put("sessionId", localStoreInfo.getSessionId());
+        }
     }
 
     public static boolean isIntact() {
