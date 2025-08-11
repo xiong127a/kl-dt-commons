@@ -32,6 +32,8 @@ public class LocalStoreInfo implements Cloneable {
 
     private String abilityCode;
 
+    private String sessionId;
+
     private Map<String, Object> extraInfo;
 
     public boolean isIntact() {
