@@ -43,6 +43,7 @@ import java.util.stream.Collectors;
  **/
 public interface IReActAbleAgent extends ICallToolAbleAgent {
     Logger log = LoggerFactory.getLogger(IReActAbleAgent.class);
+    String THINK_END = "\n</think>\n\n";
 
     default boolean think(ReActEntity reActEntity) {
         String task = reActEntity.getTask();
@@ -148,7 +149,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
 
         if (hasContent) {
             // think下去掉一个换行符
-            String aiThink = content.replace("\n</think>\n\n", "\n</think>\n")
+            String aiThink = content.substring(0, content.indexOf(THINK_END) + THINK_END.length())
                     // 返回前端数据换行符转译
                     .replace("\n", "\\n");
             // 去掉```xml及其以后得内容
@@ -204,13 +205,13 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
     default boolean act(QASingle qaSingle, Sinks.Many<String> eventSink, AIAgent aiAgent, String sessionId) throws Exception {
         // 根据记忆判断规划迭代是否生成了工具调用信息
         if ("stop".equals(ThreadLocalUtil.getExtraInfo("finish_reason"))) {
-            log.info("大模型建议停止，取记忆中最后一条数据作为结果返回");
+            log.info("大模型建议停止，取前一步think的内容作为结果返回");
             return false;
         }
 
         Function functionCall = qaSingle.getLastMessage().getFunctionCall();
         if (null == functionCall) {
-            log.warn("返回function为空，取记忆中最后一条数据作为结果返回");
+            log.warn("返回function为空，取前一步think的内容作为结果返回");
             return false;
         }
 
@@ -251,6 +252,9 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
 
             if (aiAgent.getCurrentThreadCancelState()) {
                 log.info("任务已取消");
+                qaSingle.addMessage(new Message().setRole("tool")
+                        .setName(functionName)
+                        .setContent("任务已取消。"));
                 return true;
             }
 
@@ -260,14 +264,14 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
             if (null != eventSink) {
                 eventSink.tryEmitNext("* `" + outName + "执行完成`" + formatResult);
             }
-            if ("terminate".equals(outName)) {
-                aiAgent.setAgentState(AgentState.FINISHED);
-                aiAgent.buildAndReturn(qaSingle, eventSink, formatResult);
-            }
+
             qaSingle.addMessage(new Message().setRole("tool")
                     .setName(functionName)
                     .setContent(formatResult));
             log.warn("执行结果{}", formatResult);
+            if ("terminate".equals(outName)) {
+                return false;
+            }
         }
         return true;
     }

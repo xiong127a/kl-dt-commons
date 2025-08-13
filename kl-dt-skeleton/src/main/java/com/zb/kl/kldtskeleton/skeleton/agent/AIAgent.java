@@ -579,38 +579,18 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
     }
 
     public void buildAndReturn(QASingle qaSingle) {
-        String content = Optional.ofNullable(qaSingle.getLastMessage())
-                .map(Message::getContent)
-                .orElse("");
-        if (!content.isEmpty()) {
-            buildResult(content, null);
-        }
-    }
-
-    public void buildAndReturn(QASingle qaSingle, Sinks.Many<String> eventSink, String formatResult) {
-        String content = Optional.ofNullable(qaSingle.getLastMessage())
-                .map(Message::getContent)
-                .orElse("");
-        if (!content.isEmpty()) {
-            String replaced = content.replace("\n</think>\n\n", "\n</think>\n").replace("\n", "\\n");
-            if (null != eventSink)
-                eventSink.tryEmitNext(replaced + "\\n");
-            buildResult(content, formatResult);
-        }
-    }
-
-    private static void buildResult(String content, String formatResult) {
-        String[] split = content.split("\n</think>\n\n");
-        if (split.length > 1) {
-            log.info("构建任务处理最后结果{}", split[1]);
-            String replaced = split[1].replace("\n", "\\n");
-            ThreadLocalUtil.setExtraInfo("result", replaced);
+        String content = qaSingle.getLastMessage().getContent();
+        boolean contains = content.contains(THINK_END);
+        String result;
+        if (contains) {
+            result = content.split(THINK_END)[1].replace("\n", "\\n");
+            log.info("构建任务处理最后结果{}", result);
+            ThreadLocalUtil.setExtraInfo("result", result);
         } else {
             // 调用终结工具时，没有返回结果，则取上一次工具执行结果作为最终结果
-            log.info("构建任务处理最后结果{}", formatResult);
-            ThreadLocalUtil.setExtraInfo("result", formatResult);
+            log.info("构建任务处理最后结果{}", content);
+            ThreadLocalUtil.setExtraInfo("result", content);
         }
-
     }
 
     private Message updateNextStepMessage(QASingle qa, Message nextStepMessage) {
@@ -623,9 +603,17 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
     private void handleCompletion(Sinks.Many<String> sink, int currentStep, boolean withPlan, int steps, QASingle qaSingle) {
         setAgentState(AgentState.IDLE);
         if (getCurrentThreadCancelState()) {
+            if (null != sink && !withPlan) {
+                sink.tryEmitNext("任务取消。\\n");
+                sink.tryEmitComplete();
+            }
             return;
         }
-        if (currentStep >= steps) {
+        Object result = ThreadLocalUtil.getExtraInfo("result");
+        if (null != result) {
+            // 大模型建议终止，或者大模型返回数据中没有工具信息
+            sink.tryEmitNext(result + "\\n");
+        } else if (currentStep >= steps) {
             log.warn("达到最大规划次数，使用最后一次的工具执行结果作为最终结果返回");
             if (!qaSingle.getLastMessage().getContent().isEmpty()) {
                 if (null != sink) sink.tryEmitNext(qaSingle.getLastMessage().getContent() + "\\n");
