@@ -137,6 +137,7 @@ public class EventRouter implements Serializable {
                     .twinCode(Constant.ORGANIZATION)
                     .entityCode(ThreadLocalUtil.getEntityCode())
                     .entityDataId(ThreadLocalUtil.getEntityCode())
+                    .sessionId(ThreadLocalUtil.getSessionId())
                     .build();
             try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
                 iEventChannel.sendEventToChannel(dtEvent, clusterGroup);
