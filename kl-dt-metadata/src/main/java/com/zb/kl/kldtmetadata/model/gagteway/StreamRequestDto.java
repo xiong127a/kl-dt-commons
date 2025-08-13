@@ -14,6 +14,9 @@ public class StreamRequestDto implements Serializable {
     @Schema(description = "订阅的事件code")
     private String eventCode;
 
+    @Schema(description = "能力中心code")
+    private String abilityCode;
+
     @Schema(description = "本体编码")
     private String twinCode;
 
