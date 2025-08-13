@@ -6,7 +6,6 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.google.common.collect.Lists;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
-import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
 import com.zb.kl.kldtcommons.entity.dto.aitools.PlanExecuteAgentResult;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
@@ -36,11 +35,9 @@ import lombok.AccessLevel;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
 import org.json.JSONArray;
 import org.json.JSONObject;
-import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
 
 import java.util.*;
@@ -185,73 +182,28 @@ public class PlanExecuteAgent extends ToolAgent {
     @KLServiceDefinition(code = "startExecute", name = "开始执行", description = "开始执行")
     @KLServiceResult(code = "supplementParams", name = "补充必要参数", dataType = "NOTHING", description = "补充必要参数")
     public void startExecute(@KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
-        if (this.sessioThreadMap.get(sessionId).isEmpty()) {
+        if (this.sessionThreadMap.get(sessionId).isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "仅能启动处于待执行状态的任务。");
         }
         this.setStartExecute(sessionId, true);
     }
 
     @Override
-    public Flux<String> executeTask(
-            @KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
-            @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
-            @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId,
-            @KLServiceParameter(code = "withPlan", name = "是否使用规划功能", description = "是否使用规划功能：是-true，否-false", dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) Boolean withPlan
-    ) {
-        log.info("执行任务:task={} userId={} sessionId={} withPlan={}", task, userId, sessionId, withPlan);
-
-        // 创建一个 Sink，用于发布实时数据流
-        Sinks.Many<String> eventSink = Sinks.many().multicast().onBackpressureBuffer();
-        try {
-            if (null != getAgentState() && !AgentState.IDLE.equals(getAgentState())) {
-                eventSink.tryEmitNext("智能体状态非空闲，请稍后再试\\n");
-                eventSink.tryEmitComplete();
-                return eventSink.asFlux();
-            }
-
-            LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
-            if (storeInfo == null) {
-                return interruptExecutionReturn(eventSink, "executeTask LocalStoreInfo is null\\n", sessionId);
-            }
-
-            DigitalTwinEntityConfig configuration = entityConfigMapper.getByEntityCode(storeInfo.getEntityCode());
-            if (configuration == null || StringUtils.isBlank(configuration.getConfigInfo())) {
-                return interruptExecutionReturn(eventSink, "executeTask llmConfiguration is null\\n", sessionId);
-            }
-            JSONObject settingInfo = new JSONObject(configuration.getConfigInfo());
-
-            eventSink.tryEmitNext("开始处理您的任务...\\n");
-            final LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo();
-            executorService.execute(() -> {
-
-                this.sessioThreadMap.put(sessionId, String.valueOf(Thread.currentThread().getId()));
-                ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
-
-                try {
-                    reActAndSaveSession(task, userId, sessionId, settingInfo, eventSink, false);
-                } finally {
-                    this.functionParameterMap.remove(sessionId);
-                    this.nodeParameterMap.remove(sessionId);
-                    this.softwareNodeMap.remove(sessionId);
-                    this.startExecuteStatusMap.remove(sessionId);
-                    this.supplementParamsStatusMap.remove(sessionId);
-                }
-            });
-
-            return eventSink.asFlux();
-        } catch (Exception e) {
-            log.error("组装工具信息、记忆信息失败", e);
-            return interruptExecutionReturn(eventSink, "组装工具信息、记忆信息失败\\n", sessionId);
-        }
+    public void clear(String sessionId) {
+        this.functionParameterMap.remove(sessionId);
+        this.nodeParameterMap.remove(sessionId);
+        this.softwareNodeMap.remove(sessionId);
+        this.startExecuteStatusMap.remove(sessionId);
+        this.supplementParamsStatusMap.remove(sessionId);
     }
 
     @Override
-    public boolean act(QASingle qaSingle, Sinks.Many<String> eventSink, ToolAgent toolAgent, String sessionId) throws Exception {
+    public boolean act(QASingle qaSingle, Sinks.Many<String> eventSink, AIAgent aiAgent, String sessionId) throws Exception {
         // 根据记忆判断规划迭代是否生成了工具调用信息
         if ("stop".equals(ThreadLocalUtil.getExtraInfo("finish_reason"))) {
             log.info("大模型建议停止，取记忆中最后一条数据作为结果返回");
-            toolAgent.setAgentState(AgentState.FINISHED);
-            toolAgent.buildAndReturn(qaSingle, eventSink);
+            aiAgent.setAgentState(AgentState.FINISHED);
+            aiAgent.buildAndReturn(qaSingle);
             return true;
         }
 
@@ -259,7 +211,7 @@ public class PlanExecuteAgent extends ToolAgent {
         if (null == functionCall) {
             log.warn("未在软件功能库中找到这个软件，请先完善软件功能库。");
             eventSink.tryEmitNext("未在软件功能库中找到这个软件，请先完善软件功能库。");
-            toolAgent.setAgentState(AgentState.FINISHED);
+            aiAgent.setAgentState(AgentState.FINISHED);
             return false;
         }
 
@@ -272,7 +224,7 @@ public class PlanExecuteAgent extends ToolAgent {
         AtomicBoolean isCancel = new AtomicBoolean(false);
         AtomicBoolean startExecuteOut = new AtomicBoolean(false);
         Timer timer = new Timer();
-        timer.schedule(getTask(eventSink, toolAgent, sessionId, isCancel, countDownLatch, lackParams, functionIdList, supplementParamsCountAto, startExecuteOut), 0, 1000L);
+        timer.schedule(getTask(eventSink, aiAgent, sessionId, isCancel, countDownLatch, lackParams, functionIdList, supplementParamsCountAto, startExecuteOut), 0, 1000L);
 
         PlanExecuteAgentResult planExecuteAgentResult = new PlanExecuteAgentResult();
         if (!countDownLatch.await(ymlPropConfig.getPlanExecuteTimeOut(), TimeUnit.MINUTES)) {
@@ -306,13 +258,13 @@ public class PlanExecuteAgent extends ToolAgent {
     }
 
     @NotNull
-    private TimerTask getTask(Sinks.Many<String> eventSink, ToolAgent toolAgent, String sessionId, AtomicBoolean isCancel,
+    private TimerTask getTask(Sinks.Many<String> eventSink, AIAgent aiAgent, String sessionId, AtomicBoolean isCancel,
                               CountDownLatch countDownLatch, List<String> lackParams, List<String> functionIdList,
                               AtomicInteger supplementParamsCountAto, AtomicBoolean startExecuteOut) {
         return new TimerTask() {
             @Override
             public void run() {
-                if (toolAgent.getCurrentThreadCancelState()) {
+                if (aiAgent.getCurrentThreadCancelState()) {
                     isCancel.set(true);
                     countDownLatch.countDown();
                     return;
@@ -373,7 +325,7 @@ public class PlanExecuteAgent extends ToolAgent {
             functionId = function.getName();// 102
             functionIdList.add(functionId);
 
-            if (!alreadyPrint){
+            if (!alreadyPrint) {
                 eventSink.tryEmitNext("AIAgent的任务规化，需要进行如下操作：");
                 alreadyPrint = true;
             }
@@ -496,7 +448,7 @@ public class PlanExecuteAgent extends ToolAgent {
     }
 
     @Override
-    public List<Map<String, Object>> generateFunctionCallTools(String task, JSONObject settingInfo, String userId, ToolAgent toolAgent, String sessionId) throws Exception {
+    public List<Map<String, Object>> generateFunctionCallTools(String task, JSONObject settingInfo, String userId, AIAgent aiAgent, String sessionId) throws Exception {
         List<Map<String, Object>> result = new ArrayList<>();
 
         // 根据叶子节点查询前序节点信息

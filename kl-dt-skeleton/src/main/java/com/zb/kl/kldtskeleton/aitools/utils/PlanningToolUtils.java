@@ -15,11 +15,12 @@ import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.entity.AgentState;
+import com.zb.kl.kldtskeleton.entity.ReActEntity;
 import com.zb.kl.kldtskeleton.llm.Message;
 import com.zb.kl.kldtskeleton.managers.AiToolsManager;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.skeleton.AiToolsModel;
-import com.zb.kl.kldtskeleton.skeleton.agent.ToolAgent;
+import com.zb.kl.kldtskeleton.skeleton.agent.AIAgent;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.Data;
 import lombok.Getter;
@@ -313,8 +314,11 @@ public class PlanningToolUtils {
         return repeated.toString();
     }
 
-    public void execute(String task, String userId, String sessionId, JSONObject settingInfo,
-                        Sinks.Many<String> eventSink, ToolAgent toolAgent) {
+    public void execute(ReActEntity reActEntity) {
+        String task = reActEntity.getTask();
+        JSONObject settingInfo = reActEntity.getSettingInfo();
+        Sinks.Many<String> eventSink = reActEntity.getEventSink();
+        AIAgent aiAgent = reActEntity.getAiAgent();
         try {
             if (task != null && !task.isEmpty()) {
                 activePlanId = "plan_" + System.currentTimeMillis() / 1000;
@@ -340,15 +344,20 @@ public class PlanningToolUtils {
                     if (null != eventSink) eventSink.tryEmitNext("没有计划可执行");
                     break;
                 }
-                String stepResult = executeStep(toolAgent, stepInfo, userId, sessionId, settingInfo, eventSink);
+                String stepResult = executeStep(reActEntity, stepInfo);
                 if (null != eventSink) eventSink.tryEmitNext(stepResult.replace("\n", "\\n"));
             }
 
             if (null != eventSink) eventSink.tryEmitComplete();
-            toolAgent.setAgentState(AgentState.IDLE);
+            aiAgent.setAgentState(AgentState.IDLE);
         } catch (Exception e) {
             log.error("Error in PlanningFlow", e);
-            if (null != eventSink) toolAgent.interruptExecutionReturn(eventSink, e.getMessage(), sessionId);
+            aiAgent.setAgentState(AgentState.IDLE);
+
+            if (null != eventSink) {
+                eventSink.tryEmitNext(e.getMessage());
+                eventSink.tryEmitComplete();
+            }
         }
     }
 
@@ -364,24 +373,10 @@ public class PlanningToolUtils {
         } catch (Exception e) {
             log.error("Failed to update plan status: " + e.getMessage());
             return "Failed to update plan status: " + e.getMessage();
-
-//            Map<String, Map<String, Object>> plans = planningTool.getPlans();
-//            if (plans.containsKey(activePlanId)) {
-//                Map<String, Object> planData = plans.get(activePlanId);
-//                List<String> stepStatuses = (List<String>) planData.getOrDefault("step_statuses", new ArrayList<String>());
-//
-//                while (stepStatuses.size() <= currentStepIndex) {
-//                    stepStatuses.add(PlanStepStatus.NOT_STARTED.getValue());
-//                }
-//
-//                stepStatuses.set(currentStepIndex, PlanStepStatus.COMPLETED.getValue());
-//                planData.put("step_statuses", stepStatuses);
-//            }
         }
     }
 
-    public String executeStep(ToolAgent toolAgent, Map<String, String> stepInfo, String userId, String sessionId,
-                              JSONObject settingInfo, Sinks.Many<String> eventSink) {
+    public String executeStep(ReActEntity reActEntity, Map<String, String> stepInfo) {
         try {
             String planStatus = getPlan(activePlanId);
             String stepText = stepInfo.getOrDefault("text", "Step " + currentStepIndex);
@@ -392,7 +387,7 @@ public class PlanningToolUtils {
             );
 
             try {
-                toolAgent.reActAndSaveSession(stepPrompt, userId, sessionId, settingInfo, eventSink, true);
+                reActEntity.getAiAgent().reAct(reActEntity.setTask(stepPrompt));
                 return markStepCompleted();
             } catch (Exception e) {
                 log.error("Error executing step " + currentStepIndex + ": " + e.getMessage());
@@ -533,6 +528,5 @@ public class PlanningToolUtils {
             return null;
         }
     }
-
 
 }

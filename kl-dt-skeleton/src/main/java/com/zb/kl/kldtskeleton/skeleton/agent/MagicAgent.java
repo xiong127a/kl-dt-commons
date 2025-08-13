@@ -11,7 +11,6 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.MagicAgentUserTools;
 import com.zb.kl.kldtcommons.entity.dto.aitools.ToolResult;
 import com.zb.kl.kldtcommons.entity.vo.MagicAgentUserToolsVo;
-import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.AgentCapabilities;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.AgentCard;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.AgentSkill;
@@ -32,6 +31,7 @@ import com.zb.kl.kldtskeleton.managers.AiToolsManager;
 import com.zb.kl.kldtskeleton.mapper.MagicAgentUserToolsMapper;
 import com.zb.kl.kldtskeleton.service.IMagicDeskServiceProvider;
 import com.zb.kl.kldtskeleton.skeleton.AiToolsModel;
+import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.skeleton.agent.toolservice.IMagicAgentUserToolsService;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import io.modelcontextprotocol.spec.McpSchema;
@@ -58,13 +58,7 @@ import java.util.stream.Collectors;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @KLDigitalTwin(code = "MagicAgent", name = "MagicAgent", description = "MagicAgent")
 public class MagicAgent extends ToolAgent implements IMagicDeskServiceProvider {
-
-    private static final String STATUS = "status";
-    private static final String MESSAGE = "message";
-    // 雪花算法
-    private final SnowflakeIdWorker idWorker = new SnowflakeIdWorker(1, 3);
     private static final IMagicAgentUserToolsService magicAgentUserToolsService = SpringContextUtil.getBean(IMagicAgentUserToolsService.class);
-    private final ObjectMapper objectMapper = new ObjectMapper();
 
     static final String NAME = "MagicAgent";
     static final String DESCRIPTION = """
@@ -189,9 +183,9 @@ public class MagicAgent extends ToolAgent implements IMagicDeskServiceProvider {
             @KLServiceParameter(code = "toolCodes", name = "工具code集合", dataType = "STRING_ARRAY", extraInfos = {"isRequired: false"},
                     description = "[\"magicAgentTool_dca95a9b-9076-4fc2-9288-c4fba203f564\",\"magicAgentTool_dca95a9b-9076-4fc2-9288-144748774874\"]")
             List<String> request) {
-        List<String> vo = this.objectMapper.convertValue(request, new TypeReference<>() {
+        List<String> vo = DigitalTwin.objectMapper.convertValue(request, new TypeReference<>() {
         });
-        log.info("MagicAgent.deleteMagicAgentUserToolsByToolCodes的请求参数为:{]", request);
+        log.info("MagicAgent.deleteMagicAgentUserToolsByToolCodes的请求参数为:{}", request);
         return magicAgentUserToolsService.deleteMagicAgentUserToolsByToolCodes(vo);
     }
 
@@ -258,7 +252,7 @@ public class MagicAgent extends ToolAgent implements IMagicDeskServiceProvider {
     }
 
     @Override
-    public List<Map<String, Object>> generateFunctionCallTools(String task, JSONObject settingInfo, String userId, ToolAgent toolAgent, String sessionId) throws Exception {
+    public List<Map<String, Object>> generateFunctionCallTools(String task, JSONObject settingInfo, String userId, AIAgent aiAgent, String sessionId) throws Exception {
         //所有工具定义,包括自定义和内置的
         List<Map<String, Object>> toolsList = new ArrayList<>();
         Map<String, Map<String, Object>> internalToolsDefineMap = AiToolsManager.aiToolDefinitions;
