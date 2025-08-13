@@ -407,4 +407,11 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam> extends Ba
     public void setAbilityCode(String abilityCode) {
         this.abilityCode = abilityCode;
     }
+
+    @Override
+    public void fireEventNoEventCode(DataSet dataSet) throws Exception {
+
+    }
+
+
 }
