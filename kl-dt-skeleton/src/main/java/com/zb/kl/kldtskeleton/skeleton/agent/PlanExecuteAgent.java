@@ -17,7 +17,6 @@ import com.zb.kl.kldtmetadata.types.basictypes.BasicInteger;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicJSON;
 import com.zb.kl.kldtmetadata.types.basictypes.ResponseCode;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
-import com.zb.kl.kldtskeleton.entity.AgentState;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.entity.PlanExecuteFunction;
 import com.zb.kl.kldtskeleton.llm.Message;
@@ -202,16 +201,13 @@ public class PlanExecuteAgent extends ToolAgent {
         // 根据记忆判断规划迭代是否生成了工具调用信息
         if ("stop".equals(ThreadLocalUtil.getExtraInfo("finish_reason"))) {
             log.info("大模型建议停止，取记忆中最后一条数据作为结果返回");
-            aiAgent.setAgentState(AgentState.FINISHED);
-            aiAgent.buildAndReturn(qaSingle);
-            return true;
+            return false;
         }
 
         Function functionCall = qaSingle.getLastMessage().getFunctionCall();
         if (null == functionCall) {
             log.warn("未在软件功能库中找到这个软件，请先完善软件功能库。");
             eventSink.tryEmitNext("未在软件功能库中找到这个软件，请先完善软件功能库。");
-            aiAgent.setAgentState(AgentState.FINISHED);
             return false;
         }
 
