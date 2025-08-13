@@ -174,15 +174,13 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
                 JSONObject settingInfo = new JSONObject(configuration.getConfigInfo());
                 setSessionThreadMap(sessionId);
 
-                reAct(
-                        ReActEntity.builder()
-                                .task(task)
-                                .userId(userId)
-                                .sessionId(sessionId)
-                                .settingInfo(settingInfo)
-                                .withPlan(false)
-                                .historicalQuantity(historicalQuantity).build()
-                );
+                reAct(ReActEntity.builder()
+                        .task(task)
+                        .userId(userId)
+                        .sessionId(sessionId)
+                        .settingInfo(settingInfo)
+                        .withPlan(false)
+                        .historicalQuantity(historicalQuantity).build());
 
                 Object result = ThreadLocalUtil.getExtraInfo("result");
 
