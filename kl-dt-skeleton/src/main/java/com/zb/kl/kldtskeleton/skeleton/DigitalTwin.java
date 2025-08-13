@@ -2402,6 +2402,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     KVCollection result = new KVCollection();
                     for (Iterator<String> field = item.keys(); field.hasNext(); ) {
                         String fieldCode = field.next();
+                        if (fieldMap.get(fieldCode) == null) {
+                            continue;
+                        }
                         result.put(fieldCode, DataType.convertToPrimitive(item.get(fieldCode), fieldMap.get(fieldCode).getDataType()));
                     }
                     config.addRow(result);
