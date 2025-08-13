@@ -1,6 +1,7 @@
 package com.zb.kl.kldtconnector.kafka;
 
 import cn.hutool.core.date.DateTime;
+import com.alibaba.fastjson.JSON;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.EventDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
@@ -9,6 +10,9 @@ import com.zb.kl.kldtmetadata.types.*;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
+import com.zb.kl.kldtskeleton.entity.DtEvent;
+import com.zb.kl.kldtskeleton.eventrouting.EventRouter;
+import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.apache.kafka.clients.consumer.Consumer;
@@ -190,5 +194,39 @@ public class KafKaDigitalSystem extends DigitalSystem<KafkaDigitalSystemConnPara
         DataSchemaDefinition dataSchemaDefinition = new DataSchemaDefinition();
         dataSchemaDefinition.addFieldDefinition(new FieldDefinition(KAFKA_MESSAGE, DataType.STRING.name()));
         return dataSchemaDefinition;
+    }
+
+    /**
+     * 发送事件(不带事件code)
+     *
+     * @param dataSet
+     * @throws Exception
+     */
+    @KLServiceDefinition(code = "fireEventNoEventCode", name = "发送事件(不带事件code)", description = "发送事件(不带事件code)", category = CategoryType.EVENT)
+    @KLServiceResult(code = "result", name = "结果", description = "结果", dataType = "NOTHING")
+    @Override
+    public void fireEventNoEventCode(
+            @KLServiceParameter(code = "dataSet", name = "事件数据", description = "事件数据", dataType = "DATASET", extraInfos = {"isRequired:true"}) DataSet dataSet
+    ) throws Exception {
+        String entityCode = null;
+        KVCollection firstRow = dataSet.getFirstRow();
+        if (!firstRow.isEmpty() && firstRow.containsKey("entityCode")) {
+            //兼容实体生命周期事件，entityCode不能从线程中获取
+            entityCode = firstRow.getStringValue("entityCode");
+        }
+
+        DtEvent dtEvent = DtEvent.builder()
+                .abilityCode(ThreadLocalUtil.getAbilityCode())
+                .triggerCode(getCode())
+                .triggerEntityCode(entityCode != null ? entityCode : ThreadLocalUtil.getEntityCode())
+                .eventCode(null)
+                .sessionId(ThreadLocalUtil.getSessionId())
+                .eventTime(DateTime.now())
+                .eventData(dataSet)
+                .sourceEntityCode(entityCode != null ? entityCode : ThreadLocalUtil.getEntityCode())
+                .sourceType(getModelType())
+                .build();
+        String cacheKey = EventRouter.getInstance().getMatchTree().cacheKeyCreate(null, getCode(), null);
+        EventRouter.getInstance().sendEvent(cacheKey, dtEvent);
     }
 }

@@ -1,5 +1,7 @@
 package com.zb.kl.kldtconnector.noah;
 
+import cn.hutool.core.date.DateTime;
+import com.alibaba.fastjson.JSON;
 import com.zb.kl.kldtcommons.utils.HttpClient;
 import com.zb.kl.kldtconnector.noah.adapter.FlightPathAdapter;
 import com.zb.kl.kldtconnector.noah.adapter.FlightPlanAdapter;
@@ -10,12 +12,16 @@ import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.*;
+import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
 import com.zb.kl.kldtskeleton.digital_system.checker.DigitalSystemCheckerProvider;
 import com.zb.kl.kldtskeleton.digital_system.checker.NoahDigitalSystemChecker;
 import com.zb.kl.kldtskeleton.digital_system.definition.AbstractDigitalSystemAdapterProvider;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystemAdapter;
+import com.zb.kl.kldtskeleton.entity.DtEvent;
+import com.zb.kl.kldtskeleton.eventrouting.EventRouter;
+import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.json.JSONArray;
@@ -226,5 +232,39 @@ public class NoahDigitalSystem extends AbstractDigitalSystemAdapterProvider<Noah
         dataSchemaDefinition.addFieldDefinition(new FieldDefinition("name", DataType.STRING));
         dataSchemaDefinition.addFieldDefinition(new FieldDefinition("code", DataType.STRING));
         return dataSchemaDefinition;
+    }
+
+    /**
+     * 发送事件(不带事件code)
+     *
+     * @param dataSet
+     * @throws Exception
+     */
+    @KLServiceDefinition(code = "fireEventNoEventCode", name = "发送事件(不带事件code)", description = "发送事件(不带事件code)", category = CategoryType.EVENT)
+    @KLServiceResult(code = "result", name = "结果", description = "结果", dataType = "NOTHING")
+    @Override
+    public void fireEventNoEventCode(
+            @KLServiceParameter(code = "dataSet", name = "事件数据", description = "事件数据", dataType = "DATASET", extraInfos = {"isRequired:true"}) DataSet dataSet
+    ) throws Exception {
+        String entityCode = null;
+        KVCollection firstRow = dataSet.getFirstRow();
+        if (!firstRow.isEmpty() && firstRow.containsKey("entityCode")) {
+            //兼容实体生命周期事件，entityCode不能从线程中获取
+            entityCode = firstRow.getStringValue("entityCode");
+        }
+
+        DtEvent dtEvent = DtEvent.builder()
+                .abilityCode(ThreadLocalUtil.getAbilityCode())
+                .triggerCode(getCode())
+                .triggerEntityCode(entityCode != null ? entityCode : ThreadLocalUtil.getEntityCode())
+                .eventCode(null)
+                .sessionId(ThreadLocalUtil.getSessionId())
+                .eventTime(DateTime.now())
+                .eventData(dataSet)
+                .sourceEntityCode(entityCode != null ? entityCode : ThreadLocalUtil.getEntityCode())
+                .sourceType(getModelType())
+                .build();
+        String cacheKey = EventRouter.getInstance().getMatchTree().cacheKeyCreate(null, getCode(), null);
+        EventRouter.getInstance().sendEvent(cacheKey, dtEvent);
     }
 }
