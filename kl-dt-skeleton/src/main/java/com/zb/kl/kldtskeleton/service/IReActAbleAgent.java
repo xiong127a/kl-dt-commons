@@ -82,7 +82,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
         DataSet dataSet;
         try {
             KVCollection params = new KVCollection();
-            params.setStringValue("content", JSON.toJSONString(requestLlmMessages));
+            params.setStringValue("content", objectMapper.writeValueAsString(requestLlmMessages));
             /*
              * 生成大模型function call的tools定义
              *
