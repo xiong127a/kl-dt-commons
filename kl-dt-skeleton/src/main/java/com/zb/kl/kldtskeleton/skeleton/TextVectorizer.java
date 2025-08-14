@@ -2,7 +2,6 @@ package com.zb.kl.kldtskeleton.skeleton;
 
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpRequest;
-import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONUtil;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
@@ -15,6 +14,7 @@ import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.Map;
@@ -41,7 +41,7 @@ import java.util.Map;
 public class TextVectorizer extends DigitalTwin{
 
         @KLServiceDefinition(code = "vectorize", name = "文本向量化", description = "文本向量化")
-        @KLServiceResult(code = "result", name = "执行结果", description = "向量结果", dataType = "JSON_ARRAY")
+        @KLServiceResult(code = "result", name = "执行结果", description = "向量结果", dataType = "DOUBLE_ARRAY")
         public JSONArray vectorize(@KLServiceParameter(code = "text", name = "文本", description = "文本字符串", dataType = "STRING", extraInfos = {"isRequired:true"}) String text) throws Exception{
                 if(StrUtil.isEmpty(text)){
                         throw new StatusCodeException(StatusCode.E_INVALID_PARAM, "text is null");
@@ -77,9 +77,13 @@ public class TextVectorizer extends DigitalTwin{
                         .body(JSONUtil.toJsonStr( param));
                 try (cn.hutool.http.HttpResponse response = request.execute()) {
                         String result = response.body();
-                        cn.hutool.json.JSONObject json = JSONUtil.parseObj(result);
-                        cn.hutool.json.JSONObject embeddingJson = json.getJSONArray("data").getJSONObject(0);
-                        return embeddingJson.getJSONArray("embedding");
+                        log.info("向量结果为{}", result);
+                        JSONObject json = new JSONObject( result);
+                        JSONObject embeddingJson = json.getJSONArray("data").getJSONObject(0);
+                        if(embeddingJson == null){
+                                throw new StatusCodeException(StatusCode.E_INVALID_PARAM, "embeddingJson is null");
+                        }
+                    return embeddingJson.getJSONArray("embedding");
                 }
         }
 }
