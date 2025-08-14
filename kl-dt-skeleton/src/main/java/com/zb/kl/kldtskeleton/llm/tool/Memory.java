@@ -7,7 +7,6 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
-import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.*;
@@ -44,23 +43,18 @@ public class Memory {
                     // 填充会话记录
                     LinkedHashMap<String, Object> map = (LinkedHashMap<String, Object>) object;
 
-                    Map.Entry<String, Object> maxEntry = map.entrySet().stream()
-                            .max(Comparator.comparingInt(entry -> Integer.parseInt(entry.getKey())))
-                            .orElse(null);
-
-                    Object maxValue = maxEntry != null ? maxEntry.getValue() : null;
-                    if (null == maxValue) {
+                    if (map.isEmpty()) {
                         return memoryList;
                     }
 
-                    JSONArray jsonArray = JSONUtilities.readJSONArray(maxValue.toString());
-                    for (Object o : jsonArray) {
-                        JSONObject jsonObject = JSONUtilities.readJSON(o.toString());
+                    List<QASingle> finalMemoryList = memoryList;
+                    map.entrySet().stream().sorted(Comparator.comparingInt(entry -> Integer.parseInt(entry.getKey()))).forEach(entry -> {
+                        JSONObject jsonObject = JSONUtilities.readJSON(entry.getValue().toString());
 
                         QASingle qaSingle = new QASingle();
                         qaSingle.fromJson(jsonObject.optString("messages"));
-                        memoryList.add(qaSingle);
-                    }
+                        finalMemoryList.add(qaSingle);
+                    });
                 }
             }
             memory.put(sessionId, memoryList);

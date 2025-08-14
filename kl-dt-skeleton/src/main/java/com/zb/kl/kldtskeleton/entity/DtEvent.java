@@ -40,6 +40,8 @@ public class DtEvent implements Serializable {
 
     String eventCode;
 
+    String sessionId;
+
     /**
      * 事件源：孪生体/数据源code
      */
@@ -97,6 +99,7 @@ public class DtEvent implements Serializable {
         KVCollection payload = new KVCollection();
         payload.put("abilityCode", new BasicString(abilityCode));
         payload.put("eventCode", new BasicString(eventCode));
+        payload.put("sessionId", new BasicString(sessionId));
         payload.put("eventTime", new BasicTimestamp(eventTime.getTime()));
         payload.put("sourceEntityCode", new BasicString(sourceEntityCode));
         payload.put("entityType", new BasicString(sourceType.name()));
@@ -135,6 +138,7 @@ public class DtEvent implements Serializable {
 
         jsonObject.put("abilityCode", abilityCode);
         jsonObject.put("eventCode", eventCode);
+        jsonObject.put("sessionId", sessionId);
         jsonObject.put("sourceEntityCode", sourceEntityCode);
         jsonObject.put("sourceType", sourceType);
         jsonObject.put("eventTime", eventTime);

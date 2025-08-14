@@ -13,14 +13,15 @@ import com.zb.kl.kldtcommons.enums.ToolTypeEnum;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
-import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.entity.AgentState;
+import com.zb.kl.kldtskeleton.entity.ReActEntity;
 import com.zb.kl.kldtskeleton.llm.Message;
 import com.zb.kl.kldtskeleton.llm.tool.Function;
 import com.zb.kl.kldtskeleton.llm.tool.QASingle;
 import com.zb.kl.kldtskeleton.managers.AiToolsManager;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.mapper.MagicAgentUserToolsMapper;
+import com.zb.kl.kldtskeleton.skeleton.agent.AIAgent;
 import com.zb.kl.kldtskeleton.skeleton.agent.ToolAgent;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
@@ -42,41 +43,46 @@ import java.util.stream.Collectors;
  **/
 public interface IReActAbleAgent extends ICallToolAbleAgent {
     Logger log = LoggerFactory.getLogger(IReActAbleAgent.class);
-    String next_step_prompt = "";
+    String THINK_END = "\n</think>\n\n";
 
-    int max_steps = 1; //默认1
-    int current_step = 0; //默认0
-    int duplicate_threshold = 2;
+    default boolean think(ReActEntity reActEntity) {
+        String task = reActEntity.getTask();
+        JSONObject settingInfo = reActEntity.getSettingInfo();
+        Integer historicalQuantity = reActEntity.getHistoricalQuantity();
+        List<QASingle> historyMemory = reActEntity.getHistoryMemory();
+        QASingle qaSingle = reActEntity.getQaSingle();
+        Message nextStepPrompt = reActEntity.getUserPromptMessage();
+        AIAgent aiAgent = reActEntity.getAiAgent();
+        String userId = reActEntity.getUserId();
+        String sessionId = reActEntity.getSessionId();
+        Sinks.Many<String> eventSink = reActEntity.getEventSink();
 
-    default boolean think(String task, List<QASingle> copyQASingles, JSONObject settingInfo, String userId,
-                          QASingle qaSingle, Sinks.Many<String> eventSink, ToolAgent toolAgent, String sessionId) {
-        if (!settingInfo.has("datasource") || settingInfo.getJSONArray("datasource").isEmpty() ||
-                !settingInfo.getJSONArray("datasource").getJSONObject(0).has("vllmDatasource")) {
-            if ((null != eventSink)) eventSink.tryEmitNext("请选择大模型并保存当前配置");
-            throw StatusCodeException.error(StatusCode.E_NOT_FOUND, "请选择大模型并保存当前配置");
-        }
-        String llmCode = settingInfo.getJSONArray("datasource").getJSONObject(0).getString("vllmDatasource");
-        DigitalSystem<?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
-        if (llmDigitalSystem == null) {
-            if ((null != eventSink)) eventSink.tryEmitNext(String.format("数据源实例[id=%s]不存在，请检查数据源实例初始化逻辑", llmCode));
-            throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("数据源实例[id=%s]不存在，请检查数据源实例初始化逻辑", llmCode));
-        }
-        List<Message> allMessages = new ArrayList<>();
+        List<Message> requestLlmMessages = new ArrayList<>();
+
         if (settingInfo.has("prompt") && settingInfo.getJSONArray("prompt").getJSONObject(0).has("systemPrompt")) {
             Message sysMessage = new Message().setRole("system").setContent(settingInfo.getJSONArray("prompt").getJSONObject(0).getString("systemPrompt"));
-            allMessages.add(sysMessage);
+            requestLlmMessages.add(BeanUtil.copyProperties(sysMessage, Message.class));
         }
-        for (QASingle qa : copyQASingles) {
-            List<Message> messages = qa.getMessages();
-            if (messages != null && !messages.isEmpty()) {
-                allMessages.addAll(BeanUtil.copyToList(messages, Message.class));
-            }
+
+        // 需要携带历史记录
+        if (!historyMemory.isEmpty() && null != historicalQuantity && historicalQuantity > 0) {
+            // 从history列表中获取最后historicalQuantity个元素组成的子列表，并添加到requestLlmMessages列表中
+            historyMemory.subList(Math.max(historyMemory.size() - historicalQuantity, 0), historyMemory.size())
+                    .forEach(qa -> requestLlmMessages.addAll(BeanUtil.copyToList(qa.getMessages(), Message.class)));
         }
-        allMessages.addAll(BeanUtil.copyToList(qaSingle.getMessages(), Message.class));
+
+        requestLlmMessages.addAll(qaSingle.getMessages());
+        // 非首次think时，添加prompt
+        if (qaSingle.getMessages().size() != 1) {
+            requestLlmMessages.add(BeanUtil.copyProperties(qaSingle.getMessages().get(0), Message.class));
+        }
+        if (null != nextStepPrompt) {
+            requestLlmMessages.add(BeanUtil.copyProperties(nextStepPrompt, Message.class));
+        }
         DataSet dataSet;
         try {
             KVCollection params = new KVCollection();
-            params.setStringValue("content", JSON.toJSONString(allMessages));
+            params.setStringValue("content", JSON.toJSONString(requestLlmMessages));
             /*
              * 生成大模型function call的tools定义
              *
@@ -86,22 +92,21 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
              * 	"customTools":["gfdsgger5435", "5435435435bfggsg"]//自定义工具code集合
              *    }
              */
-            List<Map<String, Object>> toolsList;
-            try {
-                toolsList = generateFunctionCallTools(task, settingInfo, userId, toolAgent, sessionId);
-            } catch (Exception e) {
-                if (null != eventSink) eventSink.tryEmitNext(e.getMessage());
-                return false;
-            }
-            if (toolsList != null && !toolsList.isEmpty()) {
-                params.setStringValue("tools", objectMapper.writeValueAsString(toolsList));
+            if (aiAgent instanceof ToolAgent) {
+                List<Map<String, Object>> toolsList;
+                try {
+                    toolsList = generateFunctionCallTools(task, settingInfo, userId, aiAgent, sessionId);
+                } catch (Exception e) {
+                    log.error("生成大模型function call的tools定义错误", e);
+                    throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "生成大模型function call的tools定义错误", e);
+                }
+                if (toolsList != null && !toolsList.isEmpty()) {
+                    params.setStringValue("tools", objectMapper.writeValueAsString(toolsList));
+                }
             }
 
-            dataSet = (DataSet) llmDigitalSystem.executeService("chatNoStreamOrigin", params);
-            if (toolAgent.getCurrentThreadCancelState()) {
-                log.info("任务已取消");
-                return true;
-            }
+            String llmCode = settingInfo.getJSONArray("datasource").getJSONObject(0).getString("vllmDatasource");
+            dataSet = (DataSet) DigitalSystemManager.getInstance().getEntity(llmCode).executeService("chatNoStreamOrigin", params);
 
             if (dataSet == null) {
                 throw new IllegalStateException("大模型返回数据集为空");
@@ -144,7 +149,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
 
         if (hasContent) {
             // think下去掉一个换行符
-            String aiThink = content.replace("\n</think>\n\n", "\n</think>\n")
+            String aiThink = content.substring(0, content.indexOf(THINK_END) + THINK_END.length())
                     // 返回前端数据换行符转译
                     .replace("\n", "\\n");
             // 去掉```xml及其以后得内容
@@ -197,19 +202,16 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
         return true;
     }
 
-    default boolean act(QASingle qaSingle, Sinks.Many<String> eventSink, ToolAgent toolAgent, String sessionId) throws Exception {
+    default boolean act(QASingle qaSingle, Sinks.Many<String> eventSink, AIAgent aiAgent, String sessionId) throws Exception {
         // 根据记忆判断规划迭代是否生成了工具调用信息
         if ("stop".equals(ThreadLocalUtil.getExtraInfo("finish_reason"))) {
-            log.info("大模型建议停止，取记忆中最后一条数据作为结果返回");
-            toolAgent.setAgentState(AgentState.FINISHED);
-            toolAgent.buildAndReturn(qaSingle, eventSink);
-            return true;
+            log.info("大模型建议停止，取前一步think的内容作为结果返回");
+            return false;
         }
 
         Function functionCall = qaSingle.getLastMessage().getFunctionCall();
         if (null == functionCall) {
-            toolAgent.setAgentState(AgentState.FINISHED);
-            log.warn("返回function为空，取记忆中最后一条数据作为结果返回");
+            log.warn("返回function为空，取前一步think的内容作为结果返回");
             return false;
         }
 
@@ -248,49 +250,50 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
                 }
             }
 
-            if (toolAgent.getCurrentThreadCancelState()) {
+            if (aiAgent.getCurrentThreadCancelState()) {
                 log.info("任务已取消");
+                qaSingle.addMessage(new Message().setRole("tool")
+                        .setName(functionName)
+                        .setContent("任务已取消。"));
                 return true;
             }
 
             ToolResult<?> toolResult = executeTool(functionName, function.getArguments(), outName, eventSink);
 
-            String formatResult = toolResult.getOutput() != null ? toolResult.formatResult() : "";
+            String formatResult = toolResult.getOutput() != null ? toolResult.formatResult() : "tool invoke complete";
             if (null != eventSink) {
                 eventSink.tryEmitNext("* `" + outName + "执行完成`" + formatResult);
             }
-            if ("terminate".equals(outName)) {
-                toolAgent.setAgentState(AgentState.FINISHED);
-                toolAgent.buildAndReturn(qaSingle, eventSink, formatResult);
-            }
+
             qaSingle.addMessage(new Message().setRole("tool")
                     .setName(functionName)
                     .setContent(formatResult));
             log.warn("执行结果{}", formatResult);
+            if ("terminate".equals(outName)) {
+                return false;
+            }
         }
         return true;
     }
 
-    default void step(String task, Sinks.Many<String> sink, QASingle qa, List<QASingle> requestMemoryList, JSONObject settingInfo,
-                      Message nextStepPrompt, String userId, ToolAgent toolAgent, String sessionId) throws Exception {
-        if (null != nextStepPrompt) {
-            qa.addMessage(nextStepPrompt);
-        }
-        if (!think(task, requestMemoryList, settingInfo, userId, qa, sink, toolAgent, sessionId)) {
-            log.warn("think返回false，模型未返回需要调用的工具");
-            if (null != sink) sink.tryEmitNext("步骤执行结束-不需要执行任何工具。\\n");
+    // 依次调用 think() 和 act()
+    default void step(ReActEntity reActEntity) throws Exception {
+        if (!think(reActEntity)) {
             return;
         }
 
-        if (!act(qa, sink, toolAgent, sessionId)) {
-            toolAgent.buildAndReturn(qa, sink);
-            log.warn("act返回false {}", qa.getLastMessage().getContent());
+        AIAgent aiAgent = reActEntity.getAiAgent();
+        if (aiAgent.getCurrentThreadCancelState()) {
+            log.info("任务已取消");
+            return;
+        }
+
+        QASingle qaSingle = reActEntity.getQaSingle();
+        if (!act(qaSingle, reActEntity.getEventSink(), aiAgent, reActEntity.getSessionId())) {
+            aiAgent.setAgentState(AgentState.FINISHED);
+            aiAgent.buildAndReturn(qaSingle);
         }
     }
-
-    ; //依次调用 think() 和 act()
-
-//    void handle_stuck_state();
 
     default boolean isStuck(QASingle qaSingle) {
         List<Message> messages = qaSingle.getMessages();
@@ -361,7 +364,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
             ]
         }
      */
-    default List<Map<String, Object>> generateFunctionCallTools(String task, JSONObject settingInfo, String userId, ToolAgent toolAgent, String sessionId) throws Exception {
+    default List<Map<String, Object>> generateFunctionCallTools(String task, JSONObject settingInfo, String userId, AIAgent aiAgent, String sessionId) throws Exception {
         //所有工具定义,包括自定义和内置的
         List<Map<String, Object>> toolsList = new ArrayList<>();
         Map<String, Map<String, Object>> internalToolsDefineMap = AiToolsManager.aiToolDefinitions;
@@ -465,7 +468,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
             }
         }
 
-        McpSchema.ListToolsResult listToolsResult = toolAgent.listTools(ThreadLocalUtil.getEntityCode(), null);
+        McpSchema.ListToolsResult listToolsResult = aiAgent.listTools(ThreadLocalUtil.getEntityCode(), null);
         List<Object> jsTools;
         if (toolCodeArrayValue.has("jsTools") && !(jsTools = toolCodeArrayValue.getJSONArray("jsTools").toList()).isEmpty()) {
             // 添加本体js服务
@@ -484,7 +487,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
 
         // 添加mcp工具
         if (!copySet.isEmpty()) {
-            JSONArray mcpConfig = toolAgent.getMcpConfig(ThreadLocalUtil.getEntityCode());
+            JSONArray mcpConfig = aiAgent.getMcpConfig(ThreadLocalUtil.getEntityCode());
             if (!mcpConfig.isEmpty()) {
                 for (Map.Entry<String, Object> entry : toolCodeArrayValue.toMap().entrySet()) {
                     // gaode

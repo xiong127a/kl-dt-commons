@@ -115,6 +115,18 @@ public class ThreadLocalUtil {
         }
     }
 
+    public static String getSessionId() {
+        return getLocalStoreInfo() != null ? getLocalStoreInfo().getSessionId() : null;
+    }
+
+    public static void setSessionId(String sessionId) {
+        getLocalStoreInfo().setAbilityCode(sessionId);
+
+        if (null != sessionId && !sessionId.isEmpty()) {
+            MDC.put("sessionId", sessionId);
+        }
+    }
+
     public static void setExtraInfo(String key, Object value) {
         Map<String, Object> extraInfo = getLocalStoreInfo().getExtraInfo();
         if (extraInfo == null) {
