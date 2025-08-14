@@ -56,7 +56,7 @@ public class TextVectorizer extends DigitalTwin{
                 }
                 JSONObject settingInfo = new JSONObject(configuration.getConfigInfo());
 
-                if (!settingInfo.has("vectorizer")) {
+                if (!settingInfo.has("vectorizer") || settingInfo.getJSONArray("vectorizer").isEmpty()) {
                         throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置该实体[%s] 向量地址", ThreadLocalUtil.getEntityCode()));
                 }
                 JSONObject vectorizer = settingInfo.getJSONArray("vectorizer").getJSONObject(0);
