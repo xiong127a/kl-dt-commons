@@ -61,28 +61,28 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
 
         if (settingInfo.has("prompt") && settingInfo.getJSONArray("prompt").getJSONObject(0).has("systemPrompt")) {
             Message sysMessage = new Message().setRole("system").setContent(settingInfo.getJSONArray("prompt").getJSONObject(0).getString("systemPrompt"));
-            requestLlmMessages.add(sysMessage);
+            requestLlmMessages.add(BeanUtil.copyProperties(sysMessage, Message.class));
         }
 
         // 需要携带历史记录
         if (!historyMemory.isEmpty() && null != historicalQuantity && historicalQuantity > 0) {
             // 从history列表中获取最后historicalQuantity个元素组成的子列表，并添加到requestLlmMessages列表中
             historyMemory.subList(Math.max(historyMemory.size() - historicalQuantity, 0), historyMemory.size())
-                    .forEach(qa -> requestLlmMessages.addAll(qa.getMessages()));
+                    .forEach(qa -> requestLlmMessages.addAll(BeanUtil.copyToList(qa.getMessages(), Message.class)));
         }
 
         requestLlmMessages.addAll(qaSingle.getMessages());
         // 非首次think时，添加prompt
         if (qaSingle.getMessages().size() != 1) {
-            requestLlmMessages.add(qaSingle.getMessages().get(0));
+            requestLlmMessages.add(BeanUtil.copyProperties(qaSingle.getMessages().get(0), Message.class));
         }
         if (null != nextStepPrompt) {
-            requestLlmMessages.add(nextStepPrompt);
+            requestLlmMessages.add(BeanUtil.copyProperties(nextStepPrompt, Message.class));
         }
         DataSet dataSet;
         try {
             KVCollection params = new KVCollection();
-            params.setStringValue("content", objectMapper.writeValueAsString(requestLlmMessages));
+            params.setStringValue("content", JSON.toJSONString(requestLlmMessages));
             /*
              * 生成大模型function call的tools定义
              *
