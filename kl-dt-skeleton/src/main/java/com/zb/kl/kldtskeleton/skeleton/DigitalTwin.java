@@ -4353,6 +4353,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 .triggerCode(getCode())
                 .triggerEntityCode(entityCode != null ? entityCode : ThreadLocalUtil.getEntityCode())
                 .eventCode(eventDefinition.getCode())
+                .sessionId(ThreadLocalUtil.getSessionId())
                 .eventTime(DateTime.now())
                 .eventData(eventData)
                 .sourceEntityCode(entityCode != null ? entityCode : ThreadLocalUtil.getEntityCode())
