@@ -285,6 +285,13 @@
                 <artifactId>playwright</artifactId>
                 <version>1.52.0</version>
             </dependency>
+
+            <dependency>
+                <groupId>com.manticoresearch</groupId>
+                <artifactId>manticoresearch</artifactId>
+                <version>8.0.0</version>
+            </dependency>
+
         </dependencies>
     </dependencyManagement>
 

@@ -1,6 +1,7 @@
 package com.zb.kl.kldtconnector.noah;
 
-import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.date.DateTime;
+import com.alibaba.fastjson.JSON;
 import com.zb.kl.kldtcommons.utils.HttpClient;
 import com.zb.kl.kldtconnector.noah.adapter.FlightPathAdapter;
 import com.zb.kl.kldtconnector.noah.adapter.FlightPlanAdapter;
@@ -11,15 +12,18 @@ import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.*;
+import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
-import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.digital_system.checker.DigitalSystemCheckerProvider;
 import com.zb.kl.kldtskeleton.digital_system.checker.NoahDigitalSystemChecker;
 import com.zb.kl.kldtskeleton.digital_system.definition.AbstractDigitalSystemAdapterProvider;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystemAdapter;
+import com.zb.kl.kldtskeleton.entity.DtEvent;
+import com.zb.kl.kldtskeleton.eventrouting.EventRouter;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
-import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -33,12 +37,6 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
  * @date: 2024/2/26 14:53
  * @description: noah digital system instance
  */
-
-@KLConfigurationTable(code = "authentication", name = "authentication", description = "认证信息", items = {
-        @KLFieldDefinition(code = "url", name = "NOAH服务器地址", dataType = "STRING", ordinal = 0),
-        @KLFieldDefinition(code = "systemKey", name = "NOAH连接认证key", dataType = "STRING", ordinal = 1),
-        @KLFieldDefinition(code = "kafkaUrl", name = "kafka地址", dataType = "STRING", ordinal = 2),
-})
 @KLEventDefinitions(events = {
         @KLEventDefinition(
                 code = "FlightPathDataEvent",
@@ -84,17 +82,13 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
         )
 })
 @KLDigitalSystem(code = "NOAH")
-//@KLDigitalTwin(code = "NOAH")
-@Slf4j
-public class NoahDigitalSystem<E> extends AbstractDigitalSystemAdapterProvider<NoahDigitalSystemConnParam, E> {
+public class NoahDigitalSystem extends AbstractDigitalSystemAdapterProvider<NoahDigitalSystemConnParam> {
+
+    private static final Log logger = LogFactory.getLog(NoahDigitalSystem.class);
 
     private static final ReadWriteLock LOCK = new ReentrantReadWriteLock();
 
     private static final String FLIGHT_PLAN_PAGE = "/ds-server/noah-ds-api/kldttest";
-
-    protected final Map<Class<? extends DigitalSystemAdapter>, Class<? extends DigitalSystemAdapter>> adaptersClazzMap = new HashMap<>();
-    protected final Map<Class<? extends DigitalSystemAdapter>, DigitalSystemAdapter> classToAdaptersMap = new HashMap<>();
-    private final Map<String, DigitalSystemAdapter> adapters = new HashMap<>();
 
     @Override
     public void init(NoahDigitalSystemConnParam connParam) {
@@ -105,6 +99,8 @@ public class NoahDigitalSystem<E> extends AbstractDigitalSystemAdapterProvider<N
 
         this.adaptersClazzMap.put(FlightPlanAdapter.class, FlightPlanAdapterImpl.class);
         this.adaptersClazzMap.put(FlightPathAdapter.class, FlightPathAdapterImpl.class);
+//        this.addAdapter(FlightPlanAdapter.class, new FlightPlanAdapterImpl(this.getConnParam()));
+//        this.addAdapter(FlightPathAdapter.class, new FlightPathAdapterImpl(this.getConnParam()));
     }
 
     @Override
@@ -113,26 +109,6 @@ public class NoahDigitalSystem<E> extends AbstractDigitalSystemAdapterProvider<N
         return checker.checkConnect(this.getConnParam());
     }
 
-    @Override
-    public Map<String, DigitalSystemAdapter> listAllAdapter() {
-        return this.adapters;
-    }
-
-    public DigitalSystemAdapter getDigitalSystemAdapter(Class<? extends DigitalSystemAdapter> clazz) {
-        return classToAdaptersMap.get(clazz);
-    }
-
-    @Override
-    public void addAdapter(String abilityId, String digitalTwinId, String propertyId, Class<? extends DigitalSystemAdapter> adapterClazz, DigitalSystemAdapter o) {
-        String adapterImplKey = generateAdapterImplKey(abilityId, digitalTwinId, propertyId, adapterClazz);
-
-        this.adapters.put(adapterImplKey, o);
-        this.classToAdaptersMap.put(adapterClazz, o);
-    }
-
-    protected String generateAdapterImplKey(String abilityId, String digitalTwinId, String propertyId, Class<? extends DigitalSystemAdapter> adapterClazz) {
-        return String.format("%s_%s_%s_%s", abilityId, digitalTwinId, propertyId, adapterClazz.getName());
-    }
 
     @Override
     public DigitalSystemAdapter getAdapterInstance(Class<? extends DigitalSystemAdapter> adapterClazz, String abilityId, String digitalTwinId, String propertyId, DigitalSystem digitalSystem) throws Exception {
@@ -176,10 +152,8 @@ public class NoahDigitalSystem<E> extends AbstractDigitalSystemAdapterProvider<N
     @KLServiceDefinition(code = "pageServiceRecords", name = "pageServiceRecords", description = "Paging for records.")
     @KLServiceResult(code = "result", name = "result", description = "Resultant data", dataType = "DATASET")
     public DataSet pageServiceRecords(
-            @KLServiceParameter(code = "params", name = "params", description = "JSON content. eg. {\"serviceId\":1,\"current\":1,\"size\":10}",
-                    dataType = "JSON", extraInfos = {"isRequired:true"}) JSONObject params) {
-        init();
-        log.info("enter NoahDigitalSystem.pageServiceRecords() params = " + params.toString());
+            @KLServiceParameter(code = "params", name = "params", description = "JSON content. eg. {\"serviceId\":1,\"current\":1,\"size\":10}", dataType = "JSON", extraInfos = {"isRequired:true"}) JSONObject params) {
+        logger.info("enter NoahDigitalSystem.pageServiceRecords() params = " + params.toString());
         DigitalSystemAdapter adapter = this.getDigitalSystemAdapter(FlightPlanAdapter.class);
         NoahDigitalSystemConnParam connParam = getConnParam();
         HttpClient httpclient = ((BaseAdapter) adapter).initHttpClient(connParam);
@@ -198,14 +172,27 @@ public class NoahDigitalSystem<E> extends AbstractDigitalSystemAdapterProvider<N
         return dataSet;
     }
 
+    @KLServiceDefinition(code = "getServiceRequest", name = "getServiceRequest", description = "Gets the service request parameter format.")
+    @KLServiceResult(code = "result", name = "result", description = "Resultant data", dataType = "DATASET")
+    public DataSet getServiceRequest(
+            @KLServiceParameter(code = "serviceId", name = "serviceId", description = "Service id.", dataType = "INT", extraInfos = {"isRequired:true"}) int serviceId) {
+        return null;
+    }
+
+    @KLServiceDefinition(code = "getServiceResponse", name = "getServiceResponse", description = "Gets the service response metadata.")
+    @KLServiceResult(code = "result", name = "result", description = "Resultant data", dataType = "DATASET")
+    public DataSet getServiceResponse(
+            @KLServiceParameter(code = "serviceId", name = "serviceId", description = "Service id.", dataType = "INT", extraInfos = {"isRequired:true"}) int serviceId) {
+        return null;
+    }
+
     @KLServiceDefinition(code = "listFlightPlanPage", name = "listFlightPlanPage", description = "Get flight planning information.")
     @KLServiceResult(code = "result", name = "result", description = "Resultant data", dataType = "DATASET")
     public DataSet listFlightPlanPage(
             @KLServiceParameter(code = "current", name = "current", description = "页数 current:1", dataType = "INT", extraInfos = {"isRequired:true"}) int current,
             @KLServiceParameter(code = "size", name = "size", description = "单页大小 size:1", dataType = "INT", extraInfos = {"isRequired:true"}) int size) {
-        log.info("enter NoahDigitalSystem.listFlightPlanPage() current = " + current + ", size = " + size);
+        logger.info("enter NoahDigitalSystem.listFlightPlanPage() current = " + current + ", size = " + size);
 
-        init();
         DigitalSystemAdapter adapter = this.getDigitalSystemAdapter(FlightPlanAdapter.class);
         NoahDigitalSystemConnParam connParam = getConnParam();
         HttpClient httpclient = ((BaseAdapter) adapter).initHttpClient(connParam);
@@ -247,18 +234,37 @@ public class NoahDigitalSystem<E> extends AbstractDigitalSystemAdapterProvider<N
         return dataSchemaDefinition;
     }
 
+    /**
+     * 发送事件(不带事件code)
+     *
+     * @param dataSet
+     * @throws Exception
+     */
+    @KLServiceDefinition(code = "fireEventNoEventCode", name = "发送事件(不带事件code)", description = "发送事件(不带事件code)", category = CategoryType.EVENT)
+    @KLServiceResult(code = "result", name = "结果", description = "结果", dataType = "NOTHING")
     @Override
-    public void init() {
-        if (noUpdateDigitalSystem()) {
-            return;
+    public void fireEventNoEventCode(
+            @KLServiceParameter(code = "dataSet", name = "事件数据", description = "事件数据", dataType = "DATASET", extraInfos = {"isRequired:true"}) DataSet dataSet
+    ) throws Exception {
+        String entityCode = null;
+        KVCollection firstRow = dataSet.getFirstRow();
+        if (!firstRow.isEmpty() && firstRow.containsKey("entityCode")) {
+            //兼容实体生命周期事件，entityCode不能从线程中获取
+            entityCode = firstRow.getStringValue("entityCode");
         }
-        JSONObject jsonObject = JSONUtilities.readJSON(configInfoMap.get(ThreadLocalUtil.getEntityCode()));
 
-        NoahDigitalSystemConnParam digitalSystemConnParam = new NoahDigitalSystemConnParam();
-        NoahCustomParams noahCustomParams = new NoahCustomParams();
-
-        BeanUtil.copyProperties(jsonObject.getJSONArray("authentication").getJSONObject(0), noahCustomParams);
-
-        init(digitalSystemConnParam);
+        DtEvent dtEvent = DtEvent.builder()
+                .abilityCode(ThreadLocalUtil.getAbilityCode())
+                .triggerCode(getCode())
+                .triggerEntityCode(entityCode != null ? entityCode : ThreadLocalUtil.getEntityCode())
+                .eventCode(null)
+                .sessionId(ThreadLocalUtil.getSessionId())
+                .eventTime(DateTime.now())
+                .eventData(dataSet)
+                .sourceEntityCode(entityCode != null ? entityCode : ThreadLocalUtil.getEntityCode())
+                .sourceType(getModelType())
+                .build();
+        String cacheKey = EventRouter.getInstance().getMatchTree().cacheKeyCreate(null, getCode(), null);
+        EventRouter.getInstance().sendEvent(cacheKey, dtEvent);
     }
 }
