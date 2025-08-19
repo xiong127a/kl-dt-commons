@@ -34,6 +34,9 @@ public class LocalStoreInfo implements Cloneable {
 
     private String sessionId;
 
+    //网关回调地址,用于引擎执行完服务后向网关推送数据
+    private String gatewayUrl;
+
     private Map<String, Object> extraInfo;
 
     public boolean isIntact() {

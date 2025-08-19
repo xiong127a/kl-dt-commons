@@ -5,6 +5,7 @@ import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.http.HttpUtil;
 import com.google.common.collect.Lists;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
@@ -41,10 +42,7 @@ import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.skeleton.ResourceModel;
-import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
-import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
-import com.zb.kl.kldtskeleton.utils.QueryConverter;
-import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
+import com.zb.kl.kldtskeleton.utils.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
@@ -989,4 +987,37 @@ public class DigitalTwinEntityService extends ResourceModel {
         }
         return true;
     }
+
+    /**
+     * 用于客户端与网关建立SSE连接,js中执行结果向网关发送数据,同步或异步,网关再将数据通过SSE推送至客户端
+     * @param sendType 1-同步;2-异步(事件);默认为1-同步
+     * @param content 内容
+     * @return
+     * @throws Exception
+     */
+    @KLServiceDefinition(code = "sendDataToGateway", name = "向网关发送数据")
+    @KLServiceResult(code = "result", name = "结果true为发送成功", dataType = "Boolean")
+    public Boolean sendDataToGateway(
+            @KLServiceParameter(code = "sendType", name = "发送方式", description = "1-同步;2-异步(事件);默认为1-同步", dataType = "STRING", extraInfos = {"isRequired:false"}) String sendType,
+            @KLServiceParameter(code = "content", name = "发送内容", description = "发送内容", dataType = "JSON", extraInfos = {"isRequired:true"}) JSONObject content) throws Exception {
+        log.info("sendDataToGateway sendType={},content={}", sendType, content);
+        if (StrUtil.isEmpty(sendType)){
+            sendType = "1";
+        }
+
+        if("1".equals(sendType)){
+            //同步回调网关返回数据
+            String gatewayUrl = ThreadLocalUtil.getGatewayUrl();
+            log.info("调用网关,gatewayUrl={}", gatewayUrl);
+            HttpUtil.post(gatewayUrl, content.toString());
+
+        } else if ("2".equals(sendType)){
+            //使用事件异步发送数据
+            String topic = "gatewayEngineInnerTopic";
+
+        }
+
+        return true;
+    }
+
 }

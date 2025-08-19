@@ -38,6 +38,9 @@ public class ThreadLocalUtil {
         if (null != localStoreInfo.getSessionId() && !localStoreInfo.getSessionId().isEmpty()) {
             MDC.put("sessionId", localStoreInfo.getSessionId());
         }
+        if (null != localStoreInfo.getGatewayUrl() && !localStoreInfo.getGatewayUrl().isEmpty()) {
+            MDC.put("gatewayUrl", localStoreInfo.getGatewayUrl());
+        }
     }
 
     public static boolean isIntact() {
@@ -124,6 +127,18 @@ public class ThreadLocalUtil {
 
         if (null != sessionId && !sessionId.isEmpty()) {
             MDC.put("sessionId", sessionId);
+        }
+    }
+
+    public static String getGatewayUrl() {
+        return getLocalStoreInfo() != null ? getLocalStoreInfo().getGatewayUrl() : null;
+    }
+
+    public static void setGatewayUrl(String gatewayUrl) {
+        getLocalStoreInfo().setGatewayUrl(gatewayUrl);
+
+        if (null != gatewayUrl && !gatewayUrl.isEmpty()) {
+            MDC.put("gatewayUrl", gatewayUrl);
         }
     }
 
