@@ -33,6 +33,9 @@ public class StreamRequestDto implements Serializable {
     @Schema(description = "本次请求id,一次请求生成一个唯一的id,由前端传,必传")
     private String taskId;
 
+    @Schema(description = "接收数据方式,1-同步;2-异步;默认为1-同步")
+    private String receiveDataType;
+
     @Schema(description = "请求服务入参")
     private Map<String, Object> params;
 
