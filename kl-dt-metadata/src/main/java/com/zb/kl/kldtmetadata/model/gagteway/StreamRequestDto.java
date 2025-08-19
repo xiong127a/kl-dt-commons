@@ -30,7 +30,7 @@ public class StreamRequestDto implements Serializable {
     @Schema(description = "服务编码")
     private String serviceCode;
 
-    @Schema(description = "本次请求id,一次请求生成一个唯一的id")
+    @Schema(description = "本次请求id,一次请求生成一个唯一的id,由前端传,必传")
     private String taskId;
 
     @Schema(description = "请求服务入参")
