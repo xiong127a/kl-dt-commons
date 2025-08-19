@@ -9,6 +9,9 @@ import java.util.Map;
 @Schema(title = "发送流式请求入参")
 @Data
 public class StreamRequestDto implements Serializable {
+    @Schema(description = "sessionId")
+    private String sessionId;
+
     @Schema(description = "用户id")
     private String userId;
 
