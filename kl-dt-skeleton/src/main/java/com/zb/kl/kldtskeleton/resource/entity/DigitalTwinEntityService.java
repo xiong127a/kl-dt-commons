@@ -1008,6 +1008,9 @@ public class DigitalTwinEntityService extends ResourceModel {
         if("1".equals(sendType)){
             //同步回调网关返回数据
             String gatewayUrl = ThreadLocalUtil.getGatewayUrl();
+            String sessionId = ThreadLocalUtil.getSessionId();
+            content.put("sessionId", sessionId);
+
             log.info("调用网关,gatewayUrl={}", gatewayUrl);
             HttpUtil.post(gatewayUrl, content.toString());
 
