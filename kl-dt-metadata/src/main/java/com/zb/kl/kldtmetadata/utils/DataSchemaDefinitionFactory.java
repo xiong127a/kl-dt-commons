@@ -44,6 +44,8 @@ public final class DataSchemaDefinitionFactory {
     public static final String TWIN_ENTITY_ADD_OR_REMOVE_EVENT = "twinEntityAddOrRemoveEvent";
 
     public static final String ABILITY_ENTITY = "abilityEntity";
+    //引擎异步向网关发送数据时,使用事件
+    public static final String GATEWAY_CALLBACK_EVENT = "gatewayCallBackEvent";
 
     private static final Map<String, DataSchemaDefinition> DATA_SCHEMA_DEFINITION_MAP = new HashMap<>();
 
@@ -221,6 +223,14 @@ public final class DataSchemaDefinitionFactory {
         ds.addFieldDefinition(new FieldDefinition("aliasList", "别名集合", DataType.STRING_ARRAY));
         ds.setName(ABILITY_ENTITY);
         DATA_SCHEMA_DEFINITION_MAP.put(ABILITY_ENTITY, ds);
+
+        //网关和引擎通过事件交互的schema定义
+        ds = new DataSchemaDefinition();
+        ds.addFieldDefinition(new FieldDefinition("entityCode", "实体code", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("twinCode", "孪生体code", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("content", "发送的内容", DataType.JSON));
+        ds.setName(GATEWAY_CALLBACK_EVENT);
+        DATA_SCHEMA_DEFINITION_MAP.put(GATEWAY_CALLBACK_EVENT, ds);
     }
 
     private DataSchemaDefinitionFactory() {

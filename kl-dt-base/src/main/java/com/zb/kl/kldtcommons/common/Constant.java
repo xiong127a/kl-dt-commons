@@ -89,6 +89,9 @@ public class Constant {
     //存活引擎节点缓存key
     public static final String ALIVE_ENGINE_NODE_IP = "ALIVE_ENGINE_NODE";
 
+    //引擎异步向网关发送数据时,使用事件
+    public static final String GATEWAY_CALLBACK_EVENT = "gatewayCallBack";
+
     private Constant() {
         throw new IllegalStateException("Utility class");
     }
