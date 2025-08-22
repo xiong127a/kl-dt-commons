@@ -18,4 +18,5 @@ public enum ModelType {
     Resource,
     AiTools,
     DigitalThread,
+    Gateway
 }

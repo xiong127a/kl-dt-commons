@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.io.Serializable;
+import java.util.Map;
 
 @Schema(title = "发送流式请求入参")
 @Data
@@ -25,5 +26,11 @@ public class StreamRequestDto implements Serializable {
 
     @Schema(description = "服务编码")
     private String serviceCode;
+
+    @Schema(description = "本次请求id,一次请求生成一个唯一的id")
+    private String taskId;
+
+    @Schema(description = "请求服务入参")
+    private Map<String, Object> params;
 
 }
