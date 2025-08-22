@@ -5,6 +5,7 @@ import com.zb.kl.kldtcommons.utils.InstallationUtil;
 import com.zb.kl.kldtmetadata.metadata.*;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.DataType;
+import com.zb.kl.kldtmetadata.types.ModelType;
 import com.zb.kl.kldtmetadata.types.OriginType;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.ExtraInfoCollection;
@@ -235,7 +236,7 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             LocalDateTime installTime = InstallationUtil.getLastModified();
             serviceDocument.setCreateTime(installTime);
             serviceDocument.setUpdateTime(installTime);
-            serviceDocument.setSourceType(OriginType.Builtin.name());
+            serviceDocument.setSourceType(ModelType.DigitalTwin.name().equals(baseModelDocument.getCode()) ? OriginType.General.name() : OriginType.Builtin.name());
             serviceDocument.setSourceCode(baseModelDocument.getCode());
             Annotation[][] parameterAnnotations = m.getParameterAnnotations();
 
