@@ -2,6 +2,7 @@ package com.zb.kl.kldtskeleton.skeleton;
 
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpRequest;
+import cn.hutool.http.HttpResponse;
 import cn.hutool.json.JSONUtil;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
@@ -17,6 +18,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -34,16 +36,16 @@ import java.util.Map;
                 @KLFieldDefinition(code = "apiPath", name = "接口路径", dataType = "STRING", description = "嵌入服务的具体接口路径", ordinal = 2, extraInfos = {"isRequired:true"}),
                 @KLFieldDefinition(code = "model", name = "嵌入模型", dataType = "STRING", description = "嵌入模型名称", ordinal = 3, extraInfos = {"isRequired:true"}),
                 @KLFieldDefinition(code = "apiKey", name = "认证密钥", dataType = "STRING", description = "API访问密钥-用于服务认证", ordinal = 4, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "dim", name = "向量维度", dataType = "STRING", description = "生成向量的维度大小", ordinal = 5, extraInfos = {"isRequired:false"})
+                @KLFieldDefinition(code = "dim", name = "向量维度", dataType = "INT", description = "生成向量的维度大小", ordinal = 5, extraInfos = {"isRequired:false"})
         })
 })
 @KLDigitalTwin(code = "TextVectorizer", name = "文本向量化", description = "将文本语句转换为稠密数值数组")
 public class TextVectorizer extends DigitalTwin{
 
         @KLServiceDefinition(code = "vectorize", name = "文本向量化", description = "文本向量化")
-        @KLServiceResult(code = "result", name = "执行结果", description = "向量结果", dataType = "DOUBLE_ARRAY")
-        public JSONArray vectorize(@KLServiceParameter(code = "text", name = "文本", description = "文本字符串", dataType = "STRING", extraInfos = {"isRequired:true"}) String text) throws Exception{
-                if(StrUtil.isEmpty(text)){
+        @KLServiceResult(code = "result", name = "执行结果", description = "向量结果", dataType = "JSON")
+        public JSONObject vectorize(@KLServiceParameter(code = "text", name = "文本数组", description = "文本字符串数组", dataType = "STRING_ARRAY", extraInfos = {"isRequired:true"}) List<String> texts) throws Exception{
+                if(texts == null || texts.isEmpty()){
                         throw new StatusCodeException(StatusCode.E_INVALID_PARAM, "text is null");
                 }
                 LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
@@ -71,19 +73,18 @@ public class TextVectorizer extends DigitalTwin{
 
                 // 字符向量化
                 String url = apiUrl + apiPath;
-                Map<String,  Object> param = Map.of("model", model, "input", text);
+                Map<String,  Object> param = Map.of("model", model, "input", texts);
                 HttpRequest request = HttpRequest.post(url)
                         .header("Content-Type", "application/json").header("Authorization", apiKey)
                         .body(JSONUtil.toJsonStr( param));
-                try (cn.hutool.http.HttpResponse response = request.execute()) {
+                try (HttpResponse response = request.execute()) {
                         String result = response.body();
-                        log.info("向量结果为{}", result);
-                        JSONObject json = new JSONObject( result);
-                        JSONObject embeddingJson = json.getJSONArray("data").getJSONObject(0);
-                        if(embeddingJson == null){
-                                throw new StatusCodeException(StatusCode.E_INVALID_PARAM, "embeddingJson is null");
-                        }
-                    return embeddingJson.getJSONArray("embedding");
+//                        JSONObject embeddingJson = json.getJSONArray("data").getJSONObject(0);
+//                        if(embeddingJson == null){
+//                                throw new StatusCodeException(StatusCode.E_INVALID_PARAM, "embeddingJson is null");
+//                        }
+//                        embeddingJson.getJSONArray("embedding");
+                    return new JSONObject( result);
                 }
         }
 }
