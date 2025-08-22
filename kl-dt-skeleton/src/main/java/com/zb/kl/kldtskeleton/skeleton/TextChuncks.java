@@ -61,6 +61,7 @@ import net.sourceforge.tess4j.Tesseract;
 
 public class TextChuncks extends DigitalTwin {
 //public class TextChuncks {
+
     @KLServiceDefinition(code = "generalchunks", name = "通用模式分块", description = "通用模式分块")
     @KLServiceResult(code = "result", name = "执行结果", description = "文本内容", dataType = "json")
     public List<TextChunk> generalchunks(
@@ -76,6 +77,7 @@ public class TextChuncks extends DigitalTwin {
         // 2. 小块合并
         List<TextChunk> finalChunks = new ArrayList<>();
         finalChunks = mergeSmallChunks(chunks, rawText.length(),MAX_CHUNK_SIZE,MIN_CHUNK_SIZE);
+
         // 3. 生成块元数据
         addOverlapMetadata(finalChunks,OVERLAP_SIZE);
         // 4. 输出结果
@@ -88,7 +90,7 @@ public class TextChuncks extends DigitalTwin {
     public List<ParentChunk> parentchildchunk(
             @KLServiceParameter(code = "String", name = "文本", description = "源数据解析后的文本", dataType = "String", extraInfos = {"isRequired:true"}) @RequestBody(required = true) String rawText,
             @KLServiceParameter(code = "JSONObject", name = "文本", description = "源数据解析后的文本", dataType = "String", extraInfos = {"isRequired:true"}) @RequestBody(required = true) JSONObject chunkset) throws Exception {
-        log.info("开始执行文本提取");
+        log.info("开始执行文  本提取");
 
         int P_MIN = chunkset.getInt("P_MIN");
         int C_MAX = chunkset.getInt("C_MAX");
