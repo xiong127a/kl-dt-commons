@@ -1,5 +1,6 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.pinyin.PinyinUtil;
@@ -7,7 +8,8 @@ import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
-import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.KGEntityDto;
+import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.KGAddEntityDto;
+import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.KGDeleteEntityDto;
 import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.KGEntityRelationDto;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
@@ -15,6 +17,7 @@ import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
 import com.zb.kl.kldtmetadata.types.CategoryType;
 import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicBoolean;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
@@ -30,6 +33,7 @@ import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.ignite.internal.util.typedef.internal.S;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,20 +56,20 @@ public class KnowledgeGraph extends OrganizationModel {
     //{"entities":[{"entityName":"歼20","twinName":"歼击机"}],"entityRelas":[{"headEntityName":"歼20","relationName":"属于","tailEntityName":"歼击机",relationProperties:[{"relaPropCode":"code1","relaProValue":"关联1"},{"relaPropCode":"code2","relaProValue":"关联2"}]}]}
     @KLServiceDefinition(code = "createOrUpdateEntityAndRela", name = "批量创建实体和关系", description = "批量创建实体和关系", category = CategoryType.ENTITY)
     @KLServiceResult(code = "result", name = "批量创建实体和关系", description = "批量创建实体和关系", dataType = "NOTHING")
-    public void createOrUpdateEntityAndRela(
+    public APIResponse<String> createOrUpdateEntityAndRela(
             @KLServiceParameter(code = "abilityCode", name = "能力中心code", description = "能力中心code", dataType = "STRING") String abilityCode,
             @KLServiceParameter(code = "organizationId", name = "所属组织实体id", description = "所属组织实体id", dataType = "STRING") String organizationId,
             @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING") String userId,
-            @KLServiceParameter(code = "entities", name = "实体", dataType = "JSON_ARRAY", extraInfos = {"isRequired: false"}) List<KGEntityDto> entities,
+            @KLServiceParameter(code = "entities", name = "实体", dataType = "JSON_ARRAY", extraInfos = {"isRequired: true"}) List<KGAddEntityDto> entities,
             @KLServiceParameter(code = "entityRelations", name = "实体关系", dataType = "JSON_ARRAY", extraInfos = {"isRequired: false"}) List<KGEntityRelationDto> entityRelations
     ) throws Exception {
-        if (entities == null && entityRelations == null) {
-            return;
+        if (CollUtil.isEmpty(entities)) {
+            return APIResponse.failure(-1, "实体不能为空");
         }
         //固定
         String twinCode = "knowledgeGraph";
         //批量生成实体
-        for (KGEntityDto entity : entities) {
+        for (KGAddEntityDto entity : entities) {
             /*{
                 "abilityCode": "12416551122720",
                     "entityName": "test1",
@@ -90,6 +94,7 @@ public class KnowledgeGraph extends OrganizationModel {
                     description, abilityCode, 2, userId);
         }
 
+        return APIResponse.success();
     }
 
     @KLServiceDefinition(code = "addKnowledgeGraphEntity", name = "添加知识图谱实体", description = "添加知识图谱实体")
@@ -146,6 +151,37 @@ public class KnowledgeGraph extends OrganizationModel {
         }
         dataSet.addRow(buildResult(true, id));
         return dataSet;
+    }
+
+    @KLServiceDefinition(code = "deleteEntity", name = "批量删除实体", description = "批量删除实体", category = CategoryType.ENTITY)
+    @KLServiceResult(code = "result", name = "批量删除实体结果", description = "批量删除实体结果", dataType = "NOTHING")
+    public APIResponse<String> deleteEntity(
+            @KLServiceParameter(code = "abilityCode", name = "能力中心code", description = "能力中心code", dataType = "STRING") String abilityCode,
+            @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING") String userId,
+            @KLServiceParameter(code = "entities", name = "实体", dataType = "JSON_ARRAY", extraInfos = {"isRequired: true"}) List<KGDeleteEntityDto> entities
+    ) throws Exception {
+        //校验abilityCode、organizationId不能为空
+        if (StrUtil.isEmpty(abilityCode)) {
+            return APIResponse.failure(-1, "abilityCode不能为空");
+        }
+
+        for (KGDeleteEntityDto entity : entities) {
+            String entityId = entity.getEntityId();
+            String entityName = entity.getEntityName();
+            String twinName = entity.getTwinName();
+            //id有传时优先使用id删除
+            if (StrUtil.isNotEmpty(entityId)){
+                digitalTwinEntityMapper.deleteById(entityId);
+            }
+
+            //entityId为空时，使用abilityCode、entityName、twinName删除
+            if (StrUtil.isEmpty(entityId) && StrUtil.isNotEmpty(entityName) && StrUtil.isNotEmpty(twinName)){
+                digitalTwinEntityMapper.deleteByEntityNameAndTwinName(abilityCode, entityName, twinName);
+            }
+        }
+
+        log.info("Twin entity deleteById completed.");
+        return APIResponse.success();
     }
 
     private KVCollection buildResult(final boolean status, final String msg) {

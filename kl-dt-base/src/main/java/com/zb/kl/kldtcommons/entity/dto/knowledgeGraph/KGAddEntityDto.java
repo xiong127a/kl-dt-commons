@@ -6,9 +6,9 @@ import lombok.Data;
 import java.io.Serializable;
 import java.util.List;
 
-@Schema(title = "实体")
+@Schema(title = "添加实体入参")
 @Data
-public class KGEntityDto implements Serializable {
+public class KGAddEntityDto implements Serializable {
 
     @Schema(description = "实体名称")
     private String entityName;
