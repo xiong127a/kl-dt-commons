@@ -9,6 +9,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.Map;
+
 import org.springframework.http.MediaType;
 public class TextChunkTest {
 
@@ -77,7 +79,8 @@ public class TextChunkTest {
                 "深度学习利用神经网络处理复杂模式识别"
         );
         TextRerank textRerank=new TextRerank(modelPath);
-        List<String> retext=textRerank.rerank(query,documents);
+//        List<String> retext=textRerank.rerank(query,documents);
+        List<Map.Entry<String, Float>> retext=textRerank.textRerank(query,documents);
         System.out.println(retext);
     }
 }

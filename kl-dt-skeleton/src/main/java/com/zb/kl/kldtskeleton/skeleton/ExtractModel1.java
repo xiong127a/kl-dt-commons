@@ -26,7 +26,7 @@ import java.security.MessageDigest;
 /**
  * .
  *
- * @author qianyue
+ * @author wangyuzhu
  * @since 2025-08-14
  */
 @Slf4j
@@ -83,6 +83,7 @@ public class ExtractModel1 extends DigitalTwin {
         ocrConfig.setPageSegMode(PageSegMode); // 自动页面分割
 //        System.setProperty("tesseract.ocr.engine.mode", "2");//设置引擎模式
         System.setProperty("tesseract.ocr.engine.mode", EngineMode);//设置引擎模式
+
         context.set(TesseractOCRConfig.class, ocrConfig);
         InputStream inputStream = new ByteArrayInputStream(a.getBytes(StandardCharsets.UTF_8));
         parser.parse(inputStream, handler, metadata, context);

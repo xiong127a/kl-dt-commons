@@ -14,15 +14,16 @@ import com.hankcs.hanlp.seg.common.Term;
 import org.wltea.analyzer.core.IKSegmenter;
 import org.wltea.analyzer.core.Lexeme;
 
-import edu.stanford.nlp.pipeline.*;
-// 添加这些导入语句
-import edu.stanford.nlp.ling.CoreAnnotations;
-import edu.stanford.nlp.ling.CoreLabel;
 import java.util.ArrayList;
 import java.util.List;
 import java.io.StringReader;
-import java.util.Properties;
 
+/**
+ * .
+ *
+ * @author wangyuzhu
+ * @since 2025-08-26
+ */
 @Slf4j
 @KLDigitalTwin(code = "TextFenci", name = "文本分词", description = "对文件内容进行分词")
 public class TextFenci {
@@ -39,8 +40,8 @@ public class TextFenci {
             tokens = HanLPfc(rawText);
         }else if(fenciqi.equals("IK")){
             tokens = IKfc(rawText);
-        }else if(fenciqi.equals("StanfordCoreNLP")){
-            tokens = StanfordCoreNLPfc(rawText);
+//        }else if(fenciqi.equals("StanfordCoreNLP")){
+//            tokens = StanfordCoreNLPfc(rawText);
         }
         return tokens;
     }
@@ -63,27 +64,27 @@ public class TextFenci {
         return tokens;
     }
 
-    public List<String> StanfordCoreNLPfc(String rawText) throws Exception{
-        List<String> tokens = new ArrayList<>();
-        Properties props = new Properties();
-        props.setProperty("annotators", "tokenize, ssplit"); // 只需要分词
-        props.setProperty("tokenize.language", "zh");
-
-        StanfordCoreNLP pipeline = new StanfordCoreNLP(props);
-//        String text = "哈工大计算机学院成立于1956年";
-
-        Annotation document = new Annotation(rawText);
-        pipeline.annotate(document);
-
-        // 获取分词结果
-        List<CoreLabel> tos = document.get(CoreAnnotations.TokensAnnotation.class);
-
-        System.out.println("Stanford CoreNLP 分词结果:");
-        for (CoreLabel token : tos) {
-            tokens.add(token.word());
-        }
-        return tokens;
-    }
+//    public List<String> StanfordCoreNLPfc(String rawText) throws Exception{
+//        List<String> tokens = new ArrayList<>();
+//        Properties props = new Properties();
+//        props.setProperty("annotators", "tokenize, ssplit"); // 只需要分词
+//        props.setProperty("tokenize.language", "zh");
+//
+//        StanfordCoreNLP pipeline = new StanfordCoreNLP(props);
+////        String text = "哈工大计算机学院成立于1956年";
+//
+//        Annotation document = new Annotation(rawText);
+//        pipeline.annotate(document);
+//
+//        // 获取分词结果
+//        List<CoreLabel> tos = document.get(CoreAnnotations.TokensAnnotation.class);
+//
+//        System.out.println("Stanford CoreNLP 分词结果:");
+//        for (CoreLabel token : tos) {
+//            tokens.add(token.word());
+//        }
+//        return tokens;
+//    }
 
     public List<String> IKfc(String rawText) throws Exception{
         List<String> tokens = new ArrayList<>();
