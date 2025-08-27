@@ -52,6 +52,8 @@ public interface DigitalTwinEntityMapper extends BaseMapper<DigitalTwinEntity> {
 
     void deleteById(String id);
 
+    void deleteByEntityNameAndTwinName(@Param("abilityCode") String abilityCode, @Param("twinName") String twinName, @Param("entityName") String entityName);
+
     List<DigitalTwinEntity> page(@Param("twinEntity") DigitalTwinEntity twinEntity, @Param("limitCount") Long limitCount, @Param("pageSize") Long pageSize);
 
     List<DigitalTwinEntity> getDigitalTwinEntityList(@Param("twinEntity") TwinEntityQuery twinEntity);
