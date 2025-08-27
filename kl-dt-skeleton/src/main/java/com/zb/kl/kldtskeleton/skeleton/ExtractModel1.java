@@ -30,7 +30,7 @@ import java.security.MessageDigest;
  * @since 2025-08-14
  */
 @Slf4j
-@KLDigitalTwin(code = "ExtractModel1", name = "文本提取", description = "提取文件内容")
+@KLDigitalTwin(code = "ExtractModel1", name = "文本提取", description = "提取文件内容",disable = true)
 
 public class ExtractModel1 extends DigitalTwin {
 //public class ExtractModel {

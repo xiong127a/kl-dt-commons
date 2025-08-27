@@ -25,7 +25,7 @@ import java.io.StringReader;
  * @since 2025-08-26
  */
 @Slf4j
-@KLDigitalTwin(code = "TextFenci", name = "文本分词", description = "对文件内容进行分词")
+@KLDigitalTwin(code = "TextFenci", name = "文本分词", description = "对文件内容进行分词",disable = true)
 public class TextFenci {
     @KLServiceDefinition(code = "fenci", name = "文本分词", description = "选择分词器分词")
     @KLServiceResult(code = "result", name = "执行结果", description = "文本分词结果", dataType = "String")

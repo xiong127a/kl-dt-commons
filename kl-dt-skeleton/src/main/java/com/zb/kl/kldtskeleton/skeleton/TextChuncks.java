@@ -36,7 +36,7 @@ import java.util.regex.Pattern;
  * @since 2025-08-26
  */
 @Slf4j
-@KLDigitalTwin(code = "TextChuncks", name = "文本分块", description = "对文件内容进行分块")
+@KLDigitalTwin(code = "TextChuncks", name = "文本分块", description = "对文件内容进行分块",disable = true)
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @KLConfigurationTables(definitions = {
