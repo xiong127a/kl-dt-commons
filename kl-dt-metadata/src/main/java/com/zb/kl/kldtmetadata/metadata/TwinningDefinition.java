@@ -4,15 +4,14 @@ import com.alibaba.fastjson.JSON;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLUnvalid;
 import com.zb.kl.kldtmetadata.types.ModelType;
 import com.zb.kl.kldtmetadata.types.OriginType;
+import com.zb.kl.kldtmetadata.types.constants.ExtraInfos;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -129,7 +128,8 @@ public class TwinningDefinition extends BaseModelDefinition {
             });
         }
         //merge the ServiceDocument
-        Set<String> serviceCollect = this.getServices().stream().map(ServiceDefinition::getName).collect(Collectors.toSet());
+        Map<String, Boolean> baseOverrideMap = new HashMap<>();
+        Set<String> serviceCollect = this.getServices().stream().map(ServiceDefinition::getCode).collect(Collectors.toSet());
         List<ServiceDefinition> serviceDefinitions = this.getServices();
         if (null != serviceDefinitions && !serviceDefinitions.isEmpty()) {
             serviceDefinitions.parallelStream().forEachOrdered(prop -> {
@@ -141,14 +141,30 @@ public class TwinningDefinition extends BaseModelDefinition {
         List<ServiceDefinition> baseServiceDefinitions = base.getServices();
         if (null != baseServiceDefinitions && !baseServiceDefinitions.isEmpty()) {
             baseServiceDefinitions.parallelStream().forEachOrdered(prop -> {
-                if (!serviceCollect.contains(prop.getName())) {
-                    prop.setSourceType(OriginType.Builtin.name().equals(prop.getSourceType()) ? OriginType.Builtin.name() : OriginType.Extension.name());
+                /* 若重写为true, 子服务中有重名的服务则生效；
+                   若重写为false, 子服务中有重名的服务则先删除，把当前服务加进去 */
+                boolean isOverride = false;
+                Map<String, Object> extraInfos = prop.getExtraInfos();
+                if (extraInfos != null) {
+                    Object o = extraInfos.get(ExtraInfos.EXTRA_INFO_ISOVERRIDE);
+                    if (o != null) {
+                        isOverride = (Boolean) o;
+                    }
+                }
+                baseOverrideMap.put(prop.getCode(), isOverride);
+                if (!isOverride && serviceCollect.contains(prop.getCode())) {
+                    model.getServices().removeIf(service -> service.getCode().equals(prop.getCode()));
+                    serviceCollect.remove(prop.getCode());
+                }
+                if (!serviceCollect.contains(prop.getCode())) {
+                    String origin = OriginType.General.name().equals(prop.getSourceType()) ? OriginType.General.name() : (OriginType.Builtin.name().equals(prop.getSourceType()) ? OriginType.Builtin.name() : OriginType.Extension.name());
+                    prop.setSourceType(origin);
                     model.getServices().add(prop);
                 }
             });
         }
         // merge the ServiceImplementationDocument
-        Set<String> serviceImplCollect = this.getServiceImplementations().stream().map(ServiceImplementationDefinition::getName).collect(Collectors.toSet());
+        Set<String> serviceImplCollect = this.getServiceImplementations().stream().map(ServiceImplementationDefinition::getCode).collect(Collectors.toSet());
         List<ServiceImplementationDefinition> serviceImplementationDefinitions = this.getServiceImplementations();
         if (null != serviceImplementationDefinitions && !serviceImplementationDefinitions.isEmpty()) {
             serviceImplementationDefinitions.parallelStream().forEachOrdered(prop -> {
@@ -158,7 +174,12 @@ public class TwinningDefinition extends BaseModelDefinition {
         List<ServiceImplementationDefinition> baseServiceImplementationDefinitions = base.getServiceImplementations();
         if (null != baseServiceImplementationDefinitions && !baseServiceImplementationDefinitions.isEmpty()) {
             baseServiceImplementationDefinitions.parallelStream().forEachOrdered(prop -> {
-                if (!serviceImplCollect.contains(prop.getName())) {
+                boolean isOverride = baseOverrideMap.get(prop.getCode());
+                if (!isOverride && serviceImplCollect.contains(prop.getCode())) {
+                    model.getServiceImplementations().removeIf(service -> service.getCode().equals(prop.getCode()));
+                    serviceImplCollect.remove(prop.getCode());
+                }
+                if (!serviceImplCollect.contains(prop.getCode())) {
                     model.getServiceImplementations().add(prop);
                 }
             });
