@@ -1,10 +1,18 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
+import cn.hutool.core.util.StrUtil;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
+import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
+import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
+import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.AccessLevel;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.json.JSONObject;
 import org.springframework.web.bind.annotation.RequestBody;
 
 import java.io.IOException;
@@ -27,9 +35,14 @@ import ai.djl.translate.TranslatorContext;
 import ai.djl.util.Pair;
 import ai.djl.MalformedModelException;
 
-
+/**
+ * .
+ *
+ * @author wangyuzhu
+ * @since 2025-08-26
+ */
 @Slf4j
-@KLDigitalTwin(code = "TextRerank", name = "块列表排序", description = "对块列表进行排序")
+@KLDigitalTwin(code = "TextRerank", name = "块列表排序", description = "对块列表进行排序",disable = true)
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @KLConfigurationTables(definitions = {
@@ -37,51 +50,54 @@ import ai.djl.MalformedModelException;
                 @KLFieldDefinition(code = "modelPath", name = "model路径", dataType = "STRING", description = "model路径", ordinal = 1, extraInfos = {"isRequired:true"})
         })
 })
-//public class TextRerank extends DigitalTwin {
-public class TextRerank implements AutoCloseable{
+public class TextRerank extends DigitalTwin implements AutoCloseable{
+//public class TextRerank implements AutoCloseable{
     private final HuggingFaceTokenizer tokenizer;
     private final Predictor<Pair<String, String>, Float> predictor;
     private final Model model;
     private final String modelPath;
     @KLServiceDefinition(code = "rerank", name = "块排序", description = "对检索出的块排序")
-    @KLServiceResult(code = "result", name = "执行结果", description = "排序完的块列表", dataType = "list")
-    public List<String> textRerank(
+    @KLServiceResult(code = "result", name = "执行结果", description = "排序完的块列表", dataType = "STRING")
+    public List<Map.Entry<String, Float>> textRerank(
             @KLServiceParameter(code = "String", name = "搜索文本", description = "搜索文本", dataType = "String", extraInfos = {"isRequired:true"}) @RequestBody(required = true) String query,
             @KLServiceParameter(code = "String", name = "块列表", description = "搜索出的块列表", dataType = "List<String>", extraInfos = {"isRequired:true"}) @RequestBody(required = true) List<String> chunks ) throws Exception {
         log.info("开始执行块列表排序");
-        List<String> sortchunks = new ArrayList<>();
-        String modelPath = "D:/work/knowledge_base_system/rerank_models/bge-reranker-large";
+//        List<String> sortchunks = new ArrayList<>();
+//        String modelPath = "D:/work/knowledge_base_system/rerank_models/bge-reranker-large";
+        if(StrUtil.isEmpty(query)){
+            throw new StatusCodeException(StatusCode.E_INVALID_PARAM, "text is null");
+        }
+        LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
+        if (storeInfo == null) {
+            throw new StatusCodeException(StatusCode.E_LACK_PARAMS, "LocalStoreInfo is null");
+        }
+        DigitalTwinEntityConfig configuration = entityConfigMapper.getByEntityCode(storeInfo.getEntityCode());
+        if (configuration == null || StringUtils.isBlank(configuration.getConfigInfo())) {
+            throw new StatusCodeException(StatusCode.E_INVALID_PARAM, "Configuration is null");
+        }
+        JSONObject settingInfo = new JSONObject(configuration.getConfigInfo());
 
+        if (!settingInfo.has("rankmodelset") || settingInfo.getJSONArray("rankmodelset").isEmpty()) {
+            throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置分块参数", ThreadLocalUtil.getEntityCode()));
+        }
+        JSONObject chunkset = settingInfo.getJSONArray("rankmodelset").getJSONObject(0);
+        String modelPath=chunkset.getString("modelPath");
+
+        List<Map.Entry<String, Float>> rankedWithScores = null;
         try (TextRerank reranker = new TextRerank(modelPath)) {
 
             System.out.println("原始文档顺序: " + chunks);
 
-            // 重排序
-            List<String> reranked = reranker.rerank(query, chunks);
-            System.out.println("重排后顺序: " + reranked);
-
             // 打印带得分的排序结果
-            List<Map.Entry<String, Float>> rankedWithScores = reranker.rerankWithScores(query, chunks);
-            System.out.println("\n带得分的排序结果:");
-            for (Map.Entry<String, Float> entry : rankedWithScores) {
-                String doc = entry.getKey();
-                System.out.printf("得分: %.4f | 文档: %s%n",
-                        entry.getValue(),
-                        doc.substring(0, Math.min(50, doc.length()))
-                );
-            }
+            rankedWithScores = reranker.rerankWithScores(query, chunks);
 
         } catch (IOException | MalformedModelException e) {
             System.err.println("初始化重排器失败: " + e.getMessage());
             e.printStackTrace();
         }
 
-        return sortchunks;
+        return rankedWithScores;
     }
-
-
-//    private final ExecutorService executorService;
-
     public TextRerank(String modelPath) throws IOException, MalformedModelException {
         this.modelPath = modelPath;
 //        logger.info("Initializing TextReranker with DJL from: {}", modelPath);
@@ -110,9 +126,6 @@ public class TextRerank implements AutoCloseable{
 
         // 创建预测器
         this.predictor = model.newPredictor(new CrossEncoderTranslator());
-//        logger.info("TextReranker initialized successfully with DJL");
-
-//        System.out.println("成功加载本地模型: " + modelPath);
     }
 
     // 检查必要的模型文件
@@ -146,25 +159,6 @@ public class TextRerank implements AutoCloseable{
                     query, document.substring(0, Math.min(50, document.length())), e.getMessage());
             throw e;
         }
-    }
-
-    // 对文档列表重排序 - 使用单条处理避免批量问题
-    public List<String> rerank(String query, List<String> documents) {
-        // 计算所有文档的得分
-        Map<String, Float> scores = new HashMap<>();
-        for (String doc : documents) {
-            try {
-                scores.put(doc, score(query, doc));
-            } catch (TranslateException e) {
-                System.err.println("评分失败: " + e.getMessage());
-                scores.put(doc, -1000.0f); // 出错时给低分
-            }
-        }
-
-        // 按得分降序排序
-        return documents.stream()
-                .sorted((d1, d2) -> Float.compare(scores.get(d2), scores.get(d1)))
-                .collect(Collectors.toList());
     }
 
     // 带置信度的重排序

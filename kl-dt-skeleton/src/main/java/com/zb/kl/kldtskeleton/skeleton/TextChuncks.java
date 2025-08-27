@@ -32,11 +32,11 @@ import java.util.regex.Pattern;
 /**
  * .
  *
- * @author qianyue
- * @since 2025-08-14
+ * @author wangyuzhu
+ * @since 2025-08-26
  */
 @Slf4j
-@KLDigitalTwin(code = "TextChuncks", name = "文本分块", description = "对文件内容进行分块")
+@KLDigitalTwin(code = "TextChuncks", name = "文本分块", description = "对文件内容进行分块",disable = true)
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @KLConfigurationTables(definitions = {
@@ -171,16 +171,16 @@ public class TextChuncks extends DigitalTwin {
     }
 
     // 通用模式分块配置参数
-    private static final int MIN_CHUNK_SIZE = 200;
-    private static final int MAX_CHUNK_SIZE = 500;
+//    private static final int MIN_CHUNK_SIZE = 200;
+//    private static final int MAX_CHUNK_SIZE = 500;
     private static final double MERGE_THRESHOLD_RATIO = 0.2;
     // 配置参数 - 父子模式
-    private static final int P_MIN = 300;   // 父块最小长度
-    private static final int P_MAX = 1200;  // 父块最大长度
-    private static final int C_MIN = 100;   // 子块最小长度
-    private static final int C_MAX = 400;   // 子块最大长度
-    private static final double COMPLIANCE_THRESHOLD = 0.7; // 合规父块比例阈值
-    private static final int OVERLAP_SIZE = 20; // 重叠区域大小
+//    private static final int P_MIN = 300;   // 父块最小长度
+//    private static final int P_MAX = 1200;  // 父块最大长度
+//    private static final int C_MIN = 100;   // 子块最小长度
+//    private static final int C_MAX = 400;   // 子块最大长度
+//    private static final double COMPLIANCE_THRESHOLD = 0.7; // 合规父块比例阈值
+//    private static final int OVERLAP_SIZE = 20; // 重叠区域大小
     public class TextChunk {
         String id;
         String text;
