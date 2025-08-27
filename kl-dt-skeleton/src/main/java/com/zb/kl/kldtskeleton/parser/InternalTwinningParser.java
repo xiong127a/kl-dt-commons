@@ -95,7 +95,8 @@ public class InternalTwinningParser extends AnnotationParser<DigitalTwin, Twinni
 
         KLDigitalTwin annotation = superclass.getAnnotation(KLDigitalTwin.class);
         if (null != annotation) {
-            document.setParentId(StrUtil.isNotEmpty(annotation.code()) ? annotation.code() : annotation.name());
+            document.setParentId(StrUtil.isNotEmpty(annotation.id()) ? annotation.id() :
+                    (StrUtil.isNotEmpty(annotation.code()) ? annotation.code() : annotation.name()));
         } else {
             log.error("内置孪生体类[{}]的父类[{}]未识别到孪生体定义标识[@KLDigitalTwin]！", document.getCode(), superclass.getSimpleName());
         }
