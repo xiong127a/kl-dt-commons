@@ -610,7 +610,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
             return;
         }
         Object result = ThreadLocalUtil.getExtraInfo("result");
-        if (null != result) {
+        if (null != sink && null != result) {
             // 大模型建议终止，或者大模型返回数据中没有工具信息
             sink.tryEmitNext(result + "\\n");
         } else if (currentStep >= steps) {
