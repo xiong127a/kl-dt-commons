@@ -187,6 +187,20 @@ public class KnowledgeGraph extends OrganizationModel {
         return APIResponse.success();
     }
 
+    @KLServiceDefinition(code = "executeNgql", name = "在Nebula图数据库中执行ngql", description = "在Nebula图数据库中执行ngql", category = CategoryType.ENTITY)
+    @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
+    public APIResponse<Object> executeNgql(
+            @KLServiceParameter(code = "spaceName", name = "Nebula空间名称", description = "Nebula空间名称,不传时使用配置文件中的", dataType = "STRING", extraInfos = {"isRequired: false"}) String spaceName,
+            @KLServiceParameter(code = "ngql", name = "ngql语句", description = "ngql语句", dataType = "STRING", extraInfos = {"isRequired: true"}) String ngql
+    ) throws Exception {
+        NGQLQueryDto request = NGQLQueryDto.builder()
+                .spaceName(spaceName)
+                .nGQL(ngql)
+                .build();
+        Response response = graphDBOperations.executeNGQL(request);
+        return APIResponse.success(response.getData());
+    }
+
     private KVCollection buildResult(final boolean status, final String msg) {
         final KVCollection result = new KVCollection();
         result.put(STATUS, new BasicBoolean(status));
