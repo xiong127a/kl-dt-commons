@@ -157,7 +157,7 @@ public class KnowledgeGraph extends OrganizationModel {
     }
 
     @KLServiceDefinition(code = "deleteEntity", name = "批量删除实体", description = "批量删除实体", category = CategoryType.ENTITY)
-    @KLServiceResult(code = "result", name = "批量删除实体结果", description = "批量删除实体结果", dataType = "NOTHING")
+    @KLServiceResult(code = "result", name = "批量删除实体结果", description = "批量删除实体结果", dataType = "APIResponse")
     public APIResponse<String> deleteEntity(
             @KLServiceParameter(code = "abilityCode", name = "能力中心code", description = "能力中心code", dataType = "STRING") String abilityCode,
             @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING") String userId,
@@ -251,19 +251,6 @@ public class KnowledgeGraph extends OrganizationModel {
             throw new RuntimeException("没有当前本体 " + twinCode);
         }
         return digitalTwin;
-    }
-
-
-    @KLServiceDefinition(code = "executeNGQL", name = "在Nebula图数据库中执行ngql", description = "在Nebula图数据库中执行ngql", category = CategoryType.ENTITY)
-    @KLServiceResult(code = "result", name = "在Nebula图数据库中执行ngql", description = "在Nebula图数据库中执行ngql", dataType = "NOTHING")
-    public APIResponse<Object> executeNGQL(
-            @KLServiceParameter(code = "ngql", name = "ngql语句", description = "ngql语句", dataType = "STRING") String ngql
-    ) throws Exception {
-        NGQLQueryDto request = NGQLQueryDto.builder()
-                .nGQL(ngql)
-                .build();
-        Response response = graphDBOperations.executeNGQL(request);
-        return APIResponse.success(response.getData());
     }
 
 }
