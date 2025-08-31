@@ -11,6 +11,7 @@ import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.KGAddEntityDto;
 import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.KGDeleteEntityDto;
 import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.KGEntityRelationDto;
+import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
@@ -23,6 +24,8 @@ import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.DataSchemaDefinitionFactory;
 import com.zb.kl.kldtmetadata.utils.DataSetInstanceFactory;
+import com.zb.kl.kldtppp.entity.dto.NGQLQueryDto;
+import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
@@ -48,6 +51,7 @@ import java.util.UUID;
 public class KnowledgeGraph extends OrganizationModel {
 
     private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
+    private static final GraphDBOperations graphDBOperations = SpringContextUtil.getBean(GraphDBOperations.class);
 
     private static final String STATUS = "status";
     private static final String MESSAGE = "message";
@@ -247,6 +251,19 @@ public class KnowledgeGraph extends OrganizationModel {
             throw new RuntimeException("没有当前本体 " + twinCode);
         }
         return digitalTwin;
+    }
+
+
+    @KLServiceDefinition(code = "executeNGQL", name = "在Nebula图数据库中执行ngql", description = "在Nebula图数据库中执行ngql", category = CategoryType.ENTITY)
+    @KLServiceResult(code = "result", name = "在Nebula图数据库中执行ngql", description = "在Nebula图数据库中执行ngql", dataType = "NOTHING")
+    public APIResponse<Object> executeNGQL(
+            @KLServiceParameter(code = "ngql", name = "ngql语句", description = "ngql语句", dataType = "STRING") String ngql
+    ) throws Exception {
+        NGQLQueryDto request = NGQLQueryDto.builder()
+                .nGQL(ngql)
+                .build();
+        Response response = graphDBOperations.executeNGQL(request);
+        return APIResponse.success(response.getData());
     }
 
 }

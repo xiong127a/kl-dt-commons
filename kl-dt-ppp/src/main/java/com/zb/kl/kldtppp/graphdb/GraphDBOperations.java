@@ -55,6 +55,8 @@ public abstract class GraphDBOperations {
 
     public abstract Response insertTwinEntityRelaData(TwinEntityRelaDataInsertDto request);
 
+    public abstract Response executeNGQL(NGQLQueryDto request);
+
     public abstract Response deleteTwinEntityRelaData(TwinEntityRelaDataDeleteDto request);
 
     public abstract Response getRelaEntitys(TwinEntityRelaDataQueryDto request);
