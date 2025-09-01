@@ -1,4 +1,4 @@
-package com.zb.kl.kldtppp.entity.dto;
+package com.zb.kl.kldtppp.entity.dto.nebula;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;

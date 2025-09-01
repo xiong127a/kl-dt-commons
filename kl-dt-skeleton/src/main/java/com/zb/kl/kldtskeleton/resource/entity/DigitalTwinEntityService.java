@@ -32,7 +32,7 @@ import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.DataSchemaDefinitionFactory;
 import com.zb.kl.kldtmetadata.utils.DataSetInstanceFactory;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
-import com.zb.kl.kldtppp.entity.dto.TwinEntityCreateDto;
+import com.zb.kl.kldtppp.entity.dto.nebula.TwinEntityCreateDto;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.DigitalEntitiesManager;

@@ -44,6 +44,7 @@ import com.zb.kl.kldtmetadata.utils.DataSetInstanceFactory;
 import com.zb.kl.kldtmetadata.utils.EntityUtilities;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtppp.entity.dto.*;
+import com.zb.kl.kldtppp.entity.dto.nebula.*;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
 import com.zb.kl.kldtskeleton.config.YmlPropConfig;
@@ -3050,7 +3051,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
             // 实体创建事件
             twinEntityLifeCycleEvent(getCode(), entityCode, "CREATE");
-
+            //入图数据库
             if (ymlPropConfig.getNebulaEnabled()) {
                 List<TwinEntityPropertyDto> propertyList = Lists.newArrayList();
                 for (String innerProperty : innerProperties) {
@@ -3059,8 +3060,24 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                             .propertyValue(getPropertyValue(innerProperty).getStringValue())
                             .build());
                 }
-
+                //各Nebula中保存智平台的实体数据
                 saveOrUpdateTwinEntityIntoGraph(ThreadLocalUtil.getEntityCode(), propertyList);
+
+                /**
+                 * 创建知识图谱组织实体时,创建edge表,表名knowledge_【组织实体code】
+                 *
+                 * 知识图谱的EDGE表智平台的关系表不一样，单独维护了一套,故此处加了判断
+                 */
+                if(StringUtils.equals(getCode(), "KnowledgeGraph")){
+                    if (entityType == 1){
+                        //添加知识图谱组织实体
+                        this.addKnowledgeGraphOrgEntity(abilityCode, entityCode);
+                    }
+                    if (entityType == 2){
+                        //添加知识图谱元素实体
+                        //this.addKnowledgeGraphEntity(abilityCode, entityCode);
+                    }
+                }
             }
 
             DigitalEntitiesManager.getInstance().createEntity(digitalTwinEntity);
@@ -3069,6 +3086,57 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
 
         return Boolean.TRUE;
+    }
+
+    /**
+     * 添加知识图谱组织实体
+     * @param entityCode
+     * @param abilityCode
+     * @throws JsonProcessingException
+     */
+    private void addKnowledgeGraphOrgEntity(String abilityCode, String entityCode) throws JsonProcessingException {
+        try {
+            List<TwinEntityRelaPropDto> relaPropList = new ArrayList<>();
+            //TODO 从【知识图谱】本体配置中动态取其它关联属性,放到relaPropList中
+                    /*relaPropList.add(TwinEntityRelaPropDto.builder()
+                            .entityRelaPropCode()
+                            .entityRelaPropName()
+                            .build());*/
+            //创建知识图谱的EDGE表,表名:knowledge_【组织实体code】
+            KnowledgeGraphEdgeCreateDto knowledgeGraphEdgeCreateDto = KnowledgeGraphEdgeCreateDto.builder()
+                    .abilityCode(abilityCode)
+                    .organizationEntityCode(entityCode)
+                    .relaPropList(relaPropList).build();
+            log.info("knowledgeGraph-addKnowledgeGraphOrgEntity-添加知识图谱组织实体-入参={}",objectMapper.writeValueAsString(knowledgeGraphEdgeCreateDto));
+            graphDBOperations.createKnowledgeGraphEdge(knowledgeGraphEdgeCreateDto);
+        } catch (Exception e) {
+            log.error("knowledgeGraph-addKnowledgeGraphOrgEntity-添加知识图谱组织实体-异常={}",e);
+        }
+    }
+
+    /**
+     * 添加知识图谱元素实体
+     * @param abilityCode
+     * @param entityCode
+     * @throws JsonProcessingException
+     */
+    private void addKnowledgeGraphEntity(String abilityCode, String entityCode) throws JsonProcessingException {
+        try {
+            List<TwinEntityRelaPropDto> relaPropList = new ArrayList<>();
+                    /*relaPropList.add(TwinEntityRelaPropDto.builder()
+                            .entityRelaPropCode()
+                            .entityRelaPropName()
+                            .build());*/
+            //创建知识图谱的EDGE表,表名:knowledge_【组织实体code】
+            KnowledgeGraphEdgeCreateDto knowledgeGraphEdgeCreateDto = KnowledgeGraphEdgeCreateDto.builder()
+                    .abilityCode(abilityCode)
+                    .organizationEntityCode(entityCode)
+                    .relaPropList(relaPropList).build();
+            log.info("knowledgeGraph-addKnowledgeGraphEntity-添加知识图谱元素实体-入参={}",objectMapper.writeValueAsString(knowledgeGraphEdgeCreateDto));
+            graphDBOperations.createKnowledgeGraphEdge(knowledgeGraphEdgeCreateDto);
+        } catch (Exception e) {
+            log.error("knowledgeGraph-addKnowledgeGraphEntity-添加知识图谱元素实体-异常={}",e);
+        }
     }
 
     @NotNull

@@ -4,6 +4,7 @@ package com.zb.kl.kldtppp.graphdb;
 
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtppp.entity.dto.*;
+import com.zb.kl.kldtppp.entity.dto.nebula.*;
 
 
 /**
@@ -60,5 +61,15 @@ public abstract class GraphDBOperations {
     public abstract Response deleteTwinEntityRelaData(TwinEntityRelaDataDeleteDto request);
 
     public abstract Response getRelaEntitys(TwinEntityRelaDataQueryDto request);
+
+    /*********************************知识图谱(Knowlesge)本体相关-START*********************************************/
+    /**
+     * 创建知识图谱关系表
+     * @param request
+     * @return
+     */
+    public abstract Response createKnowledgeGraphEdge(KnowledgeGraphEdgeCreateDto request);
+
+    /*********************************知识图谱(Knowlesge)本体相关-END*********************************************/
 }
 
