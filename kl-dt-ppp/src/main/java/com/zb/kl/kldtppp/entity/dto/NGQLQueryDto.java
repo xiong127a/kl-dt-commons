@@ -18,6 +18,9 @@ import java.io.Serializable;
 @Schema(title = "通过nGQL查询图数据库", description = "通过nGQL查询图数据库")
 public class NGQLQueryDto implements Serializable {
 
+    @Schema(description = "Nebula空间名称")
+    private String spaceName;
+
     @Schema(description = "nGQL语句")
     private String nGQL;
 
