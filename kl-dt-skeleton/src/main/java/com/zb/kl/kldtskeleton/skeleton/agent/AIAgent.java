@@ -439,7 +439,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
                 return interruptExecutionReturn(eventSink, "请选择大模型并保存当前配置");
             }
             String llmCode = datasource.getJSONObject(0).getString("vllmDatasource");
-            DigitalSystem<?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
+            DigitalSystem<?, ?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
             if (llmDigitalSystem == null) {
                 return interruptExecutionReturn(eventSink, String.format("数据源实例[id=%s]不存在，请检查数据源实例初始化逻辑", llmCode));
             }
