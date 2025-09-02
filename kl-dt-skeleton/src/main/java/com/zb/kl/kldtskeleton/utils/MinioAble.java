@@ -2,9 +2,13 @@ package com.zb.kl.kldtskeleton.utils;
 
 import com.zb.kl.kldtcommons.entity.dto.MinIoUploadResDTO;
 import io.minio.ObjectWriteResponse;
+import io.minio.Result;
+import io.minio.StatObjectResponse;
+import io.minio.messages.Item;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
+import java.util.List;
 
 /**
  * @date 2024/9/12 19:27
@@ -28,4 +32,10 @@ public interface MinioAble {
     ObjectWriteResponse putObject(String bucketName, String objectName, InputStream in, String contentType);
 
     InputStream getObject(String bucketName, String objectName);
+
+    Iterable<Result<Item>> listObjects(String bucketName, String prefix, Boolean recursive);
+
+    List<String> listObjectNames(String bucketName, String prefix, Boolean recursive);
+
+    StatObjectResponse statObject(String bucketName, String objectName);
 }
