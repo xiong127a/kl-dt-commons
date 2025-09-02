@@ -86,13 +86,15 @@ public class KnowledgeGraph extends OrganizationModel {
             String entityName = entity.getEntityName();
             String twinName = entity.getTwinName();
             String description = entity.getDescription();
+            //TODO 通过abilityCode、entityName查询有没有重复的实体,有了就不生成
+
             String entityCode = "";
             if (StrUtil.isNotEmpty(entityName)) {
                 // 生成实体code：将中文转换为首字母_UUID
                 entityCode = PinyinUtil.getFirstLetter(entityName, "") + "_" + IdUtil.simpleUUID();
             }
 
-            //添加实体
+            //添加实体、关系
             this.addKnowledgeGraphEntity(entityName, entityCode, twinCode, twinName, organizationId,
                     description, abilityCode, 2, userId);
         }
@@ -144,6 +146,7 @@ public class KnowledgeGraph extends OrganizationModel {
             String primaryEntityCode = null;
             String secondaryEntityCode = null;
             String userName = null;
+            //添加实体
             digitalTwin.addTwinEntity(entityCode, description, null, entityName, organizationId, abilityCode, entityType, null, null, id, twinName, 2,
                     primaryEntityCode, secondaryEntityCode, userId, userName);
             // 设置实体与组织双向关系

@@ -70,6 +70,20 @@ public abstract class GraphDBOperations {
      */
     public abstract Response createKnowledgeGraphEdge(KnowledgeGraphEdgeCreateDto request);
 
+    /**
+     * 插入知识图谱关系数据
+     * @param request
+     * @return
+     */
+    public abstract Response insertKnowledgeGraphEdgeData(KnowledgeGraphEdgeDataInsertDto request);
+
+    /**
+     * 删除知识图谱关系数据
+     * @param request
+     * @return
+     */
+    public abstract Response deleteKnowledgeGraphEdgeData(KnowledgeGraphEdgeDataDeleteDto request);
+
     /*********************************知识图谱(Knowlesge)本体相关-END*********************************************/
 }
 
