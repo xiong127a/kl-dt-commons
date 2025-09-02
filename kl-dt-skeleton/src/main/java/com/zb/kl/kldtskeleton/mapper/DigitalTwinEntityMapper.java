@@ -115,6 +115,6 @@ public interface DigitalTwinEntityMapper extends BaseMapper<DigitalTwinEntity> {
      * @param entityCode
      * @return
      */
-    DigitalTwinEntity getParentOrganizationEntity(@Param("entityCode") String entityCode);
+    DigitalTwinEntity getEntityByAbilityCodeAndEntityCode(@Param("abilityCode") String abilityCode, @Param("entityCode") String entityCode);
 
 }

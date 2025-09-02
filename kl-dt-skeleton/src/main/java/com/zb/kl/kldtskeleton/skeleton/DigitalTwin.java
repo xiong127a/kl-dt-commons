@@ -2684,9 +2684,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 /**
                  * 添加【知识图谱】的元素实体时,向知识图谱关系表中插入实体关系数据,表名：knowledge_【组织实体code】
                  */
-                //if(StringUtils.equals(getCode(), "KnowledgeGraph")){
-
-                insertKnowledgeGraphEdge(relationCode, relationEntityCode, relationshipDefinition, linkType);
+                insertKnowledgeGraphEdge(getAbilityCode(), relationCode, relationEntityCode, relationshipDefinition, linkType);
 
 
                     /*try {
@@ -2721,33 +2719,48 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     /**
-     * 向知识图谱关系表中插入实体关系数据,表名：knowledge__【实体code】
+     * 向知识图谱关系表中插入实体关系数据,表名：knowledge_【实体code】
+     *
+     * @param abilityCode
      * @param relationCode
      * @param relationEntityCode
      * @param relationshipDefinition
      * @param linkType
      */
-    private void insertKnowledgeGraphEdge(String relationCode, String relationEntityCode, RelationshipDefinition relationshipDefinition, LinkType linkType) {
+    private void insertKnowledgeGraphEdge(String abilityCode, String relationCode, String relationEntityCode, RelationshipDefinition relationshipDefinition, LinkType linkType) {
         try {
-            log.info("insertKnowledgeGraphEdge-ThreadLocalUtil.getEntityCode()={}", ThreadLocalUtil.getEntityCode());
-            String twinCode;
-            //ThreadLocalUtil里放的是当前元素实体的组织实体,不是当前元素实体
-            DigitalTwinEntity dbParentOrganizationEntity = digitalTwinEntityMapper.getParentOrganizationEntity(ThreadLocalUtil.getEntityCode());
-            log.info("KnowledgeGraph-实体:{}的父组织实体的本体dbParentOrganizationEntity={}", ThreadLocalUtil.getEntityCode(), dbParentOrganizationEntity);
-            if (dbParentOrganizationEntity == null){
-                twinCode = ThreadLocalUtil.getTwinCode();
+            //关系源实体code
+            String sourceEntityCode = ThreadLocalUtil.getEntityCode();
+
+            log.info("KnowledgeGraph-insertKnowledgeGraphEdge-abilityCode={},源实体code={}", abilityCode, sourceEntityCode);
+            DigitalTwinEntity sourceEntity = digitalTwinEntityMapper.getEntityByAbilityCodeAndEntityCode(abilityCode, sourceEntityCode);
+            //实体类型 1-组织实体;2-孪生体实体;
+            Integer entityType = sourceEntity.getEntityType();
+
+            //当前实体的上级组织实体code
+            String organizationCode;
+            //当前实体的上级组织实体
+            DigitalTwinEntity organizationEntity = null;
+            //添加组织实体时：sourceEntityCode是当前添加的实体的上一级
+            if (entityType == 1){
+                organizationCode = sourceEntity.getEntityCode();
+                log.info("KnowledgeGraph-添加组织实体的关系-上级组织实体={}", JSON.toJSON(sourceEntity));
             }else{
-                twinCode = dbParentOrganizationEntity.getTwinCode();
+                //添加元素实体,sourceEntityCode是当前添加的实体
+                organizationCode = sourceEntity.getOrganizationCode();
+                //组织实体
+                organizationEntity = digitalTwinEntityMapper.getEntityByAbilityCodeAndEntityCode(abilityCode, organizationCode);
+                log.info("KnowledgeGraph-添加元素实体的关系-上级组织实体={}", JSON.toJSON(organizationEntity));
             }
+
             //如果是在【知识图谱】本体下给实体添加关系,需要特殊处理,将实体加到tag表:knowledge_【组织实体code】
-            if(StringUtils.equals(twinCode, "KnowledgeGraph")){
-                log.info("KnowledgeGraph-向知识图谱关系表中插入实体关系数据,入参：relationCode={}, entityCode={}, relationEntityCode={}, linkType={}", relationCode, ThreadLocalUtil.getEntityCode(), relationEntityCode, linkType);
-                //源实体
+            if((entityType == 1 &&  StringUtils.equals(sourceEntity.getTwinCode(), "KnowledgeGraph"))
+                || (entityType == 2 && organizationEntity != null && StringUtils.equals(organizationEntity.getTwinCode(), "KnowledgeGraph"))){
                 //一对一时先删除实体关系
                 if (LinkType.O2O == linkType) {
                     KnowledgeGraphEdgeDataDeleteDto knowledgeGraphEdgeDataDeleteDto = KnowledgeGraphEdgeDataDeleteDto.builder()
                             .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
-                            .organizationCode(ThreadLocalUtil.getEntityCode())
+                            .organizationCode(organizationCode)
                             .entityCode(ThreadLocalUtil.getEntityCode())
                             .relaEntityCode(relationEntityCode)
                             .build();
@@ -2771,12 +2784,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
                 KnowledgeGraphEdgeDataInsertDto knowledgeGraphEdgeDataInsertDto = KnowledgeGraphEdgeDataInsertDto.builder()
                         .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
-                        .organizationCode(ThreadLocalUtil.getEntityCode())
+                        .organizationCode(organizationCode)
                         .entityCode(ThreadLocalUtil.getEntityCode())
                         .relaEntityCode(relationEntityCode)
                         .relaPropList(relaPropList)
                         .build();
-
+                log.info("KnowledgeGraph-insertKnowledgeGraphEdgeData,入参={}", JSON.toJSON(knowledgeGraphEdgeDataInsertDto));
                 graphDBOperations.insertKnowledgeGraphEdgeData(knowledgeGraphEdgeDataInsertDto);
             }
         } catch (Exception e) {
@@ -2935,12 +2948,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         try {
             //如果删的是【知识图谱】本体的实体的关系,则删除知识图谱实体关系
-            DigitalTwinEntity dbParentOrganizationEntity = digitalTwinEntityMapper.getParentOrganizationEntity(ThreadLocalUtil.getEntityCode());
-            log.info("KnowledgeGraph-实体:{}的父组织实体dbParentOrganizationEntity={}", ThreadLocalUtil.getEntityCode(), JSON.toJSON(dbParentOrganizationEntity));
-            if(StringUtils.equals(dbParentOrganizationEntity.getTwinCode(), "KnowledgeGraph")){
+            DigitalTwinEntity entity = digitalTwinEntityMapper.getEntityByAbilityCodeAndEntityCode(abilityCode, ThreadLocalUtil.getEntityCode());
+            log.info("KnowledgeGraph-实体:{}的父组织实体dbParentOrganizationEntity={}", ThreadLocalUtil.getEntityCode(), JSON.toJSON(entity));
+            if(StringUtils.equals(entity.getTwinCode(), "KnowledgeGraph")){
                 KnowledgeGraphEdgeDataDeleteDto knowledgeGraphEdgeDataDeleteDto = KnowledgeGraphEdgeDataDeleteDto.builder()
                         .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
-                        .organizationCode(dbParentOrganizationEntity.getEntityCode())
+                        .organizationCode(entity.getEntityCode())
                         .entityCode(ThreadLocalUtil.getEntityCode())
                         .relaEntityCode(relationEntityCode)
                         .build();
