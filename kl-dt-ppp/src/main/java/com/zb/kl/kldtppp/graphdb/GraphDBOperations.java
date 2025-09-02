@@ -64,11 +64,18 @@ public abstract class GraphDBOperations {
 
     /*********************************知识图谱(Knowlesge)本体相关-START*********************************************/
     /**
-     * 创建知识图谱关系表
+     * 创建知识图谱关系表EDGE
      * @param request
      * @return
      */
     public abstract Response createKnowledgeGraphEdge(KnowledgeGraphEdgeCreateDto request);
+
+    /**
+     * 删除知识图谱关系表EDGE
+     * @param request
+     * @return
+     */
+    public abstract Response dropKnowledgeGraphEdge(KnowledgeGraphEdgeDropDto request);
 
     /**
      * 插入知识图谱关系数据
