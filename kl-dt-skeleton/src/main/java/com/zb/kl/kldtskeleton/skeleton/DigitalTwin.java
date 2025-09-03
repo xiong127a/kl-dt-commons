@@ -2729,6 +2729,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      */
     private void insertKnowledgeGraphEdge(String abilityCode, String relationCode, String relationEntityCode, RelationshipDefinition relationshipDefinition, LinkType linkType) {
         try {
+            //新建元素实体时默认和组织实体创建的“包含”、“属于”关系不入知识图谱
+            if(StrUtil.containsAny(relationCode, "REF_entity_belong_org", "REF_org_include_entity")){
+                log.info("【知识图谱】本体的组织新建元素实体时不自动创建“包含”、“属于”关系");
+                return;
+            }
+
             //关系源实体code
             String sourceEntityCode = ThreadLocalUtil.getEntityCode();
 
