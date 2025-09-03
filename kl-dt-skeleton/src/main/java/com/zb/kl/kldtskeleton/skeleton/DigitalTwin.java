@@ -2948,12 +2948,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         try {
             //如果删的是【知识图谱】本体的实体的关系,则删除知识图谱实体关系
-            DigitalTwinEntity entity = digitalTwinEntityMapper.getEntityByAbilityCodeAndEntityCode(abilityCode, ThreadLocalUtil.getEntityCode());
-            log.info("KnowledgeGraph-实体:{}的父组织实体dbParentOrganizationEntity={}", ThreadLocalUtil.getEntityCode(), JSON.toJSON(entity));
-            if(StringUtils.equals(entity.getTwinCode(), "KnowledgeGraph")){
+            DigitalTwinEntity parentOrganizationEntity = digitalTwinEntityMapper.getParentOrganizationEntity(getAbilityCode(), ThreadLocalUtil.getEntityCode());
+            log.info("KnowledgeGraph-实体:{}的父组织实体dbParentOrganizationEntity={}", ThreadLocalUtil.getEntityCode(), JSON.toJSON(parentOrganizationEntity));
+            if(StringUtils.equals(parentOrganizationEntity.getTwinCode(), "KnowledgeGraph")){
                 KnowledgeGraphEdgeDataDeleteDto knowledgeGraphEdgeDataDeleteDto = KnowledgeGraphEdgeDataDeleteDto.builder()
                         .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
-                        .organizationCode(entity.getEntityCode())
+                        .organizationCode(parentOrganizationEntity.getEntityCode())
                         .entityCode(ThreadLocalUtil.getEntityCode())
                         .relaEntityCode(relationEntityCode)
                         .build();

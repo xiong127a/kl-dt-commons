@@ -117,4 +117,12 @@ public interface DigitalTwinEntityMapper extends BaseMapper<DigitalTwinEntity> {
      */
     DigitalTwinEntity getEntityByAbilityCodeAndEntityCode(@Param("abilityCode") String abilityCode, @Param("entityCode") String entityCode);
 
+    /**
+     * 根据实体code查询父级组织实体
+     * @param entityCode
+     * @return
+     */
+    DigitalTwinEntity getParentOrganizationEntity(@Param("abilityCode") String abilityCode, @Param("entityCode") String entityCode);
+
+
 }
