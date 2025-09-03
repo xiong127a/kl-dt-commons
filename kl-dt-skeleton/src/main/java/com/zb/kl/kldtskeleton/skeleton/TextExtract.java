@@ -64,7 +64,7 @@ public class TextExtract extends AIAgent {
 
         String llmCode = settingInfo.getJSONArray("datasource").getJSONObject(0).getString("vllmDatasource");
 
-        DigitalSystem<?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
+        DigitalSystem<?,?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
         if(llmDigitalSystem == null){
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("数据源实例[id=%s]不存在，请检查数据源实例初始化逻辑", llmCode));
         }
@@ -96,7 +96,7 @@ public class TextExtract extends AIAgent {
         }
     }
 
-    public String processSingleText(String text, String systemPrompt, DigitalSystem<?> llmDigitalSystem){
+    public String processSingleText(String text, String systemPrompt, DigitalSystem<?,?> llmDigitalSystem){
         List<Message> requestLlmMessages = new ArrayList<>();
         requestLlmMessages.add(new Message().setRole("system").setContent(systemPrompt));
         requestLlmMessages.add(new Message().setRole("user").setContent(text));
