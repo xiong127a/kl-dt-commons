@@ -20,8 +20,12 @@ public @interface KLPropertyDefinition {
 
     String[] extraInfos() default {};
 
-//  boolean isLocal() default false;
 
-    //DtDataSchemaDefinition localDataSchema() default @DtDataSchemaDefinition;
+    //  boolean isLocal() default false;
+
+    //中文字符串  数据表 / 数据模型
+    String aspectType() default "";
+
+    KLDataSchemaDefinition aspect() default @KLDataSchemaDefinition(code = "", name = "");
 }
 

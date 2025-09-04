@@ -13,8 +13,10 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.json.JSONObject;
+import org.json.simple.parser.JSONParser;
 import org.springframework.web.bind.annotation.RequestBody;
 
+import java.io.FileReader;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -46,7 +48,7 @@ import ai.djl.MalformedModelException;
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @KLConfigurationTables(definitions = {
-        @KLConfigurationTable(code = "rankmodelset", name = "rankmodel配置", description = "rankmodel配置", order = 1002, items = {
+        @KLConfigurationTable(code = "rankModelSet", name = "rankModel配置", description = "rankModel配置", order = 1002, items = {
                 @KLFieldDefinition(code = "modelPath", name = "model路径", dataType = "STRING", description = "model路径", ordinal = 1, extraInfos = {"isRequired:true"})
         })
 })
@@ -56,11 +58,11 @@ public class TextRerank extends DigitalTwin implements AutoCloseable{
     private final Predictor<Pair<String, String>, Float> predictor;
     private final Model model;
     private final String modelPath;
-    @KLServiceDefinition(code = "rerank", name = "块排序", description = "对检索出的块排序")
+    @KLServiceDefinition(code = "reRank", name = "块排序", description = "对检索出的块排序")
     @KLServiceResult(code = "result", name = "执行结果", description = "排序完的块列表", dataType = "STRING")
     public List<Map.Entry<String, Float>> textRerank(
             @KLServiceParameter(code = "String", name = "搜索文本", description = "搜索文本", dataType = "String", extraInfos = {"isRequired:true"}) @RequestBody(required = true) String query,
-            @KLServiceParameter(code = "String", name = "块列表", description = "搜索出的块列表", dataType = "List<String>", extraInfos = {"isRequired:true"}) @RequestBody(required = true) List<String> chunks ) throws Exception {
+            @KLServiceParameter(code = "String", name = "块列表", description = "搜索出的块列表", dataType = "Array", extraInfos = {"isRequired:true"}) @RequestBody(required = true) List<String> chunks ) throws Exception {
         log.info("开始执行块列表排序");
 //        List<String> sortchunks = new ArrayList<>();
 //        String modelPath = "D:/work/knowledge_base_system/rerank_models/bge-reranker-large";
@@ -77,10 +79,10 @@ public class TextRerank extends DigitalTwin implements AutoCloseable{
         }
         JSONObject settingInfo = new JSONObject(configuration.getConfigInfo());
 
-        if (!settingInfo.has("rankmodelset") || settingInfo.getJSONArray("rankmodelset").isEmpty()) {
-            throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置分块参数", ThreadLocalUtil.getEntityCode()));
+        if (!settingInfo.has("rankModelSet") || settingInfo.getJSONArray("rankModelSet").isEmpty()) {
+            throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置重排序模型信息", ThreadLocalUtil.getEntityCode()));
         }
-        JSONObject chunkset = settingInfo.getJSONArray("rankmodelset").getJSONObject(0);
+        JSONObject chunkset = settingInfo.getJSONArray("rankModelSet").getJSONObject(0);
         String modelPath=chunkset.getString("modelPath");
 
         List<Map.Entry<String, Float>> rankedWithScores = null;
@@ -108,13 +110,25 @@ public class TextRerank extends DigitalTwin implements AutoCloseable{
 
         // 检查必要的模型文件
         checkModelFiles(modelPath);
+        int max_len = 512;
+        JSONParser parser = new JSONParser();
+        try (FileReader reader = new FileReader(modelPath+"/config.json")) {
+            org.json.simple.JSONObject obj = (org.json.simple.JSONObject) parser.parse(reader);
+
+            if(obj.containsKey("max_position_embeddings")){
+                max_len=(int) obj.get("max_position_embeddings");
+            }
+            System.out.println();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
 
         // 初始化分词器 - 启用填充以确保相同长度
         this.tokenizer = HuggingFaceTokenizer.builder()
                 .optTokenizerPath(Paths.get(modelPath))
                 .optPadding(true)
                 .optTruncation(true)
-                .optMaxLength(512)  // 设置最大长度
+                .optMaxLength(max_len)  // 设置最大长度
                 .build();
 
         // 创建模型实例
