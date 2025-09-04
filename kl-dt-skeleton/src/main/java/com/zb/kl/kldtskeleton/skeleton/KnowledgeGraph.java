@@ -57,7 +57,7 @@ public class KnowledgeGraph extends OrganizationModel {
     private static final String MESSAGE = "message";
 
     //{"entities":[{"entityName":"歼20","twinName":"歼击机"}],"entityRelas":[{"headEntityName":"歼20","relationName":"属于","tailEntityName":"歼击机",relationProperties:[{"relaPropCode":"code1","relaProValue":"关联1"},{"relaPropCode":"code2","relaProValue":"关联2"}]}]}
-    @KLServiceDefinition(code = "createOrUpdateEntityAndRela", name = "批量创建实体和关系", description = "批量创建实体和关系", category = CategoryType.ENTITY)
+    @KLServiceDefinition(code = "createOrUpdateEntityAndRela", name = "批量创建实体和关系", description = "批量创建实体和关系", category = CategoryType.KNOWLEDGEGRAPH)
     @KLServiceResult(code = "result", name = "批量创建实体和关系", description = "批量创建实体和关系", dataType = "NOTHING")
     public APIResponse<String> createOrUpdateEntityAndRela(
             @KLServiceParameter(code = "abilityCode", name = "能力中心code", description = "能力中心code", dataType = "STRING") String abilityCode,
@@ -159,7 +159,7 @@ public class KnowledgeGraph extends OrganizationModel {
         return dataSet;
     }
 
-    @KLServiceDefinition(code = "deleteEntity", name = "批量删除实体", description = "批量删除实体", category = CategoryType.ENTITY)
+    @KLServiceDefinition(code = "deleteEntity", name = "批量删除实体", description = "批量删除实体", category = CategoryType.KNOWLEDGEGRAPH)
     @KLServiceResult(code = "result", name = "批量删除实体结果", description = "批量删除实体结果", dataType = "APIResponse")
     public APIResponse<String> deleteEntity(
             @KLServiceParameter(code = "abilityCode", name = "能力中心code", description = "能力中心code", dataType = "STRING") String abilityCode,
@@ -190,7 +190,7 @@ public class KnowledgeGraph extends OrganizationModel {
         return APIResponse.success();
     }
 
-    @KLServiceDefinition(code = "executeNgql", name = "在Nebula图数据库中执行ngql", description = "在Nebula图数据库中执行ngql", category = CategoryType.ENTITY)
+    @KLServiceDefinition(code = "executeNgql", name = "在Nebula图数据库中执行ngql", description = "在Nebula图数据库中执行ngql", category = CategoryType.KNOWLEDGEGRAPH)
     @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
     public APIResponse<Object> executeNgql(
             @KLServiceParameter(code = "spaceName", name = "Nebula空间名称", description = "Nebula空间名称,不传时使用配置文件中的", dataType = "STRING", extraInfos = {"isRequired: false"}) String spaceName,
@@ -202,6 +202,76 @@ public class KnowledgeGraph extends OrganizationModel {
                 .build();
         Response response = graphDBOperations.executeNGQL(request);
         return APIResponse.success(response.getData());
+    }
+
+    @KLServiceDefinition(code = "queryKnowledgeGraph", name = "查询全量知识图谱", description = "查询全量知识图谱", category = CategoryType.KNOWLEDGEGRAPH)
+    @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
+    public APIResponse<Object> queryKnowledgeGraph(
+            @KLServiceParameter(code = "startTime", name = "开始时间", description = "开始时间,格式:2025-09-01 10:00:00", dataType = "STRING", extraInfos = {"isRequired: false"}) String startTime,
+            @KLServiceParameter(code = "endTime", name = "结束时间", description = "结束时间,格式:2025-09-03 12:00:00", dataType = "STRING", extraInfos = {"isRequired: false"}) String endTime,
+            @KLServiceParameter(code = "queryType", name = "查询方式", description = "查询方式:1-精确查询;2-模糊查询", dataType = "STRING", extraInfos = {"isRequired: false"}) String queryType,
+            @KLServiceParameter(code = "queryContent", name = "查询内容", description = "查询内容", dataType = "STRING", extraInfos = {"isRequired: false"}) String queryContent
+    ) throws Exception {
+        try {
+            String ngql = "";
+            //有搜索条件时
+            if (StrUtil.isNotEmpty(queryContent)) {
+                List<DigitalTwinEntity> entityList = List.of();
+                if ("1".equalsIgnoreCase(queryType)){
+                    //通过实体名精确查
+                    entityList = digitalTwinEntityMapper.getAllEntityByTimeAndEntityName(startTime, endTime, queryContent);
+                } else if ("2".equalsIgnoreCase(queryType)) {
+                    //通过实体名模糊查
+                    entityList = digitalTwinEntityMapper.getEntityListByTimeAndEntityNameFuzzy(startTime, endTime, queryContent);
+                }
+
+                // 如果有实体code，则构建NGQL查询语句
+                if (CollUtil.isNotEmpty(entityList)) {
+                    // 收集所有实体代码
+                    List<String> entityCodes = new ArrayList<>();
+                    for (DigitalTwinEntity digitalTwinEntity : entityList) {
+                        entityCodes.add(digitalTwinEntity.getEntityCode());
+                    }
+                    StringBuilder entityCodesBuilder = new StringBuilder();
+                    entityCodesBuilder.append("[");
+                    for (int i = 0; i < entityCodes.size(); i++) {
+                        entityCodesBuilder.append("\"").append(entityCodes.get(i)).append("\"");
+                        if (i < entityCodes.size() - 1) {
+                            entityCodesBuilder.append(", ");
+                        }
+                    }
+                    entityCodesBuilder.append("]");
+
+                    String entityCodesStr = entityCodesBuilder.toString();
+
+                    ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b) " +
+                            "WHERE id(a) IN " + entityCodesStr + " " +
+                            "OR id(b) IN " + entityCodesStr + " " +
+                            "OR e.relationName =~ \".*" + queryContent + ".*\" " +
+                            "RETURN e LIMIT 3000";
+                }
+
+                if ( CollUtil.isEmpty(entityList)) {
+                    // 如果entityCodes为空但queryContent不为空，则基于关系名称查询
+                    ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b) " +
+                            "WHERE e.relationName =~ \".*" + queryContent + ".*\" " +
+                            "RETURN e LIMIT 3000";
+                }
+            }else{
+                //无搜索条件时
+                ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b) " +
+                        "RETURN e";
+            }
+
+            NGQLQueryDto request = NGQLQueryDto.builder()
+                    .nGQL(ngql)
+                    .build();
+            Response response = graphDBOperations.executeNGQL(request);
+            return APIResponse.success(response.getData());
+        } catch (Exception e) {
+            log.error("queryKnowledgeGraph异常,e={}", e);
+        }
+        return APIResponse.success();
     }
 
     private KVCollection buildResult(final boolean status, final String msg) {
