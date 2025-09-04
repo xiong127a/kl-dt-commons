@@ -2384,7 +2384,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         for (ConfigurationTableDefinition definition : sortedValues) {
             ConfigurationTableDataSet config = new ConfigurationTableDataSet();
             config.setCode(definition.getCode()).setName(definition.getName()).setDescription(definition.getDescription())
-                    .setHidden(definition.getHidden()).setMultiRow(definition.getMultiRow()).setOrder(definition.getOrder());
+                    .setHidden(definition.getHidden()).setMultiRow(definition.getMultiRow()).setOrder(definition.getOrder()).setType(definition.getType());
             // 添加Schema字段定义
             ds = new DataSchemaDefinition();
             Map<String, FieldDefinition> fieldMap = new HashMap<>();
@@ -2428,7 +2428,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         for(ConfigurationTableDefinition definition : definitions){
             ConfigurationTableDataSet config = new ConfigurationTableDataSet();
             config.setCode(definition.getCode()).setName(definition.getName()).setDescription(definition.getDescription())
-                    .setHidden(definition.getHidden()).setMultiRow(definition.getMultiRow()).setOrder(definition.getOrder());
+                    .setHidden(definition.getHidden()).setMultiRow(definition.getMultiRow()).setOrder(definition.getOrder()).setType(definition.getType());
             // 添加Schema字段定义
             ds = new DataSchemaDefinition();
             for (FieldDefinition field : definition.getItems()) {
@@ -2729,6 +2729,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      */
     private void insertKnowledgeGraphEdge(String abilityCode, String relationCode, String relationEntityCode, RelationshipDefinition relationshipDefinition, LinkType linkType) {
         try {
+            //新建元素实体时默认和组织实体创建的“包含”、“属于”关系不入知识图谱
+            if(StrUtil.containsAny(relationCode, "REF_entity_belong_org", "REF_org_include_entity")){
+                log.info("【知识图谱】本体的组织新建元素实体时不自动创建“包含”、“属于”关系");
+                return;
+            }
+
             //关系源实体code
             String sourceEntityCode = ThreadLocalUtil.getEntityCode();
 

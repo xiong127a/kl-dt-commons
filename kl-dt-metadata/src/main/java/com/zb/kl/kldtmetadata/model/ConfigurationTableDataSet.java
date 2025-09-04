@@ -1,5 +1,6 @@
 package com.zb.kl.kldtmetadata.model;
 
+import com.zb.kl.kldtmetadata.types.ConfType;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import lombok.Getter;
 import lombok.Setter;
@@ -21,6 +22,7 @@ public class ConfigurationTableDataSet extends DataSet {
     private boolean hidden;
     private boolean multiRow;
     private int order;
+    private ConfType type;
 
     public JSONObject toJSON() throws Exception {
         JSONObject jsonObject = super.toJSON();
@@ -30,6 +32,7 @@ public class ConfigurationTableDataSet extends DataSet {
         jsonObject.put("hidden", hidden);
         jsonObject.put("multiRow", multiRow);
         jsonObject.put("order", order);
+        jsonObject.put("type", type);
         return jsonObject;
     }
 }

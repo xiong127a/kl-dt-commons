@@ -21,6 +21,7 @@ public class CategoryType {
     public final static String EVENT = "事件管理";
     public final static String MCP = "MCP";
     public final static String AGENT = "智能体";
+    public final static String KNOWLEDGEGRAPH = "知识图谱";
 
     public final static List<String> ALL = new ArrayList<>();
 
@@ -35,5 +36,6 @@ public class CategoryType {
         ALL.add(EVENT);
         ALL.add(MCP);
         ALL.add(AGENT);
+        ALL.add(KNOWLEDGEGRAPH);
     }
 }

@@ -76,6 +76,26 @@ public interface DigitalTwinEntityMapper extends BaseMapper<DigitalTwinEntity> {
 
     List<DigitalTwinEntity> getAbilityAllEntity(@Param("entityCode") String entityCode);
 
+    /**
+     * 根据实体code精确查询所有实体
+     *
+     * @param startTime
+     * @param endTime
+     * @param entityName
+     * @return
+     */
+    List<DigitalTwinEntity> getAllEntityByTimeAndEntityName(@Param("startTime") String startTime, @Param("endTime") String endTime, @Param("entityName") String entityName);
+
+    /**
+     * 根据实体code模糊查询所有实体
+     *
+     * @param startTime
+     * @param endTime
+     * @param entityName
+     * @return
+     */
+    List<DigitalTwinEntity> getEntityListByTimeAndEntityNameFuzzy(@Param("startTime") String startTime, @Param("endTime") String endTime, @Param("entityName") String entityName);
+
     Long countByName(@Param("entityName") String entityName);
 
     List<DigitalTwinEntity> getAllElementTwin(Integer entityType);
