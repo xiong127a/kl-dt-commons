@@ -122,6 +122,7 @@ public class InternalTwinningParser extends AnnotationParser<DigitalTwin, Twinni
             document.setOrder(configurationTable.order());
             document.setHidden(configurationTable.hidden());
             document.setMultiRow(configurationTable.multiRow());
+            document.setType(configurationTable.type());
             LocalDateTime installTime = InstallationUtil.getLastModified();
             document.setCreateTime(installTime);
             document.setUpdateTime(installTime);

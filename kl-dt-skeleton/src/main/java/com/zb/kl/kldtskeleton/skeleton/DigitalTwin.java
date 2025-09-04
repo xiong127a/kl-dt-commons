@@ -2384,7 +2384,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         for (ConfigurationTableDefinition definition : sortedValues) {
             ConfigurationTableDataSet config = new ConfigurationTableDataSet();
             config.setCode(definition.getCode()).setName(definition.getName()).setDescription(definition.getDescription())
-                    .setHidden(definition.getHidden()).setMultiRow(definition.getMultiRow()).setOrder(definition.getOrder());
+                    .setHidden(definition.getHidden()).setMultiRow(definition.getMultiRow()).setOrder(definition.getOrder()).setType(definition.getType());
             // 添加Schema字段定义
             ds = new DataSchemaDefinition();
             Map<String, FieldDefinition> fieldMap = new HashMap<>();
@@ -2428,7 +2428,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         for(ConfigurationTableDefinition definition : definitions){
             ConfigurationTableDataSet config = new ConfigurationTableDataSet();
             config.setCode(definition.getCode()).setName(definition.getName()).setDescription(definition.getDescription())
-                    .setHidden(definition.getHidden()).setMultiRow(definition.getMultiRow()).setOrder(definition.getOrder());
+                    .setHidden(definition.getHidden()).setMultiRow(definition.getMultiRow()).setOrder(definition.getOrder()).setType(definition.getType());
             // 添加Schema字段定义
             ds = new DataSchemaDefinition();
             for (FieldDefinition field : definition.getItems()) {
