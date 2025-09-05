@@ -367,7 +367,7 @@ public class KnowledgeGraph extends OrganizationModel {
 
             List<DigitalTwinEntity> entityList = List.of();
             //有搜索条件时
-            if (StrUtil.isNotEmpty(startTime) || StrUtil.isNotEmpty(endTime) || CollUtil.isNotEmpty(twinCodeList)) {
+            if (StrUtil.isNotEmpty(startTime) || StrUtil.isNotEmpty(endTime) || StrUtil.isNotEmpty(queryContent)) {
                 //根据实体名模糊查
                 entityList = digitalTwinEntityMapper.getEntityListByTimeAndEntityNameFuzzy(startTime, endTime, queryContent);
             }
