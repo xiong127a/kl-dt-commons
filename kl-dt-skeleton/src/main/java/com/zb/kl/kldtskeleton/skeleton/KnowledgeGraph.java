@@ -256,15 +256,15 @@ public class KnowledgeGraph extends OrganizationModel {
                 //只有queryContent时
                 if (StrUtil.isNotEmpty(queryContent)){
                     ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b) " +
-                            " WHERE e.relationName =~ \".*" + queryContent + ".*\" " +
-                            " RETURN properties(a) as startTag,properties(b) as endTag,e LIMIT 3000";
+                            " WHERE e.relationName =~ \".*" + queryContent + ".*\" ";
                 }
             }
 
             if (StrUtil.isEmpty(ngql)){
-                ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b)" +
-                        " RETURN properties(a) as startTag,properties(b) as endTag,e LIMIT 3000";
+                ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b)";
             }
+
+            ngql += " RETURN properties(a) as startTag,properties(b) as endTag,e LIMIT 3000";
 
             NGQLQueryDto request = NGQLQueryDto.builder()
                     .nGQL(ngql)
@@ -393,7 +393,7 @@ public class KnowledgeGraph extends OrganizationModel {
                 ngqlBuffer.append(" WHERE id(a) IN ").append(entityCodesStr)
                         .append(" OR id(b) IN " + entityCodesStr);
                 if (StrUtil.isNotEmpty(queryContent)){
-                    ngqlBuffer.append(" OR a.entityName =~ \".*" + queryContent + ".*\" ");
+                    ngqlBuffer.append(" OR e.relationName =~ \".*" + queryContent + ".*\" ");
                 }
             }else{
                 //搜索条件不为空时
