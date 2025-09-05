@@ -250,7 +250,7 @@ public class KnowledgeGraph extends OrganizationModel {
                         " WHERE id(a) IN " + entityCodesStr +
                         " OR id(b) IN " + entityCodesStr;
                 if (StrUtil.isNotEmpty(queryContent)){
-                    ngql += "OR e.relationName =~ \".*" + queryContent + ".*\" ";
+                    ngql += " OR e.relationName =~ \".*" + queryContent + ".*\" ";
                 }
             }else{
                 //只有queryContent时
@@ -324,7 +324,8 @@ public class KnowledgeGraph extends OrganizationModel {
                 String entityCodesStr = entityCodesBuilder.toString();
 
                 ngql += " WHERE id(a) IN " + entityCodesStr +
-                        " OR id(b) IN " + entityCodesStr;
+                        " OR id(b) IN " + entityCodesStr +
+                        " RETURN properties(a) as startTag,properties(b) as endTag,e LIMIT 3000";
             }else{
                 return APIResponse.failure(-1, "没有符合条件数据");
             }
