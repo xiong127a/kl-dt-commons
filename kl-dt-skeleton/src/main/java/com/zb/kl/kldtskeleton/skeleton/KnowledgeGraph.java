@@ -213,7 +213,7 @@ public class KnowledgeGraph extends OrganizationModel {
             @KLServiceParameter(code = "queryContent", name = "查询内容", description = "查询内容", dataType = "STRING", extraInfos = {"isRequired: false"}) String queryContent
     ) throws Exception {
         try {
-            String ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b) ";
+            String ngql = null;
             //符合条件的实体
             List<DigitalTwinEntity> entityList = null;
             //有搜索条件时
@@ -246,14 +246,20 @@ public class KnowledgeGraph extends OrganizationModel {
 
                 String entityCodesStr = entityCodesBuilder.toString();
 
-                ngql += " WHERE id(a) IN " + entityCodesStr +
+                ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b) " +
+                        " WHERE id(a) IN " + entityCodesStr +
                         " OR id(b) IN " + entityCodesStr;
+                if (StrUtil.isNotEmpty(queryContent)){
+                    ngql += "OR e.relationName =~ \".*" + queryContent + ".*\" ";
+                }
+            }else{
+                //只有queryContent时
+                if (StrUtil.isNotEmpty(queryContent)){
+                    ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b) " +
+                            " WHERE e.relationName =~ \".*" + queryContent + ".*\" ";
+                }
             }
 
-            //搜索条件不为空时
-            if (StrUtil.isNotEmpty(queryContent)){
-                ngql += "OR e.relationName =~ \".*" + queryContent + ".*\" ";
-            }
             ngql += " RETURN properties(a) as startTag,properties(b) as endTag,e LIMIT 3000";
 
             NGQLQueryDto request = NGQLQueryDto.builder()
@@ -344,7 +350,7 @@ public class KnowledgeGraph extends OrganizationModel {
             @KLServiceParameter(code = "endTime", name = "结束时间", description = "结束时间,格式:2025-09-03 12:00:00", dataType = "STRING", extraInfos = {"isRequired: false"}) String endTime
     ) throws Exception {
         try {
-            if (StrUtil.isNotEmpty(entityCode)){
+            if (StrUtil.isEmpty(entityCode)){
                 return APIResponse.failure(-1, "子图编码entityCode不能为空");
             }
             //EDGE表名
@@ -380,12 +386,16 @@ public class KnowledgeGraph extends OrganizationModel {
 
                 ngqlBuffer.append(" WHERE id(a) IN ").append(entityCodesStr)
                         .append(" OR id(b) IN " + entityCodesStr);
+                if (StrUtil.isNotEmpty(queryContent)){
+                    ngqlBuffer.append(" OR a.entityName =~ \".*" + queryContent + ".*\" ");
+                }
+            }else{
+                //搜索条件不为空时
+                if (StrUtil.isNotEmpty(queryContent)){
+                    ngqlBuffer.append(" WHERE e.relationName =~ \".*" + queryContent + ".*\" ");
+                }
             }
 
-            //搜索条件不为空时
-            if (StrUtil.isNotEmpty(queryContent)){
-                ngqlBuffer.append(" OR e.relationName =~ \".*" + queryContent + ".*\" ");
-            }
             ngqlBuffer.append(" RETURN properties(a) as startTag,properties(b) as endTag,e LIMIT 10000");
 
             NGQLQueryDto request = NGQLQueryDto.builder()
