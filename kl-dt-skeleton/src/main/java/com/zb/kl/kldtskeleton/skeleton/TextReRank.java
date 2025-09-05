@@ -183,7 +183,7 @@ public class TextReRank extends ArithmeticModel{
     }
     //[{"score":-1.6230729,"index":0,"doc":"机器学习是人工智能的一个分支"},{},]
     // 对多个文档进行重排序
-    public DataSet rerank(String query, List<String> documents) throws Exception {
+    public DataSet rerank(String query, int topK, List<String> documents) throws Exception {
         DataSet dataSet=cre_dataset();
 
         for (int i = 0; i < documents.size(); i++) {
@@ -197,7 +197,10 @@ public class TextReRank extends ArithmeticModel{
         jsonObject.put("ascending",false);
         dataSet.sort(jsonObject);
 //        rankedDocs.sort((d1, d2) -> Float.compare(d2.score, d1.score));
-        return dataSet;
+        int dataLen=dataSet.getRowCount();
+        if(dataLen==topK) return dataSet;
+
+        return dataSet.topNToNewDataSet(topK);
     }
 
     // 关闭资源
@@ -241,7 +244,7 @@ public class TextReRank extends ArithmeticModel{
             }
 
             // 执行重排序
-            DataSet rankedResults = reranker.rerank(query, documents);
+            DataSet rankedResults = reranker.rerank(query,2, documents);
             for(KVCollection kk :rankedResults.getData()){
 //                JSONArray jsonObject= kk.get("doc");
             }
