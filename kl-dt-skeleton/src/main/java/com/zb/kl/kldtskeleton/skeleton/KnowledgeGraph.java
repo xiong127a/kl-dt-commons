@@ -213,7 +213,7 @@ public class KnowledgeGraph extends OrganizationModel {
             @KLServiceParameter(code = "queryContent", name = "查询内容", description = "查询内容", dataType = "STRING", extraInfos = {"isRequired: false"}) String queryContent
     ) throws Exception {
         try {
-            String ngql = null;
+            String ngql = "";
             //符合条件的实体
             List<DigitalTwinEntity> entityList = null;
             //有搜索条件时
@@ -260,8 +260,10 @@ public class KnowledgeGraph extends OrganizationModel {
                 }
             }
 
-            ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b)" +
-                    " RETURN properties(a) as startTag,properties(b) as endTag,e LIMIT 3000";
+            if (StrUtil.isEmpty(ngql)){
+                ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b)" +
+                        " RETURN properties(a) as startTag,properties(b) as endTag,e LIMIT 3000";
+            }
 
             NGQLQueryDto request = NGQLQueryDto.builder()
                     .nGQL(ngql)
@@ -346,18 +348,18 @@ public class KnowledgeGraph extends OrganizationModel {
     @KLServiceDefinition(code = "querySubKnowledgeGraph", name = "查询子图", description = "查询子图", category = CategoryType.KNOWLEDGEGRAPH)
     @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
     public APIResponse<Object> querySubKnowledgeGraph(
-            @KLServiceParameter(code = "entityCode", name = "子图编码", description = "子图编码", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
+            @KLServiceParameter(code = "graphCode", name = "子图编码", description = "子图编码", dataType = "STRING", extraInfos = {"isRequired: true"}) String graphCode,
             @KLServiceParameter(code = "twinCodeList", name = "面向领域(本体编码)", description = "面向领域(本体编码)", dataType = "String_Array", extraInfos = {"isRequired:false"}) List<String> twinCodeList,
             @KLServiceParameter(code = "queryContent", name = "查询内容", description = "查询内容", dataType = "STRING", extraInfos = {"isRequired: false"}) String queryContent,
             @KLServiceParameter(code = "startTime", name = "开始时间", description = "开始时间,格式:2025-09-01 10:00:00", dataType = "STRING", extraInfos = {"isRequired: false"}) String startTime,
             @KLServiceParameter(code = "endTime", name = "结束时间", description = "结束时间,格式:2025-09-03 12:00:00", dataType = "STRING", extraInfos = {"isRequired: false"}) String endTime
     ) throws Exception {
         try {
-            if (StrUtil.isEmpty(entityCode)){
+            if (StrUtil.isEmpty(graphCode)){
                 return APIResponse.failure(-1, "子图编码entityCode不能为空");
             }
             //EDGE表名
-            String edgeName = "knowledge_" + entityCode;
+            String edgeName = "knowledge_" + graphCode;
 
             StringBuffer ngqlBuffer = new StringBuffer();
             ngqlBuffer.append("MATCH (a)-[e:"+edgeName+"]->(b) ");
