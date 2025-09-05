@@ -260,7 +260,8 @@ public class KnowledgeGraph extends OrganizationModel {
                 }
             }
 
-            ngql += " RETURN properties(a) as startTag,properties(b) as endTag,e LIMIT 3000";
+            ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b)" +
+                    " RETURN properties(a) as startTag,properties(b) as endTag,e LIMIT 3000";
 
             NGQLQueryDto request = NGQLQueryDto.builder()
                     .nGQL(ngql)
@@ -285,7 +286,7 @@ public class KnowledgeGraph extends OrganizationModel {
     @KLServiceDefinition(code = "queryDataFromFullKnowledgeGraph", name = "从全量图谱中查询要构建子图的数据", description = "从全量图谱中查询要构建子图的数据", category = CategoryType.KNOWLEDGEGRAPH)
     @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
     public APIResponse<Object> queryDataFromFullKnowledgeGraph(
-            @KLServiceParameter(code = "keyWordList", name = "关键词", description = "关键词", dataType = "String_Array", extraInfos = {"isRequired:true"}) List<String> keyWordList,
+            @KLServiceParameter(code = "keyWordList", name = "关键词", description = "关键词(实体名或关系名)", dataType = "String_Array", extraInfos = {"isRequired:true"}) List<String> keyWordList,
             @KLServiceParameter(code = "twinCodeList", name = "面向领域(本体编码)", description = "面向领域(本体编码)", dataType = "String_Array", extraInfos = {"isRequired:false"}) List<String> twinCodeList,
             @KLServiceParameter(code = "startTime", name = "开始时间", description = "开始时间,格式:2025-09-01 10:00:00", dataType = "STRING", extraInfos = {"isRequired: false"}) String startTime,
             @KLServiceParameter(code = "endTime", name = "结束时间", description = "结束时间,格式:2025-09-03 12:00:00", dataType = "STRING", extraInfos = {"isRequired: false"}) String endTime
@@ -299,10 +300,7 @@ public class KnowledgeGraph extends OrganizationModel {
             //符合条件的实体
             List<DigitalTwinEntity> entityList = null;
             //有搜索条件时
-            if (StrUtil.isNotEmpty(startTime) || StrUtil.isNotEmpty(endTime) || CollUtil.isNotEmpty(twinCodeList)) {
-                //根据twinCode、EntityName、时间查询实体
-                entityList = digitalTwinEntityMapper.getEntityListByTwinCodeEntityNameTime(startTime, endTime, keyWordList, twinCodeList);
-            }
+            entityList = digitalTwinEntityMapper.getEntityListByTwinCodeEntityNameTime(startTime, endTime, keyWordList, twinCodeList);
 
             // 如果有实体code，则构建NGQL查询语句
             if (CollUtil.isNotEmpty(entityList)) {
@@ -326,6 +324,10 @@ public class KnowledgeGraph extends OrganizationModel {
                 ngql += " WHERE id(a) IN " + entityCodesStr +
                         " OR id(b) IN " + entityCodesStr +
                         " RETURN properties(a) as startTag,properties(b) as endTag,e LIMIT 3000";
+                //关键词不为空时,加上关系查询
+                /*if (CollUtil.isNotEmpty(keyWordList)){
+                    ngql += " OR e.relationName =~ \".*" + queryContent + ".*\" ";
+                }*/
             }else{
                 return APIResponse.failure(-1, "没有符合条件数据");
             }
