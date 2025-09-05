@@ -256,7 +256,8 @@ public class KnowledgeGraph extends OrganizationModel {
                 //只有queryContent时
                 if (StrUtil.isNotEmpty(queryContent)){
                     ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b) " +
-                            " WHERE e.relationName =~ \".*" + queryContent + ".*\" ";
+                            " WHERE e.relationName =~ \".*" + queryContent + ".*\" " +
+                            " RETURN properties(a) as startTag,properties(b) as endTag,e LIMIT 3000";
                 }
             }
 
@@ -356,7 +357,7 @@ public class KnowledgeGraph extends OrganizationModel {
     ) throws Exception {
         try {
             if (StrUtil.isEmpty(graphCode)){
-                return APIResponse.failure(-1, "子图编码entityCode不能为空");
+                return APIResponse.failure(-1, "子图编码graphCode不能为空");
             }
             //EDGE表名
             String edgeName = "knowledge_" + graphCode;
@@ -366,7 +367,7 @@ public class KnowledgeGraph extends OrganizationModel {
 
             List<DigitalTwinEntity> entityList = List.of();
             //有搜索条件时
-            if (startTime != null || endTime != null || CollUtil.isNotEmpty(twinCodeList)) {
+            if (StrUtil.isNotEmpty(startTime) || StrUtil.isNotEmpty(endTime) || CollUtil.isNotEmpty(twinCodeList)) {
                 //根据实体名模糊查
                 entityList = digitalTwinEntityMapper.getEntityListByTimeAndEntityNameFuzzy(startTime, endTime, queryContent);
             }
