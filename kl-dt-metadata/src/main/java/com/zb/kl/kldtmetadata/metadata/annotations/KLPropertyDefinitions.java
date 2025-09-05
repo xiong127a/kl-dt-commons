@@ -7,6 +7,6 @@ import java.lang.annotation.*;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface KLPropertyDefinitions {
 
-    KLPropertyDefinition[] properties();
+    KLPropertyDefinition[] properties() default {};
 }
 

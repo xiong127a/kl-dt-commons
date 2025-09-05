@@ -26,6 +26,10 @@ public @interface KLPropertyDefinition {
     //中文字符串  数据表 / 数据模型
     String aspectType() default "";
 
-    KLDataSchemaDefinition aspect() default @KLDataSchemaDefinition(code = "", name = "");
+    /**
+     * 属性上绑定的内置数字模型，扫描待实现
+     * @return 内置的数字模型
+     */
+    KLAspectModel aspect() default @KLAspectModel(code = "", name = "");
 }
 

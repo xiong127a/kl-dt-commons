@@ -179,7 +179,7 @@ public class InternalTwinningParser extends AnnotationParser<DigitalTwin, Twinni
             bindingDocument.setName(binding.name());
             bindingDocument.setCode(binding.name());
             bindingDocument.setDescription(binding.description());
-            bindingDocument.setAspectId(binding.aspectID());
+            bindingDocument.setAspectId(binding.aspectId());
             twinningDocument.getPropertyBindings().add(bindingDocument);
         }
 

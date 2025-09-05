@@ -12,8 +12,8 @@ import java.util.List;
         @KLPropertyDefinition(code = "aspect2", name = "aspect2", description = "属性2", dataType = "ASPECT")
 })
 @KLPropertyBindings(properties = {
-        @KLPropertyBinding(name = "aspect1", aspectID = "AspectModel1", description = "数字模型1"),
-        @KLPropertyBinding(name = "aspect2", aspectID = "Aspect-2", description = "数字模型2")
+        @KLPropertyBinding(name = "aspect1", aspectId = "AspectModel1", description = "数字模型1"),
+        @KLPropertyBinding(name = "aspect2", aspectId = "Aspect-2", description = "数字模型2")
 })
 @KLDigitalTwin(code = "DigitalTwin1", disable = true)
 public class DigitalTwin1 extends DigitalTwin {

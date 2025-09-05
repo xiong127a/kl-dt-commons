@@ -1,6 +1,7 @@
 package com.zb.kl.kldtmetadata.metadata.annotations;
 
 import com.zb.kl.kldtmetadata.types.AspectType;
+import com.zb.kl.kldtmetadata.types.OriginType;
 import org.springframework.core.annotation.AliasFor;
 
 import java.lang.annotation.ElementType;
@@ -19,6 +20,8 @@ import java.lang.annotation.Target;
 @KLModel
 public @interface KLAspectModel {
 
+    @AliasFor(annotation = KLModel.class)
+    String id() default "";
     @AliasFor(annotation = KLModel.class, attribute = "value")
     String value() default "";
     @AliasFor(annotation = KLModel.class, attribute = "code")
@@ -29,4 +32,8 @@ public @interface KLAspectModel {
     String description() default "";
 
     AspectType category() default AspectType.GENERAL;
+
+    OriginType originType() default OriginType.Builtin;
+
+    KLFieldDefinitions properties() default @KLFieldDefinitions(fields = {});
 }

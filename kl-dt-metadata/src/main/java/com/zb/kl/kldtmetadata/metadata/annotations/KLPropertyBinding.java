@@ -11,7 +11,7 @@ public @interface KLPropertyBinding {
 
     String name();
 
-    String aspectID();
+    String aspectId();
 
     String description() default "";
 
