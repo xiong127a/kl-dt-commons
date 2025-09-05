@@ -21,7 +21,7 @@ import com.zb.kl.kldtmetadata.types.OriginType;
 @KLPropertyBindings(properties = {
         @KLPropertyBinding(name = "PROP_KnowledgeItem", aspectId = "KnowledgeItemAspectModel", description = "知识条目", extraInfos = {"isBuiltIn:true"})
 })
-@KLDigitalTwin(code = "KnowledgeItem", name = "知识全文条目", description = "知识")
+@KLDigitalTwin(code = "KnowledgeItem", name = "知识条目", description = "知识条目")
 public class KnowledgeItem extends DigitalTwin {
 
     @KLServiceDefinition(code = "getContent", name = "获取知识条目的内容", description = "获取知识条目的内容")
