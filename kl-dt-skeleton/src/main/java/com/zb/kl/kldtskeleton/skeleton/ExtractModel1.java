@@ -33,10 +33,9 @@ import java.security.MessageDigest;
  * @since 2025-08-14
  */
 //@Slf4j
-//@KLDigitalTwin(code = "ExtractModel1", name = "文本提取", description = "提取文件内容",disable = true)
-
-//public class ExtractModel1 extends DigitalTwin {
-public class ExtractModel1 {
+@KLDigitalTwin(code = "ExtractModel1", name = "文本提取", description = "提取文件内容")//disable = true)
+public class ExtractModel1 extends ArithmeticModel {
+//public class ExtractModel1 {
 
     @Value("${ocr.ocrPath}")
     private String ocrPath;
@@ -50,7 +49,7 @@ public class ExtractModel1 {
 
     @KLServiceDefinition(code = "extract", name = "文本提取", description = "文本提取")
     @KLServiceResult(code = "result", name = "执行结果", description = "文本内容", dataType = "STRING")
-    public static String extract(
+    public  String extract(
             @KLServiceParameter(code = "file", name = "文件", description = "上传文件的字节流", dataType = "InputStream", extraInfos = {"isRequired:true"}) @RequestBody(required = true) byte[] file) throws Exception {
 //        log.info("开始执行文本提取");
 //        Tika tika = new Tika();
@@ -61,15 +60,15 @@ public class ExtractModel1 {
 //        return tika.parseToString(new ByteArrayInputStream(file));
     }
 
-    private static String parse(byte[] file) throws Exception {
+    private String parse(byte[] file) throws Exception {
         Parser parser = new AutoDetectParser();
         ContentHandler handler = new BodyContentHandler(-1);
         Metadata metadata = new Metadata();
         ParseContext context = new ParseContext();
         // 配置Tesseract OCR
         TesseractOCRConfig ocrConfig = new TesseractOCRConfig();
-        ocrConfig.setLanguage("chi_sim+eng"); // 简体中文+英文
-//        ocrConfig.setLanguage(Language); // 简体中文+英文
+//        ocrConfig.setLanguage("chi_sim+eng"); // 简体中文+英文
+        ocrConfig.setLanguage(Language); // 简体中文+英文
 
         // 4. 图像预处理参数
         ocrConfig.setPreserveInterwordSpacing(true);
@@ -78,13 +77,13 @@ public class ExtractModel1 {
         // 启用OpenCL加速（需Tesseract编译支持）
         System.setProperty("OMP_THREAD_LIMIT", "4");
 
-        System.setProperty("TESSDATA_PREFIX", "C:/Program Files/Tesseract-OCR");
-//        System.setProperty("TESSDATA_PREFIX", ocrPath);
+//        System.setProperty("TESSDATA_PREFIX", "C:/Program Files/Tesseract-OCR");
+        System.setProperty("TESSDATA_PREFIX", ocrPath);
         // 其他优化配置
-        ocrConfig.setPageSegMode("6"); // 自动页面分割
-//        ocrConfig.setPageSegMode(PageSegMode); // 自动页面分割
-        System.setProperty("tesseract.ocr.engine.mode", "2");//设置引擎模式
-//        System.setProperty("tesseract.ocr.engine.mode", EngineMode);//设置引擎模式
+//        ocrConfig.setPageSegMode("6"); // 自动页面分割
+        ocrConfig.setPageSegMode(PageSegMode); // 自动页面分割
+//        System.setProperty("tesseract.ocr.engine.mode", "2");//设置引擎模式
+        System.setProperty("tesseract.ocr.engine.mode", EngineMode);//设置引擎模式
 
         context.set(TesseractOCRConfig.class, ocrConfig);
 //        InputStream inputStream = new ByteArrayInputStream(a.getBytes(StandardCharsets.UTF_8));
@@ -99,7 +98,7 @@ public class ExtractModel1 {
     }
 
     // 读取文件到byte数组（兼容大文件）
-    private static byte[] readFileToByteArray(String filePath) throws IOException {
+    private byte[] readFileToByteArray(String filePath) throws IOException {
         try (ByteArrayOutputStream bos = new ByteArrayOutputStream();
              BufferedInputStream bis = new BufferedInputStream(new FileInputStream(filePath))) {
             byte[] buffer = new byte[1024];
@@ -111,7 +110,7 @@ public class ExtractModel1 {
         }
     }
 
-    private static boolean isFileIntact(byte[] bytes, String expectedHash) throws Exception {
+    private boolean isFileIntact(byte[] bytes, String expectedHash) throws Exception {
         MessageDigest md = MessageDigest.getInstance("SHA-256");
         byte[] digest = md.digest(bytes);
         StringBuilder sb = new StringBuilder();
@@ -120,7 +119,7 @@ public class ExtractModel1 {
         }
         return sb.toString().equals(expectedHash);
     }
-    public static void main(String[] args) {
+    public void main(String[] args) {
 
         try {
             // 读取文件为字节数组

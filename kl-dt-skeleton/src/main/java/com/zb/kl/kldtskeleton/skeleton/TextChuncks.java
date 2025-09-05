@@ -29,8 +29,6 @@ import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import static com.zb.kl.kldtskeleton.skeleton.DigitalTwin.entityConfigMapper;
-
 /**
  * .
  *
@@ -38,7 +36,7 @@ import static com.zb.kl.kldtskeleton.skeleton.DigitalTwin.entityConfigMapper;
  * @since 2025-08-26
  */
 @Slf4j
-@KLDigitalTwin(code = "TextChuncks", name = "文本分块", description = "对文件内容进行分块",disable = true)
+@KLDigitalTwin(code = "TextChuncks", name = "文本分块", description = "对文件内容进行分块")//,disable = true)
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @KLConfigurationTables(definitions = {
@@ -59,11 +57,11 @@ import static com.zb.kl.kldtskeleton.skeleton.DigitalTwin.entityConfigMapper;
 })
 
 //public class TextChuncks extends DigitalTwin {
-public class TextChuncks {
+public class TextChuncks extends ArithmeticModel{
 
     @KLServiceDefinition(code = "generalchunks", name = "通用模式分块", description = "通用模式分块")
     @KLServiceResult(code = "result", name = "执行结果", description = "文本内容", dataType = "json")
-    public static DataSet generalchunks(
+    public DataSet generalchunks(
             @KLServiceParameter(code = "String", name = "文本", description = "源数据解析后的文本", dataType = "String", extraInfos = {"isRequired:true"}) @RequestBody(required = true) String rawText,
             @KLServiceParameter(code = "JSONObject", name = "文本", description = "源数据解析后的文本", dataType = "String", extraInfos = {"isRequired:true"}) @RequestBody(required = true) JSONObject chunkset) throws Exception {
         log.info("开始执行文本提取");
@@ -83,7 +81,7 @@ public class TextChuncks {
 
     @KLServiceDefinition(code = "parentchildchunk", name = "父子模式分块", description = "父子模式分块")
     @KLServiceResult(code = "result", name = "执行结果", description = "文本内容", dataType = "STRING")
-    public static DataSet parentchildchunk(
+    public DataSet parentchildchunk(
             @KLServiceParameter(code = "String", name = "文本", description = "源数据解析后的文本", dataType = "String", extraInfos = {"isRequired:true"}) @RequestBody(required = true) String rawText,
             @KLServiceParameter(code = "JSONObject", name = "文本", description = "源数据解析后的文本", dataType = "String", extraInfos = {"isRequired:true"}) @RequestBody(required = true) JSONObject chunkset) throws Exception {
         log.info("开始执行文  本提取");
@@ -140,7 +138,7 @@ public class TextChuncks {
         return resultChunk;
     }
 
-    public static JSONObject cTextChunk(String text, int start, int end) {
+    public JSONObject cTextChunk(String text, int start, int end) {
         JSONObject object = new JSONObject();
         object.put("id", UUID.randomUUID().toString());
         object.put("text", text);
@@ -152,7 +150,7 @@ public class TextChuncks {
     }
 
     // 段落切割（按双换行符）
-    public static DataSet splitParagraphs(String text, String pattern) throws Exception {
+    public DataSet splitParagraphs(String text, String pattern) throws Exception {
         //"\\n\\s*\\n|。|\\r?\\n"  pattern  为通用模式
         //"\\n\\s*\\n" 为父子模式
         DataSet chunks = cre_dataset();
@@ -167,7 +165,7 @@ public class TextChuncks {
         }
         return chunks;
     }
-    public static JSONObject chunkToJson(String para,int start,int end){
+    public JSONObject chunkToJson(String para,int start,int end){
         JSONObject chunk= cTextChunk(para,start,end);
         JSONObject o =new JSONObject();
         o.put("json",chunk);
@@ -175,7 +173,7 @@ public class TextChuncks {
     }
 
     // 小块合并（贪婪算法）
-    public static DataSet mergeSmallChunks(DataSet chunks,int MAX_CHUNK_SIZE,String GENERAL_IDENTIFIER) throws Exception {
+    public DataSet mergeSmallChunks(DataSet chunks,int MAX_CHUNK_SIZE,String GENERAL_IDENTIFIER) throws Exception {
         DataSet merged = cre_dataset();
         JSONObject current = null;
         for (KVCollection ochunk : chunks.getData()) {
@@ -203,7 +201,7 @@ public class TextChuncks {
         return merged;
     }
     // 添加重叠元数据
-    private static void addOverlapMetadata(DataSet chunks,int OVERLAP_SIZE) throws Exception {
+    private void addOverlapMetadata(DataSet chunks,int OVERLAP_SIZE) throws Exception {
 //        DataSet resultChunks = cre_dataset();
         JSONObject tmp=null;
         for (int i = 0; i < chunks.rowCount() - 1; i++) {
@@ -240,16 +238,16 @@ public class TextChuncks {
     }
 
 
-    public static String loadText(String path) throws IOException {
+    public String loadText(String path) throws IOException {
         return new String(Files.readAllBytes(Paths.get(path)), StandardCharsets.UTF_8);
     }
-    public static JSONObject chunkToJson_p(String chunkText,int start,int end){
+    public JSONObject chunkToJson_p(String chunkText,int start,int end){
         JSONObject o =new JSONObject();
         o.put("json",cParentChunk(chunkText, start, end));
         return o;
     }
 
-    public static DataSet cre_dataset(){
+    public DataSet cre_dataset(){
         DataSet chunks = new DataSet();
         List<FieldDefinition> fields = new ArrayList<>();
         fields.add(new FieldDefinition("json", DataType.JSON.name()));
@@ -259,7 +257,7 @@ public class TextChuncks {
         return chunks;
     }
     // 按分隔符切分文本
-    private static DataSet splitByDelimiters(String text, String pattern) throws Exception {
+    private DataSet splitByDelimiters(String text, String pattern) throws Exception {
         DataSet chunks = cre_dataset();
         Pattern regex = Pattern.compile(pattern);
         Matcher matcher = regex.matcher(text);
@@ -285,7 +283,7 @@ public class TextChuncks {
         }
         return chunks;
     }
-    private static List<JSONObject> chisplitByDelimiters(String text, String pattern) throws Exception {
+    private List<JSONObject> chisplitByDelimiters(String text, String pattern) throws Exception {
         List<JSONObject> chunks = new ArrayList<>();
         Pattern regex = Pattern.compile(pattern);
         Matcher matcher = regex.matcher(text);
@@ -334,7 +332,7 @@ public class TextChuncks {
     }
 
     // 处理父块长度
-    private static DataSet processParentChunks(DataSet chunks,int P_MAX,String PARENT_IDENTIFIER) throws Exception {
+    private DataSet processParentChunks(DataSet chunks,int P_MAX,String PARENT_IDENTIFIER) throws Exception {
         DataSet merged = cre_dataset();
         JSONObject current = null;
 
@@ -379,7 +377,7 @@ public class TextChuncks {
 
 
     // 处理子块
-    private static void processChildChunks(DataSet parentChunks,int C_MAX,String CHILD_IDENTIFIER) throws Exception {
+    private void processChildChunks(DataSet parentChunks,int C_MAX,String CHILD_IDENTIFIER) throws Exception {
 //        DataSet resultDataSet = cre_dataset();
         for (KVCollection oparent : parentChunks.getData()) {
             JSONObject parent = (JSONObject) oparent.getValue("json");
@@ -410,7 +408,7 @@ public class TextChuncks {
         }
     }
 
-    public static JSONObject cParentChunk(String text, int start, int end) {
+    public JSONObject cParentChunk(String text, int start, int end) {
         JSONObject object = new JSONObject();
         object.put("id",UUID.randomUUID().toString());
         object.put("text",text);
@@ -420,7 +418,7 @@ public class TextChuncks {
         object.put("childChunks", new JSONArray()); // 空的子块数组
         return object;
     }
-    public static JSONObject cChildChunk(String text, int start, int end) {
+    public JSONObject cChildChunk(String text, int start, int end) {
         JSONObject object = new JSONObject();
         object.put("id",UUID.randomUUID().toString());
         object.put("text",text);
@@ -429,7 +427,7 @@ public class TextChuncks {
         return object;
     }
 
-    public static void main(String[] args) throws Exception {
+    public void main(String[] args) throws Exception {
         String t = loadText("D:/work/knowledge_base_system/src/main/java/org/example/knowledgebase/chunker/t.txt");
         JSONObject cset = new JSONObject();
         cset.put("C_MAX",200);
