@@ -17,7 +17,7 @@ import java.util.List;
 @AllArgsConstructor
 @Data
 @Schema(title = "孪生体实体数据保存入参", description = "孪生体实体数据保存入参")
-public class TwinEntityDataInsertDto implements Serializable {
+public class TwinEntityDataInsertUpdateDto implements Serializable {
 
     @Schema(description = "能力中心code")
     private String abilityCode;
