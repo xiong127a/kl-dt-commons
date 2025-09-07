@@ -1304,8 +1304,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                                 .propertyValue(propertyValue.getStringValue())
                                 .build()
                 );
-                // TODO 入Nebula
-                saveOrUpdateTwinEntityIntoGraph(ThreadLocalUtil.getEntityCode(), propertyList);
+                // 更新Nebula中VERTEX
+                updateTwinEntityIntoGraph(ThreadLocalUtil.getEntityCode(), propertyList);
             }
         }
     }
@@ -3744,7 +3744,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 .entityName(twinEntity != null ? twinEntity.getEntityName() : "")
                 .propertyList(propList).build();
 
-        graphDBOperations.insertTwinEntityData(entityDataInsertDto);
+        graphDBOperations.updateTwinEntityData(entityDataInsertDto);
     }
 
     @KLServiceDefinition(code = "removeTwinEntityFromGraph", name = "删除本体实体时,从图数据库TAG中删除对应数据", description = "删除本体实体时,从图数据库TAG中删除对应数据", category = CategoryType.RELATION)
