@@ -214,6 +214,8 @@ public class KnowledgeGraph extends OrganizationModel {
     ) throws Exception {
         try {
             String ngql = "";
+            //边关系属性查询条件,要区分精确还是模糊,默认为精确
+            String relationQuery = " == \"" + queryContent + "\" ";;
             //符合条件的实体
             List<DigitalTwinEntity> entityList = null;
             //有搜索条件时
@@ -224,6 +226,7 @@ public class KnowledgeGraph extends OrganizationModel {
                 } else if ("2".equalsIgnoreCase(queryType)) {
                     //通过实体名模糊查
                     entityList = digitalTwinEntityMapper.getEntityListByTimeAndEntityNameFuzzy(startTime, endTime, queryContent);
+                    relationQuery = " =~ \".*" + queryContent + ".*\" ";
                 }
             }
 
@@ -250,13 +253,13 @@ public class KnowledgeGraph extends OrganizationModel {
                         " WHERE id(a) IN " + entityCodesStr +
                         " OR id(b) IN " + entityCodesStr;
                 if (StrUtil.isNotEmpty(queryContent)){
-                    ngql += " OR e.relationName =~ \".*" + queryContent + ".*\" ";
+                    ngql += " OR e.relationName " + relationQuery;
                 }
             }else{
                 //只有queryContent时
                 if (StrUtil.isNotEmpty(queryContent)){
                     ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b) " +
-                            " WHERE e.relationName =~ \".*" + queryContent + ".*\" ";
+                            " WHERE e.relationName " + relationQuery;
                 }
             }
 
