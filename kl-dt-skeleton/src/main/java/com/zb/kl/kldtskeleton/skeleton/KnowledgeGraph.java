@@ -508,7 +508,7 @@ public class KnowledgeGraph extends OrganizationModel {
                 ngql += relationCondition.toString();
             }
             //生成插入子图的nGQL,子图名为:knowledge_【twinCode】
-            ngql += " RETURN 'INSERT EDGE knowledge_"+subGraphCode+"(abilityCode,relationCode,relationName,linkType) VALUES \"' + id(a) + '\"->\"' + id(b) + '\"@' + rank(e) + ':(\"' + e.abilityCode + '\",\"' + e.relationCode + '\",\"' + e.relationName + '\",\"' + e.linkType + '\");' AS insertNgql";
+            ngql += "RETURN 'INSERT EDGE knowledge_"+subGraphCode+"(abilityCode,relationCode,relationName,linkType) VALUES \\\"' + id(a) + '\\\"->\\\"' + id(b) + '\\\"@' + rank(e) + ':(\\\"' + e.abilityCode + '\\\",\\\"' + e.relationCode + '\\\",\\\"' + e.relationName + '\\\",\\\"' + e.linkType + '\\\");' AS insert_stmt";
 
             log.info("生成插入子图的nGQL={}", ngql);
             NGQLQueryDto request = NGQLQueryDto.builder()
@@ -530,7 +530,7 @@ public class KnowledgeGraph extends OrganizationModel {
                 }
             }
 
-            return APIResponse.success(response.getData());
+            return APIResponse.success("生成子图中,请稍等...");
         } catch (Exception e) {
             log.error("queryDataFromFullKnowledgeGraph异常,e={}", e);
         }
