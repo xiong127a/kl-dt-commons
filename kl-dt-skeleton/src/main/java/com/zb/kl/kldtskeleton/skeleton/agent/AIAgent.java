@@ -11,7 +11,6 @@ import com.zb.kl.kldtcommons.entity.LLMChat;
 import com.zb.kl.kldtmetadata.a2a.domain.entity.*;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.CategoryType;
-import com.zb.kl.kldtmetadata.types.ConfType;
 import com.zb.kl.kldtppp.entity.dto.TSDBLlmSaveDto;
 import com.zb.kl.kldtppp.tsdb.TSDBPersistence;
 import com.zb.kl.kldtskeleton.aitools.utils.PlanningToolUtils;
@@ -62,35 +61,18 @@ import java.util.concurrent.atomic.AtomicReference;
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @KLConfigurationTables(definitions = {
-        @KLConfigurationTable(code = "prompt", name = "提示词", description = "提示词", hidden = false, multiRow = false, order = -1010, type = ConfType.PROMPT, items = {
+        @KLConfigurationTable(code = "prompt", name = "提示词", description = "提示词", hidden = false, multiRow = false, order = 1001, items = {
                 @KLFieldDefinition(code = "systemPrompt", name = "系统提示词", dataType = "STRING", description = "系统提示词", ordinal = 1, extraInfos = {"isRequired:true"})
         }),
-        @KLConfigurationTable(code = "datasource", name = "模型", description = "模型", hidden = false, multiRow = false, order = -1009, type = ConfType.LLM, items = {
-                @KLFieldDefinition(code = "vllmDatasource", name = "VLLM数据源", dataType = "STRING", description = "VLLM数据源", ordinal = 1, extraInfos = {"confType:DATASOURCE_VLLM", "isRequired:true"}),
-                @KLFieldDefinition(code = "temperature", name = "温度", dataType = "STRING", description = "核采样阈值。用于决定结果随机性取值越高随机性越强即相同的问题得到的不同答案的可能性越高。", ordinal = 2, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "topp", name = "Top P", dataType = "STRING", description = "生成过程中核采样方法概率阈值。取值越大，生成的随机性越高;取值越小，生成的确定性越高。", ordinal = 3, extraInfos = {"isRequired:true"})
+        @KLConfigurationTable(code = "datasource", name = "大模型", description = "大模型", hidden = false, multiRow = false, order = 1000, items = {
+                @KLFieldDefinition(code = "vllmDatasource", name = "VLLM数据源", dataType = "STRING", description = "VLLM数据源", ordinal = 1, extraInfos = {"confType:DATASOURCE_VLLM", "isRequired:true"})
         }),
-        @KLConfigurationTable(code = "mcp", name = "MCP服务配置", description = "MCP服务配置", hidden = false, multiRow = true, order = -1002, type = ConfType.MCP, items = {
+        @KLConfigurationTable(code = "mcp", name = "MCP服务配置", description = "MCP服务配置", hidden = false, multiRow = true, order = 1003, items = {
                 @KLFieldDefinition(code = "code", name = "编码", dataType = "STRING", description = "MCP服务编码", ordinal = 1, extraInfos = {"isRequired:true"}),
                 @KLFieldDefinition(code = "url", name = "路径配置", dataType = "STRING", description = "MCP服务路径配置", ordinal = 2, extraInfos = {"isRequired:true"}),
                 @KLFieldDefinition(code = "name", name = "名称", dataType = "STRING", description = "MCP服务名称", ordinal = 3, extraInfos = {"isRequired:true"}),
                 @KLFieldDefinition(code = "description", name = "描述", dataType = "STRING", description = "MCP服务描述", ordinal = 4, extraInfos = {"isRequired:false"})
         }),
-        @KLConfigurationTable(code = "knowledgeBase", name = "知识库", description = "知识库", hidden = false, multiRow = false, order = -1007, type = ConfType.KNOWLEDGE_BASE, items = {
-                @KLFieldDefinition(code = "knowledgeBaseArray", name = "知识库集合", dataType = "JSON", description = "知识库集合", ordinal = 1, extraInfos = {"confType:KNOWLEDGE_BASE_ARRAY", "isRequired:false"}),
-                @KLFieldDefinition(code = "knowledgeBaseConfig", name = "高级配置", dataType = "JSON", description = "高级配置", ordinal = 1, extraInfos = {"confType:CONFIG", "isRequired:false"})
-        }),
-        @KLConfigurationTable(code = "shortTermMemory", name = "短期记忆", description = "短期记忆", hidden = false, multiRow = false, order = -1006, type = ConfType.MEMORY_SHORT, items = {
-                @KLFieldDefinition(code = "switch", name = "启用开关", dataType = "BOOLEAN", description = "启用开关", ordinal = 1, extraInfos = {"confType:SWITCH", "isRequired:true"}),
-                @KLFieldDefinition(code = "maxTokenNum", name = "最大输出Token数", dataType = "INT", description = "最大输出Token数", ordinal = 2, extraInfos = {"isRequired:true", "defaultValue:4096"}),
-                @KLFieldDefinition(code = "contextRoundsNum", name = "携带上下文轮数", dataType = "INT", description = "携带上下文轮数", ordinal = 3, extraInfos = {"isRequired:true", "defaultValue:5"})
-        }),
-        @KLConfigurationTable(code = "longTermMemory", name = "长期记忆", description = "长期记忆", hidden = false, multiRow = false, order = -1005, type = ConfType.MEMORY_LONG, items = {
-                @KLFieldDefinition(code = "switch", name = "启用开关", dataType = "BOOLEAN", description = "启用开关", ordinal = 1, extraInfos = {"confType:SWITCH", "isRequired:true"})
-        }),
-        @KLConfigurationTable(code = "contentReview", name = "内容审查", description = "内容审查", hidden = false, multiRow = false, order = -1003, type = ConfType.REVIEW, items = {
-                @KLFieldDefinition(code = "contentReviewArray", name = "内容审查集合", dataType = "STRING", description = "内容审查集合", ordinal = 1, extraInfos = {"confType:REVIEW_ARRAY", "isRequired:true"})
-        })
 })
 @KLDigitalTwin(code = "AIAgent", name = "智能体", description = "智能体")
 public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActAbleAgent, IPlanAbleAgent {
@@ -457,7 +439,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
                 return interruptExecutionReturn(eventSink, "请选择大模型并保存当前配置");
             }
             String llmCode = datasource.getJSONObject(0).getString("vllmDatasource");
-            DigitalSystem<?, ?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
+            DigitalSystem<?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
             if (llmDigitalSystem == null) {
                 return interruptExecutionReturn(eventSink, String.format("数据源实例[id=%s]不存在，请检查数据源实例初始化逻辑", llmCode));
             }

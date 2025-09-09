@@ -16,7 +16,7 @@ import java.util.Map;
  **/
 
 @Slf4j
-public class DigitalSystemManager extends BaseManager<DigitalSystem<?, ?>, DigitalSystemDefinition> {
+public class DigitalSystemManager extends BaseManager<DigitalSystem<?>, DigitalSystemDefinition> {
     private final DigitalSystemCollection digitalSystemCollection = SpringContextUtil.getBean(DigitalSystemCollection.class);
 
     private static volatile DigitalSystemManager SINGLETON;
@@ -34,7 +34,7 @@ public class DigitalSystemManager extends BaseManager<DigitalSystem<?, ?>, Digit
     }
 
     @Override
-    public DigitalSystem<?, ?> fromDocument(DigitalSystemDefinition definition) throws Exception {
+    public DigitalSystem<?> fromDocument(DigitalSystemDefinition definition) throws Exception {
         if (null == definition) {
             throw new Exception("Invalid document for create Digital system. document can't be null.");
         }
@@ -43,18 +43,18 @@ public class DigitalSystemManager extends BaseManager<DigitalSystem<?, ?>, Digit
     }
 
     @Override
-    public void createEntity(DigitalSystem<?, ?> entity) throws Exception {
+    public void createEntity(DigitalSystem entity) throws Exception {
         //此处使用数字系统id作为唯一key，因为同一类型的连接可能有多个，如KAFKA连接可能有多个,topic不一样
         digitalSystemCollection.put(entity.getId(), entity);
     }
 
     @Override
-    public DigitalSystem<?, ?> getEntity(String entityKey) {
+    public DigitalSystem<?> getEntity(String entityKey) {
         return digitalSystemCollection.get(entityKey);
     }
 
     @Override
-    public Map<String, DigitalSystem<?, ?>> getEntityCollection() {
+    public Map<String, DigitalSystem<?>> getEntityCollection() {
         return digitalSystemCollection;
     }
 }
