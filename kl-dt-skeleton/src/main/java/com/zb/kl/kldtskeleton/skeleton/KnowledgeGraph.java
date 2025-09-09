@@ -12,11 +12,9 @@ import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.KGAddEntityDto;
 import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.KGDeleteEntityDto;
 import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.KGEntityRelationDto;
 import com.zb.kl.kldtcommons.utils.response.Response;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
+import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.CategoryType;
+import com.zb.kl.kldtmetadata.types.ConfType;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicBoolean;
@@ -47,6 +45,15 @@ import java.util.UUID;
 @Slf4j
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
+@KLConfigurationTables(definitions = {
+    @KLConfigurationTable(code = "KGNebulaEdgeSchema", name = "知识图谱关系表字段定义", description = "知识图谱关系表字段定义,即Nebula中Edge Type定义", hidden = false, multiRow = true, order = -1002, type = ConfType.MCP, items = {
+        @KLFieldDefinition(code = "propertyName", name = "字段名", dataType = "STRING", description = "字段名", ordinal = 1, extraInfos = {"isRequired:true"}),
+        @KLFieldDefinition(code = "dataType", name = "字段类型", dataType = "STRING", description = "字段类型", ordinal = 2, extraInfos = {"isRequired:true"}),
+        @KLFieldDefinition(code = "allowNull", name = "是否可为空", dataType = "STRING", description = "是否可为空:NULL-可为空;NOT NULL-不可为空", ordinal = 3, extraInfos = {"isRequired:true"}),
+        @KLFieldDefinition(code = "defautlValue", name = "默认值", dataType = "STRING", description = "默认值", ordinal = 4, extraInfos = {"isRequired:false"}),
+        @KLFieldDefinition(code = "comment", name = "描述", dataType = "STRING", description = "描述", ordinal = 5, extraInfos = {"isRequired:false"})
+    })
+})
 @KLDigitalTwin(code = "KnowledgeGraph", name = "知识图谱", description = "知识图谱")
 public class KnowledgeGraph extends OrganizationModel {
 
@@ -214,6 +221,8 @@ public class KnowledgeGraph extends OrganizationModel {
     ) throws Exception {
         try {
             String ngql = "";
+            //边关系属性查询条件,要区分精确还是模糊,默认为精确
+            String relationQuery = " == \"" + queryContent + "\" ";;
             //符合条件的实体
             List<DigitalTwinEntity> entityList = null;
             //有搜索条件时
@@ -224,6 +233,7 @@ public class KnowledgeGraph extends OrganizationModel {
                 } else if ("2".equalsIgnoreCase(queryType)) {
                     //通过实体名模糊查
                     entityList = digitalTwinEntityMapper.getEntityListByTimeAndEntityNameFuzzy(startTime, endTime, queryContent);
+                    relationQuery = " =~ \".*" + queryContent + ".*\" ";
                 }
             }
 
@@ -250,13 +260,13 @@ public class KnowledgeGraph extends OrganizationModel {
                         " WHERE id(a) IN " + entityCodesStr +
                         " OR id(b) IN " + entityCodesStr;
                 if (StrUtil.isNotEmpty(queryContent)){
-                    ngql += " OR e.relationName =~ \".*" + queryContent + ".*\" ";
+                    ngql += " OR e.relationName " + relationQuery;
                 }
             }else{
                 //只有queryContent时
                 if (StrUtil.isNotEmpty(queryContent)){
                     ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b) " +
-                            " WHERE e.relationName =~ \".*" + queryContent + ".*\" ";
+                            " WHERE e.relationName " + relationQuery;
                 }
             }
 

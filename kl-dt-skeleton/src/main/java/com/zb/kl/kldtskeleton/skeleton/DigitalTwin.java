@@ -1296,6 +1296,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         //TODO: The type of json string handle error.
         if (!DataType.JSON.name().equals(propertyValue.getDataType().name())) {
+            //更新Nebula中VERTEX字段
             if (ymlPropConfig.getNebulaEnabled()) {
                 List<TwinEntityPropertyDto> propertyList = Lists.newArrayList(
                         TwinEntityPropertyDto.builder()
@@ -1303,8 +1304,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                                 .propertyValue(propertyValue.getStringValue())
                                 .build()
                 );
-
-                saveOrUpdateTwinEntityIntoGraph(ThreadLocalUtil.getEntityCode(), propertyList);
+                // 更新Nebula中VERTEX
+                updateTwinEntityIntoGraph(ThreadLocalUtil.getEntityCode(), propertyList);
             }
         }
     }
@@ -3704,7 +3705,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     .propertyValue(twinEntityPropertyDto.getPropertyValue())
                     .build());
         }
-        TwinEntityDataInsertDto entityDataInsertDto = TwinEntityDataInsertDto.builder()
+        TwinEntityDataInsertUpdateDto entityDataInsertDto = TwinEntityDataInsertUpdateDto.builder()
                 .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
                 .twinCode(getCode())
                 .entityCode(entityCode)
@@ -3712,6 +3713,38 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 .propertyList(propList).build();
 
         graphDBOperations.insertTwinEntityData(entityDataInsertDto);
+    }
+
+    @KLServiceDefinition(code = "updateTwinEntityIntoGraph", name = "设置属性值时,更新TAG中点数据", description = "设置属性值时,更新TAG中点数据", category = CategoryType.RELATION)
+    @KLServiceResult(code = "result", name = "操作结果", description = "操作结果", dataType = "NOTHING")
+    public void updateTwinEntityIntoGraph(
+            @KLServiceParameter(code = "entityCode", name = "实体编码", description = "实体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String entityCode,
+            @KLServiceParameter(code = "propertyList", name = "属性集合", description = "属性集合", dataType = "JSON_ARRAY", extraInfos = {"isRequired:true"}) List<TwinEntityPropertyDto> propertyList
+    ) throws Exception {
+        DigitalTwinEntity twinEntity = digitalTwinEntityMapper.queryEntityByCode(entityCode);
+
+        List<TwinEntityPropertyDto> propList = Lists.newArrayList();
+        for (Object propertyDtoJSON : propertyList) {
+            TwinEntityPropertyDto twinEntityPropertyDto;
+            if (!(propertyDtoJSON instanceof TwinEntityPropertyDto)) {
+                twinEntityPropertyDto = objectMapper.readValue(propertyDtoJSON.toString(), TwinEntityPropertyDto.class);
+            } else {
+                twinEntityPropertyDto = (TwinEntityPropertyDto) propertyDtoJSON;
+            }
+
+            propList.add(TwinEntityPropertyDto.builder()
+                    .propertyCode(twinEntityPropertyDto.getPropertyCode())
+                    .propertyValue(twinEntityPropertyDto.getPropertyValue())
+                    .build());
+        }
+        TwinEntityDataInsertUpdateDto entityDataInsertDto = TwinEntityDataInsertUpdateDto.builder()
+                .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
+                .twinCode(getCode())
+                .entityCode(entityCode)
+                .entityName(twinEntity != null ? twinEntity.getEntityName() : "")
+                .propertyList(propList).build();
+
+        graphDBOperations.updateTwinEntityData(entityDataInsertDto);
     }
 
     @KLServiceDefinition(code = "removeTwinEntityFromGraph", name = "删除本体实体时,从图数据库TAG中删除对应数据", description = "删除本体实体时,从图数据库TAG中删除对应数据", category = CategoryType.RELATION)
