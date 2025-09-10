@@ -9,7 +9,7 @@ import lombok.ToString;
 import java.util.List;
 
 /**
- * 
+ *
  */
 @ToString
 @Builder
@@ -26,14 +26,20 @@ public class AgentCard {
     private AgentCapabilities capabilities;
     @Nullable
     private AgentAuthentication authentication;
+    private String preferredTransport;
     private List<String> defaultInputModes;
     private List<String> defaultOutputModes;
     private List<AgentSkill> skills;
+    String protocolVersion;
+    boolean supportsAuthenticatedExtendedCard;
 
     public AgentCard() {
     }
 
-    public AgentCard(String name, String description, String url, AgentProvider provider, String version, String documentationUrl, AgentCapabilities capabilities, AgentAuthentication authentication, List<String> defaultInputModes, List<String> defaultOutputModes, List<AgentSkill> skills) {
+    public AgentCard(String name, String description, String url, AgentProvider provider, String version,
+                     String documentationUrl, AgentCapabilities capabilities, AgentAuthentication authentication,
+                     String preferredTransport, List<String> defaultInputModes, List<String> defaultOutputModes,
+                     List<AgentSkill> skills,String protocolVersion,boolean supportsAuthenticatedExtendedCard) {
         this.name = name;
         this.description = description;
         this.url = url;
@@ -42,8 +48,11 @@ public class AgentCard {
         this.documentationUrl = documentationUrl;
         this.capabilities = capabilities;
         this.authentication = authentication;
+        this.preferredTransport = preferredTransport;
         this.defaultInputModes = defaultInputModes;
         this.defaultOutputModes = defaultOutputModes;
         this.skills = skills;
+        this.protocolVersion = protocolVersion;
+        this.supportsAuthenticatedExtendedCard = supportsAuthenticatedExtendedCard;
     }
 }

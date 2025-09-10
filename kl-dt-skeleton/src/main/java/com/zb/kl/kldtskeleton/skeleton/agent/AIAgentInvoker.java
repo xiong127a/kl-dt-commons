@@ -103,9 +103,17 @@ public class AIAgentInvoker implements AgentInvoker {
     }
 
     @Override
-    public void cancelTask(CancelTaskRequest request) {
+    public Boolean cancelTask(CancelTaskRequest request) {
         KVCollection kvCollection = new KVCollection();
         kvCollection.put("taskId", new BasicString(request.getId()));
         kvCollection.put("sessionId", new BasicString(request.getParams().getId()));
+
+        try {
+            Object cancelTaskResult = aiAgent.executeService("cancelTask", kvCollection);
+
+            return (Boolean) cancelTaskResult;
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 }

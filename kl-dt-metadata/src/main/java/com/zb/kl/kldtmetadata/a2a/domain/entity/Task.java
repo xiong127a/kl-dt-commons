@@ -2,6 +2,7 @@ package com.zb.kl.kldtmetadata.a2a.domain.entity;
 
 import com.zb.kl.kldtmetadata.a2a.domain.Nullable;
 import lombok.*;
+import lombok.experimental.Accessors;
 
 import java.io.Serializable;
 import java.util.List;
@@ -10,6 +11,7 @@ import java.util.Map;
 /**
  * 
  */
+@Accessors(chain = true)
 @ToString
 @NoArgsConstructor
 @AllArgsConstructor

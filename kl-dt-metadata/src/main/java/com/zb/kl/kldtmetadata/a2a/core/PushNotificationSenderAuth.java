@@ -31,7 +31,7 @@ import java.util.UUID;
 import java.util.concurrent.Future;
 
 /**
- * 
+ *
  */
 @Getter
 @Slf4j
@@ -140,7 +140,9 @@ public class PushNotificationSenderAuth extends PushNotificationAuth {
 
     private static CloseableHttpAsyncClient initHttpClient() {
         RequestConfig requestConfig = RequestConfig.custom()
-//                .setSocketTimeout(30000).setConnectTimeout(30000).setConnectionRequestTimeout(5000)
+                .setConnectTimeout(600000, java.util.concurrent.TimeUnit.MILLISECONDS)      // 10分钟连接超时
+                .setResponseTimeout(600000, java.util.concurrent.TimeUnit.MILLISECONDS)     // 10分钟响应超时
+                .setConnectionRequestTimeout(600000, java.util.concurrent.TimeUnit.MILLISECONDS) // 10分钟连接请求超时
                 .build();
         HttpAsyncClientBuilder builder = HttpAsyncClients.custom().setDefaultRequestConfig(requestConfig);
 
