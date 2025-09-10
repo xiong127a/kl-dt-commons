@@ -141,7 +141,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
 
                     map = new HashMap<>();
                     map.put("entityCode", entityCode);
-                    map.put("agentCard", agentCardObj);
+                    map.put("agentCard", DigitalTwin.objectMapper);
                     list.add(map);
                 }
             }

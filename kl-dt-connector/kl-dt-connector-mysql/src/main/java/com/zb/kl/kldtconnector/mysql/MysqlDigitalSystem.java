@@ -9,6 +9,8 @@ import com.zb.kl.kldtskeleton.digital_system.checker.MysqlDigitalSystemChecker;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.digital_system.digital_system.database.DatabaseDigitalSystemConnParam;
 import com.zb.kl.kldtskeleton.digital_system.digital_system.database.DatabaseServer;
+import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
+import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
@@ -23,12 +25,14 @@ import java.util.Map;
  * @since 2024-05-20
  */
 
-@KLConfigurationTable(code = "authentication", name = "authentication", description = "认证信息", items = {
-        @KLFieldDefinition(code = "host", name = "IP主机名", dataType = "STRING", ordinal = 0),
-        @KLFieldDefinition(code = "port", name = "端口", dataType = "STRING", ordinal = 1),
-        @KLFieldDefinition(code = "user", name = "用户名", dataType = "STRING", ordinal = 2),
-        @KLFieldDefinition(code = "password", name = "密码", dataType = "STRING", ordinal = 3),
-        @KLFieldDefinition(code = "database", name = "数据库名", dataType = "STRING", ordinal = 4),
+@KLConfigurationTables(definitions = {
+        @KLConfigurationTable(code = "authentication", name = "authentication", description = "认证信息", items = {
+                @KLFieldDefinition(code = "host", name = "IP主机名", dataType = "STRING", ordinal = 0),
+                @KLFieldDefinition(code = "port", name = "端口", dataType = "STRING", ordinal = 1),
+                @KLFieldDefinition(code = "user", name = "用户名", dataType = "STRING", ordinal = 2),
+                @KLFieldDefinition(code = "password", name = "密码", dataType = "STRING", ordinal = 3),
+                @KLFieldDefinition(code = "database", name = "数据库名", dataType = "STRING", ordinal = 4),
+        })
 })
 @Slf4j
 @KLDigitalSystem(code = "MYSQL")
@@ -155,6 +159,13 @@ public class MysqlDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnP
 
     @Override
     public void init() {
+        String twinCode = ThreadLocalUtil.getTwinCode();
+        DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
+        if (!(digitalTwin instanceof DigitalSystem<?, ?>)) {
+            // 如果不是通过数字系统实体调用时，不需要这种方式初始化
+            log.warn("不是数字系统实体调用服务，不需要通过这种方式初始化");
+            return;
+        }
         if (noUpdateDigitalSystem()) {
             return;
         }

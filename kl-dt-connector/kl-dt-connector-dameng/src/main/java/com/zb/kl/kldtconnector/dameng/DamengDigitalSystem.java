@@ -7,6 +7,8 @@ import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.digital_system.digital_system.database.DatabaseDigitalSystemConnParam;
 import com.zb.kl.kldtskeleton.digital_system.digital_system.database.DatabaseServer;
+import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
+import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
@@ -18,17 +20,19 @@ import java.util.List;
  * @date: 2024/5/29 15:05
  * @description: dameng digital system
  */
-@KLConfigurationTable(code = "authentication", name = "authentication", description = "认证信息", items = {
-        @KLFieldDefinition(code = "host", name = "IP主机名", dataType = "STRING", ordinal = 0),
-        @KLFieldDefinition(code = "port", name = "端口", dataType = "STRING", ordinal = 1),
-        @KLFieldDefinition(code = "user", name = "用户名", dataType = "STRING", ordinal = 2),
-        @KLFieldDefinition(code = "password", name = "密码", dataType = "STRING", ordinal = 3),
-        @KLFieldDefinition(code = "database", name = "数据库名", dataType = "STRING", ordinal = 4),
+
+@KLConfigurationTables(definitions = {
+        @KLConfigurationTable(code = "database", name = "database", description = "数据库信息", items = {
+                @KLFieldDefinition(code = "host", name = "IP主机名", dataType = "STRING", ordinal = 0),
+                @KLFieldDefinition(code = "port", name = "端口", dataType = "STRING", ordinal = 1),
+                @KLFieldDefinition(code = "user", name = "用户名", dataType = "STRING", ordinal = 2),
+                @KLFieldDefinition(code = "password", name = "密码", dataType = "STRING", ordinal = 3),
+                @KLFieldDefinition(code = "database", name = "数据库名", dataType = "STRING", ordinal = 4)})
 })
 @KLDigitalSystem(code = "DAMENG")
 @KLDigitalTwin(code = "DAMENG", name = "达梦数字系统", description = "达梦数字系统")
 @Slf4j
-public class DamengDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnParam,DatabaseServer> {
+public class DamengDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnParam, DatabaseServer> {
 
     @Override
     public void init(DatabaseDigitalSystemConnParam connParam) {
@@ -157,6 +161,14 @@ public class DamengDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConn
 
     @Override
     public void init() {
+        // 非数字系统实体调用
+        String twinCode = ThreadLocalUtil.getTwinCode();
+        DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
+        if (!(digitalTwin instanceof DigitalSystem<?, ?>)) {
+            // 如果不是通过数字系统实体调用时，不需要这种方式初始化
+            log.warn("不是数字系统实体调用服务，不需要通过这种方式初始化");
+            return;
+        }
         if (noUpdateDigitalSystem()) {
             return;
         }

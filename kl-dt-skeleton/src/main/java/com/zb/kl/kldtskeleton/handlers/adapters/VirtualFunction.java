@@ -7,6 +7,7 @@ import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
+import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.handlers.DSLConverter;
 import com.zb.kl.kldtskeleton.handlers.ValueConverter;
@@ -155,7 +156,7 @@ public final class VirtualFunction implements Function {
 
             /*2. execute service*/
             Object serviceResult;
-            if (target instanceof DigitalTwin digitalTwin) {
+            if ((target instanceof DigitalTwin digitalTwin) && !(target instanceof DigitalSystem<?, ?>)) {
 
                 // 支持在js服务中调用不同领域下其他实体服务（两个实体间没有关联关系）
                 if (null == relationCode && null != abilityCode && null != entityCode) {
