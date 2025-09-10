@@ -91,6 +91,10 @@ public class Constant {
 
     //引擎异步向网关发送数据时,使用事件
     public static final String GATEWAY_CALLBACK_EVENT = "gatewayCallBack";
+    public static final String KNOWLEDGEBASE_ITEM_CREATE_EVENT = "EVENT_knowledgeBase_item_create_event";
+    public static final String KNOWLEDGEBASE_GAIN_COMPLETED_EVENT = "EVENT_knowledgeBase_gain_completed_event";
+    public static final String KNOWLEDGEBASE_ITEM_DELETE_EVENT = "EVENT_knowledgeBase_item_delete_event";
+    public static final String KNOWLEDGEBASE_ITEM_UPDATE_EVENT = "EVENT_knowledgeBase_item_update_event";
 
     private Constant() {
         throw new IllegalStateException("Utility class");
