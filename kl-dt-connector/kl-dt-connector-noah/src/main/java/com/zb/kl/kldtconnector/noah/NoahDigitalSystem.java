@@ -34,10 +34,12 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
  * @description: noah digital system instance
  */
 
-@KLConfigurationTable(code = "authentication", name = "authentication", description = "认证信息", items = {
-        @KLFieldDefinition(code = "url", name = "NOAH服务器地址", dataType = "STRING", ordinal = 0),
-        @KLFieldDefinition(code = "systemKey", name = "NOAH连接认证key", dataType = "STRING", ordinal = 1),
-        @KLFieldDefinition(code = "kafkaUrl", name = "kafka地址", dataType = "STRING", ordinal = 2),
+@KLConfigurationTables(definitions = {
+        @KLConfigurationTable(code = "authentication", name = "authentication", description = "认证信息", items = {
+                @KLFieldDefinition(code = "url", name = "NOAH服务器地址", dataType = "STRING", ordinal = 0),
+                @KLFieldDefinition(code = "systemKey", name = "NOAH连接认证key", dataType = "STRING", ordinal = 1),
+                @KLFieldDefinition(code = "kafkaUrl", name = "kafka地址", dataType = "STRING", ordinal = 2),
+        })
 })
 @KLEventDefinitions(events = {
         @KLEventDefinition(

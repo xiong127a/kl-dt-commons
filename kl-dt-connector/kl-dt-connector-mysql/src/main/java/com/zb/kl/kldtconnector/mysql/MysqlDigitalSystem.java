@@ -23,12 +23,14 @@ import java.util.Map;
  * @since 2024-05-20
  */
 
-@KLConfigurationTable(code = "authentication", name = "authentication", description = "认证信息", items = {
-        @KLFieldDefinition(code = "host", name = "IP主机名", dataType = "STRING", ordinal = 0),
-        @KLFieldDefinition(code = "port", name = "端口", dataType = "STRING", ordinal = 1),
-        @KLFieldDefinition(code = "user", name = "用户名", dataType = "STRING", ordinal = 2),
-        @KLFieldDefinition(code = "password", name = "密码", dataType = "STRING", ordinal = 3),
-        @KLFieldDefinition(code = "database", name = "数据库名", dataType = "STRING", ordinal = 4),
+@KLConfigurationTables(definitions = {
+        @KLConfigurationTable(code = "authentication", name = "authentication", description = "认证信息", items = {
+                @KLFieldDefinition(code = "host", name = "IP主机名", dataType = "STRING", ordinal = 0),
+                @KLFieldDefinition(code = "port", name = "端口", dataType = "STRING", ordinal = 1),
+                @KLFieldDefinition(code = "user", name = "用户名", dataType = "STRING", ordinal = 2),
+                @KLFieldDefinition(code = "password", name = "密码", dataType = "STRING", ordinal = 3),
+                @KLFieldDefinition(code = "database", name = "数据库名", dataType = "STRING", ordinal = 4),
+        })
 })
 @Slf4j
 @KLDigitalSystem(code = "MYSQL")

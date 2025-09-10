@@ -3,8 +3,6 @@ package com.zb.kl.kldtskeleton.digital_system.definition;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.date.DateTime;
 import com.zb.kl.kldtcommons.common.exceptions.CommonException;
-import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
-import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
 import com.zb.kl.kldtcommons.enums.DbType;
 import com.zb.kl.kldtmetadata.metadata.BaseModelDefinition;
@@ -262,7 +260,8 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam, E> extends
 
         if (twinEntityConfig == null) {
             log.warn("无法获取孪生体实体[{}]配置信息。", entityCode);
-            throw StatusCodeException.error(StatusCode.E_LACK_PARAMS, "无法获取孪生体实体[" + entityCode + "]配置信息。");
+            // 说明不是通过数字系统实体方式调用，它的更新是通过监听缓存中数字系统定义改变达成的，直接返回
+            return true;
         }
 
         String configInfo = twinEntityConfig.getConfigInfo();

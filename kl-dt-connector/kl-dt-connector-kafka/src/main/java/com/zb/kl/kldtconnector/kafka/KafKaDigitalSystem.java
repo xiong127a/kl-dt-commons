@@ -32,10 +32,12 @@ import java.util.concurrent.Executors;
  * @description: kafka digital system
  */
 
-@KLConfigurationTable(code = "authentication", name = "authentication", description = "认证信息", items = {
-        @KLFieldDefinition(code = "kafkaUrl", name = "kafkaUrl", dataType = "STRING", ordinal = 0),
-        @KLFieldDefinition(code = "authType", name = "认证方式", dataType = "STRING", ordinal = 1),
-        @KLFieldDefinition(code = "topicName", name = "端口", dataType = "STRING", description = "如果不存在将自动创建", ordinal = 2)
+@KLConfigurationTables(definitions = {
+        @KLConfigurationTable(code = "authentication", name = "authentication", description = "认证信息", items = {
+                @KLFieldDefinition(code = "kafkaUrl", name = "kafkaUrl", dataType = "STRING", ordinal = 0),
+                @KLFieldDefinition(code = "authType", name = "认证方式", dataType = "STRING", ordinal = 1),
+                @KLFieldDefinition(code = "topicName", name = "端口", dataType = "STRING", description = "如果不存在将自动创建", ordinal = 2)
+        })
 })
 @KLEventDefinitions(events = {
         @KLEventDefinition(code = "EVENT_KafkaMessageReceivedEvent", name = "EVENT_KafkaMessageReceivedEvent",

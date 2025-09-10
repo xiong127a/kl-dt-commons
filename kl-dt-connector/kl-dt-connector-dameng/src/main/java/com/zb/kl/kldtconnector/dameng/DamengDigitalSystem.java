@@ -18,17 +18,19 @@ import java.util.List;
  * @date: 2024/5/29 15:05
  * @description: dameng digital system
  */
-@KLConfigurationTable(code = "authentication", name = "authentication", description = "认证信息", items = {
-        @KLFieldDefinition(code = "host", name = "IP主机名", dataType = "STRING", ordinal = 0),
-        @KLFieldDefinition(code = "port", name = "端口", dataType = "STRING", ordinal = 1),
-        @KLFieldDefinition(code = "user", name = "用户名", dataType = "STRING", ordinal = 2),
-        @KLFieldDefinition(code = "password", name = "密码", dataType = "STRING", ordinal = 3),
-        @KLFieldDefinition(code = "database", name = "数据库名", dataType = "STRING", ordinal = 4),
+
+@KLConfigurationTables(definitions = {
+        @KLConfigurationTable(code = "database", name = "database", description = "数据库信息", items = {
+                @KLFieldDefinition(code = "host", name = "IP主机名", dataType = "STRING", ordinal = 0),
+                @KLFieldDefinition(code = "port", name = "端口", dataType = "STRING", ordinal = 1),
+                @KLFieldDefinition(code = "user", name = "用户名", dataType = "STRING", ordinal = 2),
+                @KLFieldDefinition(code = "password", name = "密码", dataType = "STRING", ordinal = 3),
+                @KLFieldDefinition(code = "database", name = "数据库名", dataType = "STRING", ordinal = 4)})
 })
 @KLDigitalSystem(code = "DAMENG")
 @KLDigitalTwin(code = "DAMENG", name = "达梦数字系统", description = "达梦数字系统")
 @Slf4j
-public class DamengDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnParam,DatabaseServer> {
+public class DamengDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnParam, DatabaseServer> {
 
     @Override
     public void init(DatabaseDigitalSystemConnParam connParam) {
