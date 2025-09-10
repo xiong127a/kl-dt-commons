@@ -1,5 +1,6 @@
 package com.zb.kl.kldtskeleton.skeleton.agent;
 
+import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
@@ -30,13 +31,14 @@ import org.jetbrains.annotations.NotNull;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import reactor.core.publisher.Flux;
-import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * @date 2025/9/3 10:13
@@ -59,17 +61,17 @@ public class CollaborativePlanningAgent extends ToolAgent {
 
     final String PLAN_PROMPT = """
             #角色定义
-            你是协同规划智能体，负责解决用户的问题。你的工作包括：
-            1、	接收来自用户的指令。
-            2、	根据任务需求，并根据已知的可调用智能体及其能力分配任务。任务规划应分步骤、明确每个步骤的任务内容、负责的智能体以及输入、输出参数，具体格式参考<skill></skill>标签里面的内容。
-            3、	向各智能体下达任务指令，并收集他们的反馈。
-            4、	汇总所有结果，形成最终报告给用户。
-                        
-            输出格式请按照<result><\\/result>标签中输出格式来输出。
-                        
-            <skill>%s</skill>
-            <result>[{"step":"数据收集与研究","agentEntityCode":"ENTITY_Space_Based","param":"数据收集与研究"},{"step":"数据整理与分析","agentEntityCode":"ENTITY_Vacuous_Basis","param":"数据整理与分析"},{"step":"网页开发与设计","agentEntityCode":"ENTITY_Sea_Based","param":"网页开发与设计"},{"step":"网页部署与测试","agentEntityCode":"ENTITY_Planning","param":"网页部署与测试"},{"step":"微信公众号发布准备","agentEntityCode":"ENTITY_Planning","param":"微信公众号发布准备"},{"step":"结果交付","agentEntityCode":"ENTITY_Planning","param":"结果交付"}]<\\/result>
-            """;
+              你是协同规划智能体，你的工作包括：
+              1、接收来自用户的指令。
+              2、根据<skill></skill>标签中不同子智能体具有的能力（description字段描述），将任务拆分成各个子任务，并交由子智能体执行。任务规划应分步骤、明确每个步骤的任务内容、负责执行具体任务的子智能体、输入、输出参数。
+              3、向各智能体下达任务指令，并收集他们的反馈。
+              4、汇总所有结果，形成最终报告给用户。
+                         \s
+              输出格式请按照<result><\\/result>标签中输出格式来输出。
+                         \s
+              <skill>%s</skill>
+                  <result>[{"step":"数据收集与研究","agentEntityCode":"ENTITY_Space_Based","param":"数据收集与研究"},{"step":"数据整理与分析","agentEntityCode":"ENTITY_Vacuous_Basis","param":"数据整理与分析"},{"step":"网页开发与设计","agentEntityCode":"ENTITY_Sea_Based","param":"网页开发与设计"},{"step":"网页部署与测试","agentEntityCode":"ENTITY_Planning","param":"网页部署与测试"},{"step":"微信公众号发布准备","agentEntityCode":"ENTITY_Planning","param":"微信公众号发布准备"},{"step":"结果交付","agentEntityCode":"ENTITY_Planning","param":"结果交付"}]<\\/result>
+                  """;
 
     final String SUMMARY_PROMPT = """
             #角色定义
@@ -132,16 +134,17 @@ public class CollaborativePlanningAgent extends ToolAgent {
 
                 try (DigitalEntityReserver ignore = new DigitalEntityReserver(localStoreInfo)) {
                     // 获取a2a协议代理子智能体的agentCard信息
-                    Object agentCardObj = a2AProtocolProxy.executeService("agentCard", null);
+                    DataSet agentCardDataSet = (DataSet) a2AProtocolProxy.executeService("agentCard", null);
                     String entityCode = ThreadLocalUtil.getEntityCode();
-                    if (null == agentCardObj) {
+                    KVCollection firstRow;
+                    if (agentCardDataSet.isEmpty() || (firstRow = agentCardDataSet.getFirstRow()).isEmpty()) {
                         log.error("获取[{}]智能体的agentCard信息失败", entityCode);
                         continue;
                     }
 
                     map = new HashMap<>();
-                    map.put("entityCode", entityCode);
-                    map.put("agentCard", DigitalTwin.objectMapper);
+                    map.put("agentEntityCode", entityCode);
+                    map.put("agentCard", firstRow.getStringValue("result"));
                     list.add(map);
                 }
             }
@@ -173,59 +176,91 @@ public class CollaborativePlanningAgent extends ToolAgent {
             if (llmDigitalSystem == null) {
                 return interruptExecutionReturn(eventSink, String.format("数据源实例[id=%s]不存在，请检查数据源实例初始化逻辑", llmCode));
             }
-            String content = getContent(String.format(PLAN_PROMPT, list), llmDigitalSystem);
-            String resultLabel = content.substring(content.indexOf("<result>") + 8, content.indexOf("<\\/result>"));
-            List<Map<String, Object>> resultList = ICallToolAbleAgent.objectMapper.readValue(resultLabel, new TypeReference<>() {
+
+            List<Message> requestLlmMessages = new ArrayList<>();
+            requestLlmMessages.add(new Message().setRole("system").setContent(String.format(PLAN_PROMPT, list)));
+            requestLlmMessages.add(new Message().setRole("user").setContent(task));
+
+            LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo();
+            executorService.execute(() -> {
+                try {
+                    eventSink.tryEmitNext("协同规划智能体开始执行任务\\n");
+                    ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
+                    String content = getContent(JSON.toJSONString(requestLlmMessages), llmDigitalSystem);
+                    String resultLabel = content.substring(content.indexOf("<result>") + 8, content.length() - 9);
+                    List<Map<String, Object>> resultList = ICallToolAbleAgent.objectMapper.readValue(resultLabel, new TypeReference<>() {
+                    });
+
+                    StringBuilder planResult = new StringBuilder("我将按照下列计划进行工作：\\n");
+                    eventSink.tryEmitNext("我将按照下列计划进行工作：\\n");
+                    for (Map<String, Object> resultMap : resultList) {
+                        String step = resultMap.get("step") + "\\n";
+                        eventSink.tryEmitNext(step);
+                        planResult.append(step);
+                    }
+                    planResult.append("在我的工作过程中，你可以随时打断我，告诉我新的信息或者调整计划。\\n");
+                    eventSink.tryEmitNext("在我的工作过程中，你可以随时打断我，告诉我新的信息或者调整计划。\\n");
+                    qaSingle.addMessage(new Message().setRole("assistant").setContent(planResult.toString()));
+
+                    // 调用子智能体的服务
+                    String subMessage;
+                    for (Map<String, Object> resultMap : resultList) {
+                        subMessage = "";
+                        String step = resultMap.get("step") + "\\n";
+                        eventSink.tryEmitNext(step);
+                        subMessage += step;
+
+                        Object agentEntityCode = resultMap.get("agentEntityCode");
+
+                        try (DigitalEntityReserver ignore = new DigitalEntityReserver(LocalStoreInfo.builder()
+                                .twinCode("A2AProtocolProxy")
+                                .entityCode(agentEntityCode.toString())
+                                .serviceCode("executeTask")
+                                .build())) {
+                            KVCollection kvCollection = new KVCollection();
+                            kvCollection.put("task", new BasicString(String.valueOf(resultMap.get("param"))));
+                            kvCollection.put("userId", new BasicString(userId));
+                            kvCollection.put("sessionId", new BasicString(sessionId));
+
+                            Flux<String> subAgentFlux = (Flux<String>) a2AProtocolProxy.executeService("executeTask", kvCollection);
+
+                            StringBuilder subResult = new StringBuilder();
+                            // 子智能体产物
+                            subAgentFlux.subscribe(new Consumer<String>() {
+                                @Override
+                                public void accept(String s) {
+                                    eventSink.tryEmitNext(s);
+                                    subResult.append(s);
+                                }
+                            });
+
+                            subAgentFlux.blockLast(Duration.ofSeconds(600));
+
+                            qaSingle.addMessage(new Message().setRole("assistant").setContent(subMessage));
+                            qaSingle.addMessage(new Message().setRole("assistant").setContent(subResult.toString()));
+                        }
+                    }
+                    eventSink.tryEmitNext("协同规划智能体处理完毕。");
+                    eventSink.tryEmitComplete();
+                    setAgentState(AgentState.IDLE);
+
+                    // 做最后总结
+                    // String content = getContent(String.format(prompt, list), llmDigitalSystem);
+
+                } catch (Exception e) {
+                    log.error("执行异常", e);
+                    eventSink.tryEmitNext("执行异常：" + e.getMessage());
+                    eventSink.tryEmitComplete();
+                    setAgentState(AgentState.IDLE);
+                }finally {
+                    ThreadLocalUtil.clear();
+                }
             });
 
-            StringBuilder planResult = new StringBuilder("我将按照下列计划进行工作：\\n");
-            eventSink.tryEmitNext("我将按照下列计划进行工作：\\n");
-            for (Map<String, Object> resultMap : resultList) {
-                String step = resultMap.get("step") + "\\n";
-                eventSink.tryEmitNext(step);
-                planResult.append(step);
-            }
-            planResult.append("在我的工作过程中，你可以随时打断我，告诉我新的信息或者调整计划。\\n");
-            eventSink.tryEmitNext("在我的工作过程中，你可以随时打断我，告诉我新的信息或者调整计划。\\n");
-            qaSingle.addMessage(new Message().setRole("assistant").setContent(planResult.toString()));
 
-            // 调用子智能体的服务
-            String subMessage;
-            for (Map<String, Object> resultMap : resultList) {
-                subMessage = "";
-                String step = resultMap.get("step") + "\\n";
-                eventSink.tryEmitNext(step);
-                subMessage += step;
-
-                Object agentEntityCode = resultMap.get("agentEntityCode");
-
-                try (DigitalEntityReserver ignore = new DigitalEntityReserver(LocalStoreInfo.builder()
-                        .twinCode("A2AProtocolProxy")
-                        .entityCode(agentEntityCode.toString())
-                        .serviceCode("executeTaskBlock")
-                        .build())) {
-                    KVCollection kvCollection = new KVCollection();
-                    kvCollection.put("task", new BasicString(String.valueOf(resultMap.get("param"))));
-                    kvCollection.put("userId", new BasicString(userId));
-                    kvCollection.put("sessionId", new BasicString(sessionId));
-
-                    Mono<String> subAgentResultObj = (Mono<String>) a2AProtocolProxy.executeService("executeTaskBlock", kvCollection);
-                    // 子智能体产物
-                    if (subAgentResultObj != null) {
-                        eventSink.tryEmitNext(subAgentResultObj.block());
-                        subMessage += subAgentResultObj.block();
-                    }
-
-                }
-                qaSingle.addMessage(new Message().setRole("assistant").setContent(subMessage));
-            }
-
-            // 做最后总结
-//            String content = getContent(String.format(prompt, list), llmDigitalSystem);
-
-
+            return eventSink.asFlux();
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            return interruptExecutionReturn(eventSink, e.getMessage());
         }
 
         // 获取相关智能体的agentCard信息，将当前任务、相关智能体agentCard信息、相关智能体code发送给大模型，让大模型根据每个智能体的技能去拆分任务
@@ -233,7 +268,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
         // 按照步骤分智能体去执行，【获取每步执行结果，将当前步骤任务及执行结果给大模型，让其判断是否执行成功，是否需要重新执行】
 
         // 分步骤执行及结果输出，最终结果返回
-        return super.executeTask(task, userId, sessionId, withPlan, historicalQuantity);
+
     }
 
     @NotNull
@@ -276,6 +311,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
             log.error("大模型返回结果为空");
             throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "大模型返回结果为空");
         }
+        log.info("大模型返回结果{}", content);
         return content;
     }
 

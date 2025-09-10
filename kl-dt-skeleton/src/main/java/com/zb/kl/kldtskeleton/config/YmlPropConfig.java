@@ -34,6 +34,6 @@ public class YmlPropConfig {
     @Value("${ignite.edge.knnDist:0.5}")
     private Double knnDist;
 
-    @Value("${a2aProtocolProxyEntities:}")
+    @Value("${agent.a2aProtocolProxyEntities:}")
     private List<String> a2aProtocolProxyEntities;
 }
