@@ -241,7 +241,7 @@ public class KnowledgeBase extends OrganizationModel {
 //                String tikaString="";
         DataSet dataSet = textSegmentationModel(tikaString, chunkType, MAX_CHUNK_SIZE, GENERAL_IDENTIFIER, OVERLAP_SIZE, ParentMode, P_MAX, C_MAX, PARENT_IDENTIFIER, CHILD_IDENTIFIER, P_OVERLAP_SIZE);//3.对解析后的文本分块
         //对分块结果进行向量化
-        DataSet dataSet1 = embeddingModel(dataSet, HighQualityEmbedding);
+        DataSet dataSet1 = embeddingModel(dataSet, HighQualityEmbedding, indexSet.getString("entityCode"));
         saveChunk(dataSet1, "chunkVector");
         //解析分块向量化后入库
 
@@ -291,7 +291,7 @@ public class KnowledgeBase extends OrganizationModel {
         String reRankModel = retrievalSet.getString("reRankModel");
         DataSet dataSet = textSegmentationModel(text, chunkType, MAX_CHUNK_SIZE, GENERAL_IDENTIFIER, OVERLAP_SIZE, ParentMode, P_MAX, C_MAX, PARENT_IDENTIFIER, CHILD_IDENTIFIER, P_OVERLAP_SIZE);//3.对解析后的文本分块
         //对分块结果进行向量化
-        DataSet dataSet1 = embeddingModel(dataSet, highQualityEmbedding);
+        DataSet dataSet1 = embeddingModel(dataSet, highQualityEmbedding, indexSet.getString("entityCode"));
         saveChunk(dataSet1, "chunkVector");
     }
 
@@ -301,7 +301,7 @@ public class KnowledgeBase extends OrganizationModel {
     public String extractContentFromRawData(
             @KLServiceParameter(code = "file", name = "文档原始内容", description = "文档原始内容", dataType = "BYTE_ARRAY") byte[] file) throws Exception {
         ExtractModel extractModel = new ExtractModel();
-        String resultText = extractModel.extract(file);
+        String resultText = extractModel.extract(file, null);
         //解析完后 在这里将解析结果、路径等 存到 KnowledgeFullTextItem 知识全文条目吗？todo
         return resultText;
     }
@@ -342,13 +342,13 @@ public class KnowledgeBase extends OrganizationModel {
             @KLServiceParameter(code = "CHILD_IDENTIFIER", name = "子块标识符", dataType = "STRING", extraInfos = {"isRequired:false"}) String CHILD_IDENTIFIER,
             @KLServiceParameter(code = "P_OVERLAP_SIZE", name = "P_OVERLAP_SIZE", dataType = "INT", extraInfos = {"isRequired:false"}) Integer P_OVERLAP_SIZE
     ) throws Exception {
-        TextChuncks textChuncks = new TextChuncks();
-        DataSet dataSet = textChuncks.chooseMode(text, chunkType, ParentMode, MAX_CHUNK_SIZE, GENERAL_IDENTIFIER,
-                OVERLAP_SIZE, C_MAX, P_MAX, PARENT_IDENTIFIER, CHILD_IDENTIFIER, P_OVERLAP_SIZE);//generalChunk
-//                DataSet dataSet1 = embeddingModel(dataSet,"TextVectorizer");
-        saveChunk(dataSet, "chunkVector");
+//        TextChuncks textChuncks = new TextChuncks();
+//        DataSet dataSet = textChuncks.chooseMode(text, chunkType, ParentMode, MAX_CHUNK_SIZE, GENERAL_IDENTIFIER,
+//                OVERLAP_SIZE, C_MAX, P_MAX, PARENT_IDENTIFIER, CHILD_IDENTIFIER, P_OVERLAP_SIZE);//generalChunk
+////                DataSet dataSet1 = embeddingModel(dataSet,"TextVectorizer");
+//        saveChunk(dataSet, "chunkVector");
         //分块完后，如果是父子模式分块，直接在这里将解析结果、路径等 存到 KnowledgeSectionItem 知识分段条目吗
-        return dataSet;
+        return null;
     }
 
     //4.向量索引//按照分块结果，依照索引配置，将索引文本块转换成向量【可重写】  直接调用向量化模型
