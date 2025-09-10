@@ -234,7 +234,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
                                 }
                             });
 
-                            subAgentFlux.blockLast(Duration.ofSeconds(600));
+                            subAgentFlux.blockLast(Duration.ofMinutes(5));
 
                             qaSingle.addMessage(new Message().setRole("assistant").setContent(subMessage));
                             qaSingle.addMessage(new Message().setRole("assistant").setContent(subResult.toString()));
