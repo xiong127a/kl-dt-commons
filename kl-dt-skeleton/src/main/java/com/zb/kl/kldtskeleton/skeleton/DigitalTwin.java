@@ -176,9 +176,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     @Setter
     @Getter
     private Integer status;
-
-    private static final String ADD_TWIN_ENTITY_SERVICE = "addTwinEntity";
-    private static final List<String> ENTITY_RELATED_SERVICE = List.of("setRelationEntityCode", "getRelationEntityCode");
     private static final String SET_ASPECT_PROP_VALUES_DESC = """
             Aspect property values in JSON format:
             {

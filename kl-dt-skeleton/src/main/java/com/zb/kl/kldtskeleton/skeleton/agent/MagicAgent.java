@@ -71,7 +71,7 @@ public class MagicAgent extends ToolAgent implements IMagicDeskServiceProvider {
      * @return
      */
     @Override
-    public AgentCard agentCard() {
+    public String agentCard() {
         AgentCapabilities capabilities = new AgentCapabilities();
         AgentSkill skill = AgentSkill.builder()
                 .id(NAME)
@@ -89,7 +89,11 @@ public class MagicAgent extends ToolAgent implements IMagicDeskServiceProvider {
         agentCard.setVersion("1.0.0");
         agentCard.setCapabilities(capabilities);
         agentCard.setSkills(Collections.singletonList(skill));
-        return agentCard;
+        try {
+            return DigitalTwin.objectMapper.writeValueAsString(agentCard);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     /**

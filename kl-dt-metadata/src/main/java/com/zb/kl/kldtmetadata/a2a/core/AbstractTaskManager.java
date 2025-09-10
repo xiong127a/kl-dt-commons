@@ -122,8 +122,9 @@ public abstract class AbstractTaskManager implements TaskManager {
             if (task == null) {
                 return new CancelTaskResponse(request.getId(), new TaskNotFoundError());
             }
-            agentInvoker.cancelTask(request);
-            return new CancelTaskResponse(request.getId(), new Task());
+            Boolean cancelTask = agentInvoker.cancelTask(request);
+            TaskState taskState = cancelTask ? TaskState.CANCELED : TaskState.FAILED;
+            return new CancelTaskResponse(request.getId(), new Task().setStatus(new TaskStatus(taskState)));
         });
     }
 
@@ -175,7 +176,7 @@ public abstract class AbstractTaskManager implements TaskManager {
         return Mono.empty();
     }
 
-    protected JsonRpcResponse<Object> validRequest(JsonRpcRequest<TaskSendParams> request) {
+    public JsonRpcResponse<Object> validRequest(JsonRpcRequest<TaskSendParams> request) {
         TaskSendParams ps = request.getParams();
         if (!Util.areModalitiesCompatible(ps.getAcceptedOutputModes(), agentInvoker.acceptOutputModes())) {
             log.warn("Unsupported output mode. Received: {}, Support: {}",
@@ -221,7 +222,7 @@ public abstract class AbstractTaskManager implements TaskManager {
         }
     }
 
-    protected boolean verifyPushNotificationInfo(PushNotificationConfig info) {
+    public boolean verifyPushNotificationInfo(PushNotificationConfig info) {
         return PushNotificationSenderAuth.verifyPushNotificationUrl(info.getUrl());
     }
 
