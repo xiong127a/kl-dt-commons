@@ -4,6 +4,8 @@ import lombok.Data;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 
+import java.util.List;
+
 /**
  * @date 2024/10/23 17:53
  * @author chenghuikang
@@ -31,4 +33,7 @@ public class YmlPropConfig {
 
     @Value("${ignite.edge.knnDist:0.5}")
     private Double knnDist;
+
+    @Value("${a2aProtocolProxyEntities:}")
+    private List<String> a2aProtocolProxyEntities;
 }

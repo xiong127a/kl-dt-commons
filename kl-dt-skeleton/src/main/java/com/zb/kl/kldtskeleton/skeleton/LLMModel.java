@@ -63,7 +63,7 @@ public class LLMModel extends AspectModel {
      * @param digitalSystemID
      * @return
      */
-    public DigitalSystem<?> getDigitalSystem(String digitalSystemID) {
+    public DigitalSystem<?, ?> getDigitalSystem(String digitalSystemID) {
         return DigitalSystemManager.getInstance().getEntity(digitalSystemID);
     }
 
@@ -73,7 +73,7 @@ public class LLMModel extends AspectModel {
      * @return
      */
     public ILLMService getLlmService(String digitalSystemID) {
-        DigitalSystem<?> digitalSystem = getDigitalSystem(digitalSystemID);
+        DigitalSystem<?, ?> digitalSystem = getDigitalSystem(digitalSystemID);
         if(digitalSystem == null){
             log.error("VLLMModel Unknown digital system, digitalSystemId:" + digitalSystemID);
             return null;

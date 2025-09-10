@@ -29,7 +29,8 @@ public class ParamsVerifyUtil {
             "getPropertiesValueHis", "getAspectValues", "getAllValues", "dataQueryList", "addDataTable", "dataTableDelete", "fireEvent",
             "getMcpConfig", "executeTaskBlock", "listTools", "executeTool", "executeTask", "checkToolExistsByEntityCodeAndToolName",
             "saveMagicAgentUserTool", "findToolsPageByEntiyCodeAndUserId", "sendMessage", "chatNoStream", "chatNoStreamOrigin", "chatStream",
-            "select", "selectPage", "selectBySql", "selectPageBySql", "pageServiceRecords", "listFlightPlanPage","destroyDatasource");
+            "select", "selectPage", "selectBySql", "selectPageBySql", "pageServiceRecords", "listFlightPlanPage", "destroyDatasource",
+            "agentCard");
 
 
     public static Response<?> verifyTwinCode(Object abilityObj, Object entityCodeObj, String twinCode, IgniteCacheAble igniteCacheAble) {

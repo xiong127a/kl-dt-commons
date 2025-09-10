@@ -42,8 +42,8 @@ import java.util.concurrent.TimeoutException;
 public class TextExtract extends AIAgent {
     @KLServiceDefinition(code = "extractEntitiesAndRelations", name = "提取实体和关系", description = "从文本中提取实体和关系")
     @KLServiceResult(code = "result", name = "执行结果", description = "向量结果", dataType = "NOTHING")
-    public void extractEntitiesAndRelations(@KLServiceParameter(code = "text", name = "文本数组", description = "文本字符串数组", dataType = "STRING_ARRAY", extraInfos = {"isRequired:true"}) List<String> texts){
-        if(texts == null || texts.isEmpty()){
+    public void extractEntitiesAndRelations(@KLServiceParameter(code = "text", name = "文本数组", description = "文本字符串数组", dataType = "STRING_ARRAY", extraInfos = {"isRequired:true"}) List<String> texts) {
+        if (texts == null || texts.isEmpty()) {
             throw new StatusCodeException(StatusCode.E_INVALID_PARAM, "text is null");
         }
         LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
@@ -64,8 +64,8 @@ public class TextExtract extends AIAgent {
 
         String llmCode = settingInfo.getJSONArray("datasource").getJSONObject(0).getString("vllmDatasource");
 
-        DigitalSystem<?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
-        if(llmDigitalSystem == null){
+        DigitalSystem<?, ?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
+        if (llmDigitalSystem == null) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("数据源实例[id=%s]不存在，请检查数据源实例初始化逻辑", llmCode));
         }
 
@@ -96,7 +96,7 @@ public class TextExtract extends AIAgent {
         }
     }
 
-    public String processSingleText(String text, String systemPrompt, DigitalSystem<?> llmDigitalSystem){
+    public String processSingleText(String text, String systemPrompt, DigitalSystem<?, ?> llmDigitalSystem) {
         List<Message> requestLlmMessages = new ArrayList<>();
         requestLlmMessages.add(new Message().setRole("system").setContent(systemPrompt));
         requestLlmMessages.add(new Message().setRole("user").setContent(text));

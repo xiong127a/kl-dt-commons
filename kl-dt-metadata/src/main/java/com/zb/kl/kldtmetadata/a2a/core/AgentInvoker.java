@@ -60,7 +60,7 @@ public interface AgentInvoker {
      */
     Flux<StreamData> invokeStream(SendTaskStreamingRequest request, String abilityCode, String entityCode, String userId);
 
-    void cancelTask(CancelTaskRequest cancelTaskRequest);
+    Boolean cancelTask(CancelTaskRequest cancelTaskRequest);
 
     default String extractUserQuery(TaskSendParams ps) {
         List<Part> parts = ps.getMessage().getParts();
