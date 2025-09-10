@@ -30,40 +30,12 @@ import java.util.regex.Pattern;
  * @author wangyuzhu
  * @since 2025-08-26
  */
-@Slf4j
-@KLDigitalTwin(code = "TextChuncks", name = "文本分块", description = "对文件内容进行分块")//,disable = true)
-@Accessors(chain = true)
-@FieldDefaults(level = AccessLevel.PRIVATE)
-@KLConfigurationTables(definitions = {
-        @KLConfigurationTable(code = "chunkset", name = "chunk配置", description = "chunk大小设置", order = 1002, items = {
-                @KLFieldDefinition(code = "MAX_CHUNK_SIZE", name = "通用模式分块最大长度", dataType = "INT", description = "通用模式分块最大长度", ordinal = 1, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "MIN_CHUNK_SIZE", name = "通用模式分块最小长度", dataType = "INT", description = "通用模式分块最小长度", ordinal = 2, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "P_MAX", name = "父块最大长度", dataType = "INT", description = "父子模式分块父块最大长度", ordinal = 2, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "GENERAL_IDENTIFIER", name = "通用分块标识符", dataType = "STRING", description = "通用分块标识符", ordinal = 3, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "P_MIN", name = "父块最小长度", dataType = "INT", description = "父子模式分块父块最小长度", ordinal = 4, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "OVERLAP_SIZE", name = "OVERLAP_SIZE", dataType = "INT", description = "通用模式分块重叠大小", ordinal = 5, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "C_MAX", name = "子块最大长度", dataType = "INT", description = "父子模式分块子块最大长度", ordinal = 6, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "C_MIN", name = "子块最小长度", dataType = "INT", description = "父子模式分块子块最小长度", ordinal = 7, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "PARENT_IDENTIFIER", name = "父块标识符", dataType = "STRING", description = "父子模式分块父块标识符", ordinal = 3, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "CHILD_IDENTIFIER", name = "子块标识符", dataType = "STRING", description = "父子模式分块子块标识符", ordinal = 3, extraInfos = {"isRequired:true"}),
-//                @KLFieldDefinition(code = "COMPLIANCE_THRESHOLD", name = "父块比例阈值", dataType = "DOUBLE", description = "父子模式分块合规父块比例与之", ordinal = 8, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "P_OVERLAP_SIZE", name = "P_OVERLAP_SIZE", dataType = "INT", description = "父子模式分块父块重叠大小", ordinal = 9, extraInfos = {"isRequired:true"})
-        })
-})
-
-//public class TextChuncks extends DigitalTwin {
-public class TextChuncks extends ArithmeticModel{
-
-    @KLServiceDefinition(code = "generalchunks", name = "通用模式分块", description = "通用模式分块")
-    @KLServiceResult(code = "result", name = "执行结果", description = "文本内容", dataType = "json")
-    public DataSet generalchunks(
-            @KLServiceParameter(code = "String", name = "文本", description = "源数据解析后的文本", dataType = "String", extraInfos = {"isRequired:true"}) @RequestBody(required = true) String rawText,
-            @KLServiceParameter(code = "JSONObject", name = "文本", description = "源数据解析后的文本", dataType = "String", extraInfos = {"isRequired:true"}) @RequestBody(required = true) JSONObject chunkset) throws Exception {
-        log.info("开始执行文本提取");
-        int MAX_CHUNK_SIZE = chunkset.getInt("MAX_CHUNK_SIZE");
-        String GENERAL_IDENTIFIER = chunkset.getString("GENERAL_IDENTIFIER");
+public class TextChuncks {
+    public DataSet generalchunks( String rawText, int MAX_CHUNK_SIZE, String GENERAL_IDENTIFIER, int OVERLAP_SIZE) throws Exception {
+//        int MAX_CHUNK_SIZE = chunkset.getInt("MAX_CHUNK_SIZE");
+//        String GENERAL_IDENTIFIER = chunkset.getString("GENERAL_IDENTIFIER");
 //        int MIN_CHUNK_SIZE = chunkset.getInt("MIN_CHUNK_SIZE");
-        int OVERLAP_SIZE = chunkset.getInt("OVERLAP_SIZE");
+//        int OVERLAP_SIZE = chunkset.getInt("OVERLAP_SIZE");
         // 1. 分割符\n\s*\n|。|\r?\n切割
         DataSet chunks = splitParagraphs(rawText,GENERAL_IDENTIFIER);
         // 2. 小块合并
@@ -73,20 +45,14 @@ public class TextChuncks extends ArithmeticModel{
 
         return finalChunks;
     }
-
-    @KLServiceDefinition(code = "parentchildchunk", name = "父子模式分块", description = "父子模式分块")
-    @KLServiceResult(code = "result", name = "执行结果", description = "文本内容", dataType = "STRING")
-    public DataSet parentchildchunk(
-            @KLServiceParameter(code = "String", name = "文本", description = "源数据解析后的文本", dataType = "String", extraInfos = {"isRequired:true"}) @RequestBody(required = true) String rawText,
-            @KLServiceParameter(code = "JSONObject", name = "文本", description = "源数据解析后的文本", dataType = "String", extraInfos = {"isRequired:true"}) @RequestBody(required = true) JSONObject chunkset) throws Exception {
-        log.info("开始执行文  本提取");
+    public DataSet parentchildchunk(String rawText, int C_MAX, int P_MAX, String PARENT_IDENTIFIER, String CHILD_IDENTIFIER, int P_OVERLAP_SIZE) throws Exception {
 //        int P_MIN = chunkset.getInt("P_MIN");
-        int C_MAX = chunkset.getInt("C_MAX");
-        int P_MAX = chunkset.getInt("P_MAX");
+//        int C_MAX = chunkset.getInt("C_MAX");
+//        int P_MAX = chunkset.getInt("P_MAX");
 //        int C_MIX = chunkset.getInt("C_MIX");
-        String PARENT_IDENTIFIER = chunkset.getString("PARENT_IDENTIFIER");
-        String CHILD_IDENTIFIER = chunkset.getString("CHILD_IDENTIFIER");
-        int P_OVERLAP_SIZE = chunkset.getInt("P_OVERLAP_SIZE");
+//        String PARENT_IDENTIFIER = chunkset.getString("PARENT_IDENTIFIER");
+//        String CHILD_IDENTIFIER = chunkset.getString("CHILD_IDENTIFIER");
+//        int P_OVERLAP_SIZE = chunkset.getInt("P_OVERLAP_SIZE");
         // 2. 按分隔符切分 "\\n\\s*\\n"
         DataSet initialParentChunks = splitByDelimiters(rawText, PARENT_IDENTIFIER);
         // 3.
@@ -97,37 +63,15 @@ public class TextChuncks extends ArithmeticModel{
         return finalParentChunks;
     }
 
-    @KLServiceDefinition(code = "chunk", name = "模式选择", description = "选择通用还是父子模式")
-    @KLServiceResult(code = "result", name = "模式选择", description = "择通用还是父子模式", dataType = "STRING")
-    public DataSet chooseMode(
-            @KLServiceParameter(code = "file", name = "文件", description = "上传文件的字节流", dataType = "FILE", extraInfos = {"isRequired:true"}) @RequestBody(required = true) String rawText,
-            @KLServiceParameter(code = "JSONObject", name = "文本", description = "源数据解析后的文本", dataType = "String", extraInfos = {"isRequired:true"}) @RequestBody(required = true) JSONObject chunkset,
-            @KLServiceParameter(code = "accept", name = "请求方接收类型", description = "请求方可以接受服务方回发的类型，默认：text/plain", dataType = "STRING", extraInfos = {"isRequired:false"}) @RequestBody(required = true) String chunkType) throws Exception {
-        log.info("开始执行文本提取");
+    public DataSet chooseMode(String rawText, String chunkType,String parentMode, int MAX_CHUNK_SIZE, String GENERAL_IDENTIFIER, int OVERLAP_SIZE,
+                              int C_MAX, int P_MAX, String PARENT_IDENTIFIER, String CHILD_IDENTIFIER, int P_OVERLAP_SIZE) throws Exception {
         DataSet resultChunk ;
-
-//        if(StrUtil.isEmpty(rawText)){
-//            throw new StatusCodeException(StatusCode.E_INVALID_PARAM, "text is null");
-//        }
-//        LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
-//        if (storeInfo == null) {
-//            throw new StatusCodeException(StatusCode.E_LACK_PARAMS, "LocalStoreInfo is null");
-//        }
-//        DigitalTwinEntityConfig configuration = entityConfigMapper.getByEntityCode(storeInfo.getEntityCode());
-//        if (configuration == null || StringUtils.isBlank(configuration.getConfigInfo())) {
-//            throw new StatusCodeException(StatusCode.E_INVALID_PARAM, "Configuration is null");
-//        }
-//        JSONObject settingInfo = new JSONObject(configuration.getConfigInfo());
-//
-//        if (!settingInfo.has("chunkset") || settingInfo.getJSONArray("chunkset").isEmpty()) {
-//            throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置分块参数", ThreadLocalUtil.getEntityCode()));
-//        }
-//        JSONObject chunkset = settingInfo.getJSONArray("chunkset").getJSONObject(0);
-
-        if(chunkType.equals("generalChunk")){
-            resultChunk=generalchunks(rawText,chunkset);
+        if(chunkType.equals("generalChunk")) {
+            resultChunk = generalchunks(rawText, MAX_CHUNK_SIZE, GENERAL_IDENTIFIER, OVERLAP_SIZE);
+        }else if(parentMode.equals("全文")){
+            resultChunk = generalchunks(rawText, C_MAX, CHILD_IDENTIFIER, OVERLAP_SIZE);
         }else{
-            resultChunk=parentchildchunk(rawText,chunkset);
+            resultChunk=parentchildchunk(rawText, C_MAX, P_MAX, PARENT_IDENTIFIER, CHILD_IDENTIFIER, P_OVERLAP_SIZE);
         }
 
         return resultChunk;
@@ -139,7 +83,6 @@ public class TextChuncks extends ArithmeticModel{
         object.put("text", text);
         object.put("start", start);
         object.put("end", end);
-
         object.put("overlapHash", new ArrayList<String>()); // 初始为null
         return object;
     }
@@ -424,17 +367,15 @@ public class TextChuncks extends ArithmeticModel{
 
     public void main(String[] args) throws Exception {
         String t = loadText("D:/work/knowledge_base_system/src/main/java/org/example/knowledgebase/chunker/t.txt");
-        JSONObject cset = new JSONObject();
-        cset.put("C_MAX",200);
-        cset.put("PARENT_IDENTIFIER","\\n\\s*\\n");
-        cset.put("P_OVERLAP_SIZE",15);
-        cset.put("P_MAX",600);
-        cset.put("CHILD_IDENTIFIER","。");
-        DataSet tt  = parentchildchunk(t,cset);
-        cset.put("MAX_CHUNK_SIZE",500);
-        cset.put("GENERAL_IDENTIFIER","\\n\\s*\\n");
-        cset.put("OVERLAP_SIZE",15);
-        DataSet ttt = generalchunks(t,cset);
+        int C_MAX=200;
+        String PARENT_IDENTIFIER="\\n\\s*\\n";
+        int P_OVERLAP_SIZE = 15;
+        int P_MAX =600;
+        String CHILD_IDENTIFIER="。";
+        int MAX_CHUNK_SIZE=500;
+        String GENERAL_IDENTIFIER="\\n\\s*\\n";
+        int OVERLAP_SIZE =15;
+        DataSet ttt = generalchunks(t,MAX_CHUNK_SIZE, GENERAL_IDENTIFIER, OVERLAP_SIZE);
         System.out.println("...");
     }
 }
