@@ -1,22 +1,26 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.date.StopWatch;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.pinyin.PinyinUtil;
+import com.alibaba.fastjson.JSON;
 import com.zb.kl.kldtcommons.common.Constant;
+import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
-import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.KGAddEntityDto;
-import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.KGDeleteEntityDto;
-import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.KGEntityRelationDto;
+import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.*;
+import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.createSubGraph.CreateSubGraphParamsDto;
+import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.createSubGraph.EntityPropertyDto;
+import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.createSubGraph.RelationPropertyCodeAndValueDto;
+import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.createSubGraph.TwinCodeAndPropertiesDto;
+import com.zb.kl.kldtcommons.entity.vo.nebulaGraph.AttributeVo;
 import com.zb.kl.kldtcommons.utils.response.Response;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
+import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.CategoryType;
+import com.zb.kl.kldtmetadata.types.ConfType;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicBoolean;
@@ -28,18 +32,27 @@ import com.zb.kl.kldtppp.entity.dto.NGQLQueryDto;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
+import com.zb.kl.kldtskeleton.managers.ResourceManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
+import com.zb.kl.kldtskeleton.resource.entity.DigitalTwinEntityService;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
+import com.zb.kl.kldtskeleton.utils.ThreadPoolUtil;
 import lombok.AccessLevel;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.poi.ss.formula.functions.T;
+import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Future;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 知识图谱为组织下位
@@ -47,6 +60,15 @@ import java.util.UUID;
 @Slf4j
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
+@KLConfigurationTables(definitions = {
+    @KLConfigurationTable(code = "KGNebulaEdgeSchema", name = "知识图谱关系表字段定义", description = "知识图谱关系表字段定义,即Nebula中Edge Type定义", hidden = false, multiRow = true, order = -1002, type = ConfType.MCP, items = {
+        @KLFieldDefinition(code = "propertyName", name = "字段名", dataType = "STRING", description = "字段名", ordinal = 1, extraInfos = {"isRequired:true"}),
+        @KLFieldDefinition(code = "dataType", name = "字段类型", dataType = "STRING", description = "字段类型", ordinal = 2, extraInfos = {"isRequired:true"}),
+        @KLFieldDefinition(code = "allowNull", name = "是否可为空", dataType = "STRING", description = "是否可为空:NULL-可为空;NOT NULL-不可为空", ordinal = 3, extraInfos = {"isRequired:true"}),
+        @KLFieldDefinition(code = "defautlValue", name = "默认值", dataType = "STRING", description = "默认值", ordinal = 4, extraInfos = {"isRequired:false"}),
+        @KLFieldDefinition(code = "comment", name = "描述", dataType = "STRING", description = "描述", ordinal = 5, extraInfos = {"isRequired:false"})
+    })
+})
 @KLDigitalTwin(code = "KnowledgeGraph", name = "知识图谱", description = "知识图谱")
 public class KnowledgeGraph extends OrganizationModel {
 
@@ -55,6 +77,8 @@ public class KnowledgeGraph extends OrganizationModel {
 
     private static final String STATUS = "status";
     private static final String MESSAGE = "message";
+    private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool();
+
 
     //{"entities":[{"entityName":"歼20","twinName":"歼击机"}],"entityRelas":[{"headEntityName":"歼20","relationName":"属于","tailEntityName":"歼击机",relationProperties:[{"relaPropCode":"code1","relaProValue":"关联1"},{"relaPropCode":"code2","relaProValue":"关联2"}]}]}
     @KLServiceDefinition(code = "createOrUpdateEntityAndRela", name = "批量创建实体和关系", description = "批量创建实体和关系", category = CategoryType.KNOWLEDGEGRAPH)
@@ -214,6 +238,8 @@ public class KnowledgeGraph extends OrganizationModel {
     ) throws Exception {
         try {
             String ngql = "";
+            //边关系属性查询条件,要区分精确还是模糊,默认为精确
+            String relationQuery = " == \"" + queryContent + "\" ";;
             //符合条件的实体
             List<DigitalTwinEntity> entityList = null;
             //有搜索条件时
@@ -224,6 +250,7 @@ public class KnowledgeGraph extends OrganizationModel {
                 } else if ("2".equalsIgnoreCase(queryType)) {
                     //通过实体名模糊查
                     entityList = digitalTwinEntityMapper.getEntityListByTimeAndEntityNameFuzzy(startTime, endTime, queryContent);
+                    relationQuery = " =~ \".*" + queryContent + ".*\" ";
                 }
             }
 
@@ -250,13 +277,13 @@ public class KnowledgeGraph extends OrganizationModel {
                         " WHERE id(a) IN " + entityCodesStr +
                         " OR id(b) IN " + entityCodesStr;
                 if (StrUtil.isNotEmpty(queryContent)){
-                    ngql += " OR e.relationName =~ \".*" + queryContent + ".*\" ";
+                    ngql += " OR e.relationName " + relationQuery;
                 }
             }else{
                 //只有queryContent时
                 if (StrUtil.isNotEmpty(queryContent)){
                     ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b) " +
-                            " WHERE e.relationName =~ \".*" + queryContent + ".*\" ";
+                            " WHERE e.relationName " + relationQuery;
                 }
             }
 
@@ -344,6 +371,270 @@ public class KnowledgeGraph extends OrganizationModel {
             log.error("queryDataFromFullKnowledgeGraph异常,e={}", e);
         }
         return APIResponse.success();
+    }
+
+    /**
+     * 创建知识图谱子图
+     * @param keyWordList
+     * @param domainList
+     * @param startTime
+     * @param endTime
+     * @return
+     * @throws Exception
+     */
+    @KLServiceDefinition(code = "createSubKnowledgeGraph", name = "创建知识图谱子图", description = "创建知识图谱子图", category = CategoryType.KNOWLEDGEGRAPH)
+    @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
+    public APIResponse<Object> createSubKnowledgeGraph(
+            @KLServiceParameter(code = "abilityCode", name = "能力中心code", description = "能力中心code", dataType = "STRING", extraInfos = {"isRequired:true"}) String abilityCode,
+            @KLServiceParameter(code = "organizationId", name = "全量图谱id", description = "全量图谱id", dataType = "STRING", extraInfos = {"isRequired:true"}) String organizationId,
+            @KLServiceParameter(code = "subGraphCode", name = "子图编码", description = "子图编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String subGraphCode,
+            @KLServiceParameter(code = "subGraphName", name = "子图名称", description = "子图名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String subGraphName,
+            @KLServiceParameter(code = "subGraphDesc", name = "子图描述", description = "子图描述", dataType = "STRING", extraInfos = {"isRequired:false"}) String subGraphDesc,
+            @KLServiceParameter(code = "queryParams", name = "查询条件", description = "查询条件,必填", dataType = "JSON", extraInfos = {"isRequired:true"}) JSONObject queryParams
+    ) throws Exception {
+        log.info("createSubKnowledgeGraph 入参organizationId={}, subGraphCode={}, subGraphName={}, subGraphDesc={}, queryParams={}", organizationId, subGraphCode, subGraphName, subGraphDesc, queryParams);
+        try {
+            if (StrUtil.isEmpty(abilityCode)){
+                return APIResponse.failure(-1, "能力中心code不能为空");
+            }
+
+            //subGraphCode必须以ENTITY_开头
+            if (!subGraphCode.startsWith("ENTITY_")){
+                return APIResponse.failure(-1, "子图编码subGraphCode必须以ENTITY_开头");
+            }
+
+            if (queryParams == null){
+                return APIResponse.failure(-1, "查询条件不能为空");
+            }
+
+            /**
+             * 组装本体、属性条件
+             *
+             *
+             */
+            StringBuilder entityCondition = new StringBuilder();
+            //将JSONObject转为实体CreateSubGraphParamsDto
+            String queryParamsString = queryParams.toString();
+            CreateSubGraphParamsDto createSubGraphParamsDto = JSON.parseObject(queryParamsString, CreateSubGraphParamsDto.class);
+
+            if (CollUtil.isNotEmpty(createSubGraphParamsDto.getTwinCodeAndProperties())){
+                entityCondition.append(" AND (");
+                boolean firstTwin = true;
+                for (TwinCodeAndPropertiesDto twinCodeAndProperty : createSubGraphParamsDto.getTwinCodeAndProperties()) {
+                    String twinCode = twinCodeAndProperty.getTwinCode();
+                    if (StrUtil.isEmpty(twinCode)){
+                        continue;
+                    }
+                    List<EntityPropertyDto> properties = twinCodeAndProperty.getProperties();
+                    if (CollUtil.isEmpty(properties)) {
+                        continue;
+                    }
+                    
+                    if (!firstTwin) {
+                        entityCondition.append(" OR ");
+                    }
+                    firstTwin = false;
+                    
+                    entityCondition.append("(");
+                    for (int i = 0; i < properties.size(); i++) {
+                        EntityPropertyDto property = properties.get(i);
+                        String propertyCode = property.getPropertyCode();
+                        String condition = property.getCondition();
+                        //属性值
+                        List<String> propertyValues = property.getPropertyValues();
+                        
+                        if (i > 0) {
+                            entityCondition.append(" OR ");
+                        }
+                        entityCondition.append("a.twin_entity_").append(twinCode).append(".").append(propertyCode);
+                        if ("IN".equalsIgnoreCase(condition)) {
+                            entityCondition.append(" IN [");
+                            for (int j = 0; j < propertyValues.size(); j++) {
+                                if (j > 0) {
+                                    entityCondition.append(", ");
+                                }
+                                entityCondition.append("'").append(propertyValues.get(j)).append("'");
+                            }
+                            entityCondition.append("]");
+                        } else {
+                            // 其他条件处理
+                            entityCondition.append(" ").append(condition).append(" '").append(propertyValues.get(0)).append("'");
+                        }
+                    }
+                    entityCondition.append(")");
+                }
+                entityCondition.append(")");
+            }
+
+            //组装关系条件
+            StringBuilder relationCondition = new StringBuilder();
+            List<RelationPropertyCodeAndValueDto> relations = createSubGraphParamsDto.getRelations();
+            if (CollUtil.isNotEmpty(relations)){
+                relationCondition.append(" AND (");
+                for (int i = 0; i < relations.size(); i++) {
+                    if (i > 0) {
+                        relationCondition.append(" OR ");
+                    }
+                    RelationPropertyCodeAndValueDto relation = relations.get(i);
+
+                    /**
+                     * 关系属性和关系值,接拼成下面的格式
+                     * 单个值：AND e.relationName == '对抗'
+                     * 多个值：AND e.relationName IN ['对抗', '协同']
+                     */
+                    String relationPropertyCode = relation.getRelationPropertyCode();
+                    String condition = relation.getCondition();
+                    List<String> relationPropertyValues = relation.getRelationPropertyValues();
+                    //编码、条件和值都不为空时才组合条件
+                    if (StrUtil.isNotEmpty(relationPropertyCode) && StrUtil.isNotEmpty(condition) && CollUtil.isNotEmpty(relationPropertyValues)){
+                        relationCondition.append("e.").append(relationPropertyCode);
+                        if ("IN".equalsIgnoreCase(condition)) {
+                            relationCondition.append(" IN [");
+                            for (int j = 0; j < relationPropertyValues.size(); j++) {
+                                if (j > 0) {
+                                    relationCondition.append(", ");
+                                }
+                                relationCondition.append("\"").append(relationPropertyValues.get(j)).append("\"");
+                            }
+                            relationCondition.append("]");
+                        }else{
+                            relationCondition.append(" ").append(condition).append(" \"").append(relationPropertyValues.get(0)).append("\"");
+                        }
+                    }
+                }
+                relationCondition.append(")");
+            }
+
+            String ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b) WHERE 1==1 ";
+            // 添加实体属性条件
+            if (entityCondition.length() > 0) {
+                ngql += entityCondition.toString();
+            }
+            
+            // 添加关系属性条件
+            if (relationCondition.length() > 0) {
+                ngql += relationCondition.toString();
+            }
+            //生成插入子图的nGQL,子图名为:knowledge_【twinCode】
+            ngql += " RETURN 'INSERT EDGE knowledge_"+subGraphCode+"(abilityCode,relationCode,relationName,linkType) VALUES \\\"' + id(a) + '\\\"->\\\"' + id(b) + '\\\"@' + rank(e) + ':(\\\"' + e.abilityCode + '\\\",\\\"' + e.relationCode + '\\\",\\\"' + e.relationName + '\\\",\\\"' + e.linkType + '\\\");' AS insert_stmt";
+
+            log.info("生成插入子图的nGQL={}", ngql);
+            NGQLQueryDto request = NGQLQueryDto.builder()
+                    .nGQL(ngql)
+                    .build();
+            //取data->data中每个元素的row response={"code":100000,"msg":"请求成功！","data":[{"latencyInUs":20034,"spaceName":"kl_ability_center","data":[{"row":["INSERT EDGE knowledge_ENTITY_zyctzt(abilityCode,relationCode,relationName,linkType) VALUES \"ENTITY_zhongguo055xingquzhujianqianchuduimahaixia\"->\"ENTITY_meiriaoduikangbei2024donghaiduan\"@0:(\"kl_ability_center\",\"REF_duikang\",\"对抗\",\"O2M\");"]},{"row":["INSERT EDGE knowledge_ENTITY_zyctzt(abilityCode,relationCode,relationName,linkType) VALUES \"ENTITY_2024nian7yueyinduduizhongguogangtiezhengsho\"->\"ENTITY_2024nian8yuezhongyinjuxingdi22cibianjingshi\"@0:(\"kl_ability_center\",\"REF_duikang\",\"对抗\",\"O2M\");"]}],"columns":["insertNgql"],"errors":{"code":0}}]}
+            Response response = graphDBOperations.executeNGQL(request);
+            if (Response.success().getCode() == response.getCode()){
+                // 处理返回的row数据
+                List<AttributeVo> dataList = (List<AttributeVo>) response.getData();
+                if (CollUtil.isNotEmpty(dataList)) {
+                    //创建子图组织实体
+                    String subGraphId = createSubGraphEntity(abilityCode, organizationId, subGraphCode, subGraphName, subGraphDesc);
+                    if (subGraphId == null){
+                        return APIResponse.failure(-1, "创建子图组织实体失败");
+                    }
+                    //抽取生成子图,此部分比较慢,开线程处理
+                    Future<?> future = poolExecutor.submit(() -> {
+                        log.info("开始抽取子图,子图实体code={}", subGraphCode);
+                        StopWatch stopWatch = new StopWatch();
+                        stopWatch.start();
+                        extractSubGraph(organizationId, subGraphCode, subGraphName, subGraphDesc, dataList);
+                        stopWatch.stop();
+                        log.info("结束抽取子图,子图实体code={},耗时={}ms", subGraphCode, stopWatch.getTotal(TimeUnit.MILLISECONDS));
+                    });
+                    //将生成的子图id返回给前端
+                    return APIResponse.success(0, "data中为生成的子图实体id", subGraphId);
+                }else{
+                    log.info("执行ngql={}没有符合条件的数据", ngql);
+                    return APIResponse.success(0, "没有符合条件的数据");
+                }
+            }
+
+            return APIResponse.success("生成子图中,请稍等...");
+        } catch (Exception e) {
+            log.error("queryDataFromFullKnowledgeGraph异常,e={}", e);
+        }
+        return APIResponse.success();
+    }
+
+    /**
+     * 创建子图实体
+     * @param organizationId
+     * @param subGraphCode
+     * @param subGraphName
+     * @param subGraphDesc
+     * @throws Exception
+     */
+    private String createSubGraphEntity(String abilityCode, String organizationId, String subGraphCode, String subGraphName, String subGraphDesc) throws Exception {
+        try {
+            DigitalTwinEntityService digitalTwinEntityService = (DigitalTwinEntityService) ResourceManager.getInstance().getEntity("DigitalTwinEntityService");
+            String twinCode = "KnowledgeGraph";
+            String twinName = "知识图谱";
+            int entityType = 1;//1-组织实体
+            LocalStoreInfo localStoreInfo = LocalStoreInfo.builder()
+                    .twinCode(twinCode)
+                    .abilityCode(abilityCode)
+                    .entityCode(subGraphCode)
+                    .entityDataId(subGraphCode).build();
+            try (DigitalEntityReserver ignore = new DigitalEntityReserver(localStoreInfo)) {
+                //addEntityDataSet={"code":0,"msg":"请求成功！","data":{"schema":[{"code":"status","dataType":"BOOLEAN","ordinal":0},{"code":"message","dataType":"STRING","ordinal":0}],"data":[{"message":"ae6702b5-df9b-4041-82f9-6fc9f3828680","status":true}]}}
+                DataSet addEntityDataSet = digitalTwinEntityService.addOrganizationEntity(subGraphName, subGraphCode,
+                        twinCode, twinName, organizationId, subGraphDesc,
+                        getAbilityCode(), entityType, null, null, null, null);
+
+                KVCollection firstRow = addEntityDataSet.getFirstRow();
+                Boolean addEntityResult = (Boolean) firstRow.getValue("status");
+                if (!addEntityResult) {
+                    APIResponse.failure(-1, "生成子图失败,message={}" + firstRow.getStringValue("message"));
+                }
+                //生成的子图实体id
+                String entityId = firstRow.getStringValue("message");
+                return entityId;
+            }
+        } catch (Exception e) {
+            log.error("createSubGraphEntity异常,e={}", e);
+        }
+        return null;
+    }
+
+    /**
+     * 创建子图实体、创建EDGE表、插入数据
+     * @param organizationId
+     * @param subGraphCode
+     * @param subGraphName
+     * @param subGraphDesc
+     * @param dataList
+     * @throws Exception
+     */
+    private void extractSubGraph(String organizationId, String subGraphCode, String subGraphName, String subGraphDesc, List<AttributeVo> dataList) {
+        try {
+                /**
+                 * 刚创建完EDGE后不可用,meta 服务先把 schema 写入，再由各 storaged 在下一个心跳周期（默认 10 s）内拉到本地缓存。只有等拉取完成，
+                 * storage 才承认这条 edge type 存在，否则就会报edge not found、Storage Error: Vertex or edge not found 等错
+                 */
+                log.info("等待EDGE可用,11s...");
+                Thread.sleep(11000);
+                log.info("EDGE已可用");
+
+                for (AttributeVo attributeVo : dataList) {
+                    List<AttributeVo.DataBean> innerDataList = attributeVo.getData();
+                    if (CollUtil.isNotEmpty(innerDataList)) {
+                        for (AttributeVo.DataBean dataBean : innerDataList) {
+                            List<String> rowList = dataBean.getRow();
+                            if (CollUtil.isNotEmpty(rowList)) {
+                                //插入新EDGE的语句
+                                String insertNgql = rowList.get(0);
+                                log.info("执行插入新EDGE的语句={}", insertNgql);
+                                //执行ngql
+                                this.executeNgql(null, insertNgql);
+                            }
+                        }
+                    }
+                }
+
+        } catch (Exception e) {
+            log.error("extractSubGraph异常,e={}", e);
+        }
     }
 
     @KLServiceDefinition(code = "querySubKnowledgeGraph", name = "查询子图", description = "查询子图", category = CategoryType.KNOWLEDGEGRAPH)

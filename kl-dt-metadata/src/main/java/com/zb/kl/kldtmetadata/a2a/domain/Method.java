@@ -13,6 +13,7 @@ public class Method {
     public static String TASKS_RESUBSCRIBE = "tasks/resubscribe";
     public static String TASKS_PUSHNOTIFICATION_SET = "tasks/pushNotification/set";
     public static String TASKS_PUSHNOTIFICATION_GET = "tasks/pushNotification/get";
+    public static String AGENT_CARD_GET = "agentCard/get";
 
     public static boolean isSse(String method) {
         return Method.TASKS_SENDSUBSCRIBE.equalsIgnoreCase(method) || Method.TASKS_RESUBSCRIBE.equalsIgnoreCase(method);

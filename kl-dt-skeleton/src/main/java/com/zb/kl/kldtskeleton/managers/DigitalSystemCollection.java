@@ -9,11 +9,11 @@ import com.zb.kl.kldtmetadata.metadata.DigitalSystemDefinition;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.parser.managers.InternalDigitalSystemManager;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
-import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.stereotype.Component;
 
+import jakarta.annotation.Resource;
 import java.io.Serial;
 import java.util.Map;
 import java.util.Set;
@@ -28,7 +28,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 @Component
 @Slf4j
-public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSystem<?, ?>> {
+public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSystem<?>> {
     @Serial
     private static final long serialVersionUID = -1372194753052126953L;
 
@@ -46,10 +46,10 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
      *      eg: 24
      */
     @Override
-    public DigitalSystem<?, ?> get(Object key) {
+    public DigitalSystem<?> get(Object key) {
         //JS DigitalSystems["24"] 这种写法报错，前面拼接一个#符号解决这个问题，然后把#符号去掉
         String digitalSystemInstanceId = String.valueOf(key).replace("#", "");
-        for (Entry<String, DigitalSystem<?, ?>> digitalSystemEntry : entrySet()) {
+        for (Entry<String, DigitalSystem<?>> digitalSystemEntry : entrySet()) {
 
             if (digitalSystemEntry.getKey().equals(key)) {
                 return digitalSystemEntry.getValue();
@@ -64,18 +64,17 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
             // DIGITAL:SYSTEM:[abilityCode]:[digitalSystemId]
             if (digitalSystemInstanceId.equals(digitalSystemKey.split(":")[3])) {
                 digitalSystemConnParamObj = igniteCacheAble.getObjValue(digitalSystemKey);
-                String[] parts = digitalSystemKey.split(":");
-                ;
+                String[] parts = digitalSystemKey.split(":");;
                 abilityCode = parts[2];
                 break;
             }
         }
 
-        if (null == digitalSystemConnParamObj) {
+        if (null == digitalSystemConnParamObj){
             log.warn("缺少数据源定义[id={}]信息", digitalSystemInstanceId);
             return null;
         }
-        DigitalSystem<?, ?> digitalSystem = initDigitalSystem(abilityCode, digitalSystemConnParamObj);
+        DigitalSystem<?> digitalSystem = initDigitalSystem(abilityCode, digitalSystemConnParamObj);
         put(digitalSystemInstanceId, digitalSystem);
 
         log.info("Digital system [systemCode={}] init completed.", digitalSystemInstanceId);
@@ -84,7 +83,7 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
     }
 
     @NotNull
-    public DigitalSystem<?, ?> initDigitalSystem(String abilityCode, Object digitalSystemConnParamObj) {
+    public DigitalSystem<?> initDigitalSystem(String abilityCode, Object digitalSystemConnParamObj) {
         Map<String, Object> digitalSystemConnParam = objectMapper.convertValue(digitalSystemConnParamObj, new TypeReference<>() {
         });
 
@@ -96,14 +95,14 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
         DigitalSystemDefinition newDefinition = BeanUtil.copyProperties(digitalSystemDefinition, DigitalSystemDefinition.class);
 
         newDefinition.setDigitalSystemConnParam(digitalSystemConnParam);
-        DigitalSystem<?, ?> digitalSystem;
+        DigitalSystem<?> digitalSystem;
         try {
             digitalSystem = DigitalSystem.fromDocument(newDefinition);
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
 
-        digitalSystem.initializeDigitalSystem();
+        digitalSystem.initializeEntity();
         digitalSystem.setAbilityCode(abilityCode);
 
         return digitalSystem;
@@ -111,7 +110,7 @@ public class DigitalSystemCollection extends ConcurrentHashMap<String, DigitalSy
 
     @Override
     public boolean containsKey(Object key) {
-        for (Entry<String, DigitalSystem<?, ?>> entry : entrySet()) {
+        for (Entry<String, DigitalSystem<?>> entry : entrySet()) {
             if (entry.getKey().equals(key)) {
                 return true;
             }

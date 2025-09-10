@@ -48,11 +48,25 @@ public abstract class GraphDBOperations {
     public abstract Response createTwinEntityRela(TwinEntityRelaCreateDto request);
 
     /**
+     * 更新孪生体实体表
+     * @param request
+     * @return
+     */
+    public abstract Response updateTwinEntityTag(TwinEntityCreateDto request);
+
+    /**
      * 插入孪生体实体数据
      * @param request
      * @return
      */
-    public abstract Response insertTwinEntityData(TwinEntityDataInsertDto request);
+    public abstract Response insertTwinEntityData(TwinEntityDataInsertUpdateDto request);
+
+    /**
+     * 更新VERTEX
+     * @param request
+     * @return
+     */
+    public abstract Response updateTwinEntityData(TwinEntityDataInsertUpdateDto request);
 
     public abstract Response insertTwinEntityRelaData(TwinEntityRelaDataInsertDto request);
 
