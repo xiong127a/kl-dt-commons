@@ -25,7 +25,7 @@ public @interface KLServiceDefinition {
 
     //boolean isDefinitionOnly() default false;
 
-    //boolean isAllowOverride() default false;
+    boolean isAllowOverride() default false;
 
     //boolean isOpen() default false;
 
