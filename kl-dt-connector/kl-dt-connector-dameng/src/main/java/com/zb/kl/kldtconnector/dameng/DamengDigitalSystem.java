@@ -7,6 +7,8 @@ import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.digital_system.digital_system.database.DatabaseDigitalSystemConnParam;
 import com.zb.kl.kldtskeleton.digital_system.digital_system.database.DatabaseServer;
+import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
+import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
@@ -159,6 +161,14 @@ public class DamengDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConn
 
     @Override
     public void init() {
+        // 非数字系统实体调用
+        String twinCode = ThreadLocalUtil.getTwinCode();
+        DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
+        if (!(digitalTwin instanceof DigitalSystem<?, ?>)) {
+            // 如果不是通过数字系统实体调用时，不需要这种方式初始化
+            log.warn("不是数字系统实体调用服务，不需要通过这种方式初始化");
+            return;
+        }
         if (noUpdateDigitalSystem()) {
             return;
         }
