@@ -251,7 +251,7 @@ public class NoahDigitalSystem<E> extends AbstractDigitalSystemAdapterProvider<N
 
     @Override
     public void init() {
-        if (noUpdateDigitalSystem()) {
+        if (noUpdateDigitalSystemEntityConfig()) {
             return;
         }
         JSONObject jsonObject = JSONUtilities.readJSON(configInfoMap.get(ThreadLocalUtil.getEntityCode()));

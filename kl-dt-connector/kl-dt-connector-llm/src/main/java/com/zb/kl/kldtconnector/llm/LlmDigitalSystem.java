@@ -10,8 +10,6 @@ import com.zb.kl.kldtmetadata.types.EventType;
 import com.zb.kl.kldtmetadata.types.OriginType;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.llm.ILLMService;
-import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
-import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
@@ -67,8 +65,14 @@ public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam, L
         //将LLM连接信息转为实体数据
         connParam.init();
 
+        //兼容旧版本
+        datasource = new LlmServer(this.getId(), DbType.LLM.getName(), connParam.getLlmCustomParam());
+
+        if (noDigitalSystemEntityInvoke()){
+            return;
+        }
         //创建LLM连接实例
-        entityDatasourceMap.put(ThreadLocalUtil.getEntityCode(), new LlmServer(this.getId(), DbType.LLM.getName(), connParam.getLlmCustomParam()));
+        entityDatasourceMap.put(ThreadLocalUtil.getEntityCode(), datasource);
     }
 
     @Override
@@ -94,6 +98,9 @@ public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam, L
             throw new RuntimeException("Parameter content cannot be empty!,e.g. :你好，介绍下你自己 ");
         }
         init();
+        if (noDigitalSystemEntityInvoke()){
+            return datasource.chatNoStream(content);
+        }
         return entityDatasourceMap.get(ThreadLocalUtil.getEntityCode()).chatNoStream(content);
     }
 
@@ -109,6 +116,9 @@ public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam, L
             throw new RuntimeException("Parameter content cannot be empty!,e.g. :你好，介绍下你自己 ");
         }
         init();
+        if (noDigitalSystemEntityInvoke()){
+            return datasource.chatNoStreamOrigin(content, tools);
+        }
         return entityDatasourceMap.get(ThreadLocalUtil.getEntityCode()).chatNoStreamOrigin(content, tools);
     }
 
@@ -125,22 +135,24 @@ public class LlmDigitalSystem extends DigitalSystem<LlmDigitalSystemConnParam, L
     @KLServiceResult(code = "result", name = "result", dataType = "STREAM", description = "LLM返回结果")
     public Flux<String> chatStream(@KLServiceParameter(code = "content", name = "content", dataType = "STRING", extraInfos = {"isRequired: true"}) String content) {
         init();
+        if (noDigitalSystemEntityInvoke()){
+            return datasource.chatStream(content);
+        }
         return entityDatasourceMap.get(ThreadLocalUtil.getEntityCode()).chatStream(content);
     }
 
     @Override
     public void init() {
-        String twinCode = ThreadLocalUtil.getTwinCode();
-        DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
-        if (!(digitalTwin instanceof DigitalSystem<?, ?>)) {
+        if (noDigitalSystemEntityInvoke()){
             // 如果不是通过数字系统实体调用时，不需要这种方式初始化
             log.warn("不是数字系统实体调用服务，不需要通过这种方式初始化");
             return;
         }
-        if (noUpdateDigitalSystem()) {
+        if (noUpdateDigitalSystemEntityConfig()) {
             return;
         }
 
+        // 数字系统实体方式，初始化数据源
         String configInfo = configInfoMap.get(ThreadLocalUtil.getEntityCode());
         JSONObject jsonObject = JSON.parseObject(configInfo);
         LlmDigitalSystemConnParam digitalSystemConnParam = new LlmDigitalSystemConnParam();
