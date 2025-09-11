@@ -261,7 +261,7 @@ public class KnowledgeGraph extends OrganizationModel {
             @KLServiceParameter(code = "notifyURL", name = "抽取结果回调通知接口地址", description = "抽取结果是异步的,抽取完后通知到这个接口", dataType = "STRING", extraInfos = {"isRequired:false"}) String notifyURL,
             @KLServiceParameter(code = "queryParams", name = "查询条件", description = "查询条件,必填", dataType = "JSON", extraInfos = {"isRequired:true"}) JSONObject queryParams
     ) throws Exception {
-        log.info("createSubKnowledgeGraph 入参organizationId={}, subGraphCode={}, subGraphName={}, subGraphDesc={}, notifyURL={} queryParams={}", organizationId, subGraphCode, subGraphName, subGraphDesc, notifyURL, queryParams);
+        log.info("createSubKnowledgeGraph 入参abilityCode={},organizationId={}, subGraphCode={}, subGraphName={}, subGraphDesc={}, notifyURL={} queryParams={}", abilityCode, organizationId, subGraphCode, subGraphName, subGraphDesc, notifyURL, queryParams);
         return knowledgeGraphService.createSubKnowledgeGraph(abilityCode, organizationId, subGraphCode, subGraphName, subGraphDesc, notifyURL, queryParams);
     }
 
