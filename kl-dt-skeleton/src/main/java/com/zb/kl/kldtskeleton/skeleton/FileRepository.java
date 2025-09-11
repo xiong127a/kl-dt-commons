@@ -19,7 +19,7 @@ import java.io.InputStream;
 import java.util.List;
 
 /**
- * .
+ * 文档库
  *
  * @author qianyue
  * @since 2025-08-27
@@ -31,11 +31,11 @@ import java.util.List;
                 @KLFieldDefinition(code = "limitType", name = "文件类型", dataType = "STRING", description = "可上传的文件类型", ordinal = 2, extraInfos = {"isRequired:true"})
         }),
 })
-@KLDigitalTwin(code = "FileRepository", name = "文档库", description = "可基于文件层级目录的形式完成对若干文件的管理（上传新增/删除/替换/列表/获取文件内容等）基本操作。")
+@KLDigitalTwin(code = "FileRepository", name = "文档库", description = "可基于文件层级目录的形式完成对若干文件的管理（上传新增/删除/列表/获取文件内容等）基本操作。")
 public class FileRepository extends DigitalTwin {
 
 //    @Value("${minio.fileRepositoryBucketName:file-repository}")
-    private static final String FILE_REPOSITORY_BUCKET_NAME = "file-repository";
+    public static final String FILE_REPOSITORY_BUCKET_NAME = "file-repository";
 
     private static final MinioAble minioComponent = SpringContextUtil.getBean(MinioAble.class);
 
@@ -44,6 +44,7 @@ public class FileRepository extends DigitalTwin {
 //    public Object putObject(
 //            @KLServiceParameter(code = "file", name = "文件", description = "新增的文件", dataType = "FILE", extraInfos = {"isRequired:true"}) @RequestBody(required = true) MultipartFile file,
 ////            @KLServiceParameter(code = "contentType", name = "文本类型", description = "上传文件的文本类型", dataType = "STRING", extraInfos = {"isRequired:true"}) String contentType,
+//            @KLServiceParameter(code = "userCode", name = "用户编码", description = "用户编码或id", dataType = "STRING", extraInfos = {"isRequired:false"}) String userCode,
 //            @KLServiceParameter(code = "directory", name = "目录", description = "新增文件所放置的目录", dataType = "STRING", extraInfos = {"isRequired:false"}) String directory) {
 //        MinIoUploadResDTO upload;
 //        try {
@@ -106,10 +107,9 @@ public class FileRepository extends DigitalTwin {
     public String getObjectContent(
             @KLServiceParameter(code = "filename", name = "文件名", description = "文件名；格式：[dir/]test.doc; 如：aaa/test.doc; ", dataType = "STRING", extraInfos = {"isRequired:true"}) String filename) throws IOException, TikaException {
         InputStream inputStream = minioComponent.getObject(FILE_REPOSITORY_BUCKET_NAME, getFile(filename));
-        if (inputStream != null) {
+        if (inputStream != null && inputStream.available() > 0) {
             Tika tika = new Tika();
             // 此处得测试或做兼容常用格式（待做）
-            FileUtil.writeBytes(inputStream.readAllBytes(), "/opt/111.txt");
             return tika.parseToString(inputStream);
         }
         return "";
