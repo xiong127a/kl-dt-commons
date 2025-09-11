@@ -110,13 +110,13 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
             }
 
             JSONObject jsonObject = config.getJSONObject(0);
-            String baseUrl = jsonObject.getString("baseUrl");
+            String obtainAgentCardUrl = jsonObject.getString("obtainAgentCardUrl");
 
             Request request = new Request.Builder()
-                    .url(baseUrl)
+                    .url(obtainAgentCardUrl)
                     .build();
 
-            log.info("发起AgentCard请求：[{}]", baseUrl);
+            log.info("发起AgentCard请求：[{}]", obtainAgentCardUrl);
             try (Response response = okHttpClient.newCall(request).execute()) {
                 if (!response.isSuccessful()) {
                     log.error("请求出错{}", response);
