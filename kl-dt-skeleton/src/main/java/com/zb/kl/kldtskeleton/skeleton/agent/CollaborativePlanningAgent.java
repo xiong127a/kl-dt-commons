@@ -14,7 +14,6 @@ import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
-import com.zb.kl.kldtskeleton.entity.AgentState;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.llm.Message;
 import com.zb.kl.kldtskeleton.llm.tool.QASingle;
@@ -94,11 +93,11 @@ public class CollaborativePlanningAgent extends ToolAgent {
         Sinks.Many<String> eventSink = Sinks.many().multicast().onBackpressureBuffer();
 
         try {
-            if (null != getAgentState() && !AgentState.IDLE.equals(getAgentState())) {
+            /*if (null != getAgentState() && !AgentState.IDLE.equals(getAgentState())) {
                 eventSink.tryEmitNext("智能体状态非空闲，请稍后再试\\n");
                 eventSink.tryEmitComplete();
                 return eventSink.asFlux();
-            }
+            }*/
 
             DigitalTwin a2AProtocolProxy = DigitalTwinManager.getInstance().getEntity("A2AProtocolProxy");
             if (null == a2AProtocolProxy) {
@@ -154,7 +153,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
                 return eventSink.asFlux();
             }
 
-            setAgentState(AgentState.RUNNING);
+//            setAgentState(AgentState.RUNNING);
             QASingle qaSingle = new QASingle();
             qaSingle.addMessage(new Message().setRole("user").setContent(task));
             DigitalTwinEntityConfig configuration = entityConfigMapper.getByEntityCode(ThreadLocalUtil.getEntityCode());
@@ -256,12 +255,12 @@ public class CollaborativePlanningAgent extends ToolAgent {
 
                     eventSink.tryEmitNext("协同规划智能体处理完毕。");
                     eventSink.tryEmitComplete();
-                    setAgentState(AgentState.IDLE);
+//                    setAgentState(AgentState.IDLE);
                 } catch (Exception e) {
                     log.error("协同规划智能体执行异常", e);
                     eventSink.tryEmitNext("协同规划智能体执行异常：" + e.getMessage());
                     eventSink.tryEmitComplete();
-                    setAgentState(AgentState.IDLE);
+//                    setAgentState(AgentState.IDLE);
                 } finally {
                     ThreadLocalUtil.clear();
                 }
