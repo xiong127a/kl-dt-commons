@@ -88,12 +88,6 @@ public class CollaborativePlanningAgent extends ToolAgent {
             """;
 
     @Override
-    public DataSet addOrganizationEntity(String entityName, String entityCode, String twinCode, String twinName, String organizationId, String description, String abilityCode, Integer entityType, String relationCode, String relationName, String primaryEntityCode, String secondaryEntityCode, DataSet settingInfo, String userId, String userName) throws Exception {
-        // todo 添加【协同A2A协议代理】【协同智能体】关系
-        return super.addOrganizationEntity(entityName, entityCode, twinCode, twinName, organizationId, description, abilityCode, entityType, relationCode, relationName, primaryEntityCode, secondaryEntityCode, settingInfo, userId, userName);
-    }
-
-    @Override
     public Flux<String> executeTask(
             @KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
             @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
