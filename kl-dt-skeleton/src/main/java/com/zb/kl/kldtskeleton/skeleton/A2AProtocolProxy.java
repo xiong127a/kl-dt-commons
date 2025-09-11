@@ -47,7 +47,7 @@ import java.util.concurrent.Executors;
 
 @KLConfigurationTables(definitions = {
         @KLConfigurationTable(code = "config", name = "配置", description = "配置", type = ConfType.GENERAL, items = {
-                @KLFieldDefinition(code = "baseUrl", name = "baseUrl", dataType = "STRING", ordinal = 0),
+                @KLFieldDefinition(code = "obtainAgentCardUrl", name = "获取AgentCard信息的url地址", dataType = "STRING", ordinal = 0),
                 @KLFieldDefinition(code = "authSchemas", name = "支持的认证模式", dataType = "STRING_ARRAY", extraInfos = {"required:false"}, ordinal = 1),
                 @KLFieldDefinition(code = "credentials", name = "认证信息，如token", dataType = "STRING", extraInfos = {"required:false"}, ordinal = 2),
                 @KLFieldDefinition(code = "authParams", name = "认证附件参数", dataType = "JSON", extraInfos = {"required:false"}, ordinal = 3)
@@ -116,6 +116,7 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                     .url(baseUrl)
                     .build();
 
+            log.info("发起AgentCard请求：[{}]", baseUrl);
             try (Response response = okHttpClient.newCall(request).execute()) {
                 if (!response.isSuccessful()) {
                     log.error("请求出错{}", response);
@@ -239,9 +240,13 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
             executorService.execute(() -> {
                 try {
                     ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
+                    String a2aUrl = objectMapper.readValue(agentCardStr, AgentCard.class).getUrl();
+
+                    log.info("发起外部A2A请求：[{}]", a2aUrl);
+
                     WebClient.create()
                             .post()
-                            .uri(objectMapper.readValue(agentCardStr, AgentCard.class).getUrl())
+                            .uri(a2aUrl)
                             .bodyValue(request)
                             .retrieve()
                             .onStatus(HttpStatusCode::is4xxClientError, r ->
@@ -289,10 +294,13 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                                     eventSink.tryEmitComplete();
                                 }
                                 return s;
-                            }).publish().connect();
-                }catch (Exception e){
+                            })
+                            .doOnComplete(() -> log.info("外部A2A任务执行完成"))
+                            .publish()
+                            .connect();
+                } catch (Exception e) {
                     log.error("调用外部A2A智能体失败", e);
-                }finally {
+                } finally {
                     ThreadLocalUtil.clear();
                 }
             });
