@@ -185,6 +185,13 @@ public class CollaborativePlanningAgent extends ToolAgent {
                     eventSink.tryEmitNext("协同规划智能体开始执行任务\\n");
                     ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
                     String content = getContent(JSON.toJSONString(requestLlmMessages), llmDigitalSystem);
+                    if (!content.contains("<result>")){
+                        log.info("大模型未进行任务规划，返回数据为[{}]", content);
+                        eventSink.tryEmitNext(content);
+                        eventSink.tryEmitComplete();
+                        return;
+                    }
+
                     String resultLabel = content.substring(content.indexOf("<result>") + 8, content.length() - 9);
                     List<Map<String, Object>> resultList = ICallToolAbleAgent.objectMapper.readValue(resultLabel, new TypeReference<>() {
                     });
