@@ -23,6 +23,7 @@ import org.springframework.web.servlet.function.ServerResponse;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
+import java.time.Duration;
 import java.util.Collections;
 import java.util.Map;
 
@@ -192,7 +193,7 @@ public class WebMvcSseServerAdapter implements ServerAdapter {
                                 log.debug("dequeueEvent taskId: {}, updateEvent: {}", taskId, updateEvent);
                                 this.sendMessage(sseBuilder, taskId, new SendTaskStreamingResponse(request.getId(), updateEvent));
                             });
-                })))
+                }, Duration.ofMinutes(5))))
                 .block();
     }
 

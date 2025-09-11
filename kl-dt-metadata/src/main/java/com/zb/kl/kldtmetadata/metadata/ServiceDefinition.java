@@ -23,10 +23,18 @@ import java.util.Map;
 public class ServiceDefinition extends BaseObject implements ISourceObject {
 
     private String category;
+    /**
+     * 这些废弃的属性用extraInfos代替，暂不移除
+     */
+    @Deprecated
     private Boolean isAllowOverride;
+    @Deprecated
     private Boolean open;
+    @Deprecated
     private Boolean isLocalOnly;
+    @Deprecated
     private Boolean isAsyncExec;
+    @Deprecated
     private Boolean isPrivately;
     private FieldDefinition result = new FieldDefinition("result", "result", DataType.NOTHING.name());
     private String resultSchema;

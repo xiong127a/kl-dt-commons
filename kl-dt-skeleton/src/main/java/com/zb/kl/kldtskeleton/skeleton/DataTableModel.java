@@ -51,7 +51,7 @@ import java.util.stream.Collectors;
 @KLAspectModel(code = "DataTable", category = AspectType.DATA_TABLE)
 public class DataTableModel extends BaseAspectModel {
 
-    private static final String TABLE_SCHEMA = "BUILDER";
+    private static final String TABLE_SCHEMA = "PUBLIC";
 
     private DynamicCreationTableInfoMapper tableInfoMapper = SpringContextUtil.getBean(DynamicCreationTableInfoMapper.class);
 
@@ -65,6 +65,38 @@ public class DataTableModel extends BaseAspectModel {
 
     public AspectDefinition getDataTableDefinition() {
         return (AspectDefinition) getBaseModelDef();
+    }
+
+    /**
+     * 判断表是否存在
+     * @param tableName 表名
+     * @return  boolean
+     */
+    public boolean isTableExists(String tableName){
+        String tableSql = "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?";
+        Map<String, Object> map = KLJdbc.queryForMap(KLJdbc.currentUse(), tableSql, TABLE_SCHEMA, tableName);
+        return !map.isEmpty() && Integer.parseInt(map.get("COUNT(*)").toString()) > 0;
+    }
+
+    /**
+     * 获取表列名
+     * @param tableName 表名
+     * @return  Map<String, DataBaseTableInfo>
+     */
+    public Map<String, DataBaseTableInfo> getTableColumns(String tableName){
+        String tableSql = "SELECT COLUMN_NAME, COLUMN_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?";
+        // 获取表列名
+        List<Object[]> array = KLJdbc.query(KLJdbc.currentUse(), tableSql, ResultSetHandler.arrayListHandler(), TABLE_SCHEMA, tableName);
+        // 获取表列名 obj -> string
+        Map<String, DataBaseTableInfo> tableInfoMap = array.stream()
+                .collect(Collectors.toMap(
+                        column -> column[0].toString(),
+                        column -> new DataBaseTableInfo(column[0].toString(), column[1].toString())
+                ));
+        for(String str : default_columns){
+            tableInfoMap.remove(str);
+        }
+        return tableInfoMap;
     }
 
     @Override
@@ -100,19 +132,8 @@ public class DataTableModel extends BaseAspectModel {
         Map<String, Object> map = KLJdbc.queryForMap(KLJdbc.currentUse(), tableSql, TABLE_SCHEMA, tableName);
         // 判断表是否存在，如果存在，判断列是否相同
         if(!map.isEmpty() && Integer.parseInt(map.get("COUNT(*)").toString()) > 0){
-            // 如果表已存在，判断列是否相同
-            tableSql = "SELECT COLUMN_NAME, COLUMN_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?";
-            // 获取表列名
-            List<Object[]> array = KLJdbc.query(KLJdbc.currentUse(), tableSql, ResultSetHandler.arrayListHandler(), TABLE_SCHEMA, tableName);
             // 获取表列名 obj -> string
-            Map<String, DataBaseTableInfo> tableInfoMap = array.stream()
-                    .collect(Collectors.toMap(
-                            column -> column[0].toString(),
-                            column -> new DataBaseTableInfo(column[0].toString(), column[1].toString())
-                    ));
-            for(String str : default_columns){
-                tableInfoMap.remove(str);
-            }
+            Map<String, DataBaseTableInfo> tableInfoMap = getTableColumns(tableName);
             // 属性定义集合
             Set<String> propertySet = propertyMap.keySet();
             // 表列名集合
@@ -295,8 +316,8 @@ public class DataTableModel extends BaseAspectModel {
     }
 
     public String getTableName(){
-        // 表名 孪生体code+面code+属性code
-        return (this.getDigitalTwin().getCode() + "_" + getDigitalTwinPropertyName()+"_"+this.getCode()).toUpperCase();
+        // 表名
+        return this.getCode().toUpperCase();
     }
 
 

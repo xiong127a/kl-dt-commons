@@ -15,6 +15,7 @@ import com.zb.kl.kldtmetadata.types.ModelType;
 import com.zb.kl.kldtskeleton.entity.DtEvent;
 import com.zb.kl.kldtskeleton.eventrouting.EventRouter;
 import com.zb.kl.kldtskeleton.llm.ILLMService;
+import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.Getter;
@@ -62,6 +63,14 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam, E> extends
     protected final Map<String, String> configInfoMap = new ConcurrentHashMap<>();
 
     protected final Map<String, E> entityDatasourceMap = new ConcurrentHashMap<>();
+
+    protected E datasource;
+
+    protected boolean noDigitalSystemEntityInvoke(){
+        String twinCode = ThreadLocalUtil.getTwinCode();
+        DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
+        return !(digitalTwin instanceof DigitalSystem<?, ?>);
+    }
 
     public static DigitalSystem<?, ?> fromDocument(DigitalSystemDefinition definition) {
         try {
@@ -254,7 +263,7 @@ public abstract class DigitalSystem<T extends DigitalSystemConnParam, E> extends
 
     }
 
-    protected boolean noUpdateDigitalSystem() {
+    protected boolean noUpdateDigitalSystemEntityConfig() {
         String entityCode = ThreadLocalUtil.getEntityCode();
         DigitalTwinEntityConfig twinEntityConfig = entityConfigMapper.getByEntityCode(entityCode);
 

@@ -26,6 +26,8 @@ public class DataBaseTableInfo {
     // 长度
     Integer columnLength;
 
+    Object columnValue;
+
     public DataBaseTableInfo(String columnName, String columnType){
         this.columnName = columnName;
         this.columnType = columnType;

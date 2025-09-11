@@ -19,12 +19,19 @@ public @interface KLServiceDefinition {
 
     String category() default CategoryType.UNKNOWN;
 
+    /**
+     * 这些废弃的属性用extraInfos代替，暂不移除
+     */
+    //@Deprecated
     //boolean isPrivate() default false;
 
+    @Deprecated
     boolean isLocalOnly() default false;
 
+    //@Deprecated
     //boolean isDefinitionOnly() default false;
 
+    @Deprecated
     boolean isAllowOverride() default false;
 
     //boolean isOpen() default false;

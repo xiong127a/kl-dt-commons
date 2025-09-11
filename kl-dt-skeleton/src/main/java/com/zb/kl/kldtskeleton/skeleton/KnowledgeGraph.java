@@ -238,141 +238,7 @@ public class KnowledgeGraph extends OrganizationModel {
             @KLServiceParameter(code = "queryType", name = "查询方式", description = "查询方式:1-精确查询;2-模糊查询", dataType = "STRING", extraInfos = {"isRequired: false"}) String queryType,
             @KLServiceParameter(code = "queryContent", name = "查询内容", description = "查询内容", dataType = "STRING", extraInfos = {"isRequired: false"}) String queryContent
     ) throws Exception {
-        try {
-            String ngql = "";
-            //边关系属性查询条件,要区分精确还是模糊,默认为精确
-            String relationQuery = " == \"" + queryContent + "\" ";;
-            //符合条件的实体
-            List<DigitalTwinEntity> entityList = null;
-            //有搜索条件时
-            if (StrUtil.isNotEmpty(startTime) || StrUtil.isNotEmpty(endTime) || StrUtil.isNotEmpty(queryContent)) {
-                if ("1".equalsIgnoreCase(queryType)) {
-                    //通过实体名精确查
-                    entityList = digitalTwinEntityMapper.getAllEntityByTimeAndEntityName(startTime, endTime, queryContent);
-                } else if ("2".equalsIgnoreCase(queryType)) {
-                    //通过实体名模糊查
-                    entityList = digitalTwinEntityMapper.getEntityListByTimeAndEntityNameFuzzy(startTime, endTime, queryContent);
-                    relationQuery = " =~ \".*" + queryContent + ".*\" ";
-                }
-            }
-
-            // 如果有实体code，则构建NGQL查询语句
-            if (CollUtil.isNotEmpty(entityList)) {
-                // 收集所有实体代码
-                List<String> entityCodes = new ArrayList<>();
-                for (DigitalTwinEntity digitalTwinEntity : entityList) {
-                    entityCodes.add(digitalTwinEntity.getEntityCode());
-                }
-                StringBuilder entityCodesBuilder = new StringBuilder();
-                entityCodesBuilder.append("[");
-                for (int i = 0; i < entityCodes.size(); i++) {
-                    entityCodesBuilder.append("\"").append(entityCodes.get(i)).append("\"");
-                    if (i < entityCodes.size() - 1) {
-                        entityCodesBuilder.append(", ");
-                    }
-                }
-                entityCodesBuilder.append("]");
-
-                String entityCodesStr = entityCodesBuilder.toString();
-
-                ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b) " +
-                        " WHERE id(a) IN " + entityCodesStr +
-                        " OR id(b) IN " + entityCodesStr;
-                if (StrUtil.isNotEmpty(queryContent)){
-                    ngql += " OR e.relationName " + relationQuery;
-                }
-            }else{
-                //只有queryContent时
-                if (StrUtil.isNotEmpty(queryContent)){
-                    ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b) " +
-                            " WHERE e.relationName " + relationQuery;
-                }
-            }
-
-            if (StrUtil.isEmpty(ngql)){
-                ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b)";
-            }
-
-            ngql += " RETURN properties(a) as startTag,properties(b) as endTag,e LIMIT 3000";
-
-            NGQLQueryDto request = NGQLQueryDto.builder()
-                    .nGQL(ngql)
-                    .build();
-            Response response = graphDBOperations.executeNGQL(request);
-            return APIResponse.success(response.getData());
-        } catch (Exception e) {
-            log.error("queryKnowledgeGraph异常,e={}", e);
-        }
-        return APIResponse.success();
-    }
-
-    /**
-     * 从全量图谱中查询要构建子图的数据,构建子图时的数据来源
-     * @param keyWordList
-     * @param domainList
-     * @param startTime
-     * @param endTime
-     * @return
-     * @throws Exception
-     */
-    @KLServiceDefinition(code = "queryDataFromFullKnowledgeGraph", name = "从全量图谱中查询要构建子图的数据", description = "从全量图谱中查询要构建子图的数据", category = CategoryType.KNOWLEDGEGRAPH)
-    @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
-    public APIResponse<Object> queryDataFromFullKnowledgeGraph(
-            @KLServiceParameter(code = "keyWordList", name = "关键词", description = "关键词(实体名或关系名)", dataType = "String_Array", extraInfos = {"isRequired:true"}) List<String> keyWordList,
-            @KLServiceParameter(code = "twinCodeList", name = "面向领域(本体编码)", description = "面向领域(本体编码)", dataType = "String_Array", extraInfos = {"isRequired:false"}) List<String> twinCodeList,
-            @KLServiceParameter(code = "startTime", name = "开始时间", description = "开始时间,格式:2025-09-01 10:00:00", dataType = "STRING", extraInfos = {"isRequired: false"}) String startTime,
-            @KLServiceParameter(code = "endTime", name = "结束时间", description = "结束时间,格式:2025-09-03 12:00:00", dataType = "STRING", extraInfos = {"isRequired: false"}) String endTime
-    ) throws Exception {
-        try {
-            if (CollUtil.isEmpty(keyWordList)){
-                return APIResponse.failure(-1, "关键词keyWordList不能为空");
-            }
-
-            String ngql = "MATCH (a)-[e:knowledge_ENTITY_KnowledgeGraph]->(b) ";
-            //符合条件的实体
-            List<DigitalTwinEntity> entityList = null;
-            //有搜索条件时
-            entityList = digitalTwinEntityMapper.getEntityListByTwinCodeEntityNameTime(startTime, endTime, keyWordList, twinCodeList);
-
-            // 如果有实体code，则构建NGQL查询语句
-            if (CollUtil.isNotEmpty(entityList)) {
-                // 收集所有实体代码
-                List<String> entityCodes = new ArrayList<>();
-                for (DigitalTwinEntity digitalTwinEntity : entityList) {
-                    entityCodes.add(digitalTwinEntity.getEntityCode());
-                }
-                StringBuilder entityCodesBuilder = new StringBuilder();
-                entityCodesBuilder.append("[");
-                for (int i = 0; i < entityCodes.size(); i++) {
-                    entityCodesBuilder.append("\"").append(entityCodes.get(i)).append("\"");
-                    if (i < entityCodes.size() - 1) {
-                        entityCodesBuilder.append(", ");
-                    }
-                }
-                entityCodesBuilder.append("]");
-
-                String entityCodesStr = entityCodesBuilder.toString();
-
-                ngql += " WHERE id(a) IN " + entityCodesStr +
-                        " OR id(b) IN " + entityCodesStr +
-                        " RETURN properties(a) as startTag,properties(b) as endTag,e LIMIT 3000";
-                //关键词不为空时,加上关系查询
-                /*if (CollUtil.isNotEmpty(keyWordList)){
-                    ngql += " OR e.relationName =~ \".*" + queryContent + ".*\" ";
-                }*/
-            }else{
-                return APIResponse.failure(-1, "没有符合条件数据");
-            }
-
-            NGQLQueryDto request = NGQLQueryDto.builder()
-                    .nGQL(ngql)
-                    .build();
-            Response response = graphDBOperations.executeNGQL(request);
-            return APIResponse.success(response.getData());
-        } catch (Exception e) {
-            log.error("queryDataFromFullKnowledgeGraph异常,e={}", e);
-        }
-        return APIResponse.success();
+        return knowledgeGraphService.queryKnowledgeGraph(startTime, endTime, queryType, queryContent);
     }
 
     /**
@@ -395,7 +261,7 @@ public class KnowledgeGraph extends OrganizationModel {
             @KLServiceParameter(code = "notifyURL", name = "抽取结果回调通知接口地址", description = "抽取结果是异步的,抽取完后通知到这个接口", dataType = "STRING", extraInfos = {"isRequired:false"}) String notifyURL,
             @KLServiceParameter(code = "queryParams", name = "查询条件", description = "查询条件,必填", dataType = "JSON", extraInfos = {"isRequired:true"}) JSONObject queryParams
     ) throws Exception {
-        log.info("createSubKnowledgeGraph 入参organizationId={}, subGraphCode={}, subGraphName={}, subGraphDesc={}, notifyURL={} queryParams={}", organizationId, subGraphCode, subGraphName, subGraphDesc, notifyURL, queryParams);
+        log.info("createSubKnowledgeGraph 入参abilityCode={},organizationId={}, subGraphCode={}, subGraphName={}, subGraphDesc={}, notifyURL={} queryParams={}", abilityCode, organizationId, subGraphCode, subGraphName, subGraphDesc, notifyURL, queryParams);
         return knowledgeGraphService.createSubKnowledgeGraph(abilityCode, organizationId, subGraphCode, subGraphName, subGraphDesc, notifyURL, queryParams);
     }
 
@@ -403,69 +269,11 @@ public class KnowledgeGraph extends OrganizationModel {
     @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
     public APIResponse<Object> querySubKnowledgeGraph(
             @KLServiceParameter(code = "graphCode", name = "子图编码", description = "子图编码", dataType = "STRING", extraInfos = {"isRequired: true"}) String graphCode,
-            @KLServiceParameter(code = "twinCodeList", name = "面向领域(本体编码)", description = "面向领域(本体编码)", dataType = "String_Array", extraInfos = {"isRequired:false"}) List<String> twinCodeList,
-            @KLServiceParameter(code = "queryContent", name = "查询内容", description = "查询内容", dataType = "STRING", extraInfos = {"isRequired: false"}) String queryContent,
-            @KLServiceParameter(code = "startTime", name = "开始时间", description = "开始时间,格式:2025-09-01 10:00:00", dataType = "STRING", extraInfos = {"isRequired: false"}) String startTime,
-            @KLServiceParameter(code = "endTime", name = "结束时间", description = "结束时间,格式:2025-09-03 12:00:00", dataType = "STRING", extraInfos = {"isRequired: false"}) String endTime
+            @KLServiceParameter(code = "queryContent", name = "查询内容", description = "查询内容,实体名或关系名", dataType = "STRING", extraInfos = {"isRequired: false"}) String queryContent,
+            @KLServiceParameter(code = "twinCodeAndProperties", name = "查询条件", description = "查询条件,必填", dataType = "JSON_ARRAY", extraInfos = {"isRequired:true"}) List<JSONObject> twinCodeAndProperties
     ) throws Exception {
-        try {
-            if (StrUtil.isEmpty(graphCode)){
-                return APIResponse.failure(-1, "子图编码graphCode不能为空");
-            }
-            //EDGE表名
-            String edgeName = "knowledge_" + graphCode;
-
-            StringBuffer ngqlBuffer = new StringBuffer();
-            ngqlBuffer.append("MATCH (a)-[e:"+edgeName+"]->(b) ");
-
-            List<DigitalTwinEntity> entityList = List.of();
-            //有搜索条件时
-            if (StrUtil.isNotEmpty(startTime) || StrUtil.isNotEmpty(endTime) || StrUtil.isNotEmpty(queryContent)) {
-                //根据实体名模糊查
-                entityList = digitalTwinEntityMapper.getEntityListByTimeAndEntityNameFuzzy(startTime, endTime, queryContent);
-            }
-
-            if (CollUtil.isNotEmpty(entityList)) {
-                // 收集所有实体代码
-                List<String> entityCodes = new ArrayList<>();
-                for (DigitalTwinEntity digitalTwinEntity : entityList) {
-                    entityCodes.add(digitalTwinEntity.getEntityCode());
-                }
-                StringBuilder entityCodesBuilder = new StringBuilder();
-                entityCodesBuilder.append("[");
-                for (int i = 0; i < entityCodes.size(); i++) {
-                    entityCodesBuilder.append("\"").append(entityCodes.get(i)).append("\"");
-                    if (i < entityCodes.size() - 1) {
-                        entityCodesBuilder.append(", ");
-                    }
-                }
-                entityCodesBuilder.append("]");
-
-                String entityCodesStr = entityCodesBuilder.toString();
-
-                ngqlBuffer.append(" WHERE id(a) IN ").append(entityCodesStr)
-                        .append(" OR id(b) IN " + entityCodesStr);
-                if (StrUtil.isNotEmpty(queryContent)){
-                    ngqlBuffer.append(" OR e.relationName =~ \".*" + queryContent + ".*\" ");
-                }
-            }else{
-                //搜索条件不为空时
-                if (StrUtil.isNotEmpty(queryContent)){
-                    ngqlBuffer.append(" WHERE e.relationName =~ \".*" + queryContent + ".*\" ");
-                }
-            }
-
-            ngqlBuffer.append(" RETURN properties(a) as startTag,properties(b) as endTag,e LIMIT 10000");
-
-            NGQLQueryDto request = NGQLQueryDto.builder()
-                    .nGQL(ngqlBuffer.toString())
-                    .build();
-            Response response = graphDBOperations.executeNGQL(request);
-            return APIResponse.success(response.getData());
-        } catch (Exception e) {
-            log.error("queryKnowledgeGraph异常,e={}", e);
-        }
-        return APIResponse.success();
+        log.info("querySubKnowledgeGraph 入参graphCode={}, queryContent={}, twinCodeAndProperties={}", graphCode, queryContent, twinCodeAndProperties);
+        return knowledgeGraphService.querySubKnowledgeGraph(graphCode, queryContent, twinCodeAndProperties);
     }
 
     private KVCollection buildResult(final boolean status, final String msg) {

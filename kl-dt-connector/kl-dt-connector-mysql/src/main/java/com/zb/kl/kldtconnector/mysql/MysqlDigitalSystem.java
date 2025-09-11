@@ -9,8 +9,6 @@ import com.zb.kl.kldtskeleton.digital_system.checker.MysqlDigitalSystemChecker;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.digital_system.digital_system.database.DatabaseDigitalSystemConnParam;
 import com.zb.kl.kldtskeleton.digital_system.digital_system.database.DatabaseServer;
-import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
-import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
@@ -45,8 +43,11 @@ public class MysqlDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnP
         this.setConnParam(connParam);
 
         connParam.init();
-
-        entityDatasourceMap.put(ThreadLocalUtil.getEntityCode(), new MysqlDatabaseServer(connParam));
+        datasource = new MysqlDatabaseServer(connParam);
+        if (noDigitalSystemEntityInvoke()) {
+            return;
+        }
+        entityDatasourceMap.put(ThreadLocalUtil.getEntityCode(), datasource);
     }
 
     @Override
@@ -102,9 +103,15 @@ public class MysqlDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnP
 
         init();
         if (columns == null) {
+            if (noDigitalSystemEntityInvoke()) {
+                return datasource.select(database, tableName, this.jsonArrayToListMap(condition));
+            }
             return this.entityDatasourceMap.get(ThreadLocalUtil.getEntityCode()).select(database, tableName, this.jsonArrayToListMap(condition));
         }
 
+        if (noDigitalSystemEntityInvoke()) {
+            return datasource.selectSpecialColumn(database, tableName, columns, this.jsonArrayToListMap(condition));
+        }
         return this.entityDatasourceMap.get(ThreadLocalUtil.getEntityCode()).selectSpecialColumn(database, tableName, columns, this.jsonArrayToListMap(condition));
     }
 
@@ -124,9 +131,16 @@ public class MysqlDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnP
         }
         init();
         if (columns == null) {
+            if (noDigitalSystemEntityInvoke()) {
+                return datasource.selectPage(database, tableName, currentPage, pageSize, this.jsonArrayToListMap(condition));
+            }
             return this.entityDatasourceMap.get(ThreadLocalUtil.getEntityCode()).selectPage(database, tableName, currentPage, pageSize, this.jsonArrayToListMap(condition));
         }
 
+        if (noDigitalSystemEntityInvoke()) {
+            return datasource.selectPageSpecialColumn(database, tableName, columns, currentPage, pageSize,
+                    this.jsonArrayToListMap(condition));
+        }
         return this.entityDatasourceMap.get(ThreadLocalUtil.getEntityCode()).selectPageSpecialColumn(database, tableName, columns, currentPage, pageSize,
                 this.jsonArrayToListMap(condition));
     }
@@ -140,6 +154,9 @@ public class MysqlDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnP
             throw new RuntimeException("Parameter database or sql cannot be empty!");
         }
         init();
+        if (noDigitalSystemEntityInvoke()) {
+            return datasource.selectBySql(database, sql);
+        }
         return this.entityDatasourceMap.get(ThreadLocalUtil.getEntityCode()).selectBySql(database, sql);
     }
 
@@ -154,19 +171,20 @@ public class MysqlDigitalSystem extends DigitalSystem<DatabaseDigitalSystemConnP
             throw new RuntimeException("Parameter database or sql cannot be empty!");
         }
         init();
+        if (noDigitalSystemEntityInvoke()) {
+            return datasource.selectPageBySql(database, sql, currentPage, pageSize);
+        }
         return this.entityDatasourceMap.get(ThreadLocalUtil.getEntityCode()).selectPageBySql(database, sql, currentPage, pageSize);
     }
 
     @Override
     public void init() {
-        String twinCode = ThreadLocalUtil.getTwinCode();
-        DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
-        if (!(digitalTwin instanceof DigitalSystem<?, ?>)) {
+        if (noDigitalSystemEntityInvoke()) {
             // 如果不是通过数字系统实体调用时，不需要这种方式初始化
             log.warn("不是数字系统实体调用服务，不需要通过这种方式初始化");
             return;
         }
-        if (noUpdateDigitalSystem()) {
+        if (noUpdateDigitalSystemEntityConfig()) {
             return;
         }
 

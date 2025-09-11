@@ -35,6 +35,8 @@ import reactor.core.publisher.Sinks;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * @date 2025/9/3 10:15
@@ -45,7 +47,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 @KLConfigurationTables(definitions = {
         @KLConfigurationTable(code = "config", name = "配置", description = "配置", type = ConfType.GENERAL, items = {
-                @KLFieldDefinition(code = "baseUrl", name = "baseUrl", dataType = "STRING", ordinal = 0),
+                @KLFieldDefinition(code = "obtainAgentCardUrl", name = "获取AgentCard信息的url地址", dataType = "STRING", ordinal = 0),
                 @KLFieldDefinition(code = "authSchemas", name = "支持的认证模式", dataType = "STRING_ARRAY", extraInfos = {"required:false"}, ordinal = 1),
                 @KLFieldDefinition(code = "credentials", name = "认证信息，如token", dataType = "STRING", extraInfos = {"required:false"}, ordinal = 2),
                 @KLFieldDefinition(code = "authParams", name = "认证附件参数", dataType = "JSON", extraInfos = {"required:false"}, ordinal = 3)
@@ -66,6 +68,7 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
     // 线程id -> 任务取消状态
     protected final Map<String, Boolean> threadCancelMap = new ConcurrentHashMap<>();
     protected final SnowflakeIdWorker idWorker = new SnowflakeIdWorker(1, 1);
+    protected final ExecutorService executorService = Executors.newFixedThreadPool(10);
 
     @Override
     public void init(DigitalSystemConnParam connParam) {
@@ -107,12 +110,13 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
             }
 
             JSONObject jsonObject = config.getJSONObject(0);
-            String baseUrl = jsonObject.getString("baseUrl");
+            String obtainAgentCardUrl = jsonObject.getString("obtainAgentCardUrl");
 
             Request request = new Request.Builder()
-                    .url(baseUrl)
+                    .url(obtainAgentCardUrl)
                     .build();
 
+            log.info("发起AgentCard请求：[{}]", obtainAgentCardUrl);
             try (Response response = okHttpClient.newCall(request).execute()) {
                 if (!response.isSuccessful()) {
                     log.error("请求出错{}", response);
@@ -232,57 +236,74 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                             .build())
                     .build());
 
-            WebClient.create()
-                    .post()
-                    .uri(objectMapper.readValue(agentCardStr, AgentCard.class).getUrl())
-                    .bodyValue(request)
-                    .retrieve()
-                    .onStatus(HttpStatusCode::is4xxClientError, r ->
-                            r.bodyToMono(String.class).map(body ->
-                                    new RuntimeException("Client error: " + body))
-                    )
-                    .bodyToFlux(String.class)
-                    .map(s -> {
-                        try {
-                            JsonRpcResponse<UpdateEvent> jsonRpcResponse = DigitalTwin.objectMapper.readValue(s, new TypeReference<>() {
-                            });
+            LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo();
+            executorService.execute(() -> {
+                try {
+                    ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
+                    String a2aUrl = objectMapper.readValue(agentCardStr, AgentCard.class).getUrl();
 
-                            UpdateEvent updateEvent = jsonRpcResponse.getResult();
-                            if (updateEvent instanceof TaskStatusUpdateEvent taskStatusUpdateEvent) {
-                                if (taskStatusUpdateEvent.isFinalFlag()) {
-                                    eventSink.tryEmitComplete();
-                                }
-                                taskStatusUpdateEvent.getStatus().getMessage().getParts().forEach(part -> {
-                                    if (part instanceof TextPart textPart) {
-                                        eventSink.tryEmitNext(textPart.getText());
-                                    } else if (part instanceof FilePart filePart) {
-                                        try {
-                                            eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(filePart.getFile()));
-                                        } catch (JsonProcessingException e) {
-                                            throw new RuntimeException(e);
+                    log.info("发起外部A2A请求：[{}]", a2aUrl);
+
+                    WebClient.create()
+                            .post()
+                            .uri(a2aUrl)
+                            .bodyValue(request)
+                            .retrieve()
+                            .onStatus(HttpStatusCode::is4xxClientError, r ->
+                                    r.bodyToMono(String.class).map(body ->
+                                            new RuntimeException("Client error: " + body))
+                            )
+                            .bodyToFlux(String.class)
+                            .map(s -> {
+                                try {
+                                    JsonRpcResponse<UpdateEvent> jsonRpcResponse = DigitalTwin.objectMapper.readValue(s, new TypeReference<>() {
+                                    });
+
+                                    UpdateEvent updateEvent = jsonRpcResponse.getResult();
+                                    if (updateEvent instanceof TaskStatusUpdateEvent taskStatusUpdateEvent) {
+                                        if (taskStatusUpdateEvent.isFinalFlag()) {
+                                            eventSink.tryEmitComplete();
                                         }
-                                    } else if (part instanceof DataPart dataPart) {
-                                        try {
-                                            eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(dataPart.getData()));
-                                        } catch (JsonProcessingException e) {
-                                            throw new RuntimeException(e);
+                                        taskStatusUpdateEvent.getStatus().getMessage().getParts().forEach(part -> {
+                                            if (part instanceof TextPart textPart) {
+                                                eventSink.tryEmitNext(textPart.getText());
+                                            } else if (part instanceof FilePart filePart) {
+                                                try {
+                                                    eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(filePart.getFile()));
+                                                } catch (JsonProcessingException e) {
+                                                    throw new RuntimeException(e);
+                                                }
+                                            } else if (part instanceof DataPart dataPart) {
+                                                try {
+                                                    eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(dataPart.getData()));
+                                                } catch (JsonProcessingException e) {
+                                                    throw new RuntimeException(e);
+                                                }
+                                            }
+                                        });
+                                    } else if (updateEvent instanceof TaskArtifactUpdateEvent taskArtifactUpdateEvent) {
+                                        Artifact artifact = taskArtifactUpdateEvent.getArtifact();
+                                        eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(artifact));
+                                        if (artifact.getLastChunk()) {
+                                            eventSink.tryEmitComplete();
                                         }
                                     }
-                                });
-                            } else if (updateEvent instanceof TaskArtifactUpdateEvent taskArtifactUpdateEvent) {
-                                Artifact artifact = taskArtifactUpdateEvent.getArtifact();
-                                eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(artifact));
-                                if (artifact.getLastChunk()) {
+
+                                } catch (JsonProcessingException e) {
+                                    log.error("json解析异常", e);
                                     eventSink.tryEmitComplete();
                                 }
-                            }
-
-                        } catch (JsonProcessingException e) {
-                            log.error("json解析异常", e);
-                            throw new RuntimeException(e);
-                        }
-                        return s;
-                    }).publish().connect();
+                                return s;
+                            })
+                            .doOnComplete(() -> log.info("外部A2A任务执行完成"))
+                            .publish()
+                            .connect();
+                } catch (Exception e) {
+                    log.error("调用外部A2A智能体失败", e);
+                } finally {
+                    ThreadLocalUtil.clear();
+                }
+            });
 
             return eventSink.asFlux();
         } catch (Exception e) {

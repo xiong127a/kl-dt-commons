@@ -273,6 +273,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
             JSONObject thirdObj = new JSONObject();
             thirdObj.put("code", key);
             thirdObj.put("tools", toolList);
+            thirdObj.put("type", "mcp");
             thirdObj.put("description", "");
             resultArr.put(thirdObj);
         }
