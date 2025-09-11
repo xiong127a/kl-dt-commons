@@ -114,7 +114,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
             twinEntityQuery.setAbilityCode(ThreadLocalUtil.getAbilityCode());
             twinEntityQuery.setTwinCode("A2AProtocolProxy");
             List<DigitalTwinEntity> a2aEntities = digitalTwinEntityMapper.getDigitalTwinEntityList(twinEntityQuery);
-            if (null == a2aEntities || a2aEntities.isEmpty()){
+            if (null == a2aEntities || a2aEntities.isEmpty()) {
                 log.warn("未找到A2A协议代理子智能体");
                 eventSink.tryEmitNext("未找到A2A协议代理子智能体\\n");
                 eventSink.tryEmitComplete();
@@ -185,14 +185,14 @@ public class CollaborativePlanningAgent extends ToolAgent {
                     eventSink.tryEmitNext("协同规划智能体开始执行任务\\n");
                     ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
                     String content = getContent(JSON.toJSONString(requestLlmMessages), llmDigitalSystem);
-                    if (!content.contains("<result>")){
+                    if (!content.contains("<result>")) {
                         log.info("大模型未进行任务规划，返回数据为[{}]", content);
                         eventSink.tryEmitNext(content);
                         eventSink.tryEmitComplete();
                         return;
                     }
 
-                    String resultLabel = content.substring(content.indexOf("<result>") + 8, content.length() - 9);
+                    String resultLabel = content.substring(content.lastIndexOf("<result>") + 8, content.indexOf("</result>"));
                     List<Map<String, Object>> resultList = ICallToolAbleAgent.objectMapper.readValue(resultLabel, new TypeReference<>() {
                     });
 
