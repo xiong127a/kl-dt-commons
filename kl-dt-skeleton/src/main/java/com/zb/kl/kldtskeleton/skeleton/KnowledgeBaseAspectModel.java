@@ -1,0 +1,22 @@
+package com.zb.kl.kldtskeleton.skeleton;
+
+import com.zb.kl.kldtmetadata.metadata.annotations.KLAspectModel;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLPropertyDefinition;
+import com.zb.kl.kldtmetadata.metadata.annotations.KLPropertyDefinitions;
+
+/**
+ * 知识条目数字模型（数据模型）
+ *
+ * @author qianyue
+ * @since 2025-09-04
+ */
+@KLPropertyDefinitions(properties = {
+        @KLPropertyDefinition(code = "ProcessingStatus", name = "处理状态", description = "处理状态", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
+        @KLPropertyDefinition(code = "DocPath", name = "路径", description = "路径", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
+        @KLPropertyDefinition(code = "FullTextItemEncoding", name = "全文条目编码", description = "全文条目编码", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
+        @KLPropertyDefinition(code = "CreateDate", name = "创建日期", description = "创建日期", dataType = "DateTime", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
+        @KLPropertyDefinition(code = "UpdateDate", name = "更新日期", description = "更新日期", dataType = "DateTime", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"})
+})
+@KLAspectModel(code = "KnowledgeBaseAspectModel", name = "知识库", description = "知识库")
+public class KnowledgeBaseAspectModel extends AspectModel {
+}
