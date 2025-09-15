@@ -31,4 +31,7 @@ public class KnowledgeGraphEdgeDataDeleteDto implements Serializable {
     @Schema(description = "关联的实体code")
     private String relaEntityCode;
 
+    @Schema(description = "关系权重,不传时默认删权重为0的")
+    private String rank;
+
 }

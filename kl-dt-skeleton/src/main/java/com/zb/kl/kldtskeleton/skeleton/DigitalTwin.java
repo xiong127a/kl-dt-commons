@@ -2960,6 +2960,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                         .organizationCode(parentOrganizationEntity.getEntityCode())
                         .entityCode(ThreadLocalUtil.getEntityCode())
                         .relaEntityCode(relationEntityCode)
+                        .rank("0")
                         .build();
                 log.info("KnowledgeGraph-deleteKnowledgeGraphEdgeData,入参={}", JSON.toJSON(knowledgeGraphEdgeDataDeleteDto));
                 graphDBOperations.deleteKnowledgeGraphEdgeData(knowledgeGraphEdgeDataDeleteDto);

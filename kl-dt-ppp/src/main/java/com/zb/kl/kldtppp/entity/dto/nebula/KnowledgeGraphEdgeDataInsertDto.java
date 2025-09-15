@@ -31,6 +31,9 @@ public class KnowledgeGraphEdgeDataInsertDto implements Serializable {
     @Schema(description = "关联的实体code")
     private String relaEntityCode;
 
+    @Schema(description = "关系权重,不传默认为0")
+    private String rank;
+
     @Schema(description = "孪生体关联属性列表")
     private List<TwinEntityRelaPropDto> relaPropList;
 
