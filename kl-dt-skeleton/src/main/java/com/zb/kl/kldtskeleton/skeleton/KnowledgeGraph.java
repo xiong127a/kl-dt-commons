@@ -1,22 +1,14 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.date.StopWatch;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.pinyin.PinyinUtil;
-import com.alibaba.fastjson.JSON;
 import com.zb.kl.kldtcommons.common.Constant;
-import com.zb.kl.kldtcommons.common.exceptions.CommonException;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.*;
-import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.createSubGraph.CreateSubGraphParamsDto;
-import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.createSubGraph.EntityPropertyDto;
-import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.createSubGraph.RelationPropertyCodeAndValueDto;
-import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.createSubGraph.TwinCodeAndPropertiesDto;
-import com.zb.kl.kldtcommons.entity.vo.nebulaGraph.AttributeVo;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.CategoryType;
@@ -32,9 +24,7 @@ import com.zb.kl.kldtppp.entity.dto.NGQLQueryDto;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
-import com.zb.kl.kldtskeleton.managers.ResourceManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
-import com.zb.kl.kldtskeleton.resource.entity.DigitalTwinEntityService;
 import com.zb.kl.kldtskeleton.skeleton.service.KnowledgeGraphService;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
@@ -44,16 +34,12 @@ import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.poi.ss.formula.functions.T;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.Future;
 import java.util.concurrent.ThreadPoolExecutor;
-import java.util.concurrent.TimeUnit;
 
 /**
  * 知识图谱为组织下位
@@ -63,11 +49,11 @@ import java.util.concurrent.TimeUnit;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @KLConfigurationTables(definitions = {
     @KLConfigurationTable(code = "KGNebulaEdgeSchema", name = "知识图谱关系表字段定义", description = "知识图谱关系表字段定义,即Nebula中Edge Type定义", hidden = false, multiRow = true, order = -1002, type = ConfType.MCP, items = {
-        @KLFieldDefinition(code = "propertyName", name = "字段名", dataType = "STRING", description = "字段名", ordinal = 1, extraInfos = {"isRequired:true"}),
+        @KLFieldDefinition(code = "propertyCode", name = "字段编码", dataType = "STRING", description = "字段编码", ordinal = 1, extraInfos = {"isRequired:true"}),
+        @KLFieldDefinition(code = "propertyName", name = "字段名称", dataType = "STRING", description = "字段名", ordinal = 1, extraInfos = {"isRequired:true"}),
         @KLFieldDefinition(code = "dataType", name = "字段类型", dataType = "STRING", description = "字段类型", ordinal = 2, extraInfos = {"isRequired:true"}),
         @KLFieldDefinition(code = "allowNull", name = "是否可为空", dataType = "STRING", description = "是否可为空:NULL-可为空;NOT NULL-不可为空", ordinal = 3, extraInfos = {"isRequired:true"}),
-        @KLFieldDefinition(code = "defautlValue", name = "默认值", dataType = "STRING", description = "默认值", ordinal = 4, extraInfos = {"isRequired:false"}),
-        @KLFieldDefinition(code = "comment", name = "描述", dataType = "STRING", description = "描述", ordinal = 5, extraInfos = {"isRequired:false"})
+        @KLFieldDefinition(code = "defautlValue", name = "默认值", dataType = "STRING", description = "默认值", ordinal = 4, extraInfos = {"isRequired:false"})
     })
 })
 @KLDigitalTwin(code = "KnowledgeGraph", name = "知识图谱", description = "知识图谱")
@@ -275,6 +261,41 @@ public class KnowledgeGraph extends OrganizationModel {
         log.info("querySubKnowledgeGraph 入参graphCode={}, queryContent={}, twinCodeAndProperties={}", graphCode, queryContent, twinCodeAndProperties);
         return knowledgeGraphService.querySubKnowledgeGraph(graphCode, queryContent, twinCodeAndProperties);
     }
+
+    /************************************************通用统计接口-START*****************************************************/
+    @KLServiceDefinition(code = "getEntityDetailByEntityCode", name = "通过实体code查实体详情", description = "通过实体code查实体详情", category = CategoryType.KNOWLEDGEGRAPH)
+    @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
+    public APIResponse<Object> getEntityDetailByEntityCode(
+            @KLServiceParameter(code = "entityCode", name = "实体code", description = "实体code", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode
+    ) throws Exception {
+        log.info("getEntityDetailByEntityCode入参entityCode={}", entityCode);
+        return knowledgeGraphService.getEntityDetailByEntityCode(entityCode);
+    }
+
+    @KLServiceDefinition(code = "getRelaEntitiesByEntityCodeAndRelation", name = "通过实体code、关系属性值查关联实体详情", description = "通过实体code查实体详情", category = CategoryType.KNOWLEDGEGRAPH)
+    @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
+    public APIResponse<Object> getRelaEntitiesByEntityCodeAndRelation(
+            @KLServiceParameter(code = "graphCode", name = "子图编码", description = "子图编码", dataType = "STRING", extraInfos = {"isRequired: true"}) String graphCode,
+            @KLServiceParameter(code = "entityCode", name = "实体code", description = "实体code", dataType = "STRING", extraInfos = {"isRequired: true"}) String entityCode,
+            @KLServiceParameter(code = "relations", name = "关系属性", description = "关系属性", dataType = "JSON_ARRAY", extraInfos = {"isRequired:false"}) List<JSONObject> relations
+    ) throws Exception {
+        log.info("getRelaEntitiesByEntityCodeAndRelation入参graphCode={}, entityCode= {}, relations={}", graphCode, entityCode, relations);
+        return knowledgeGraphService.getRelaEntitiesByEntityCodeAndRelation(graphCode, entityCode, relations);
+    }
+
+    @KLServiceDefinition(code = "getEntityDataByTwinCode", name = "通过本体code查询当前本体下所有实体，支持传排序条件", description = "通过本体code查询当前本体下所有实体，支持传排序条件", category = CategoryType.KNOWLEDGEGRAPH)
+    @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
+    public APIResponse<Object> getEntityDataByTwinCode(
+            @KLServiceParameter(code = "graphCode", name = "图谱编码", description = "图谱编码", dataType = "STRING", extraInfos = {"isRequired: false"}) String graphCode,
+            @KLServiceParameter(code = "twinCode", name = "本体code", description = "本体code", dataType = "STRING", extraInfos = {"isRequired: true"}) String twinCode,
+            @KLServiceParameter(code = "sortBy", name = "排序字段", description = "排序字段", dataType = "STRING", extraInfos = {"isRequired:false"}) String sortBy,
+            @KLServiceParameter(code = "sortOrder", name = "排序顺序", description = "排序顺序:ASC-升序;DESC-降序", dataType = "STRING", extraInfos = {"isRequired:false"}) String sortOrder
+    ) throws Exception {
+        log.info("getEntityDataByTwinCode入参：graphCode={}, twinCode={}, sortBy={}, sortOrder={}", graphCode, twinCode, sortBy, sortOrder);
+        return knowledgeGraphService.getEntityDataByTwinCode(graphCode, twinCode, sortBy,sortOrder);
+    }
+
+    /************************************************通用统计接口-END*****************************************************/
 
     private KVCollection buildResult(final boolean status, final String msg) {
         final KVCollection result = new KVCollection();

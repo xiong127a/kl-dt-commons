@@ -52,7 +52,14 @@ public abstract class GraphDBOperations {
      * @param request
      * @return
      */
-    public abstract Response updateTwinEntityTag(TwinEntityCreateDto request);
+    public abstract Response addTagColumns(TwinEntityCreateDto request);
+
+    /**
+     * 给【知识图谱】的EDGE TYPE添加字段
+     * @param request
+     * @return
+     */
+    public abstract Response addKnowledgeGraphEdgeColumns(KnowledgeGraphEdgeColumnsDto request);
 
     /**
      * 插入孪生体实体数据
@@ -104,7 +111,17 @@ public abstract class GraphDBOperations {
      * @return
      */
     public abstract Response deleteKnowledgeGraphEdgeData(KnowledgeGraphEdgeDataDeleteDto request);
-
     /*********************************知识图谱(Knowlesge)本体相关-END*********************************************/
+
+
+
+    /**
+     * 根据实体code查询实体详情
+     * @param entityCode
+     * @return
+     */
+    public abstract Response getEntityDetailByEntityCode(String entityCode);
+
+
 }
 
