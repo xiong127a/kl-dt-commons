@@ -66,4 +66,11 @@ public interface KnowledgeGraphService{
      */
     APIResponse<Object> getEntityDataByTwinCode(String graphCode, String twinCode, String sortBy, String sortOrder);
 
+    /**
+     * 查询图谱字段定义
+     * @param graphCode
+     * @return
+     */
+    APIResponse<Object> getKnowledgeGraphEdgeSchema(String graphCode);
+
 }

@@ -227,15 +227,6 @@ public class KnowledgeGraph extends OrganizationModel {
         return knowledgeGraphService.queryKnowledgeGraph(startTime, endTime, queryType, queryContent);
     }
 
-    /**
-     * 创建知识图谱子图
-     * @param keyWordList
-     * @param domainList
-     * @param startTime
-     * @param endTime
-     * @return
-     * @throws Exception
-     */
     @KLServiceDefinition(code = "createSubKnowledgeGraph", name = "创建知识图谱子图", description = "创建知识图谱子图", category = CategoryType.KNOWLEDGEGRAPH)
     @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
     public APIResponse<Object> createSubKnowledgeGraph(
@@ -251,7 +242,7 @@ public class KnowledgeGraph extends OrganizationModel {
         return knowledgeGraphService.createSubKnowledgeGraph(abilityCode, organizationId, subGraphCode, subGraphName, subGraphDesc, notifyURL, queryParams);
     }
 
-    @KLServiceDefinition(code = "querySubKnowledgeGraph", name = "查询子图", description = "查询子图", category = CategoryType.KNOWLEDGEGRAPH)
+    @KLServiceDefinition(code = "querySubKnowledgeGraph", name = "查询子图数据", description = "查询子图数据", category = CategoryType.KNOWLEDGEGRAPH)
     @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
     public APIResponse<Object> querySubKnowledgeGraph(
             @KLServiceParameter(code = "graphCode", name = "子图编码", description = "子图编码", dataType = "STRING", extraInfos = {"isRequired: true"}) String graphCode,
@@ -260,6 +251,15 @@ public class KnowledgeGraph extends OrganizationModel {
     ) throws Exception {
         log.info("querySubKnowledgeGraph 入参graphCode={}, queryContent={}, twinCodeAndProperties={}", graphCode, queryContent, twinCodeAndProperties);
         return knowledgeGraphService.querySubKnowledgeGraph(graphCode, queryContent, twinCodeAndProperties);
+    }
+
+    @KLServiceDefinition(code = "getKnowledgeGraphEdgeSchema", name = "查询图谱字段定义", description = "查询图谱字段定义,返回所有字段", category = CategoryType.KNOWLEDGEGRAPH)
+    @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
+    public APIResponse<Object> getKnowledgeGraphEdgeSchema(
+            @KLServiceParameter(code = "graphCode", name = "子图编码", description = "子图编码", dataType = "STRING", extraInfos = {"isRequired: true"}) String graphCode
+    ) throws Exception {
+        log.info("getKnowledgeGraphEdgeSchema 入参graphCode={}", graphCode);
+        return knowledgeGraphService.getKnowledgeGraphEdgeSchema(graphCode);
     }
 
     /************************************************通用统计接口-START*****************************************************/

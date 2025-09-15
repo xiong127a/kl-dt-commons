@@ -55,20 +55,6 @@ public abstract class GraphDBOperations {
     public abstract Response addTagColumns(TwinEntityCreateDto request);
 
     /**
-     * 给【知识图谱】的EDGE TYPE添加字段
-     * @param request
-     * @return
-     */
-    public abstract Response addKnowledgeGraphEdgeColumns(KnowledgeGraphEdgeColumnsDto request);
-
-    /**
-     * 删除【知识图谱】的EDGE TYPE的字段
-     * @param request
-     * @return
-     */
-    public abstract Response deleteKnowledgeGraphEdgeColumns(KnowledgeGraphEdgeColumnsDto request);
-
-    /**
      * 插入孪生体实体数据
      * @param request
      * @return
@@ -97,6 +83,27 @@ public abstract class GraphDBOperations {
      * @return
      */
     public abstract Response createKnowledgeGraphEdge(KnowledgeGraphEdgeCreateDto request);
+
+    /**
+     * 【知识图谱】-查询EDGE表的字段
+     * @param request
+     * @return
+     */
+    public abstract Response showKnowledgeGraphEdgeColumns(KnowledgeGraphEdgeCreateDto request);
+
+    /**
+     * 给【知识图谱】的EDGE TYPE添加字段
+     * @param request
+     * @return
+     */
+    public abstract Response addKnowledgeGraphEdgeColumns(KnowledgeGraphEdgeColumnsDto request);
+
+    /**
+     * 删除【知识图谱】的EDGE TYPE的字段
+     * @param request
+     * @return
+     */
+    public abstract Response deleteKnowledgeGraphEdgeColumns(KnowledgeGraphEdgeColumnsDto request);
 
     /**
      * 删除知识图谱关系表EDGE
