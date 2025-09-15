@@ -20,6 +20,6 @@ public class KnowledgeGraphEdgeColumnsDto implements Serializable {
     private String graphEntityCode;
 
     @Schema(description = "属性列表")
-    private List<KGNebulaEdgeSchemaDto> kgNebulaEdgeSchemaDtoList;
+    private List<KGNebulaEdgeSchemaDto> kgNebulaEdgeSchemaList;
 
 }
