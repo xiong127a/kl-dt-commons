@@ -89,7 +89,7 @@ public abstract class GraphDBOperations {
      * @param request
      * @return
      */
-    public abstract Response showKnowledgeGraphEdgeColumns(KnowledgeGraphEdgeCreateDto request);
+    public abstract Response getKnowledgeGraphEdgeColumns(KnowledgeGraphEdgeCreateDto request);
 
     /**
      * 给【知识图谱】的EDGE TYPE添加字段
