@@ -30,6 +30,48 @@ public interface KnowledgeGraphService{
                                                        String subGraphName, String subGraphDesc, String notifyURL, JSONObject queryParams
     );
 
+    /**
+     * 查询子图
+     * @param graphCode
+     * @param queryContent
+     * @param twinCodeAndProperties
+     * @return
+     */
     APIResponse<Object> querySubKnowledgeGraph(String graphCode, String queryContent, List<JSONObject> twinCodeAndProperties);
+
+    /**
+     * 通过实体code查实体详情
+     * @param entityCode
+     * @return
+     */
+    APIResponse<Object> getEntityDetailByEntityCode(String entityCode);
+
+    /**
+     * 通过实体code和关系查关系实体所有属性
+     *
+     * @param graphCode
+     * @param entityCode
+     * @param relations
+     * @return
+     */
+    APIResponse<Object> getRelaEntitiesByEntityCodeAndRelation(String graphCode, String entityCode, List<JSONObject> relations);
+
+    /**
+     * 查询图谱字段定义
+     * @param graphCode
+     * @return
+     */
+    APIResponse<Object> getKnowledgeGraphEdgeSchema(String graphCode);
+
+    /**
+     * 通过本体code查询当前本体下所有实体
+     * @param twinCode
+     * @param sortBy
+     * @param sortOrder
+     * @param pageNum
+     * @param pageSize
+     * @return
+     */
+    APIResponse<Object> getEntityDataByTwinCode(String twinCode, String sortBy, String sortOrder, Integer pageNum, Integer pageSize);
 
 }

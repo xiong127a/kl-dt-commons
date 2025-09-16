@@ -2764,7 +2764,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 if (LinkType.O2O == linkType) {
                     KnowledgeGraphEdgeDataDeleteDto knowledgeGraphEdgeDataDeleteDto = KnowledgeGraphEdgeDataDeleteDto.builder()
                             .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
-                            .organizationCode(organizationCode)
+                            .graphEntityCode(organizationCode)
                             .entityCode(ThreadLocalUtil.getEntityCode())
                             .relaEntityCode(relationEntityCode)
                             .build();
@@ -2788,7 +2788,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
                 KnowledgeGraphEdgeDataInsertDto knowledgeGraphEdgeDataInsertDto = KnowledgeGraphEdgeDataInsertDto.builder()
                         .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
-                        .organizationCode(organizationCode)
+                        .graphEntityCode(organizationCode)
                         .entityCode(ThreadLocalUtil.getEntityCode())
                         .relaEntityCode(relationEntityCode)
                         .relaPropList(relaPropList)
@@ -2957,9 +2957,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             if(StringUtils.equals(parentOrganizationEntity.getTwinCode(), "KnowledgeGraph")){
                 KnowledgeGraphEdgeDataDeleteDto knowledgeGraphEdgeDataDeleteDto = KnowledgeGraphEdgeDataDeleteDto.builder()
                         .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
-                        .organizationCode(parentOrganizationEntity.getEntityCode())
+                        .graphEntityCode(parentOrganizationEntity.getEntityCode())
                         .entityCode(ThreadLocalUtil.getEntityCode())
                         .relaEntityCode(relationEntityCode)
+                        .rank("0")
                         .build();
                 log.info("KnowledgeGraph-deleteKnowledgeGraphEdgeData,入参={}", JSON.toJSON(knowledgeGraphEdgeDataDeleteDto));
                 graphDBOperations.deleteKnowledgeGraphEdgeData(knowledgeGraphEdgeDataDeleteDto);

@@ -36,4 +36,7 @@ public class TwinEntityRelaDataDeleteDto implements Serializable {
     @Schema(description = "要关联的实体code")
     private String relaEntityCode;
 
+    @Schema(description = "关系权重,默认为0")
+    private String rank;
+
 }

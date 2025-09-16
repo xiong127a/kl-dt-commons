@@ -1,7 +1,6 @@
 package com.zb.kl.kldtskeleton.skeleton.agent;
 
 import com.alibaba.fastjson.JSON;
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
@@ -19,7 +18,6 @@ import com.zb.kl.kldtskeleton.llm.Message;
 import com.zb.kl.kldtskeleton.llm.tool.QASingle;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
-import com.zb.kl.kldtskeleton.service.ICallToolAbleAgent;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
@@ -32,6 +30,7 @@ import org.jetbrains.annotations.NotNull;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
 
 import java.time.Duration;
@@ -78,6 +77,13 @@ public class CollaborativePlanningAgent extends ToolAgent {
               你是协同规划智能体，你的工作包括：
               1、接受整体任务、已规划子任务及子任务执行结果，汇总结果，形成最终报告给用户。
             """;
+
+    @Override
+    public Mono<String> executeTaskBlock(String task, String userId, String sessionId, Boolean withPlan, Integer historicalQuantity) {
+        log.info("协同规划智能体执行任务: [task={} ", task);
+
+        return super.executeTaskBlock(task, userId, sessionId, withPlan, historicalQuantity);
+    }
 
     @Override
     public Flux<String> executeTask(
@@ -185,16 +191,23 @@ public class CollaborativePlanningAgent extends ToolAgent {
                     eventSink.tryEmitNext("协同规划智能体开始执行任务\\n");
                     ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
                     String content = getContent(JSON.toJSONString(requestLlmMessages), llmDigitalSystem);
-                    if (!content.contains("<result>")) {
+                    if (!content.contains("<result>") || !content.contains("</result>")) {
                         log.info("大模型未进行任务规划，返回数据为[{}]", content);
                         eventSink.tryEmitNext(content);
                         eventSink.tryEmitComplete();
                         return;
                     }
 
-                    String resultLabel = content.substring(content.lastIndexOf("<result>") + 8, content.indexOf("</result>"));
-                    List<Map<String, Object>> resultList = ICallToolAbleAgent.objectMapper.readValue(resultLabel, new TypeReference<>() {
-                    });
+                    List<Map> resultList;
+                    try {
+                        String resultLabel = content.substring(content.lastIndexOf("<result>") + 8, content.indexOf("</result>"));
+                        resultList = JSON.parseArray(resultLabel, Map.class);
+                    } catch (Exception e) {
+                        log.info("大模型未进行任务规划，返回数据为[{}]", content);
+                        eventSink.tryEmitNext(content);
+                        eventSink.tryEmitComplete();
+                        return;
+                    }
 
                     log.info("规划出来的结果为: [{}]", resultList);
 

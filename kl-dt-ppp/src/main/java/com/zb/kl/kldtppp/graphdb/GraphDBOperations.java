@@ -52,7 +52,7 @@ public abstract class GraphDBOperations {
      * @param request
      * @return
      */
-    public abstract Response updateTwinEntityTag(TwinEntityCreateDto request);
+    public abstract Response addTagColumns(TwinEntityCreateDto request);
 
     /**
      * 插入孪生体实体数据
@@ -85,6 +85,27 @@ public abstract class GraphDBOperations {
     public abstract Response createKnowledgeGraphEdge(KnowledgeGraphEdgeCreateDto request);
 
     /**
+     * 【知识图谱】-查询EDGE表的字段
+     * @param request
+     * @return
+     */
+    public abstract Response getKnowledgeGraphEdgeColumns(KnowledgeGraphEdgeCreateDto request);
+
+    /**
+     * 给【知识图谱】的EDGE TYPE添加字段
+     * @param request
+     * @return
+     */
+    public abstract Response addKnowledgeGraphEdgeColumns(KnowledgeGraphEdgeColumnsDto request);
+
+    /**
+     * 删除【知识图谱】的EDGE TYPE的字段
+     * @param request
+     * @return
+     */
+    public abstract Response deleteKnowledgeGraphEdgeColumns(KnowledgeGraphEdgeColumnsDto request);
+
+    /**
      * 删除知识图谱关系表EDGE
      * @param request
      * @return
@@ -104,7 +125,19 @@ public abstract class GraphDBOperations {
      * @return
      */
     public abstract Response deleteKnowledgeGraphEdgeData(KnowledgeGraphEdgeDataDeleteDto request);
-
     /*********************************知识图谱(Knowlesge)本体相关-END*********************************************/
+
+
+
+    /**
+     * 根据实体code查询实体详情
+     * @param entityCode
+     * @return
+     */
+    public abstract Response getEntityDetailByEntityCode(String entityCode);
+
+
+    public abstract Response getEntityDataByTwinCode(String twinCode, String sortBy, String sortOrder, int pageNum, int pageSize);
+
 }
 
