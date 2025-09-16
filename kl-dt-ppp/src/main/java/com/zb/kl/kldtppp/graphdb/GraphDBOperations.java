@@ -120,6 +120,13 @@ public abstract class GraphDBOperations {
     public abstract Response insertKnowledgeGraphEdgeData(KnowledgeGraphEdgeDataInsertDto request);
 
     /**
+     * 查询知识图谱关系数据
+     * @param request
+     * @return
+     */
+    public abstract Response getKnowledgeGraphEdgeData(KnowledgeGraphEdgeDataQueryDto request);
+
+    /**
      * 删除知识图谱关系数据
      * @param request
      * @return
