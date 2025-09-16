@@ -23,7 +23,7 @@ public class KnowledgeGraphEdgeDataInsertDto implements Serializable {
     private String abilityCode;
 
     @Schema(description = "组织实体code")
-    private String organizationCode;
+    private String graphEntityCode;
 
     @Schema(description = "源实体code")
     private String entityCode;
