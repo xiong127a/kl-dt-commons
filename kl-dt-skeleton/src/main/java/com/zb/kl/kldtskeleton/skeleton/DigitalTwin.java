@@ -2788,7 +2788,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
                 KnowledgeGraphEdgeDataInsertDto knowledgeGraphEdgeDataInsertDto = KnowledgeGraphEdgeDataInsertDto.builder()
                         .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
-                        .organizationCode(organizationCode)
+                        .graphEntityCode(organizationCode)
                         .entityCode(ThreadLocalUtil.getEntityCode())
                         .relaEntityCode(relationEntityCode)
                         .relaPropList(relaPropList)
