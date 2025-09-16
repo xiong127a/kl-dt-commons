@@ -137,5 +137,7 @@ public abstract class GraphDBOperations {
     public abstract Response getEntityDetailByEntityCode(String entityCode);
 
 
+    public abstract Response getEntityDataByTwinCode(String twinCode, String sortBy, String sortOrder, int pageNum, int pageSize);
+
 }
 

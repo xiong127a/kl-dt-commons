@@ -262,7 +262,7 @@ public class KnowledgeGraph extends OrganizationModel {
         return knowledgeGraphService.getKnowledgeGraphEdgeSchema(graphCode);
     }
 
-    /************************************************通用统计接口-START*****************************************************/
+    /************************************************通用查询接口-START*****************************************************/
     @KLServiceDefinition(code = "getEntityDetailByEntityCode", name = "通过实体code查实体详情", description = "通过实体code查实体详情", category = CategoryType.KNOWLEDGEGRAPH)
     @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
     public APIResponse<Object> getEntityDetailByEntityCode(
@@ -286,16 +286,17 @@ public class KnowledgeGraph extends OrganizationModel {
     @KLServiceDefinition(code = "getEntityDataByTwinCode", name = "通过本体code查询当前本体下所有实体，支持传排序条件", description = "通过本体code查询当前本体下所有实体，支持传排序条件", category = CategoryType.KNOWLEDGEGRAPH)
     @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
     public APIResponse<Object> getEntityDataByTwinCode(
-            @KLServiceParameter(code = "graphCode", name = "图谱编码", description = "图谱编码", dataType = "STRING", extraInfos = {"isRequired: false"}) String graphCode,
             @KLServiceParameter(code = "twinCode", name = "本体code", description = "本体code", dataType = "STRING", extraInfos = {"isRequired: true"}) String twinCode,
             @KLServiceParameter(code = "sortBy", name = "排序字段", description = "排序字段", dataType = "STRING", extraInfos = {"isRequired:false"}) String sortBy,
-            @KLServiceParameter(code = "sortOrder", name = "排序顺序", description = "排序顺序:ASC-升序;DESC-降序", dataType = "STRING", extraInfos = {"isRequired:false"}) String sortOrder
+            @KLServiceParameter(code = "sortOrder", name = "排序顺序", description = "排序顺序:ASC-升序;DESC-降序", dataType = "STRING", extraInfos = {"isRequired:false"}) String sortOrder,
+            @KLServiceParameter(code = "pageNum", name = "页码", description = "页码,从1开始", dataType = "INT", extraInfos = {"isRequired:true"}) int pageNum,
+            @KLServiceParameter(code = "pageSize", name = "每页数据条数", description = "每页数据条数", dataType = "INT", extraInfos = {"isRequired:true"}) int pageSize
     ) throws Exception {
-        log.info("getEntityDataByTwinCode入参：graphCode={}, twinCode={}, sortBy={}, sortOrder={}", graphCode, twinCode, sortBy, sortOrder);
-        return knowledgeGraphService.getEntityDataByTwinCode(graphCode, twinCode, sortBy,sortOrder);
+        log.info("getEntityDataByTwinCode入参：twinCode={}, sortBy={}, sortOrder={}, pageNum={}, pageSize={}", twinCode, sortBy, sortOrder, pageNum, pageSize);
+        return knowledgeGraphService.getEntityDataByTwinCode(twinCode, sortBy, sortOrder, pageNum, pageSize);
     }
 
-    /************************************************通用统计接口-END*****************************************************/
+    /************************************************通用查询接口-END*****************************************************/
 
     private KVCollection buildResult(final boolean status, final String msg) {
         final KVCollection result = new KVCollection();

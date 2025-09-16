@@ -57,20 +57,21 @@ public interface KnowledgeGraphService{
     APIResponse<Object> getRelaEntitiesByEntityCodeAndRelation(String graphCode, String entityCode, List<JSONObject> relations);
 
     /**
-     * 通过本体code查询当前本体下所有实体
-     * @param graphCode
-     * @param twinCode
-     * @param sortBy
-     * @param sortOrder
-     * @return
-     */
-    APIResponse<Object> getEntityDataByTwinCode(String graphCode, String twinCode, String sortBy, String sortOrder);
-
-    /**
      * 查询图谱字段定义
      * @param graphCode
      * @return
      */
     APIResponse<Object> getKnowledgeGraphEdgeSchema(String graphCode);
+
+    /**
+     * 通过本体code查询当前本体下所有实体
+     * @param twinCode
+     * @param sortBy
+     * @param sortOrder
+     * @param pageNum
+     * @param pageSize
+     * @return
+     */
+    APIResponse<Object> getEntityDataByTwinCode(String twinCode, String sortBy, String sortOrder, int pageNum, int pageSize);
 
 }
