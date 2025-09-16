@@ -26,31 +26,4 @@ import lombok.extern.slf4j.Slf4j;
 @KLDigitalTwin(code = "KnowledgeSectionItem", name = "知识分段条目", description = "知识分段条目")
 public class KnowledgeSectionItem extends KnowledgeItem {
 
-    @Override
-    public void initializeEntity() throws Exception {
-        super.initializeEntity();
-        propertyBindingDefinitionMap.forEach((propertyCode, bindingDocument) -> {
-            if("KnowledgeFullTextItemAspectModel".equals(bindingDocument.getAspectId())){
-                String id = bindingDocument.getAspectId();
-                BaseModelDefinition aspectDefinition = getAspectDefinitionMap(id);
-                if (null == aspectDefinition) {
-                    log.warn("无法找到本体[{}]属性[{}]绑定的模型定义", getCode(), id);
-                    return;
-                }
-                try {
-                    KnowledgeSectionItemAspectModel aspectModel = (KnowledgeSectionItemAspectModel) KnowledgeSectionItemAspectModel.fromDocument((AspectDefinition)aspectDefinition);
-                    aspectModel.setCategory(aspectDefinition.getCategory());
-                    aspectModel.setDigitalTwin(this);
-                    aspectModel.setDigitalTwinPropertyId(bindingDocument.getId());
-                    aspectModel.setDigitalTwinPropertyName(propertyCode);
-                    aspectModel.initializeEntity();
-                    DigitalTwinProperty prop = new DigitalTwinProperty(getCode(), getPropertyDefinitions().get(propertyCode), bindingDocument, aspectModel);
-                    getPropertyCollection().put(propertyCode, prop);
-                    getPropName2AspectCollection().put(propertyCode, aspectModel);
-                } catch (Exception e) {
-                    throw new RuntimeException(e);
-                }
-            }
-        });
-    }
 }

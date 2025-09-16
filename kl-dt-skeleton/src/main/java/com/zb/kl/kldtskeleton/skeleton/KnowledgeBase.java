@@ -49,28 +49,28 @@ import java.util.*;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 //内置配置项
 @KLConfigurationTables(definitions = {
-        @KLConfigurationTable(code = "ChunkSet", name = "分段设置", description = "chunk大小设置", multiRow = true, order = 1000, items = {
-                @KLFieldDefinition(code = "chunk_type", name = "分段方式设置", dataType = "STRING", description = "分段方式设置", ordinal = 1, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "MAX_CHUNK_SIZE", name = "通用模式分块最大长度", dataType = "INT", description = "通用模式分块最大长度", ordinal = 2, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "GENERAL_IDENTIFIER", name = "通用模式分块标识", dataType = "STRING", description = "通用模式分块标识", ordinal = 3, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "OVERLAP_SIZE", name = "通用模式分块重叠大小", dataType = "INT", description = "通用模式分块重叠大小", ordinal = 4, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "ParentMode", name = "父块模式", dataType = "STRING", description = "父块模式，段落或全文", ordinal = 5, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "P_MAX", name = "父块最大长度", dataType = "INT", description = "父子模式分块父块最大长度", ordinal = 6, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "C_MAX", name = "子块最大长度", dataType = "INT", description = "父子模式分块子块最大长度", ordinal = 7, extraInfos = {"isRequired:true"}),
+        @KLConfigurationTable(code = "chunkSet", name = "分段设置", description = "chunk大小设置", multiRow = true, order = 1000, items = {
+                @KLFieldDefinition(code = "chunkType", name = "分段方式设置", dataType = "STRING", description = "分段方式设置", ordinal = 1, extraInfos = {"isRequired:true"}),
+                @KLFieldDefinition(code = "maxChunkSize", name = "通用模式分块最大长度", dataType = "INT", description = "通用模式分块最大长度", ordinal = 2, extraInfos = {"isRequired:true"}),
+                @KLFieldDefinition(code = "generalIdentifier", name = "通用模式分块标识", dataType = "STRING", description = "通用模式分块标识", ordinal = 3, extraInfos = {"isRequired:true"}),
+                @KLFieldDefinition(code = "overlapSize", name = "通用模式分块重叠大小", dataType = "INT", description = "通用模式分块重叠大小", ordinal = 4, extraInfos = {"isRequired:true"}),
+                @KLFieldDefinition(code = "parentMode", name = "父块模式", dataType = "STRING", description = "父块模式，段落或全文", ordinal = 5, extraInfos = {"isRequired:true"}),
+                @KLFieldDefinition(code = "pMax", name = "父块最大长度", dataType = "INT", description = "父子模式分块父块最大长度", ordinal = 6, extraInfos = {"isRequired:true"}),
+                @KLFieldDefinition(code = "cMax", name = "子块最大长度", dataType = "INT", description = "父子模式分块子块最大长度", ordinal = 7, extraInfos = {"isRequired:true"}),
 //                @KLFieldDefinition(code = "C_MIN", name = "子块最小长度", dataType = "INT", description = "父子模式分块子块最小长度", ordinal = 8, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "PARENT_IDENTIFIER", name = "父块标识符", dataType = "STRING", description = "父子模式分块父块标识符", ordinal = 9, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "CHILD_IDENTIFIER", name = "子块标识符", dataType = "STRING", description = "父子模式分块子块标识符", ordinal = 10, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "P_OVERLAP_SIZE", name = "P_OVERLAP_SIZE", dataType = "INT", description = "父子模式分块父块重叠大小", ordinal = 11, extraInfos = {"isRequired:true"})
+                @KLFieldDefinition(code = "parentIdentifier", name = "父块标识符", dataType = "STRING", description = "父子模式分块父块标识符", ordinal = 9, extraInfos = {"isRequired:true"}),
+                @KLFieldDefinition(code = "childIdentifier", name = "子块标识符", dataType = "STRING", description = "父子模式分块子块标识符", ordinal = 10, extraInfos = {"isRequired:true"}),
+                @KLFieldDefinition(code = "pOverlapSize", name = "P_OVERLAP_SIZE", dataType = "INT", description = "父子模式分块父块重叠大小", ordinal = 11, extraInfos = {"isRequired:true"})
         }),
-        @KLConfigurationTable(code = "TextPreprocessSet", name = "文本预处理设置", description = "文本预处理设置", hidden = true, multiRow = false, order = 1001, items = {
+        @KLConfigurationTable(code = "textPreprocessSet", name = "文本预处理设置", description = "文本预处理设置", hidden = true, multiRow = false, order = 1001, items = {
                 @KLFieldDefinition(code = "replaceString", name = "文本预处理规则", dataType = "BOOLEAN", description = "替换掉连续的空格、换行符和制表符", ordinal = 1, extraInfos = {"isRequired:true"}),
                 @KLFieldDefinition(code = "deleteString", name = "删除所有url和Email", dataType = "BOOLEAN", description = "删除所有URL和电子邮件地址", ordinal = 2, extraInfos = {"isRequired:true"})
         }),
-        @KLConfigurationTable(code = "IndexSet", name = "索引设置", description = "设置索引", hidden = false, multiRow = false, order = 1002, items = {
+        @KLConfigurationTable(code = "indexSet", name = "索引设置", description = "设置索引", hidden = false, multiRow = false, order = 1002, items = {
                 @KLFieldDefinition(code = "indexMode", name = "索引方式", dataType = "STRING", description = "高质量<向量>、经济<关键字>", ordinal = 1, extraInfos = {"isRequired:true"}),
                 @KLFieldDefinition(code = "highQualityEmbedding", name = "高质量Embedding模型", dataType = "STRING", description = "高质量-Embedding模型", ordinal = 2, extraInfos = {"isRequired:true"})
         }),
-        @KLConfigurationTable(code = "RetrievalSet", name = "检索设置", description = "检索设置", hidden = false, multiRow = false, order = 1003, items = {
+        @KLConfigurationTable(code = "retrievalSet", name = "检索设置", description = "检索设置", hidden = false, multiRow = false, order = 1003, items = {
                 @KLFieldDefinition(code = "retrievalMode", name = "检索模式", dataType = "STRING", description = "向量、全文、混合", ordinal = 1, extraInfos = {"isRequired:true"}),
                 @KLFieldDefinition(code = "reRankModel", name = "重排模型", dataType = "STRING", description = "重排模型", ordinal = 2, extraInfos = {"isRequired:true"}),
                 @KLFieldDefinition(code = "topK", name = "topK个结果", dataType = "INT", description = "前K个结果", ordinal = 3, extraInfos = {"isRequired:true"}),
@@ -192,37 +192,37 @@ public class KnowledgeBase extends OrganizationModel {
         }
         // 1、先获取配置信息
         JSONObject settingInfo = setparam();
-        if (!settingInfo.has("ChunkSet") || settingInfo.getJSONArray("ChunkSet").isEmpty()) {
+        if (!settingInfo.has("chunkSet") || settingInfo.getJSONArray("chunkSet").isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置分块参数", ThreadLocalUtil.getEntityCode()));
         }
-        JSONObject chunkSet = settingInfo.getJSONArray("ChunkSet").getJSONObject(0);
+        JSONObject chunkSet = settingInfo.getJSONArray("chunkSet").getJSONObject(0);
         String chunkType = chunkSet.getString("chunkType");
-        int MAX_CHUNK_SIZE = chunkSet.getInt("MAX_CHUNK_SIZE");
-        String GENERAL_IDENTIFIER = chunkSet.getString("GENERAL_IDENTIFIER");
-        int OVERLAP_SIZE = chunkSet.getInt("OVERLAP_SIZE");
-        String parentMode = chunkSet.getString("ParentMode");
-        int P_MAX = chunkSet.getInt("P_MAX");
-        int C_MAX = chunkSet.getInt("C_MAX");
-        String PARENT_IDENTIFIER = chunkSet.getString("PARENT_IDENTIFIER");
-        String CHILD_IDENTIFIER = chunkSet.getString("CHILD_IDENTIFIER");
-        int P_OVERLAP_SIZE = chunkSet.getInt("P_OVERLAP_SIZE");
+        int MAX_CHUNK_SIZE = chunkSet.getInt("maxChunkSize");
+        String GENERAL_IDENTIFIER = chunkSet.getString("generalIdentifier");
+        int OVERLAP_SIZE = chunkSet.getInt("overlapSize");
+        String parentMode = chunkSet.getString("parentMode");
+        int P_MAX = chunkSet.getInt("pMax");
+        int C_MAX = chunkSet.getInt("cMax");
+        String PARENT_IDENTIFIER = chunkSet.getString("parentIdentifier");
+        String CHILD_IDENTIFIER = chunkSet.getString("childIdentifier");
+        int P_OVERLAP_SIZE = chunkSet.getInt("pOverlapSize");
 
-        if (!settingInfo.has("TextPreprocessSet") || settingInfo.getJSONArray("TextPreprocessSet").isEmpty()) {
+        if (!settingInfo.has("textPreprocessSet") || settingInfo.getJSONArray("textPreprocessSet").isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置文本预处理设置参数", ThreadLocalUtil.getEntityCode()));
         }
-        JSONObject textPreprocessSet = settingInfo.getJSONArray("TextPreprocessSet").getJSONObject(0);
+        JSONObject textPreprocessSet = settingInfo.getJSONArray("textPreprocessSet").getJSONObject(0);
         boolean replaceString = textPreprocessSet.getBoolean("replaceString");
         boolean deleteString = textPreprocessSet.getBoolean("deleteString");
 
-        if (!settingInfo.has("IndexSet") || settingInfo.getJSONArray("IndexSet").isEmpty()) {
+        if (!settingInfo.has("indexSet") || settingInfo.getJSONArray("indexSet").isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置索引设置参数", ThreadLocalUtil.getEntityCode()));
         }
-        JSONObject indexSet = settingInfo.getJSONArray("IndexSet").getJSONObject(0);
+        JSONObject indexSet = settingInfo.getJSONArray("indexSet").getJSONObject(0);
         String HighQualityEmbedding = indexSet.getString("highQualityEmbedding");
-        if (!settingInfo.has("RetrievalSet") || settingInfo.getJSONArray("RetrievalSet").isEmpty()) {
+        if (!settingInfo.has("retrievalSet") || settingInfo.getJSONArray("retrievalSet").isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置检索设置参数", ThreadLocalUtil.getEntityCode()));
         }
-        JSONObject retrievalSet = settingInfo.getJSONArray("RetrievalSet").getJSONObject(0);
+        JSONObject retrievalSet = settingInfo.getJSONArray("retrievalSet").getJSONObject(0);
         String reRankModel = retrievalSet.getString("reRankModel");
 
         //2.通过tika 提取数据，
@@ -270,37 +270,37 @@ public class KnowledgeBase extends OrganizationModel {
         }
         //1.获取配置参数信息
         JSONObject settingInfo = setparam();
-        if (!settingInfo.has("ChunkSet") || settingInfo.getJSONArray("ChunkSet").isEmpty()) {
+        if (!settingInfo.has("chunkSet") || settingInfo.getJSONArray("chunkSet").isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置分块参数", ThreadLocalUtil.getEntityCode()));
         }
-        JSONObject chunkSet = settingInfo.getJSONArray("ChunkSet").getJSONObject(0);
-
+        JSONObject chunkSet = settingInfo.getJSONArray("chunkSet").getJSONObject(0);
         String chunkType = chunkSet.getString("chunkType");
-        int MAX_CHUNK_SIZE = chunkSet.getInt("MAX_CHUNK_SIZE");
-        String GENERAL_IDENTIFIER = chunkSet.getString("GENERAL_IDENTIFIER");
-        int OVERLAP_SIZE = chunkSet.getInt("OVERLAP_SIZE");
-        String parentMode = chunkSet.getString("ParentMode");
-        int P_MAX = chunkSet.getInt("P_MAX");
-        int C_MAX = chunkSet.getInt("C_MAX");
-        String PARENT_IDENTIFIER = chunkSet.getString("PARENT_IDENTIFIER");
-        String CHILD_IDENTIFIER = chunkSet.getString("CHILD_IDENTIFIER");
-        int P_OVERLAP_SIZE = chunkSet.getInt("P_OVERLAP_SIZE");
+        int MAX_CHUNK_SIZE = chunkSet.getInt("maxChunkSize");
+        String GENERAL_IDENTIFIER = chunkSet.getString("generalIdentifier");
+        int OVERLAP_SIZE = chunkSet.getInt("overlapSize");
+        String parentMode = chunkSet.getString("parentMode");
+        int P_MAX = chunkSet.getInt("pMax");
+        int C_MAX = chunkSet.getInt("cMax");
+        String PARENT_IDENTIFIER = chunkSet.getString("parentIdentifier");
+        String CHILD_IDENTIFIER = chunkSet.getString("childIdentifier");
+        int P_OVERLAP_SIZE = chunkSet.getInt("pOverlapSize");
 
-        if (!settingInfo.has("TextPreprocessSet") || settingInfo.getJSONArray("TextPreprocessSet").isEmpty()) {
+        if (!settingInfo.has("textPreprocessSet") || settingInfo.getJSONArray("textPreprocessSet").isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置文本预处理设置参数", ThreadLocalUtil.getEntityCode()));
         }
-        JSONObject textPreprocessSet = settingInfo.getJSONArray("TextPreprocessSet").getJSONObject(0);
+        JSONObject textPreprocessSet = settingInfo.getJSONArray("textPreprocessSet").getJSONObject(0);
         boolean replaceString = textPreprocessSet.getBoolean("replaceString");
         boolean deleteString = textPreprocessSet.getBoolean("deleteString");
-        if (!settingInfo.has("IndexSet") || settingInfo.getJSONArray("IndexSet").isEmpty()) {
+
+        if (!settingInfo.has("indexSet") || settingInfo.getJSONArray("indexSet").isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置索引设置参数", ThreadLocalUtil.getEntityCode()));
         }
-        JSONObject indexSet = settingInfo.getJSONArray("IndexSet").getJSONObject(0);
-        String highQualityEmbedding = indexSet.getString("highQualityEmbedding");
-        if (!settingInfo.has("RetrievalSet") || settingInfo.getJSONArray("RetrievalSet").isEmpty()) {
+        JSONObject indexSet = settingInfo.getJSONArray("indexSet").getJSONObject(0);
+        String HighQualityEmbedding = indexSet.getString("highQualityEmbedding");
+        if (!settingInfo.has("retrievalSet") || settingInfo.getJSONArray("retrievalSet").isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置检索设置参数", ThreadLocalUtil.getEntityCode()));
         }
-        JSONObject retrievalSet = settingInfo.getJSONArray("RetrievalSet").getJSONObject(0);
+        JSONObject retrievalSet = settingInfo.getJSONArray("retrievalSet").getJSONObject(0);
         String reRankModel = retrievalSet.getString("reRankModel");
         //2.这里不需要通过tika提取数据，
 //       String tikaString = extractContentFromRawData(rawData);
@@ -370,7 +370,7 @@ public class KnowledgeBase extends OrganizationModel {
             log.error("无法获取高质量嵌入模型的数字孪生实体。模型编码: KnowledgeFullTextItem");
             throw new Exception("模型服务未正确配置或未启动");
         }
-//        LocalStoreInfo newStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
+
         localStoreInfo.setTwinCode("KnowledgeFullTextItem").setEntityCode(entityCode).setEntityDataId(entityCode);//full_item_code 即entityCode
         try (DigitalEntityReserver ignored = new DigitalEntityReserver(localStoreInfo)) {
             KnowledgeFullTextItem knowledgeFullTextItem = (KnowledgeFullTextItem) knowledgeFullTextItemTwin;
@@ -392,10 +392,8 @@ public class KnowledgeBase extends OrganizationModel {
             values.put("CHILD_IDENTIFIER",CHILD_IDENTIFIER);
             values.put("P_OVERLAP_SIZE",P_OVERLAP_SIZE);
             knowledgeFullTextItem.setPropertyValues(propertyName,values,entityCode);
-            List<DigitalTwinEntity> parentOrgEntityList = new ArrayList<>();
-            parentOrgEntityList.add(entity);
-            DigitalTwinEntityService.setEntityRelation(parentOrgEntityList, knowledgeFullTextItemTwin, abilityCode, "KnowledgeFullTextItem", entityCode);
-            pullEvent(entityCode, DataSchemaDefinitionFactory.TWIN_ENTITY_ADD_OR_REMOVE_EVENT);
+            setRelationEntityCode("Knowledge_relation", "KnowledgeFullTextItem", entityCode);
+            pullEvent(entityCode, Constant.KNOWLEDGEBASE_GAIN_COMPLETED_EVENT);
         }
     }
 
@@ -420,10 +418,8 @@ public class KnowledgeBase extends OrganizationModel {
             values.put("startOffset", chunk.getInt("start"));
             values.put("endOffset", chunk.getInt("end"));
             knowledgeSectionItem.setPropertyValues(propertyName, values, entityCode);
-            List<DigitalTwinEntity> parentOrgEntityList = new ArrayList<>();
-            parentOrgEntityList.add(entity);
-            DigitalTwinEntityService.setEntityRelation(parentOrgEntityList, KnowledgeSectionItemTwin, abilityCode, "KnowledgeSectionItem", entityCode);
-            pullEvent(entityCode, DataSchemaDefinitionFactory.TWIN_ENTITY_ADD_OR_REMOVE_EVENT);
+            setRelationEntityCode("Knowledge_relation", "KnowledgeSectionItem", entityCode);
+            pullEvent(entityCode, Constant.KNOWLEDGEBASE_GAIN_COMPLETED_EVENT);
         }
     }
 
@@ -455,13 +451,8 @@ public class KnowledgeBase extends OrganizationModel {
                 values.put("endOffset", chunk_item.getInt("end"));
             }
             knowledgeChunkItem.setPropertyValues(propertyName, values, entityCode);
-            List<DigitalTwinEntity> parentOrgEntityList = new ArrayList<>();
-            parentOrgEntityList.add(entity);
 
             setRelationEntityCode("Knowledge_relation", "KnowledgeChunkItem", entityCode);
-
-//            DigitalTwinEntityService.setEntityRelation(parentOrgEntityList, DigitalTwinManager.getInstance().getEntity("KnowledgeBase"),
-//                    abilityCode, "KnowledgeChunkItem", entityCode);
             pullEvent(entityCode, Constant.KNOWLEDGEBASE_GAIN_COMPLETED_EVENT);
         }
     }
@@ -483,6 +474,7 @@ public class KnowledgeBase extends OrganizationModel {
             @KLServiceParameter(code = "P_OVERLAP_SIZE", name = "P_OVERLAP_SIZE", dataType = "INT", extraInfos = {"isRequired:false"}) Integer P_OVERLAP_SIZE
     ) throws Exception {
         TextChuncks textChuncks = new TextChuncks();
+        setValuesToKnowledgeFullTextItemAndEvent(text, null, chunkType, MAX_CHUNK_SIZE, GENERAL_IDENTIFIER, OVERLAP_SIZE, ParentMode, P_MAX, C_MAX, PARENT_IDENTIFIER, CHILD_IDENTIFIER, P_OVERLAP_SIZE);
         DataSet dataSet = textChuncks.chooseMode(text, chunkType, ParentMode, MAX_CHUNK_SIZE, GENERAL_IDENTIFIER,
                 OVERLAP_SIZE, C_MAX, P_MAX, PARENT_IDENTIFIER, CHILD_IDENTIFIER, P_OVERLAP_SIZE);//generalChunk
         saveChunk(dataSet, manticoreTableName);

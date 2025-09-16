@@ -12,9 +12,7 @@ import com.zb.kl.kldtmetadata.metadata.annotations.KLPropertyDefinitions;
  * @since 2025-09-04
  */
 @KLPropertyDefinitions(properties = {
-        @KLPropertyDefinition(code = "docId", name = "源数据Id", description = "源数据Id", dataType = "INT", extraInfos = {"isBuiltIn:true"}),
-//        @KLPropertyDefinition(code = "startOffset", name = "起始位置", description = "条目在原文中的起始位置", dataType = "INT", extraInfos = {"isBuiltIn:true"}),
-//        @KLPropertyDefinition(code = "endOffset", name = "结束位置", description = "条目在原文中的结束位置", dataType = "INT", extraInfos = {"isBuiltIn:true"})
+        @KLPropertyDefinition(code = "code", name = "编码", description = "知识条目的编码", dataType = "STRING", extraInfos = {"isBuiltIn:true"})
 })
 @KLAspectModel(code = "KnowledgeSectionItemAspectModel", name = "知识全文条目", description = "知识")
 public class KnowledgeSectionItemAspectModel extends AspectModel {
