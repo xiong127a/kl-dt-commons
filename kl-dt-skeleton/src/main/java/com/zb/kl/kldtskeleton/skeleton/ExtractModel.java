@@ -37,15 +37,15 @@ import java.security.MessageDigest;
 //public  class ExtractModel1 extends ArithmeticModel {
 public class ExtractModel {
 
-    @Value("${ocr.ocrPath}")
-    private String ocrPath;
-
-    @Value("${ocr.Language}")
-    private String Language;
-    @Value("${ocr.PageSegMode}")
-    private String PageSegMode;
-    @Value("${ocr.EngineMode}")
-    private String EngineMode;
+//    @Value("${ocr.ocrPath}")
+//    private String ocrPath;
+//
+//    @Value("${ocr.Language}")
+//    private String Language;
+//    @Value("${ocr.PageSegMode}")
+//    private String PageSegMode;
+//    @Value("${ocr.EngineMode}")
+//    private String EngineMode;
 
     //    @KLServiceDefinition(code = "extract", name = "文本提取", description = "文本提取")
 //    @KLServiceResult(code = "result", name = "执行结果", description = "文本内容", dataType = "STRING")

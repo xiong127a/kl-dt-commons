@@ -212,7 +212,7 @@ public class TextReRank extends ArithmeticModel{
 
 
     // 主函数 - 使用示例
-    public static void main(String[] args) throws Exception {
+    public void main(String[] args) throws Exception {
 
         //[{"score":-1.6230729,"index":0,"doc":"机器学习是人工智能的一个分支"},{},]
 

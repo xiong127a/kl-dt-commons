@@ -54,7 +54,7 @@ public abstract class BaseAspectModel extends BaseSkeleton implements IServicePr
     private static final MinioAble minioComponent = SpringContextUtil.getBean(MinioAble.class);
 
     @Override
-    public abstract void initializeEntity();
+    public abstract void initializeEntity() throws Exception;
 
     @Override
     public abstract void cleanupEntity() throws Exception;

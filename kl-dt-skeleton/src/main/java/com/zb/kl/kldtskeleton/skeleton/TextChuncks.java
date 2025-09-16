@@ -103,8 +103,8 @@ public class TextChuncks {
         }
         return chunks;
     }
-    public JSONObject chunkToJson(String para,int start,int end){
-        JSONObject chunk= cTextChunk(para,start,end);
+    public JSONObject chunkToJson(String para, int start, int end){
+        JSONObject chunk= cTextChunk(para, start, end);
         JSONObject o =new JSONObject();
         o.put("json",chunk);
         return o;

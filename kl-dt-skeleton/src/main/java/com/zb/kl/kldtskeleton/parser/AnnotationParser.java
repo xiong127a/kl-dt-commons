@@ -233,6 +233,7 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             serviceDocument.setCode(internalServiceDefinition.code());
             serviceDocument.setDescription(internalServiceDefinition.description());
             serviceDocument.setCategory(internalServiceDefinition.category());
+            serviceDocument.setIsAllowOverride(internalServiceDefinition.isAllowOverride());
             LocalDateTime installTime = InstallationUtil.getLastModified();
             serviceDocument.setCreateTime(installTime);
             serviceDocument.setUpdateTime(installTime);

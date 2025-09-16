@@ -10,13 +10,16 @@ import com.zb.kl.kldtmetadata.metadata.annotations.KLPropertyDefinitions;
  * @author qianyue
  * @since 2025-09-04
  */
+//1.文档列表 <数据表>字段:文档名称、处理状态、路径、全文条目编码、创建日期、更新日期..…
+// 2.更新记录<数据模型>+时序字段:知识条目编码、操作类型(新增、修改、删除)、用户ID…:
 @KLPropertyDefinitions(properties = {
+        @KLPropertyDefinition(code = "docName", name = "文档名称", description = "文档名称", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(code = "ProcessingStatus", name = "处理状态", description = "处理状态", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(code = "DocPath", name = "路径", description = "路径", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(code = "FullTextItemEncoding", name = "全文条目编码", description = "全文条目编码", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(code = "CreateDate", name = "创建日期", description = "创建日期", dataType = "DateTime", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(code = "UpdateDate", name = "更新日期", description = "更新日期", dataType = "DateTime", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"})
 })
-@KLAspectModel(code = "KnowledgeBaseAspectModel", name = "知识库", description = "知识库")
-public class KnowledgeBaseAspectModel extends AspectModel {
+@KLAspectModel(code = "KnowledgeBaseDocListAspectModel", name = "", description = "知识库")
+public class KnowledgeBaseDocListAspectModel extends AspectModel {
 }

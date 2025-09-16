@@ -963,7 +963,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     @Override
-    public void initializeEntity() {
+    public void initializeEntity() throws Exception {
         initializeProperties();
 
         initializeHandlers();
@@ -1136,7 +1136,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         }
     }
 
-    private void initializeSubscriptions() {
+     protected void initializeSubscriptions() {
 
         Set<String> subscribedTopics = new HashSet<>();
         try {
