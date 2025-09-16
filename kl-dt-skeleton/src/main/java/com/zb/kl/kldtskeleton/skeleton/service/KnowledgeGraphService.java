@@ -72,6 +72,6 @@ public interface KnowledgeGraphService{
      * @param pageSize
      * @return
      */
-    APIResponse<Object> getEntityDataByTwinCode(String twinCode, String sortBy, String sortOrder, int pageNum, int pageSize);
+    APIResponse<Object> getEntityDataByTwinCode(String twinCode, String sortBy, String sortOrder, Integer pageNum, Integer pageSize);
 
 }

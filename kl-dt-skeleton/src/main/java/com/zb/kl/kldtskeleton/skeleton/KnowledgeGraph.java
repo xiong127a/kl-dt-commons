@@ -289,8 +289,8 @@ public class KnowledgeGraph extends OrganizationModel {
             @KLServiceParameter(code = "twinCode", name = "本体code", description = "本体code", dataType = "STRING", extraInfos = {"isRequired: true"}) String twinCode,
             @KLServiceParameter(code = "sortBy", name = "排序字段", description = "排序字段", dataType = "STRING", extraInfos = {"isRequired:false"}) String sortBy,
             @KLServiceParameter(code = "sortOrder", name = "排序顺序", description = "排序顺序:ASC-升序;DESC-降序", dataType = "STRING", extraInfos = {"isRequired:false"}) String sortOrder,
-            @KLServiceParameter(code = "pageNum", name = "页码", description = "页码,从1开始", dataType = "INT", extraInfos = {"isRequired:true"}) int pageNum,
-            @KLServiceParameter(code = "pageSize", name = "每页数据条数", description = "每页数据条数", dataType = "INT", extraInfos = {"isRequired:true"}) int pageSize
+            @KLServiceParameter(code = "pageNum", name = "页码", description = "页码,从1开始", dataType = "INT", extraInfos = {"isRequired:true"}) Integer pageNum,
+            @KLServiceParameter(code = "pageSize", name = "每页数据条数", description = "每页数据条数", dataType = "INT", extraInfos = {"isRequired:true"}) Integer pageSize
     ) throws Exception {
         log.info("getEntityDataByTwinCode入参：twinCode={}, sortBy={}, sortOrder={}, pageNum={}, pageSize={}", twinCode, sortBy, sortOrder, pageNum, pageSize);
         return knowledgeGraphService.getEntityDataByTwinCode(twinCode, sortBy, sortOrder, pageNum, pageSize);
