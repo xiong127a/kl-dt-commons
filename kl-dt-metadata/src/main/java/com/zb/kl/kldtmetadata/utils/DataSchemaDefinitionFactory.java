@@ -1,6 +1,7 @@
 package com.zb.kl.kldtmetadata.utils;
 
 
+import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.types.DataType;
@@ -231,6 +232,34 @@ public final class DataSchemaDefinitionFactory {
         ds.addFieldDefinition(new FieldDefinition("content", "发送的内容", DataType.JSON));
         ds.setName(GATEWAY_CALLBACK_EVENT);
         DATA_SCHEMA_DEFINITION_MAP.put(GATEWAY_CALLBACK_EVENT, ds);
+
+        // 知识库相关事件定义
+        ds = new DataSchemaDefinition();
+        ds.addFieldDefinition(new FieldDefinition("fileCode", "文档编码", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("isSuccess", "入库是否成功", DataType.BOOLEAN));
+        ds.addFieldDefinition(new FieldDefinition("startTime", "入库开始时间", DataType.BOOLEAN));
+        ds.addFieldDefinition(new FieldDefinition("endTime", "入库结束时间", DataType.BOOLEAN));
+        ds.addFieldDefinition(new FieldDefinition("resultsDescription", "resultsDescription", DataType.BOOLEAN));
+        ds.setName(GATEWAY_CALLBACK_EVENT);
+        DATA_SCHEMA_DEFINITION_MAP.put(Constant.KNOWLEDGEBASE_GAIN_COMPLETED_EVENT, ds);
+
+        ds = new DataSchemaDefinition();
+        ds.addFieldDefinition(new FieldDefinition("itemCode", "条目编码", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("timestamp", "新增时间", DataType.BOOLEAN));
+        ds.setName(GATEWAY_CALLBACK_EVENT);
+        DATA_SCHEMA_DEFINITION_MAP.put(Constant.KNOWLEDGEBASE_ITEM_CREATE_EVENT, ds);
+
+        ds = new DataSchemaDefinition();
+        ds.addFieldDefinition(new FieldDefinition("itemCode", "条目编码", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("timestamp", "删除时间", DataType.BOOLEAN));
+        ds.setName(GATEWAY_CALLBACK_EVENT);
+        DATA_SCHEMA_DEFINITION_MAP.put(Constant.KNOWLEDGEBASE_ITEM_DELETE_EVENT, ds);
+
+        ds = new DataSchemaDefinition();
+        ds.addFieldDefinition(new FieldDefinition("itemCode", "条目编码", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("timestamp", "更新时间", DataType.BOOLEAN));
+        ds.setName(GATEWAY_CALLBACK_EVENT);
+        DATA_SCHEMA_DEFINITION_MAP.put(Constant.KNOWLEDGEBASE_ITEM_UPDATE_EVENT, ds);
     }
 
     private DataSchemaDefinitionFactory() {
