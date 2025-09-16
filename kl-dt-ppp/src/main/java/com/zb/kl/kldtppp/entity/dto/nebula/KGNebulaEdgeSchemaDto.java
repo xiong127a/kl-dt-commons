@@ -30,7 +30,7 @@ public class KGNebulaEdgeSchemaDto implements Serializable {
     @Schema(description = "否可为空:NULL-可为空;NOT NULL-不可为空")
     private String allowNull;
 
-    @Schema(description = "字段默认值")
-    private String defautlValue;
+    @Schema(description = "字段默认值,默认NULL")
+    private String defaultValue;
 
 }
