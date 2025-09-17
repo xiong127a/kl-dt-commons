@@ -161,6 +161,12 @@ public class DigitalTwinEntity {
     private Integer deleteFlag;
 
     /**
+     * 审核状态  0-未审核; 1-已审核;
+     */
+    @TableField("audit")
+    private Integer audit;
+
+    /**
      * 创建时间
      */
     @JsonFormat(pattern = DatePattern.NORM_DATETIME_PATTERN, timezone = "Asia/Shanghai")
