@@ -1,14 +1,8 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
 import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
-import com.zb.kl.kldtmetadata.a2a.domain.entity.*;
-import com.zb.kl.kldtmetadata.a2a.domain.message.JsonRpcResponse;
-import com.zb.kl.kldtmetadata.a2a.domain.message.SendTaskRequest;
-import com.zb.kl.kldtmetadata.a2a.domain.message.SendTaskResponse;
-import com.zb.kl.kldtmetadata.a2a.domain.message.SendTaskStreamingRequest;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.CategoryType;
 import com.zb.kl.kldtmetadata.types.ConfType;
@@ -19,6 +13,7 @@ import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.service.IA2AServiceProvider;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
+import io.a2a.spec.*;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
@@ -158,39 +153,41 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                 return Mono.just("获取A2A实例信息AgentCard出错");
             }
 
-            SendTaskRequest sendTaskRequest = new SendTaskRequest(TaskSendParams.builder()
-                    .id(idWorker.nextId() + "")
-                    .sessionId(sessionId)
-                    .message(Message.builder().role(Role.USER).parts(List.of(new TextPart(task))).build())
-                    .build());
+            SendMessageRequest sendMessageRequest = new SendMessageRequest.Builder()
+                    .params(new MessageSendParams.Builder()
+                            .message(new Message.Builder()
+                                    .taskId(String.valueOf(idWorker.nextId()))
+                                    .parts(List.of(new TextPart(task)))
+                                    .role(Message.Role.USER)
+                                    .build()).build()).build();
             Request request = new Request.Builder()
-                    .url(objectMapper.readValue(agentCardStr, AgentCard.class).getUrl())
-                    .post(RequestBody.create(DigitalTwin.objectMapper.writeValueAsString(sendTaskRequest), MediaType.get("application/json")))
+                    .url(objectMapper.readValue(agentCardStr, AgentCard.class).url())
+                    .post(RequestBody.create(DigitalTwin.objectMapper.writeValueAsString(sendMessageRequest), MediaType.get("application/json")))
                     .build();
 
             try (Response response = okHttpClient.newCall(request).execute()) {
                 if (!response.isSuccessful()) {
                     log.error("请求出错{}", response);
-                    return Mono.just("请求出错");
+                    return Mono.empty();
                 }
 
                 if (null == response.body()) {
                     log.error("请求A2A实例未返回结果");
-                    return Mono.just("请求A2A实例未返回结果");
+                    return Mono.empty();
                 }
 
-                JsonRpcResponse<SendTaskResponse> jsonRpcResponse = DigitalTwin.objectMapper.readValue(response.body().string(), new TypeReference<>() {
+                SendMessageResponse sendMessageResponse = DigitalTwin.objectMapper.readValue(response.body().string(), new TypeReference<>() {
                 });
 
-                List<Artifact> artifacts = jsonRpcResponse.getResult().getResult().getArtifacts();
-                return Mono.just(DigitalTwin.objectMapper.writeValueAsString(artifacts));
+                EventKind result = sendMessageResponse.getResult();
+                return Mono.just(DigitalTwin.objectMapper.writeValueAsString(result));
             } catch (Exception e) {
                 log.error("请求A2A实例出错", e);
-                return Mono.just("请求A2A实例出错");
+                return Mono.empty();
             }
         } catch (Exception e) {
             log.error("请求出错", e);
-            return Mono.just("请求出错");
+            return Mono.empty();
         } finally {
             removeSessionThreadMap(sessionId);
         }
@@ -227,20 +224,19 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                 return eventSink.asFlux();
             }
 
-            SendTaskStreamingRequest request = new SendTaskStreamingRequest(TaskSendParams.builder()
-                    .id(String.valueOf(idWorker.nextId()))
-                    .sessionId(sessionId)
-                    .message(Message.builder()
-                            .role(Role.USER)
-                            .parts(List.of(new TextPart(task)))
-                            .build())
-                    .build());
+            SendStreamingMessageRequest request = new SendStreamingMessageRequest.Builder()
+                    .params(new MessageSendParams.Builder()
+                            .message(new Message.Builder()
+//                                    .taskId(taskId)
+                                    .parts(List.of(new TextPart(task)))
+                                    .role(Message.Role.USER)
+                                    .build()).build()).build();
 
             LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo();
             executorService.execute(() -> {
                 try {
                     ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
-                    String a2aUrl = objectMapper.readValue(agentCardStr, AgentCard.class).getUrl();
+                    String a2aUrl = objectMapper.readValue(agentCardStr, AgentCard.class).url();
 
                     log.info("发起外部A2A请求：[{}]", a2aUrl);
 
@@ -255,16 +251,17 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                             )
                             .bodyToFlux(String.class)
                             .map(s -> {
-                                try {
-                                    JsonRpcResponse<UpdateEvent> jsonRpcResponse = DigitalTwin.objectMapper.readValue(s, new TypeReference<>() {
+                                /*try {
+                                    SendStreamingMessageResponse sendStreamingMessageResponse = DigitalTwin.objectMapper.readValue(s, new TypeReference<>() {
                                     });
 
-                                    UpdateEvent updateEvent = jsonRpcResponse.getResult();
-                                    if (updateEvent instanceof TaskStatusUpdateEvent taskStatusUpdateEvent) {
-                                        if (taskStatusUpdateEvent.isFinalFlag()) {
+                                    StreamingEventKind streamingEventKind = sendStreamingMessageResponse.getResult();
+
+                                    if (streamingEventKind instanceof TaskStatusUpdateEvent taskStatusUpdateEvent) {
+                                        if (taskStatusUpdateEvent.isFinal()) {
                                             eventSink.tryEmitComplete();
                                         }
-                                        taskStatusUpdateEvent.getStatus().getMessage().getParts().forEach(part -> {
+                                        taskStatusUpdateEvent.getStatus().message().getParts().forEach(part -> {
                                             if (part instanceof TextPart textPart) {
                                                 eventSink.tryEmitNext(textPart.getText());
                                             } else if (part instanceof FilePart filePart) {
@@ -281,21 +278,27 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                                                 }
                                             }
                                         });
-                                    } else if (updateEvent instanceof TaskArtifactUpdateEvent taskArtifactUpdateEvent) {
+                                    } else if (streamingEventKind instanceof TaskArtifactUpdateEvent taskArtifactUpdateEvent) {
                                         Artifact artifact = taskArtifactUpdateEvent.getArtifact();
                                         eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(artifact));
-                                        if (artifact.getLastChunk()) {
+                                        if (taskArtifactUpdateEvent.isLastChunk()) {
                                             eventSink.tryEmitComplete();
                                         }
-                                    }
+                                    } else if (streamingEventKind instanceof Task taskResult) {
 
+                                        eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(taskResult));
+                                    }
                                 } catch (JsonProcessingException e) {
                                     log.error("json解析异常", e);
                                     eventSink.tryEmitComplete();
-                                }
+                                }*/
+                                eventSink.tryEmitNext(s);
                                 return s;
                             })
-                            .doOnComplete(() -> log.info("外部A2A任务执行完成"))
+                            .doOnComplete(() -> {
+                                log.info("外部A2A任务执行完成");
+                                eventSink.tryEmitComplete();
+                            })
                             .publish()
                             .connect();
                 } catch (Exception e) {
@@ -333,13 +336,6 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
 
     @Override
     public Task getTask(String taskId, Integer historyLength) {
-        log.info("Getting task {}", taskId);
-
-        TaskQueryParams taskQueryParams = new TaskQueryParams(historyLength);
-        taskQueryParams.setId(taskId);
-
-//        GetTaskResponse taskResponse = taskManager.onGetTask(new GetTaskRequest(taskQueryParams)).block();
-//        return taskResponse != null ? taskResponse.getResult() : null;
         return null;
     }
 

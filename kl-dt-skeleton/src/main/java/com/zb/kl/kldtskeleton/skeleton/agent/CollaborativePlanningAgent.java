@@ -191,7 +191,9 @@ public class CollaborativePlanningAgent extends ToolAgent {
                     eventSink.tryEmitNext("协同规划智能体开始执行任务\\n");
                     ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
                     String content = getContent(JSON.toJSONString(requestLlmMessages), llmDigitalSystem);
-                    if (!content.contains("<result>") || !content.contains("</result>")) {
+                    String[] split = content.split("</think>");
+                    String result = split[1];
+                    if (!result.contains("<result>") || !result.contains("</result>")) {
                         log.info("大模型未进行任务规划，返回数据为[{}]", content);
                         eventSink.tryEmitNext(content);
                         eventSink.tryEmitComplete();
@@ -200,7 +202,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
 
                     List<Map> resultList;
                     try {
-                        String resultLabel = content.substring(content.lastIndexOf("<result>") + 8, content.indexOf("</result>"));
+                        String resultLabel = result.substring(result.lastIndexOf("<result>") + 8, result.indexOf("</result>"));
                         resultList = JSON.parseArray(resultLabel, Map.class);
                     } catch (Exception e) {
                         log.info("大模型未进行任务规划，返回数据为[{}]", content);
@@ -251,12 +253,13 @@ public class CollaborativePlanningAgent extends ToolAgent {
                             // 子智能体产物
                             subAgentFlux
                                     .doOnComplete(() -> log.info("子智能体[{}]处理完毕", agentEntityCode))
+                                    .timeout(Duration.ofMinutes(5))
                                     .subscribe(s -> {
                                         eventSink.tryEmitNext(s);
                                         subResult.append(s);
                                     });
 
-                            subAgentFlux.blockLast(Duration.ofMinutes(5));
+                            subAgentFlux.blockLast();
 
                             stringBuilder.append("子任务的执行结果：").append(subResult).append("\r");
                             qaSingle.addMessage(new Message().setRole("assistant").setContent(subResult.toString()));

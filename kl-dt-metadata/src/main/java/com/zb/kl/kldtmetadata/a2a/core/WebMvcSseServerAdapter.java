@@ -4,13 +4,9 @@ import com.fasterxml.jackson.core.JacksonException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtmetadata.a2a.domain.Method;
-import com.zb.kl.kldtmetadata.a2a.domain.entity.AgentCard;
-import com.zb.kl.kldtmetadata.a2a.domain.error.InvalidRequestError;
-import com.zb.kl.kldtmetadata.a2a.domain.error.JSONParseError;
-import com.zb.kl.kldtmetadata.a2a.domain.error.MethodNotFoundError;
-import com.zb.kl.kldtmetadata.a2a.domain.message.*;
 import com.zb.kl.kldtmetadata.a2a.server.A2AServer;
 import com.zb.kl.kldtmetadata.a2a.util.Util;
+import io.a2a.spec.*;
 import jakarta.validation.ValidationException;
 import jakarta.validation.Validator;
 import lombok.Data;
@@ -23,8 +19,8 @@ import org.springframework.web.servlet.function.ServerResponse;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
+import java.lang.InternalError;
 import java.time.Duration;
-import java.util.Collections;
 import java.util.Map;
 
 /**
@@ -37,22 +33,20 @@ public class WebMvcSseServerAdapter implements ServerAdapter {
     private String messageEndpoint = "/a2a/api/{abilitycode}/entity/{entitycode}/userid/{userid}";
     private String agentCardEndpoint = "/.well-known/agent.json";
     private String jwksEndpoint = "/.well-known/jwks.json";
-    private final AgentCard agentCard;
     private final RouterFunction<ServerResponse> routerFunction;
     private TaskManager taskManager;
     private Validator validator;
-    private PushNotificationSenderAuth auth;
 
     private volatile boolean isClosing = true;
     private final A2AServer server;
 
-    public WebMvcSseServerAdapter(AgentCard agentCard, TaskManager taskManager, Validator validator, PushNotificationSenderAuth auth) {
-        this(new ObjectMapper(), null, null, agentCard, taskManager, validator, null, auth);
+    public WebMvcSseServerAdapter(TaskManager taskManager, Validator validator) {
+        this(new ObjectMapper(), null, null, taskManager, validator, null);
     }
 
     public WebMvcSseServerAdapter(ObjectMapper objectMapper, String messageEndpoint,
-                                  String agentCardEndpoint, AgentCard agentCard, TaskManager taskManager,
-                                  Validator validator, String jwksEndpoint, PushNotificationSenderAuth auth) {
+                                  String agentCardEndpoint, TaskManager taskManager,
+                                  Validator validator, String jwksEndpoint) {
         om = objectMapper;
         if (messageEndpoint != null) {
             this.messageEndpoint = messageEndpoint;
@@ -63,16 +57,12 @@ public class WebMvcSseServerAdapter implements ServerAdapter {
         if (jwksEndpoint != null) {
             this.jwksEndpoint = jwksEndpoint;
         }
-        this.agentCard = agentCard;
         this.taskManager = taskManager;
         this.validator = validator;
-        this.auth = auth;
         this.routerFunction = RouterFunctions.route()
-                .GET(this.agentCardEndpoint, this::handleAgentCard)
-                .GET(this.jwksEndpoint, this::handleJwks)
                 .POST(this.messageEndpoint, this::handleMessage)
                 .build();
-        this.server = new A2AServer(this.agentCard, this);
+        this.server = new A2AServer(this);
     }
 
     @Override
@@ -91,53 +81,24 @@ public class WebMvcSseServerAdapter implements ServerAdapter {
         return this.server;
     }
 
-    private ServerResponse handleAgentCard(ServerRequest request) {
-        if (this.isClosing) {
-            return ServerResponse.status(HttpStatus.SERVICE_UNAVAILABLE).body("Server is shutting down");
-        }
-
-        try {
-            return ServerResponse.ok().body(agentCard);
-        } catch (Exception e) {
-            log.error("Failed to get agent card: {}", e.getMessage());
-            return ServerResponse.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
-    }
-
-    /**
-     * 生成认证信息
-     * @param request
-     * @return
-     */
-    private ServerResponse handleJwks(ServerRequest request) {
-        if (this.isClosing) {
-            return ServerResponse.status(HttpStatus.SERVICE_UNAVAILABLE).body("Server is shutting down");
-        }
-        try {
-            Map<String, Object> data = Collections.singletonMap("keys", Collections.singletonList(auth.getPublicKey().toJSONObject()));
-            return ServerResponse.ok().body(data);
-        } catch (Exception e) {
-            log.error("Failed to get agent card: {}", e.getMessage());
-            return ServerResponse.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
-    }
-
     @SuppressWarnings("unchecked")
     private ServerResponse handleMessage(ServerRequest request) {
         if (this.isClosing) {
             return ServerResponse.status(HttpStatus.SERVICE_UNAVAILABLE).body("Server is shutting down");
         }
 
-        JsonRpcRequest<Object> req;
+//        JSONRPCRequest<Object> req;
+        Map<String, Object> req;
         try {
             String body = request.body(String.class);
-            req = om.readValue(body, JsonRpcRequest.class);
+//            req = om.readValue(body, map.class);
+            req = om.readValue(body, Map.class);
 
             String abilityCode = request.pathVariable("abilitycode");
             String entityCode = request.pathVariable("entitycode");
             String userId = request.pathVariable("userid");
             // streaming request
-            if (Method.isSse(req.getMethod())) {
+            if (Method.isSse(req.get("method").toString())) {
                 return this.handleRequestSse(req, abilityCode, entityCode, userId);
             }
 
@@ -156,21 +117,15 @@ public class WebMvcSseServerAdapter implements ServerAdapter {
     }
 
 
-    public <T> ServerResponse handleRequestSse(JsonRpcRequest<T> request, String abilityCode, String entityCode, String userId) {
-        Mono<? extends JsonRpcResponse<?>> monoResponse;
+    public <T> ServerResponse handleRequestSse(Map<String, Object> request, String abilityCode, String entityCode, String userId) {
+        Mono<? extends JSONRPCResponse<?>> monoResponse;
         String taskId;
-        if (Method.TASKS_SENDSUBSCRIBE.equalsIgnoreCase(request.getMethod())) {
-            SendTaskStreamingRequest req = om.convertValue(request, new TypeReference<>() {
+        if (Method.MESSAGE_STREAM.equalsIgnoreCase(request.get("method").toString())) {
+            SendStreamingMessageRequest req = om.convertValue(request, new TypeReference<>() {
             });
             Util.validate(validator, req);
             monoResponse = taskManager.onSendTaskSubscribe(req, abilityCode, entityCode, userId);
-            taskId = req.getParams().getId();
-        } else if (Method.TASKS_RESUBSCRIBE.equalsIgnoreCase(request.getMethod())) {
-            TaskResubscriptionRequest req = om.convertValue(request, new TypeReference<>() {
-            });
-            Util.validate(validator, req);
-            monoResponse = taskManager.onResubscribeTask(req);
-            taskId = req.getParams().getId();
+            taskId = req.getParams().message().getTaskId();
         } else {
             return ServerResponse.badRequest().body(new MethodNotFoundError());
         }
@@ -181,8 +136,8 @@ public class WebMvcSseServerAdapter implements ServerAdapter {
                 .flatMap(error -> Mono.just(ServerResponse.ok().body(error)))
                 // sse response
                 .switchIfEmpty(Mono.fromSupplier(() -> ServerResponse.sse(sseBuilder -> {
-                    sseBuilder.onComplete(() -> log.debug("SSE connection completed for request: {}", request.getId()));
-                    sseBuilder.onTimeout(() -> log.debug("SSE connection timed out for request: {}", request.getId()));
+                    sseBuilder.onComplete(() -> log.debug("SSE connection completed for request: {}", taskId));
+                    sseBuilder.onTimeout(() -> log.debug("SSE connection timed out for request: {}", taskId));
 
                     // sse handle
                     taskManager.dequeueEvent(taskId)
@@ -191,13 +146,13 @@ public class WebMvcSseServerAdapter implements ServerAdapter {
                             .doOnComplete(sseBuilder::complete)
                             .subscribe(updateEvent -> {
                                 log.debug("dequeueEvent taskId: {}, updateEvent: {}", taskId, updateEvent);
-                                this.sendMessage(sseBuilder, taskId, new SendTaskStreamingResponse(request.getId(), updateEvent));
+                                this.sendMessage(sseBuilder, taskId, new SendStreamingMessageResponse(request.get("id"), updateEvent));
                             });
-                }, Duration.ofMinutes(5))))
+                }, Duration.ofMinutes(10))))
                 .block();
     }
 
-    public void sendMessage(ServerResponse.SseBuilder sseBuilder, String sessionId, JsonRpcMessage message) {
+    public void sendMessage(ServerResponse.SseBuilder sseBuilder, String sessionId, JSONRPCMessage message) {
         try {
             sseBuilder.id(sessionId).event(EVENT_MESSAGE).data(message);
         } catch (Exception e) {
@@ -206,19 +161,20 @@ public class WebMvcSseServerAdapter implements ServerAdapter {
         }
     }
 
-    public <T> ServerResponse handleRequest(JsonRpcRequest<T> request, String abilityCode, String entityCode, String userId) {
-        Mono<? extends JsonRpcResponse<?>> response;
-        if (Method.TASKS_GET.equalsIgnoreCase(request.getMethod())) {
+    public <T> ServerResponse handleRequest(Map<String, Object> request, String abilityCode, String entityCode, String userId) {
+        Mono<? extends JSONRPCResponse<?>> response;
+        String method = request.get("method").toString();
+        if (Method.TASKS_GET.equalsIgnoreCase(method)) {
             GetTaskRequest req = om.convertValue(request, new TypeReference<>() {
             });
             Util.validate(validator, req);
             response = taskManager.onGetTask(req);
-        } else if (Method.TASKS_SEND.equalsIgnoreCase(request.getMethod())) {
-            SendTaskRequest req = om.convertValue(request, new TypeReference<>() {
+        } else if (Method.MESSAGE_SEND.equalsIgnoreCase(method)) {
+            SendMessageRequest req = om.convertValue(request, new TypeReference<>() {
             });
             Util.validate(validator, req);
             response = taskManager.onSendTask(req, abilityCode, entityCode, userId);
-        } else if (Method.TASKS_CANCEL.equalsIgnoreCase(request.getMethod())) {
+        } else if (Method.TASKS_CANCEL.equalsIgnoreCase(method)) {
             CancelTaskRequest req = om.convertValue(request, new TypeReference<>() {
             });
             Util.validate(validator, req);
