@@ -61,4 +61,6 @@ public class TwinEntityQuery implements Serializable {
 
     @Schema(description = "每页显示条数", example = "10")
     private Long pageSize;
+
+    private String propertyCode;
 }
