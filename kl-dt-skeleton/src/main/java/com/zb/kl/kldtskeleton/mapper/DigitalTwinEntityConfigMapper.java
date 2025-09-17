@@ -9,4 +9,6 @@ public interface DigitalTwinEntityConfigMapper extends BaseMapper<DigitalTwinEnt
     DigitalTwinEntityConfig getByEntityId(String entityId);
 
     DigitalTwinEntityConfig getByEntityCode(String entityCode);
+
+    void deleteByEntityId(String entityId);
 }

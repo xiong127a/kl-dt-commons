@@ -9,6 +9,9 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.*;
+import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.createSubGraph.RelationPropertyCodeAndValueDto;
+import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.statistics.KGPropertyCodeAndValuesDto;
+import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.statistics.KGTwinCodeAndPropertiesDto;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.CategoryType;
@@ -280,7 +283,7 @@ public class KnowledgeGraph extends OrganizationModel {
             @KLServiceParameter(code = "relations", name = "关系属性", description = "关系属性", dataType = "JSON_ARRAY", extraInfos = {"isRequired:false"}) List<JSONObject> relations
     ) throws Exception {
         log.info("getRelaEntitiesByEntityCodeAndRelation入参graphCode={}, kGEntityCode= {}, relations={}", graphCode, kGEntityCode, relations);
-        return knowledgeGraphService.getRelaEntitiesByEntityCodeAndRelation(graphCode, kGEntityCode, relations);
+       return knowledgeGraphService.getRelaEntitiesByEntityCodeAndRelation(graphCode, kGEntityCode, relations);
     }
 
     @KLServiceDefinition(code = "getEntityDataByTwinCode", name = "通过本体code查询当前本体下所有实体，支持传排序条件", description = "通过本体code查询当前本体下所有实体，支持传排序条件", category = CategoryType.KNOWLEDGEGRAPH)
@@ -295,8 +298,30 @@ public class KnowledgeGraph extends OrganizationModel {
         log.info("getEntityDataByTwinCode入参：twinCode={}, sortBy={}, sortOrder={}, pageNum={}, pageSize={}", twinCode, sortBy, sortOrder, pageNum, pageSize);
         return knowledgeGraphService.getEntityDataByTwinCode(twinCode, sortBy, sortOrder, pageNum, pageSize);
     }
-
     /************************************************通用查询接口-END*****************************************************/
+
+
+    /************************************************通用统计接口-START*****************************************************/
+    @KLServiceDefinition(code = "getEntityNumByTwinCodeAndProperties", name = "根据本体code+属性(可选)统计所有实体数量", description = "根据本体code+属性(可选)查所有实体数量,可传多个本体、多个属性(可选)", category = CategoryType.KNOWLEDGEGRAPH)
+    @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
+    public APIResponse<Object> getEntityNumByTwinCodeAndProperties(
+            @KLServiceParameter(code = "twinCodeAndProperties", name = "本体code和属性", dataType = "JSON_ARRAY", extraInfos = {"isRequired: true"}) List<JSONObject> twinCodeAndProperties
+    ) throws Exception {
+        log.info("getEntityNumByTwinCodeAndProperties入参={}", twinCodeAndProperties);//KGTwinCodeAndPropertiesDto
+        return knowledgeGraphService.getEntityNumByTwinCodeAndProperties(twinCodeAndProperties);
+    }
+
+    //KGRelationNumStatisticsRequestDto
+    @KLServiceDefinition(code = "getEntityNumByGraphCodeAndRelaProperties", name = "通过图谱的关系属性统计关系数量", description = "通过图谱的关系属性统计关系数量", category = CategoryType.KNOWLEDGEGRAPH)
+    @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
+    public APIResponse<Object> getEntityNumByGraphCodeAndRelaProperties(
+            @KLServiceParameter(code = "graphCode", name = "子图编码", description = "子图编码", dataType = "STRING", extraInfos = {"isRequired: true"}) String graphCode,
+            @KLServiceParameter(code = "relations", name = "关系和属性", dataType = "JSON_ARRAY", extraInfos = {"isRequired: true"}) List<JSONObject> relations
+    ) throws Exception {
+        log.info("getEntityNumByGraphCodeAndRelaProperties入参,graphCode={}, relations={}", graphCode, relations);
+        return knowledgeGraphService.getEntityNumByGraphCodeAndRelaProperties(graphCode, relations);
+    }
+    /************************************************通用统计接口-END*****************************************************/
 
     private KVCollection buildResult(final boolean status, final String msg) {
         final KVCollection result = new KVCollection();
