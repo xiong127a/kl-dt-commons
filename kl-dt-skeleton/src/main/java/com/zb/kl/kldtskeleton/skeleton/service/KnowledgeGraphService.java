@@ -74,4 +74,21 @@ public interface KnowledgeGraphService{
      */
     APIResponse<Object> getEntityDataByTwinCode(String twinCode, String sortBy, String sortOrder, Integer pageNum, Integer pageSize);
 
+    /**
+     * 根据本体code+属性(可选)查所有实体数量
+     * @param twinCode
+     * @param relations
+     * @return
+     */
+    APIResponse<Object> getEntityNumByTwinCodeAndProperties(JSONObject twinCodeAndProperties);
+
+    /**
+     * 通过关系属性统计关系数量
+     *
+     * @param graphCode
+     * @param relations
+     * @return
+     */
+    APIResponse<Object> getEntityNumByGraphCodeAndRelaProperties(String graphCode, JSONObject relations);
+
 }
