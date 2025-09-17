@@ -3706,6 +3706,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         TwinEntityDataInsertUpdateDto entityDataInsertDto = TwinEntityDataInsertUpdateDto.builder()
                 .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
                 .twinCode(getCode())
+                .entityId(twinEntity.getId())//实体id
                 .entityCode(entityCode)
                 .entityName(twinEntity != null ? twinEntity.getEntityName() : "")
                 .propertyList(propList).build();
