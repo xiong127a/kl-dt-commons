@@ -57,11 +57,6 @@ public class ExtractModel {
         // 此处得测试或做兼容常用格式（待做）
 //        String filetype = tika.detect(file);
 //        System.out.println(filetype);
-        return parse(file);
-//        return tika.parseToString(new ByteArrayInputStream(file));
-    }
-
-    private static String parse(byte[] file) throws Exception {
         Parser parser = new AutoDetectParser();
         ContentHandler handler = new BodyContentHandler(-1);
         Metadata metadata = new Metadata();
@@ -96,13 +91,15 @@ public class ExtractModel {
         }
 //        parser.parse(new ByteArrayInputStream(file), handler, metadata, context);
         return handler.toString();
+//        return parse(file);
+//        return tika.parseToString(new ByteArrayInputStream(file));
     }
 
-    public void main(String[] args) {
+    public static void main(String[] args) {
 
         try {
             // 读取文件为字节数组
-            byte[] fileBytes = Files.readAllBytes(Paths.get("D:\\work\\tika_pdf\\src\\main\\java\\org\\example\\cc.txt"));
+            byte[] fileBytes = Files.readAllBytes(Paths.get("D:\\work\\tika_pdf\\src\\main\\java\\org\\example\\战略威胁模型算法汇总q.xlsx"));
 ////            byte[] fileBytes = readFileToByteArray("D:\\work\\tika_pdf\\src\\main\\java\\org\\example\\分块.doc");
 ////            String fullText = new String(fileBytes, StandardCharsets.UTF_8); // 依赖系统默认编码（如Windows可能是GBK）
 ////            / 1. 校验文件完整性（需提前获取正确哈希值）
@@ -115,7 +112,7 @@ public class ExtractModel {
 //            // 2. 转换为UTF-8字符串
 //            String content = new String(fileBytes, StandardCharsets.UTF_8);
 //            System.out.println("文件内容:\n" + content);
-            String f="D:/work/tika_pdf/src/main/java/org/example/cc.txt";
+            String f="D:/work/tika_pdf/src/main/java/org/example/战略威胁模型算法汇总q.xlsx";
             // 调用extract方法
             ExtractModel ee=new ExtractModel();
             String result = extract(fileBytes);

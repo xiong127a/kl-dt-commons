@@ -20,6 +20,6 @@ import com.zb.kl.kldtmetadata.metadata.annotations.KLPropertyDefinitions;
         @KLPropertyDefinition(code = "CreateDate", name = "创建日期", description = "创建日期", dataType = "DateTime", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(code = "UpdateDate", name = "更新日期", description = "更新日期", dataType = "DateTime", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"})
 })
-@KLAspectModel(code = "KnowledgeBaseDocListAspectModel", name = "", description = "知识库")
+@KLAspectModel(code = "KnowledgeBaseDocListAspectModel", name = "文档列表", description = "知识库")
 public class KnowledgeBaseDocListAspectModel extends AspectModel {
 }
