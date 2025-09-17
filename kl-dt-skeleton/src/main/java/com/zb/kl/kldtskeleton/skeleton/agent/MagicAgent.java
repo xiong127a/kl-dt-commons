@@ -11,9 +11,6 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.MagicAgentUserTools;
 import com.zb.kl.kldtcommons.entity.dto.aitools.ToolResult;
 import com.zb.kl.kldtcommons.entity.vo.MagicAgentUserToolsVo;
-import com.zb.kl.kldtmetadata.a2a.domain.entity.AgentCapabilities;
-import com.zb.kl.kldtmetadata.a2a.domain.entity.AgentCard;
-import com.zb.kl.kldtmetadata.a2a.domain.entity.AgentSkill;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.ServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
@@ -72,28 +69,7 @@ public class MagicAgent extends ToolAgent implements IMagicDeskServiceProvider {
      */
     @Override
     public String agentCard() {
-        AgentCapabilities capabilities = new AgentCapabilities();
-        AgentSkill skill = AgentSkill.builder()
-                .id(NAME)
-                .name(NAME)
-                .description(DESCRIPTION)
-                .tags(List.of("操作回放", "将用户操作录制步骤回放"))
-                .examples(Collections.singletonList("将文件a作为附件发送邮件"))
-                .inputModes(Collections.singletonList("text"))
-                .outputModes(Collections.singletonList("text"))
-                .build();
-        AgentCard agentCard = new AgentCard();
-        agentCard.setName(NAME);
-        agentCard.setDescription(DESCRIPTION);
-        agentCard.setUrl("http://127.0.0.1:7667/kunlun/dt/api/entity/MagicAgent/Services/【方法名】");
-        agentCard.setVersion("1.0.0");
-        agentCard.setCapabilities(capabilities);
-        agentCard.setSkills(Collections.singletonList(skill));
-        try {
-            return DigitalTwin.objectMapper.writeValueAsString(agentCard);
-        } catch (JsonProcessingException e) {
-            throw new RuntimeException(e);
-        }
+        return null;
     }
 
     /**

@@ -6,6 +6,7 @@ import lombok.Setter;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 
+import java.io.*;
 import java.util.List;
 
 /**
@@ -17,7 +18,7 @@ import java.util.List;
 @Setter
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class TableData {
+public class TableData implements Serializable {
     /**
      * 目标表名
      */
@@ -38,4 +39,27 @@ public class TableData {
         documentData.add(column);
     }
 
+    /**
+     * 深拷贝方法
+     * @return TableData的深拷贝副本
+     */
+    public TableData deepCopy() {
+        try {
+            // 使用序列化进行深拷贝
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            ObjectOutputStream oos = new ObjectOutputStream(bos);
+            oos.writeObject(this);
+            oos.flush();
+            oos.close();
+
+            ByteArrayInputStream bis = new ByteArrayInputStream(bos.toByteArray());
+            ObjectInputStream ois = new ObjectInputStream(bis);
+            TableData copy = (TableData) ois.readObject();
+            ois.close();
+
+            return copy;
+        } catch (Exception e) {
+            throw new RuntimeException("深拷贝失败", e);
+        }
+    }
 }

@@ -8,7 +8,6 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
 import com.zb.kl.kldtcommons.entity.LLMChat;
-import com.zb.kl.kldtmetadata.a2a.domain.entity.*;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.CategoryType;
 import com.zb.kl.kldtmetadata.types.ConfType;
@@ -30,6 +29,8 @@ import com.zb.kl.kldtskeleton.service.IReActAbleAgent;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
+import io.a2a.spec.PushNotificationConfig;
+import io.a2a.spec.Task;
 import io.modelcontextprotocol.client.McpClient;
 import io.modelcontextprotocol.client.transport.WebFluxSseClientTransport;
 import io.modelcontextprotocol.spec.McpSchema;
@@ -47,7 +48,10 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -427,8 +431,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
             @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
             @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId,
             @KLServiceParameter(code = "withPlan", name = "是否使用规划功能", description = "是否使用规划功能：是-true，否-false", dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) Boolean withPlan,
-            @KLServiceParameter(code = "historicalQuantity", name = "请求大模型时，携带的会话历史记录数量", description = "请求大模型时，携带的会话历史记录数量（每次prompt提问属于一次历史记录）", dataType = "INT", extraInfos = {"isRequired:false"}) Integer historicalQuantity
-    ) {
+            @KLServiceParameter(code = "historicalQuantity", name = "请求大模型时，携带的会话历史记录数量", description = "请求大模型时，携带的会话历史记录数量（每次prompt提问属于一次历史记录）", dataType = "INT", extraInfos = {"isRequired:false"}) Integer historicalQuantity) {
         log.info("执行任务:task={} userId={} sessionId={} withPlan={}", task, userId, sessionId, withPlan);
 
         // 创建一个 Sink，用于发布实时数据流
@@ -710,28 +713,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
     @KLServiceResult(code = "result", name = "智能体描述信息", description = "智能体描述信息", dataType = "STRING")
     @Override
     public String agentCard() {
-        AgentCapabilities capabilities = new AgentCapabilities();
-        AgentSkill skill = AgentSkill.builder()
-                .id(NAME)
-                .name(NAME)
-                .description(DESCRIPTION)
-                .tags(List.of("操作回放", "将用户操作录制步骤回放"))
-                .examples(Collections.singletonList("将文件a作为附件发送邮件"))
-                .inputModes(Collections.singletonList("text"))
-                .outputModes(Collections.singletonList("text"))
-                .build();
-        AgentCard agentCard = new AgentCard();
-        agentCard.setName(NAME);
-        agentCard.setDescription(DESCRIPTION);
-        agentCard.setUrl("http://127.0.0.1:7667/kunlun/dt/api/entity/MagicAgent/Services/【方法名】");
-        agentCard.setVersion("1.0.0");
-        agentCard.setCapabilities(capabilities);
-        agentCard.setSkills(Collections.singletonList(skill));
-        try {
-            return DigitalTwin.objectMapper.writeValueAsString(agentCard);
-        } catch (JsonProcessingException e) {
-            throw new RuntimeException(e);
-        }
+        return null;
     }
 
     /**
