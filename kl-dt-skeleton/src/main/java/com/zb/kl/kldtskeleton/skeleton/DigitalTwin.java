@@ -1360,7 +1360,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         log.info("propertyChangeEvent {} success", memberCode);
     }
 
-    private Map<String, DigitalTwinProperty> getProperties() {
+    public Map<String, DigitalTwinProperty> getProperties() {
         if (null == propertyCollection) {
             return null;
         }
