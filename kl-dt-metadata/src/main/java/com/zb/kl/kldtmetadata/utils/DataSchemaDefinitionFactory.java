@@ -1,6 +1,7 @@
 package com.zb.kl.kldtmetadata.utils;
 
 
+import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.types.DataType;
@@ -42,6 +43,10 @@ public final class DataSchemaDefinitionFactory {
     public static final String TWIN_ENTITY_LIFE_CYCLE_EVENT = "twinEntityLifeCycleEvent";
 
     public static final String TWIN_ENTITY_ADD_OR_REMOVE_EVENT = "twinEntityAddOrRemoveEvent";
+
+    // 文档库事件
+    public static final String FILE_REPOSITORY_PUT_EVENT = "EVENT_file_repository_put_event";
+    public static final String FILE_REPOSITORY_REMOVE_EVENT = "EVENT_file_repository_remove_event";
 
     public static final String ABILITY_ENTITY = "abilityEntity";
     //引擎异步向网关发送数据时,使用事件
@@ -231,6 +236,49 @@ public final class DataSchemaDefinitionFactory {
         ds.addFieldDefinition(new FieldDefinition("content", "发送的内容", DataType.JSON));
         ds.setName(GATEWAY_CALLBACK_EVENT);
         DATA_SCHEMA_DEFINITION_MAP.put(GATEWAY_CALLBACK_EVENT, ds);
+
+        // 知识库相关事件定义
+        ds = new DataSchemaDefinition();
+        ds.addFieldDefinition(new FieldDefinition("fileCode", "文档编码", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("isSuccess", "入库是否成功", DataType.BOOLEAN));
+        ds.addFieldDefinition(new FieldDefinition("startTime", "入库开始时间", DataType.TIMESTAMP));
+        ds.addFieldDefinition(new FieldDefinition("endTime", "入库结束时间", DataType.TIMESTAMP));
+        ds.addFieldDefinition(new FieldDefinition("resultsDescription", "resultsDescription", DataType.STRING));
+        ds.setName(Constant.KNOWLEDGEBASE_GAIN_COMPLETED_EVENT);
+        DATA_SCHEMA_DEFINITION_MAP.put(Constant.KNOWLEDGEBASE_GAIN_COMPLETED_EVENT, ds);
+
+        ds = new DataSchemaDefinition();
+        ds.addFieldDefinition(new FieldDefinition("itemCode", "条目编码", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("timestamp", "新增时间", DataType.TIMESTAMP));
+        ds.setName(Constant.KNOWLEDGEBASE_ITEM_CREATE_EVENT);
+        DATA_SCHEMA_DEFINITION_MAP.put(Constant.KNOWLEDGEBASE_ITEM_CREATE_EVENT, ds);
+
+        ds = new DataSchemaDefinition();
+        ds.addFieldDefinition(new FieldDefinition("itemCode", "条目编码", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("timestamp", "删除时间", DataType.TIMESTAMP));
+        ds.setName(Constant.KNOWLEDGEBASE_ITEM_DELETE_EVENT);
+        DATA_SCHEMA_DEFINITION_MAP.put(Constant.KNOWLEDGEBASE_ITEM_DELETE_EVENT, ds);
+
+        ds = new DataSchemaDefinition();
+        ds.addFieldDefinition(new FieldDefinition("itemCode", "条目编码", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("timestamp", "更新时间", DataType.TIMESTAMP));
+        ds.setName(Constant.KNOWLEDGEBASE_ITEM_UPDATE_EVENT);
+        DATA_SCHEMA_DEFINITION_MAP.put(Constant.KNOWLEDGEBASE_ITEM_UPDATE_EVENT, ds);
+
+        // 文档库
+        ds = new DataSchemaDefinition();
+        ds.addFieldDefinition(new FieldDefinition("success", "是否成功", DataType.BOOLEAN));
+        ds.addFieldDefinition(new FieldDefinition("filename", "文件名", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("timestamp", "操作时间", DataType.TIMESTAMP));
+        ds.setName(FILE_REPOSITORY_PUT_EVENT);
+        DATA_SCHEMA_DEFINITION_MAP.put(FILE_REPOSITORY_PUT_EVENT, ds);
+
+        ds = new DataSchemaDefinition();
+        ds.addFieldDefinition(new FieldDefinition("success", "是否成功", DataType.BOOLEAN));
+        ds.addFieldDefinition(new FieldDefinition("filename", "文件名", DataType.STRING));
+        ds.addFieldDefinition(new FieldDefinition("timestamp", "操作时间", DataType.TIMESTAMP));
+        ds.setName(FILE_REPOSITORY_REMOVE_EVENT);
+        DATA_SCHEMA_DEFINITION_MAP.put(FILE_REPOSITORY_REMOVE_EVENT, ds);
     }
 
     private DataSchemaDefinitionFactory() {
