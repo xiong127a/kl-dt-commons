@@ -32,7 +32,7 @@ import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.DataSchemaDefinitionFactory;
 import com.zb.kl.kldtmetadata.utils.DataSetInstanceFactory;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
-import com.zb.kl.kldtppp.entity.dto.nebula.TwinEntityCreateDto;
+import com.zb.kl.kldtppp.entity.dto.nebula.TwinEntityDataInsertUpdateDto;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.DigitalEntitiesManager;
@@ -971,7 +971,7 @@ public class DigitalTwinEntityService extends ResourceModel {
                 // 删除缓存中的实体基本信息
                 igniteCacheAble.delKey(Constant.ENTITY_BASE_INFO_PRE + entity.getEntityCode());
 
-                graphDBOperations.dropTwinEntity(TwinEntityCreateDto.builder()
+                graphDBOperations.deleteTwinEntityData(TwinEntityDataInsertUpdateDto.builder()
                         .abilityCode(entity.getAbilityCode())
                         .twinCode(entityCode)
                         .build());
