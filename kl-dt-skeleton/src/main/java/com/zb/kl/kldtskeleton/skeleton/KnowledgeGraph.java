@@ -305,9 +305,9 @@ public class KnowledgeGraph extends OrganizationModel {
     @KLServiceDefinition(code = "getEntityNumByTwinCodeAndProperties", name = "根据本体code+属性(可选)统计所有实体数量", description = "根据本体code+属性(可选)查所有实体数量,可传多个本体、多个属性(可选)", category = CategoryType.KNOWLEDGEGRAPH)
     @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
     public APIResponse<Object> getEntityNumByTwinCodeAndProperties(
-            @KLServiceParameter(code = "twinCodeAndProperties", name = "本体code和属性", dataType = "JSON_ARRAY", extraInfos = {"isRequired: true"}) List<KGTwinCodeAndPropertiesDto> twinCodeAndProperties
+            @KLServiceParameter(code = "twinCodeAndProperties", name = "本体code和属性", dataType = "JSON_ARRAY", extraInfos = {"isRequired: true"}) List<JSONObject> twinCodeAndProperties
     ) throws Exception {
-        log.info("getEntityNumByTwinCodeAndProperties入参={}", twinCodeAndProperties);
+        log.info("getEntityNumByTwinCodeAndProperties入参={}", twinCodeAndProperties);//KGTwinCodeAndPropertiesDto
         return knowledgeGraphService.getEntityNumByTwinCodeAndProperties(twinCodeAndProperties);
     }
 
@@ -316,7 +316,7 @@ public class KnowledgeGraph extends OrganizationModel {
     @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
     public APIResponse<Object> getEntityNumByGraphCodeAndRelaProperties(
             @KLServiceParameter(code = "graphCode", name = "子图编码", description = "子图编码", dataType = "STRING", extraInfos = {"isRequired: true"}) String graphCode,
-            @KLServiceParameter(code = "relations", name = "关系和属性", dataType = "JSON_ARRAY", extraInfos = {"isRequired: true"}) List<RelationPropertyCodeAndValueDto> relations
+            @KLServiceParameter(code = "relations", name = "关系和属性", dataType = "JSON_ARRAY", extraInfos = {"isRequired: true"}) List<JSONObject> relations
     ) throws Exception {
         log.info("getEntityNumByGraphCodeAndRelaProperties入参,graphCode={}, relations={}", graphCode, relations);
         return knowledgeGraphService.getEntityNumByGraphCodeAndRelaProperties(graphCode, relations);
