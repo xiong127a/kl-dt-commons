@@ -238,6 +238,7 @@ public class KnowledgeBase extends OrganizationModel {
         //6.保存分块内容，到manticoresearch,直接存文本内容，它会通过列参数自动转换为向量
         //并将分块信息赋值到 知识分块条目属性和知识分段条目属性
         saveChunk(dataSet, manticoreTableName);
+
     }
 
     //文本预处理
@@ -555,7 +556,7 @@ public class KnowledgeBase extends OrganizationModel {
             @KLServiceParameter(code = "tableName", name = "表名", description = "保存向量化块的表的表名", dataType = "STRING") String tableName
     ) throws Exception {
         LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
-//        String abilityCode = localStoreInfo.getAbilityCode();
+        String abilityCode = localStoreInfo.getAbilityCode();
 //        DigitalTwinEntity entity = entityMapper.queryEntityByCode(localStoreInfo.getEntityCode());
 //        String organizationId = entity.getOrganizationId();
         try (DigitalEntityReserver ignored = new DigitalEntityReserver(localStoreInfo)) {
@@ -618,9 +619,12 @@ public class KnowledgeBase extends OrganizationModel {
                     embeddingSearchService.insert(tableData);
                 }
             }
+            //创建知识库成功，在哪一块？ todo，这里是知识库保存完成
+            pullEvent(abilityCode, Constant.KNOWLEDGEBASE_GAIN_COMPLETED_EVENT);
         } catch (JSONException e) {
             throw new RuntimeException(e);
         }
+
     }
 
     public void pullEvent(String entityCode, String event_) throws Exception {
@@ -696,6 +700,8 @@ public class KnowledgeBase extends OrganizationModel {
     ) throws Exception {
         //根据entityCodes 删除实体，然后发送删除事件   调用的这个方法是批量删除实体，entityCodes 中每个entityCode之间用逗号隔开。
         DigitalTwinEntityService entityService = (DigitalTwinEntityService) ResourceManager.getInstance().getEntity("DigitalTwinEntityService");
+        //先删除知识条目关系， todo
+        removeEntityRelationFromGraph("","","");
         entityService.deleteEntity(entityCodes);
         pullEvent(entityCodes, Constant.KNOWLEDGEBASE_ITEM_DELETE_EVENT);
     }
@@ -707,9 +713,12 @@ public class KnowledgeBase extends OrganizationModel {
             @KLServiceParameter(code = "RawText", name = "待分块文档", description = "待分块文档", dataType = "STRING") String entityCodes,
             @KLServiceParameter(code = "organizationId", name = "所属组织实体id", description = "所属组织实体id", dataType = "STRING") String filePath
     ) throws Exception {
-        //怎么根据文件路径获取，
-        DigitalTwinEntityService entityService = (DigitalTwinEntityService) ResourceManager.getInstance().getEntity("DigitalTwinEntityService");
-        entityService.deleteEntity(entityCodes);
+        //先调用删除知识条目
+        deleteKnowledgeItem(entityCodes);
+        //然后调用知识入库全流程
+        gainKnowledge(filePath);
+        //发送知识更新事件。
+        pullEvent(entityCodes, Constant.KNOWLEDGEBASE_ITEM_UPDATE_EVENT);
 
         // 获取文件的  todo
         //参数是文件目录吗？ entityCodes：section_item_%s  怎么和具体的某个文档联系上
