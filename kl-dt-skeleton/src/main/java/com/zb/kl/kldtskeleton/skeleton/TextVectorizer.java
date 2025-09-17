@@ -40,51 +40,51 @@ import java.util.Map;
         })
 })
 @KLDigitalTwin(code = "TextVectorizer", name = "文本向量化", description = "将文本语句转换为稠密数值数组")
-public class TextVectorizer extends DigitalTwin{
+public class TextVectorizer extends DigitalTwin {
 
-        @KLServiceDefinition(code = "vectorize", name = "文本向量化", description = "文本向量化")
-        @KLServiceResult(code = "result", name = "执行结果", description = "向量结果", dataType = "JSON")
-        public JSONObject vectorize(@KLServiceParameter(code = "text", name = "文本数组", description = "文本字符串数组", dataType = "STRING_ARRAY", extraInfos = {"isRequired:true"}) List<String> texts) throws Exception{
-                if(texts == null || texts.isEmpty()){
-                        throw new StatusCodeException(StatusCode.E_INVALID_PARAM, "text is null");
-                }
-                LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
-                if (storeInfo == null) {
-                        throw new StatusCodeException(StatusCode.E_LACK_PARAMS, "LocalStoreInfo is null");
-                }
-                DigitalTwinEntityConfig configuration = entityConfigMapper.getByEntityCode(storeInfo.getEntityCode());
-                if (configuration == null || StringUtils.isBlank(configuration.getConfigInfo())) {
-                        throw new StatusCodeException(StatusCode.E_INVALID_PARAM, "Configuration is null");
-                }
-                JSONObject settingInfo = new JSONObject(configuration.getConfigInfo());
+    @KLServiceDefinition(code = "vectorize", name = "文本向量化", description = "文本向量化")
+    @KLServiceResult(code = "result", name = "执行结果", description = "向量结果", dataType = "JSON")
+    public JSONObject vectorize(@KLServiceParameter(code = "text", name = "文本数组", description = "文本字符串数组", dataType = "STRING_ARRAY", extraInfos = {"isRequired:true"}) List<String> texts) throws Exception {
+        if (texts == null || texts.isEmpty()) {
+            throw new StatusCodeException(StatusCode.E_INVALID_PARAM, "text is null");
+        }
+        LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
+        if (storeInfo == null) {
+            throw new StatusCodeException(StatusCode.E_LACK_PARAMS, "LocalStoreInfo is null");
+        }
+        DigitalTwinEntityConfig configuration = entityConfigMapper.getByEntityCode(storeInfo.getEntityCode());
+        if (configuration == null || StringUtils.isBlank(configuration.getConfigInfo())) {
+            throw new StatusCodeException(StatusCode.E_INVALID_PARAM, "Configuration is null");
+        }
+        JSONObject settingInfo = new JSONObject(configuration.getConfigInfo());
 
-                if (!settingInfo.has("vectorizer") || settingInfo.getJSONArray("vectorizer").isEmpty()) {
-                        throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置该实体[%s] 向量地址", ThreadLocalUtil.getEntityCode()));
-                }
-                JSONObject vectorizer = settingInfo.getJSONArray("vectorizer").getJSONObject(0);
-                String apiUrl = vectorizer.getString("apiUrl");
-                String apiPath = vectorizer.getString("apiPath");
-                String model = vectorizer.getString("model");
-                String apiKey = vectorizer.getString("apiKey");
-                int dim = vectorizer.getInt("dim");
-                if(StrUtil.isEmpty(apiUrl) || StrUtil.isEmpty(apiPath) || StrUtil.isEmpty(model) || StrUtil.isEmpty(apiKey)){
-                        throw new StatusCodeException(StatusCode.E_INVALID_PARAM, "Incomplete configuration information !");
-                }
+        if (!settingInfo.has("vectorizer") || settingInfo.getJSONArray("vectorizer").isEmpty()) {
+            throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置该实体[%s] 向量地址", ThreadLocalUtil.getEntityCode()));
+        }
+        JSONObject vectorizer = settingInfo.getJSONArray("vectorizer").getJSONObject(0);
+        String apiUrl = vectorizer.getString("apiUrl");
+        String apiPath = vectorizer.getString("apiPath");
+        String model = vectorizer.getString("model");
+        String apiKey = vectorizer.getString("apiKey");
+        int dim = vectorizer.getInt("dim");
+        if (StrUtil.isEmpty(apiUrl) || StrUtil.isEmpty(apiPath) || StrUtil.isEmpty(model) || StrUtil.isEmpty(apiKey)) {
+            throw new StatusCodeException(StatusCode.E_INVALID_PARAM, "Incomplete configuration information !");
+        }
 
-                // 字符向量化
-                String url = apiUrl + apiPath;
-                Map<String,  Object> param = Map.of("model", model, "input", texts);
-                HttpRequest request = HttpRequest.post(url)
-                        .header("Content-Type", "application/json").header("Authorization", apiKey)
-                        .body(JSONUtil.toJsonStr( param));
-                try (HttpResponse response = request.execute()) {
-                        String result = response.body();
+        // 字符向量化
+        String url = apiUrl + apiPath;
+        Map<String, Object> param = Map.of("model", model, "input", texts);
+        HttpRequest request = HttpRequest.post(url)
+                .header("Content-Type", "application/json").header("Authorization", apiKey)
+                .body(JSONUtil.toJsonStr(param));
+        try (HttpResponse response = request.execute()) {
+            String result = response.body();
 //                        JSONObject embeddingJson = json.getJSONArray("data").getJSONObject(0);
 //                        if(embeddingJson == null){
 //                                throw new StatusCodeException(StatusCode.E_INVALID_PARAM, "embeddingJson is null");
 //                        }
 //                        embeddingJson.getJSONArray("embedding");
-                    return new JSONObject( result);
-                }
+            return new JSONObject(result);
         }
+    }
 }
