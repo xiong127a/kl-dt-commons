@@ -25,6 +25,9 @@ public class TwinEntityDataInsertUpdateDto implements Serializable {
     @Schema(description = "孪生体code")
     private String twinCode;
 
+    @Schema(description = "孪生体实体id")
+    private String entityId;
+
     @Schema(description = "孪生体实体编码")
     private String entityCode;
 
