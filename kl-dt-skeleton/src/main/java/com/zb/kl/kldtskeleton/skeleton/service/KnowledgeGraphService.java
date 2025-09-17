@@ -1,6 +1,8 @@
 package com.zb.kl.kldtskeleton.skeleton.service;
 
 
+import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.createSubGraph.RelationPropertyCodeAndValueDto;
+import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.statistics.KGTwinCodeAndPropertiesDto;
 import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import org.json.JSONObject;
 
@@ -80,7 +82,7 @@ public interface KnowledgeGraphService{
      * @param relations
      * @return
      */
-    APIResponse<Object> getEntityNumByTwinCodeAndProperties(JSONObject twinCodeAndProperties);
+    APIResponse<Object> getEntityNumByTwinCodeAndProperties(List<KGTwinCodeAndPropertiesDto> twinCodeAndProperties);
 
     /**
      * 通过关系属性统计关系数量
@@ -89,6 +91,6 @@ public interface KnowledgeGraphService{
      * @param relations
      * @return
      */
-    APIResponse<Object> getEntityNumByGraphCodeAndRelaProperties(String graphCode, JSONObject relations);
+    APIResponse<Object> getEntityNumByGraphCodeAndRelaProperties(String graphCode, List<RelationPropertyCodeAndValueDto> relations);
 
 }
