@@ -38,7 +38,7 @@ public abstract class GraphDBOperations {
      * @param request
      * @return
      */
-    public abstract Response deleteTwinEntity(TwinEntityCreateDto request);
+    public abstract Response dropTwinEntity(TwinEntityCreateDto request);
 
     /**
      * 创建孪生体实体关系表

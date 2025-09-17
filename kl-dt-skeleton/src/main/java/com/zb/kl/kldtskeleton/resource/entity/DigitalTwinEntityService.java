@@ -971,7 +971,7 @@ public class DigitalTwinEntityService extends ResourceModel {
                 // 删除缓存中的实体基本信息
                 igniteCacheAble.delKey(Constant.ENTITY_BASE_INFO_PRE + entity.getEntityCode());
 
-                graphDBOperations.deleteTwinEntity(TwinEntityCreateDto.builder()
+                graphDBOperations.dropTwinEntity(TwinEntityCreateDto.builder()
                         .abilityCode(entity.getAbilityCode())
                         .twinCode(entityCode)
                         .build());
