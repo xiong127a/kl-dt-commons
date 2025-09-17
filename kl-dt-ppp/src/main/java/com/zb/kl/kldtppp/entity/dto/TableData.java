@@ -28,4 +28,14 @@ public class TableData {
      */
     private List<ColumnValue> documentData;
 
+
+    // 添加辅助方法
+    public void addColumnValue(String columnName, Object columnValue, boolean isVector) {
+        ColumnValue column = new ColumnValue();
+        column.setColumnName(columnName);
+        column.setColumnValue(columnValue);
+        column.setIsVector(isVector);
+        documentData.add(column);
+    }
+
 }
