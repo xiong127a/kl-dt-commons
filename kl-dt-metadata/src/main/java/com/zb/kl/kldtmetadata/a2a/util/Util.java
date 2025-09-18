@@ -2,10 +2,9 @@ package com.zb.kl.kldtmetadata.a2a.util;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.zb.kl.kldtmetadata.a2a.domain.error.ContentTypeNotSupportedError;
-import com.zb.kl.kldtmetadata.a2a.domain.error.UnsupportedOperationError;
-import com.zb.kl.kldtmetadata.a2a.domain.message.JsonRpcRequest;
-import com.zb.kl.kldtmetadata.a2a.domain.message.JsonRpcResponse;
+import io.a2a.spec.JSONRPCError;
+import io.a2a.spec.JSONRPCErrorResponse;
+import io.a2a.spec.JSONRPCRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ValidationException;
 import jakarta.validation.Validator;
@@ -41,12 +40,9 @@ public class Util {
         return new ArrayList<>(clientOutputModes).retainAll(serverOutputModes);
     }
 
-    public static <T> JsonRpcResponse<T> newIncompatibleTypesError(String requestId) {
-        return new JsonRpcResponse<>(requestId, new ContentTypeNotSupportedError());
-    }
-
-    public static <T> JsonRpcResponse<T> newNotImplementedError(String requestId) {
-        return new JsonRpcResponse<>(requestId, new UnsupportedOperationError());
+    public static JSONRPCErrorResponse newIncompatibleTypesError(String requestId) {
+        JSONRPCError error = new JSONRPCError(-1, "请求错误", requestId);
+        return new JSONRPCErrorResponse(requestId, error);
     }
 
 
@@ -135,9 +131,9 @@ public class Util {
      * @param req       request entity
      * @param <T>       data entity in request entity
      */
-    public static <T> void validate(Validator validator, JsonRpcRequest<T> req) {
+    public static <T> void validate(Validator validator, JSONRPCRequest<T> req) {
         if (validator != null) {
-            Set<ConstraintViolation<JsonRpcRequest<T>>> violationSet = validator.validate(req);
+            Set<ConstraintViolation<JSONRPCRequest<T>>> violationSet = validator.validate(req);
             if (!violationSet.isEmpty()) {
                 String validMessage = violationSet.stream()
                         .map(cv -> String.format("%s %s(%s)", cv.getPropertyPath().toString(), cv.getMessage(), cv.getInvalidValue()))
