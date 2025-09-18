@@ -3,6 +3,7 @@ package com.zb.kl.kldtskeleton.skeleton;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLAspectModel;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLPropertyDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLPropertyDefinitions;
+import com.zb.kl.kldtmetadata.types.AspectType;
 
 /**
  * 知识条目数字模型（数据模型）
@@ -20,6 +21,6 @@ import com.zb.kl.kldtmetadata.metadata.annotations.KLPropertyDefinitions;
         @KLPropertyDefinition(code = "CreateDate", name = "创建日期", description = "创建日期", dataType = "DateTime", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(code = "UpdateDate", name = "更新日期", description = "更新日期", dataType = "DateTime", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"})
 })
-@KLAspectModel(code = "KnowledgeBaseDocListAspectModel", name = "文档列表", description = "知识库")
+@KLAspectModel(code = "KnowledgeBaseDocListAspectModel", name = "文档列表", description = "知识库", category = AspectType.DATA_TABLE)
 public class KnowledgeBaseDocListAspectModel extends AspectModel {
 }
