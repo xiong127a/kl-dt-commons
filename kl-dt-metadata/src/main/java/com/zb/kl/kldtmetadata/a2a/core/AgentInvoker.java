@@ -1,12 +1,6 @@
 package com.zb.kl.kldtmetadata.a2a.core;
 
-import com.zb.kl.kldtmetadata.a2a.domain.entity.Artifact;
-import com.zb.kl.kldtmetadata.a2a.domain.entity.Part;
-import com.zb.kl.kldtmetadata.a2a.domain.entity.TaskSendParams;
-import com.zb.kl.kldtmetadata.a2a.domain.entity.TextPart;
-import com.zb.kl.kldtmetadata.a2a.domain.message.CancelTaskRequest;
-import com.zb.kl.kldtmetadata.a2a.domain.message.SendTaskRequest;
-import com.zb.kl.kldtmetadata.a2a.domain.message.SendTaskStreamingRequest;
+import io.a2a.spec.*;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -41,29 +35,29 @@ public interface AgentInvoker {
     /**
      * invoke agent: agent will handle request and return Artifact list
      *
-     * @param request     SendTaskRequest
+     * @param request     SendMessageRequest
      * @param abilityCode
      * @param entityCode
      * @param userId
      * @return Artifact list
      */
-    Mono<List<Artifact>> invoke(SendTaskRequest request, String abilityCode, String entityCode, String userId);
+    Mono<List<Artifact>> invoke(SendMessageRequest request, String abilityCode, String entityCode, String userId);
 
     /**
      * invoke agent: agent will handle request and return StreamData one by one
      *
-     * @param request     SendTaskStreamingRequest
+     * @param request     SendStreamingMessageRequest
      * @param abilityCode
      * @param entityCode
      * @param userId
      * @return flux StreamData
      */
-    Flux<StreamData> invokeStream(SendTaskStreamingRequest request, String abilityCode, String entityCode, String userId);
+    Flux<StreamData> invokeStream(SendStreamingMessageRequest request, String abilityCode, String entityCode, String userId);
 
-    Boolean cancelTask(CancelTaskRequest cancelTaskRequest);
+    Boolean cancelTask(CancelTaskRequest CancelTaskRequest);
 
-    default String extractUserQuery(TaskSendParams ps) {
-        List<Part> parts = ps.getMessage().getParts();
+    default String extractUserQuery(MessageSendParams ps) {
+        List<Part<?>> parts = ps.message().getParts();
         return parts.stream()
                 .filter(p -> p instanceof TextPart)
                 .map(p -> ((TextPart) p).getText())

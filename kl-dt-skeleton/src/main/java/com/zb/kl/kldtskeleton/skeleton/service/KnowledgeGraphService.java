@@ -80,7 +80,7 @@ public interface KnowledgeGraphService{
      * @param relations
      * @return
      */
-    APIResponse<Object> getEntityNumByTwinCodeAndProperties(JSONObject twinCodeAndProperties);
+    APIResponse<Object> getEntityNumByTwinCodeAndProperties(List<JSONObject> twinCodeAndProperties);
 
     /**
      * 通过关系属性统计关系数量
@@ -89,6 +89,6 @@ public interface KnowledgeGraphService{
      * @param relations
      * @return
      */
-    APIResponse<Object> getEntityNumByGraphCodeAndRelaProperties(String graphCode, JSONObject relations);
+    APIResponse<Object> getEntityNumByGraphCodeAndRelaProperties(String graphCode, List<JSONObject> relations);
 
 }

@@ -1,8 +1,8 @@
 package com.zb.kl.kldtskeleton.service;
 
 
-import com.zb.kl.kldtmetadata.a2a.domain.entity.PushNotificationConfig;
-import com.zb.kl.kldtmetadata.a2a.domain.entity.Task;
+import io.a2a.spec.PushNotificationConfig;
+import io.a2a.spec.Task;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 

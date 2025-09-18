@@ -1,12 +1,10 @@
 package com.zb.kl.kldtmetadata.a2a.core;
 
+
 import com.zb.kl.kldtmetadata.a2a.domain.ValueError;
-import com.zb.kl.kldtmetadata.a2a.domain.entity.*;
-import com.zb.kl.kldtmetadata.a2a.domain.error.InternalError;
-import com.zb.kl.kldtmetadata.a2a.domain.error.InvalidParamsError;
-import com.zb.kl.kldtmetadata.a2a.domain.error.TaskNotFoundError;
-import com.zb.kl.kldtmetadata.a2a.domain.message.*;
 import com.zb.kl.kldtmetadata.a2a.util.Util;
+import io.a2a.server.tasks.TaskStore;
+import io.a2a.spec.*;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -29,22 +27,20 @@ public abstract class AbstractTaskManager implements TaskManager {
     protected TaskStore taskStore;
     protected final ReentrantLock lock = new ReentrantLock();
     protected final Map<String, PushNotificationConfig> pushNotificationInfos = new HashMap<>();
-    protected final ConcurrentMap<String, LinkedBlockingQueue<UpdateEvent>> sseEventQueueMap = new ConcurrentHashMap<>();
+    protected final ConcurrentMap<String, LinkedBlockingQueue<StreamingEventKind>> sseEventQueueMap = new ConcurrentHashMap<>();
     protected boolean isClosing;
-    protected PushNotificationSenderAuth pushNotificationSenderAuth;
     protected AgentInvoker agentInvoker;
 
-    public AbstractTaskManager(TaskStore taskStore, PushNotificationSenderAuth pushNotificationSenderAuth, AgentInvoker agentInvoker) {
+    public AbstractTaskManager(TaskStore taskStore, AgentInvoker agentInvoker) {
         this.taskStore = taskStore;
-        this.pushNotificationSenderAuth = pushNotificationSenderAuth;
         this.agentInvoker = agentInvoker;
     }
 
-    protected LinkedBlockingQueue<UpdateEvent> initEventQueue(String taskId, boolean resubscribe) {
-        LinkedBlockingQueue<UpdateEvent> queue = sseEventQueueMap.get(taskId);
+    protected LinkedBlockingQueue<StreamingEventKind> initEventQueue(String taskId, boolean resubscribe) {
+        LinkedBlockingQueue<StreamingEventKind> queue = sseEventQueueMap.get(taskId);
         if (queue == null) {
             if (resubscribe) {
-                throw new ValueError("Task not found for resubscription");
+                throw new RuntimeException("Task not found for resubscription");
             }
             queue = new LinkedBlockingQueue<>();
             sseEventQueueMap.put(taskId, queue);
@@ -52,32 +48,32 @@ public abstract class AbstractTaskManager implements TaskManager {
         return queue;
     }
 
-    protected void enqueueEvent(String taskId, UpdateEvent updateEvent) {
-        log.debug("enqueueEvent taskId: {}, updateEvent: {}", taskId, updateEvent);
-        LinkedBlockingQueue<UpdateEvent> queue = sseEventQueueMap.get(taskId);
+    protected void enqueueEvent(String taskId, StreamingEventKind StreamingEventKind) {
+        log.debug("enqueueEvent taskId: {}, StreamingEventKind: {}", taskId, StreamingEventKind);
+        LinkedBlockingQueue<StreamingEventKind> queue = sseEventQueueMap.get(taskId);
         if (queue == null) {
             throw new RuntimeException("queue not init, taskId: " + taskId);
         }
         if (isClosing) {
             throw new RuntimeException("server is closing");
         }
-        queue.offer(updateEvent);
+        queue.offer(StreamingEventKind);
     }
 
     @Override
-    public Flux<UpdateEvent> dequeueEvent(String taskId) {
-        LinkedBlockingQueue<UpdateEvent> queue = sseEventQueueMap.get(taskId);
+    public Flux<StreamingEventKind> dequeueEvent(String taskId) {
+        LinkedBlockingQueue<StreamingEventKind> queue = sseEventQueueMap.get(taskId);
         if (queue == null) {
             return Flux.empty();
         }
         log.debug("dequeueEvent taskId: {}, restEventSize: {}", taskId, getRestEventSize(taskId));
-        return Flux.<UpdateEvent>create(sink -> {
+        return Flux.<StreamingEventKind>create(sink -> {
                     try {
                         while (true) {
                             //                    log.debug("dequeueEvent taskId: {}, restEventSize: {}", taskId, getRestEventSize(taskId));
-                            UpdateEvent event = queue.take();
+                            StreamingEventKind event = queue.take();
                             sink.next(event);
-                            if (event instanceof TaskStatusUpdateEvent && ((TaskStatusUpdateEvent) event).isFinalFlag()) {
+                            if (event instanceof TaskStatusUpdateEvent && ((TaskStatusUpdateEvent) event).isFinal()) {
                                 sink.complete();
                                 break;
                             }
@@ -91,7 +87,7 @@ public abstract class AbstractTaskManager implements TaskManager {
     }
 
     protected long getRestEventSize(String taskId) {
-        LinkedBlockingQueue<UpdateEvent> queue = sseEventQueueMap.get(taskId);
+        LinkedBlockingQueue<StreamingEventKind> queue = sseEventQueueMap.get(taskId);
         if (queue == null) {
             return -1;
         }
@@ -101,14 +97,15 @@ public abstract class AbstractTaskManager implements TaskManager {
     @Override
     public Mono<GetTaskResponse> onGetTask(GetTaskRequest request) {
         return Mono.fromSupplier(() -> {
-            log.info("Getting task {}", request.getParams().getId());
+            log.info("Getting task {}", request.getId());
 
-            Task task = this.taskStore.query(request.getParams().getId());
+            Task task = this.taskStore.get(request.getId().toString());
             if (task == null) {
                 return new GetTaskResponse(request.getId(), new TaskNotFoundError());
             }
 
-            Task taskSnapshot = this.appendTaskHistory(task, request.getParams().getHistoryLength());
+//            Task taskSnapshot = this.appendTaskHistory(task, request.getParams().getHistoryLength());
+            Task taskSnapshot = this.appendTaskHistory(task, null);
             return new GetTaskResponse(request.getId(), taskSnapshot);
         });
 
@@ -117,102 +114,34 @@ public abstract class AbstractTaskManager implements TaskManager {
     @Override
     public Mono<CancelTaskResponse> onCancelTask(CancelTaskRequest request) {
         return Mono.fromSupplier(() -> {
-            log.info("Cancelling task: {}", request.getParams().getId());
-            Task task = this.taskStore.query(request.getParams().getId());
+            log.info("Cancelling task: {}", request.getId());
+            Task task = this.taskStore.get(request.getId().toString());
             if (task == null) {
                 return new CancelTaskResponse(request.getId(), new TaskNotFoundError());
             }
             Boolean cancelTask = agentInvoker.cancelTask(request);
             TaskState taskState = cancelTask ? TaskState.CANCELED : TaskState.FAILED;
-            return new CancelTaskResponse(request.getId(), new Task().setStatus(new TaskStatus(taskState)));
+            return new CancelTaskResponse(request.getId(), new Task.Builder().id(task.getId()).status(new TaskStatus(taskState)).build());
         });
     }
 
-    @Override
-    public Mono<GetTaskPushNotificationResponse> onGetTaskPushNotification(GetTaskPushNotificationRequest request) {
-        return Mono.fromSupplier(() -> {
-            String taskId = request.getParams().getId();
-            log.info("Getting task push notification: {}", taskId);
-            try {
-                PushNotificationConfig pushNotificationInfo = this.getPushNotificationInfo(taskId);
-                TaskPushNotificationConfig taskPushNotificationConfig = TaskPushNotificationConfig.builder()
-                        .id(taskId)
-                        .pushNotificationConfig(pushNotificationInfo)
-                        .build();
-                return new GetTaskPushNotificationResponse(request.getId(), taskPushNotificationConfig);
-            } catch (Exception e) {
-                log.error("Getting task push notification exception: {}", e.getMessage());
-                return new GetTaskPushNotificationResponse(request.getId(), new InternalError("An error occurred while getting push notification config"));
-            }
-        });
-    }
+    public JSONRPCErrorResponse validRequest(JSONRPCRequest<MessageSendParams> request) {
 
-    @Override
-    public Mono<SetTaskPushNotificationResponse> onSetTaskPushNotification(SetTaskPushNotificationRequest request) {
-        return Mono.fromSupplier(() -> {
-            String taskId = request.getParams().getId();
-            log.info("Setting task push notification: {}", taskId);
-            try {
-                this.setPushNotificationInfo(taskId, request.getParams().getPushNotificationConfig());
-            } catch (Exception e) {
-                log.error("Setting task push notification exception: {}", e.getMessage());
-                return new SetTaskPushNotificationResponse(taskId, new InternalError("An error occurred while setting push notification config"));
-            }
-
-            return new SetTaskPushNotificationResponse(taskId, request.getParams());
-        });
-    }
-
-    @Override
-    public Mono<? extends JsonRpcResponse<?>> onResubscribeTask(TaskResubscriptionRequest request) {
-        TaskIdParams params = request.getParams();
-        try {
-            this.initEventQueue(params.getId(), true);
-        } catch (Exception e) {
-            log.error("Error while reconnecting to SSE stream: {}", e.getMessage());
-            return Mono.just(new JsonRpcResponse<>(request.getId(), new InternalError("An error occurred while reconnecting to stream: " + e.getMessage())));
-        }
-
-        return Mono.empty();
-    }
-
-    public JsonRpcResponse<Object> validRequest(JsonRpcRequest<TaskSendParams> request) {
-        TaskSendParams ps = request.getParams();
-        if (!Util.areModalitiesCompatible(ps.getAcceptedOutputModes(), agentInvoker.acceptOutputModes())) {
+        MessageSendParams params = request.getParams();
+        if (!Util.areModalitiesCompatible(params.configuration().acceptedOutputModes(), agentInvoker.acceptOutputModes())) {
             log.warn("Unsupported output mode. Received: {}, Support: {}",
-                    ps.getAcceptedOutputModes(),
+                    params.configuration().acceptedOutputModes(),
                     agentInvoker.acceptOutputModes());
-            return Util.newIncompatibleTypesError(request.getId());
+            return Util.newIncompatibleTypesError(request.getId().toString());
         }
 
-        if (ps.getPushNotification() != null && Util.isEmpty(ps.getPushNotification().getUrl())) {
-            log.warn("Push notification URL is missing");
-            return new JsonRpcResponse<>(request.getId(), new InvalidParamsError("Push notification URL is missing"));
-        }
         return null;
-    }
-
-    protected boolean hasPushNotificationInfo(String taskId) {
-        return pushNotificationInfos.get(taskId) != null;
-    }
-
-    protected PushNotificationConfig getPushNotificationInfo(String taskId) {
-        lock.lock();
-        try {
-            Task task = this.taskStore.query(taskId);
-            if (task == null) {
-                throw new ValueError("Task not found for " + taskId);
-            }
-            return this.pushNotificationInfos.get(taskId);
-        } finally {
-            lock.unlock();
-        }
     }
 
     protected void setPushNotificationInfo(String taskId, PushNotificationConfig info) {
         lock.lock();
         try {
-            Task task = this.taskStore.query(taskId);
+            Task task = this.taskStore.get(taskId);
             if (task == null) {
                 throw new ValueError("Task not found for " + taskId);
             }
@@ -222,39 +151,23 @@ public abstract class AbstractTaskManager implements TaskManager {
         }
     }
 
-    public boolean verifyPushNotificationInfo(PushNotificationConfig info) {
-        return PushNotificationSenderAuth.verifyPushNotificationUrl(info.getUrl());
-    }
-
-    protected void sendTaskNotification(Task task) {
-        if (this.pushNotificationSenderAuth == null) {
-            log.warn("PushNotificationSenderAuth not be set");
-            return;
-        }
-        if (!hasPushNotificationInfo(task.getId())) {
-            log.info("No push notification info found for task: {}", task.getId());
-            return;
-        }
-        PushNotificationConfig pushNotificationInfo = this.getPushNotificationInfo(task.getId());
-        log.info("Notifying for task: {}, {}", task.getId(), task.getStatus().getState().getState());
-        this.pushNotificationSenderAuth.sendPushNotification(pushNotificationInfo.getUrl(), task);
-    }
-
-    protected Task upsertTask(TaskSendParams taskSendParams) {
-        log.info("Upserting task: {}", taskSendParams.getId());
+    protected Task upsertTask(MessageSendParams messageSendParams) {
+        String taskId = messageSendParams.message().getTaskId();
+        log.info("Upserting task: {}", taskId);
 
         lock.lock();
         try {
-            Task task = this.taskStore.query(taskSendParams.getId());
+            Task task = this.taskStore.get(taskId);
             if (task == null) {
-                task = Task.builder().id(taskSendParams.getId()).sessionId(taskSendParams.getSessionId()).status(new TaskStatus(TaskState.SUBMITTED)).history(new ArrayList<>()).build();
+                task = new Task.Builder().id(taskId).contextId(messageSendParams.message().getContextId()).status(new TaskStatus(TaskState.SUBMITTED)).history(new ArrayList<>()).build();
             }
 
-            if (taskSendParams.getMessage() != null) {
-                task.getHistory().add(taskSendParams.getMessage());
+            if (messageSendParams.message() != null) {
+                //todo  历史记录
+//                task.getHistory().add(messageSendParams.message());
             }
-            this.taskStore.update(task);
-            this.setPushNotificationInfo(task.getId(), taskSendParams.getPushNotification());
+            this.taskStore.save(task);
+            this.setPushNotificationInfo(task.getId(), messageSendParams.configuration().pushNotification());
             return task;
         } finally {
             lock.unlock();
@@ -265,22 +178,29 @@ public abstract class AbstractTaskManager implements TaskManager {
 //        log.info("update Store: {}", taskId);
         lock.lock();
         try {
-            Task task = this.taskStore.query(taskId);
+            Task task = this.taskStore.get(taskId);
             if (task == null) {
                 log.error("Task not found for updating the task: {}", taskId);
                 throw new ValueError("Task not found: " + taskId);
             }
-            task.setStatus(status);
-            if (status.getMessage() != null) {
-                task.getHistory().add(status.getMessage());
+            Task.Builder builder = new Task.Builder(task);
+            builder.status(status);
+            if (status.message() != null) {
+                builder.history(status.message());
             }
+            List<Artifact> list = null;
             if (artifacts != null && !artifacts.isEmpty()) {
-                if (task.getArtifacts() == null) {
-                    task.setArtifacts(new ArrayList<>());
+                list = task.getArtifacts();
+                if (list == null) {
+                    list = new ArrayList<>();
                 }
-                task.getArtifacts().addAll(artifacts);
+                list.addAll(artifacts);
             }
-            this.taskStore.update(task);
+            if (null != list) {
+                builder.artifacts(list);
+            }
+
+            this.taskStore.save(builder.build());
             return task;
         } finally {
             lock.unlock();
@@ -300,9 +220,9 @@ public abstract class AbstractTaskManager implements TaskManager {
         List<Message> hs = copy.getHistory();
         if (hs != null && !hs.isEmpty() && historyLength != null && historyLength > 0) {
             List<Message> lastList = hs.subList(historyLength > hs.size() ? 0 : hs.size() - historyLength, hs.size());
-            copy.setHistory(new ArrayList<>(lastList));
+//            copy.setHistory(new ArrayList<>(lastList));
         } else {
-            copy.setHistory(new ArrayList<>());
+//            copy.setHistory(new ArrayList<>());
         }
         return copy;
     }

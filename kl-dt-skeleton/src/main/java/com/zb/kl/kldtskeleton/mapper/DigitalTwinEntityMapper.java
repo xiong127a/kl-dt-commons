@@ -148,4 +148,6 @@ public interface DigitalTwinEntityMapper extends BaseMapper<DigitalTwinEntity> {
     List<DigitalTwinEntity> getEntityListByTwinCodeEntityNameTime(@Param("startTime") String startTime, @Param("endTime") String endTime, @Param("keyWordList") List<String> keyWordList, @Param("twinCodeList") List<String> twinCodeList);
 
     List<DigitalTwinEntity> orgNameCheck(@Param("abilityCode") String abilityCode, @Param("entityName") String entityName, @Param("entityType") Integer entityType);
+
+    List<DigitalTwinEntity> dimEntityName(@Param("entityName") String entityName, @Param("pageNo") Long pageNo, @Param("pageSize") Long pageSize);
 }

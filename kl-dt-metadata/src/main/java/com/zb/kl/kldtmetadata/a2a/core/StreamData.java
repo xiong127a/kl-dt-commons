@@ -1,9 +1,9 @@
 package com.zb.kl.kldtmetadata.a2a.core;
 
 
-import com.zb.kl.kldtmetadata.a2a.domain.entity.Artifact;
-import com.zb.kl.kldtmetadata.a2a.domain.entity.Message;
-import com.zb.kl.kldtmetadata.a2a.domain.entity.TaskState;
+import io.a2a.spec.Artifact;
+import io.a2a.spec.Message;
+import io.a2a.spec.TaskState;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
