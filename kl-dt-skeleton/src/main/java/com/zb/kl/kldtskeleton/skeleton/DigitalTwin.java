@@ -1360,7 +1360,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         log.info("propertyChangeEvent {} success", memberCode);
     }
 
-    private Map<String, DigitalTwinProperty> getProperties() {
+    public Map<String, DigitalTwinProperty> getProperties() {
         if (null == propertyCollection) {
             return null;
         }
@@ -3706,6 +3706,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         TwinEntityDataInsertUpdateDto entityDataInsertDto = TwinEntityDataInsertUpdateDto.builder()
                 .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
                 .twinCode(getCode())
+                .entityId(twinEntity.getId())//实体id
                 .entityCode(entityCode)
                 .entityName(twinEntity != null ? twinEntity.getEntityName() : "")
                 .propertyList(propList).build();
