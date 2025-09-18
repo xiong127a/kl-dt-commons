@@ -9,6 +9,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
 import java.util.List;
+import java.util.Set;
 
 /**
  * @date 2024/9/12 19:27
@@ -26,6 +27,13 @@ public interface MinioAble {
     String getObjectUrl(String bucketName, String objectName, Integer expiry);
 
     void removeObject(String bucketName, String fileName);
+
+    /**
+     * 批量移除文件
+     * @param bucketName
+     * @param fileNames
+     */
+    void removeObjects(String bucketName, Set<String> fileNames);
 
     ObjectWriteResponse putObject(String bucketName, MultipartFile multipartFile);
 
