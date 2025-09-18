@@ -10,6 +10,7 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
+import com.zb.kl.kldtmetadata.metadata.PropertyDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.*;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicBoolean;
@@ -40,7 +41,6 @@ import org.json.JSONObject;
 import java.io.IOException;
 import java.io.InputStream;
 
-import java.sql.Types;
 import java.util.*;
 
 @Slf4j
@@ -81,11 +81,11 @@ import java.util.*;
 //内置属性
 //文档列表<数据表>字段：文档名称、处理状态、路径、全文条目编码、创建日期、更新日期
 @KLPropertyDefinitions(properties = {
-        @KLPropertyDefinition(code = "PROP_KnowledgeBaseDocList", name = "文档列表", description = "文档列表", dataType = "ASPECT", aspectType = "数据模型", extraInfos = {"isBuiltIn:true"}),
+//        @KLPropertyDefinition(code = "PROP_KnowledgeBaseDocList", name = "文档列表", description = "文档列表", dataType = "ASPECT", aspectType = "数据模型", extraInfos = {"isBuiltIn:true"}),
         @KLPropertyDefinition(code = "PROP_KnowledgeBaseUpdateRecord", name = "更新记录", description = "更新记录", dataType = "ASPECT", aspectType = "数据模型", extraInfos = {"isBuiltIn:true"}),
 })
 @KLPropertyBindings(properties = {
-        @KLPropertyBinding(name = "PROP_KnowledgeBaseDocList", aspectId = "KnowledgeBaseDocListAspectModel", description = "文档列表", extraInfos = {"isBuiltIn:true"}),
+//        @KLPropertyBinding(name = "PROP_KnowledgeBaseDocList", aspectId = "KnowledgeBaseDocListAspectModel", description = "文档列表", extraInfos = {"isBuiltIn:true"}),
         @KLPropertyBinding(name = "PROP_KnowledgeBaseUpdateRecord", aspectId = "KnowledgeBaseUpdateRecordAspectModel", description = "更新记录", extraInfos = {"isBuiltIn:true"})
 })
 
@@ -93,7 +93,10 @@ import java.util.*;
 @KLRelationDefinitions(relations = {
         @KLRelationDefinition(id = "Knowledge_relation", code = "Knowledge_relation", name = "属于", description = "知识条目实体属于某个知识库", linkType = LinkType.O2M,
                 modelId = "KnowledgeItem", modelCode = "KnowledgeItem", modelName = "知识全文条目", modelType = ModelType.DigitalTwin,
-                memberName = "本体属于某个组织", memberType = MemberType.Relation, relationshipType = RelationshipType.ASSOCIATION, sourceCode = "KnowledgeBase", sourceType = OriginType.Builtin)
+                memberName = "本体属于某个组织", memberType = MemberType.Relation, relationshipType = RelationshipType.ASSOCIATION, sourceCode = "KnowledgeBase", sourceType = OriginType.Builtin),
+        @KLRelationDefinition(id = "Knowledge_reRank_relation", code = "Knowledge_reRank_relation", name = "属于", description = "重排序模型实体属于某个知识库", linkType = LinkType.O2O,
+                modelId = "TextReRank", modelCode = "TextReRank", modelName = "重排序模型", modelType = ModelType.DigitalTwin,
+                memberName = "本体属于某个组织", memberType = MemberType.Relation, relationshipType = RelationshipType.ASSOCIATION, sourceCode = "KnowledgeBase", sourceType = OriginType.Builtin),
 })
 //内置事件
 // 1.知识条目变化事件
@@ -136,17 +139,14 @@ public class KnowledgeBase extends OrganizationModel {
     public static final String FILE_REPOSITORY_BUCKET_NAME = "knowledgeBase-file-repository";
     private static final MinioAble minioComponent = SpringContextUtil.getBean(MinioAble.class);
     private static EmbeddingSearchService embeddingSearchService = null;
-//    private static final IgniteCacheAble igniteCacheAble;
     private static final DigitalTwinEntityMapper entityMapper;
     private static final ObjectMapper objectMapper;
     private static final String manticoreTableName = "chunkVector";
-    private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
 
     static {
         objectMapper = new ObjectMapper();
         objectMapper.registerModule(new JavaTimeModule());
 
-//        igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
         entityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
     }
         @Override
@@ -661,16 +661,26 @@ public class KnowledgeBase extends OrganizationModel {
     public DataSet reRankerModel(
             @KLServiceParameter(code = "query", name = "查询文本", description = "查询文本", dataType = "STRING") String query,
             @KLServiceParameter(code = "reRankModelName", name = "重排序模型名称", description = "重排序模型名称", dataType = "STRING") String reRankModel,
-            @KLServiceParameter(code = "topK", name = "前K个结果", description = "前K个结果", dataType = "INT") int topK,
-            @KLServiceParameter(code = "docs", name = "待重排列表", description = "待重排的文本列表", dataType = "STRING") List<String> docs
+            @KLServiceParameter(code = "topK", name = "前K个结果", description = "前K个结果", dataType = "INT") Integer topK,
+            @KLServiceParameter(code = "docs", name = "待重排列表", description = "待重排的文本列表", dataType = "String_Array") List<String> docs
     ) throws Exception {
-        DigitalTwin embeddingTwin = DigitalTwinManager.getInstance().getEntity(reRankModel);//"嵌入模型的编码"
+        LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
+        String abilityCode = localStoreInfo.getAbilityCode();
+        DigitalTwinEntity entity = entityMapper.queryEntityByCode(localStoreInfo.getEntityCode());
+        String organizationId = entity.getOrganizationId();
+        DigitalTwinEntityService entityService = (DigitalTwinEntityService) ResourceManager.getInstance().getEntity("DigitalTwinEntityService");
+        entityService.addOrganizationEntity("重排模型", "reRankModel", "TextReRank" , "TextReRank",organizationId,null, abilityCode,2,null,null,null,null);
+        DigitalTwin embeddingTwin = DigitalTwinManager.getInstance().getEntity("TextReRank");//"嵌入模型的编码"
         if (null == embeddingTwin) {
             log.error("无法获取高质量嵌入模型的数字孪生实体。模型编码: {}", reRankModel);
             throw new Exception("模型服务未正确配置或未启动");
         }
         try {
             TextReRank textReRank = (TextReRank) embeddingTwin;//new TextVectorizer();
+//            reRankModel = "bge-reranker-base";
+            String modelPath = "D:/work/knowledge_base_system/rerank_models/"+reRankModel+"/onnx/model.onnx";
+            String tokenizerPath = "D:/work/knowledge_base_system/rerank_models/"+reRankModel+"/tokenizer.json";
+            textReRank.initialize(modelPath,tokenizerPath,reRankModel);
             DataSet dataSet = textReRank.rerank(query, topK, docs);
             return dataSet;
         } catch (Exception e) {
@@ -702,12 +712,6 @@ public class KnowledgeBase extends OrganizationModel {
         } else {
             dataSet = this.getRelationEntityCode("Knowledge_relation", "KnowledgeChunkItem", false, false);
         }
-        dataSet.getData().getFirstRow().get("relationEntities");
-        String relationTwinCode = "KnowledgeChunkItem";
-        DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(relationTwinCode);
-        Map<String, DigitalTwinProperty> propertyCollection = digitalTwin.getPropertyCollection();
-        DigitalTwinProperty property = propertyCollection.get("PROP_KnowledgeFullTextItem");
-        BaseAspectModel model = property.getAspectModel();
         return dataSet;
     }
 
@@ -738,6 +742,82 @@ public class KnowledgeBase extends OrganizationModel {
         gainKnowledge(filePath);
         //发送知识更新事件。
         pullEvent(entityCodes, Constant.KNOWLEDGEBASE_ITEM_UPDATE_EVENT, null,false,0,0,null);
+    }
+
+    // 获取文档列表
+    @KLServiceDefinition(code = "getDocList", name = "获取文档列表", description = "根据表名获取文档列表")
+    @KLServiceResult(code = "result", name = "执行结果", description = "文档列表", dataType = "STRING_ARRAY")
+    public List<String> getDocList(
+            @KLServiceParameter(code = "tableName", name = "表名", description = "表名", dataType = "STRING", extraInfos = {"isRequired:false"}) String tableName,
+            @KLServiceParameter(code = "pageName", name = "页码", description = "上传文件所放置的目录", dataType = "INT", extraInfos = {"isRequired:false"}) Integer pageName,
+            @KLServiceParameter(code = "pageSize", name = "大小", description = "一页文档数量", dataType = "INT", extraInfos = {"isRequired:false"}) Integer pageSize) throws Exception {
+        DigitalTwin knowledgeBase = DigitalTwinManager.getInstance().getEntity("KnowledgeBase");
+        Map<String, PropertyDefinition> defintions = knowledgeBase.getPropertyDefinitions();
+        JSONArray docList = knowledgeBase.dataQueryList(pageName, pageSize, null, tableName);
+        List<String> result = new ArrayList<>();
+        JSONArray funParamJsonArray = null;
+        if (null != docList && !docList.isEmpty()) {
+            funParamJsonArray = docList.getJSONObject(0).getJSONArray("result");
+        }
+        //todo
+        return result;
+    }
+
+    public JSONObject addString(String k,String v){
+        JSONObject jj = new JSONObject();
+        jj.put("idKey",k);
+        jj.put("idValue",v);
+        return jj;
+    }
+    public JSONObject addInt(String k,Integer v){
+        JSONObject jj = new JSONObject();
+        jj.put("idKey",k);
+        jj.put("idValue",v);
+        return jj;
+    }
+    public JSONObject addDateTime(String k,DateTime v){
+        JSONObject jj = new JSONObject();
+        jj.put("idKey",k);
+        jj.put("idValue",v);
+        return jj;
+    }
+    //保存文档信息到文档列表
+    @KLServiceDefinition(code = "saveDocProperty", name = "文件列表", description = "文件列表")
+    @KLServiceResult(code = "result", name = "执行结果", description = "列表", dataType = "NOTHING")
+    public void saveDocProperty(
+            @KLServiceParameter(code = "attrCharNumber", name = "数据量", description = "本体属性code", dataType = "Int", extraInfos = {"isRequired:true"}) Integer attrCharNumber,
+            @KLServiceParameter(code = "attrKnowledgeEntityCode", name = "知识库实体编码", description = "知识库实体编码", dataType = "STRING", extraInfos = {"isRequired:false"}) String attrKnowledgeEntityCode,
+            @KLServiceParameter(code = "attrState", name = "文件名", description = "文件名", dataType = "STRING", extraInfos = {"isRequired:false"}) Integer attrState,
+            @KLServiceParameter(code = "attrFilename", name = "数据量", description = "数据量", dataType = "INT", extraInfos = {"isRequired:false"}) String attrFilename,
+            @KLServiceParameter(code = "attrSplitModel", name = "分段模式", description = "分段模式", dataType = "INT", extraInfos = {"isRequired:false"}) Integer attrSplitModel,
+            @KLServiceParameter(code = "attrUploadTime", name = "上传时间", description = "上传时间", dataType = "DateTime", extraInfos = {"isRequired:false"}) DateTime attrUploadTime
+            ) throws Exception {
+        DigitalTwin knowledgeBase = DigitalTwinManager.getInstance().getEntity("KnowledgeBase");
+        Map<String, PropertyDefinition> defintions = knowledgeBase.getPropertyDefinitions();
+
+        PropertyDefinition p= defintions.get("PROP_KnowledgeBaseDocList");
+        String tableName="";
+        List<JSONObject> dataJson =new ArrayList<>();
+        dataJson.add(addInt("attrCharNumber",attrCharNumber));
+        dataJson.add(addString("attrKnowledgeEntityCode",attrKnowledgeEntityCode));
+        dataJson.add(addInt("attrState",attrState));
+        dataJson.add(addString("attrFilename", attrFilename));
+        dataJson.add(addInt("attrSplitModel", attrSplitModel));
+        dataJson.add(addDateTime("attrUploadTime", attrUploadTime));
+        knowledgeBase.addDataTable(tableName,dataJson);
+        System.out.println("////");
+    }
+
+
+    @KLServiceDefinition(code = "deleteDoc", name = "删除文档", description = "从文档列表中删除指定文档")
+    @KLServiceResult(code = "result", name = "执行结果", description = "从文档列表中删除指定文档", dataType = "NOTHING")
+    public void deleteDoc(
+            @KLServiceParameter(code = "docName", name = "文档名称", description = "要删除的文档名称", dataType = "STRING", extraInfos = {"isRequired:false"}) String docName){
+        DigitalTwin knowledgeBase = DigitalTwinManager.getInstance().getEntity("KnowledgeBase");
+        Map<String, PropertyDefinition> defintions = knowledgeBase.getPropertyDefinitions();
+        String propCodes = String.valueOf(defintions.get(docName));
+        knowledgeBase.deleteDataTable(propCodes);
+
     }
 
     ///////////////

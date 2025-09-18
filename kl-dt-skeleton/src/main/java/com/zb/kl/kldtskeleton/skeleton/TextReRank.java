@@ -77,7 +77,8 @@ public class TextReRank extends ArithmeticModel{
         // 组合查询和文档
         String combinedText = "[CLS] " + query + " [SEP] " + document + " [SEP]";
 
-        if ("qwen".equalsIgnoreCase(modelType)) {
+        if(modelType.contains("qwen")){
+//        if ("qwen".equalsIgnoreCase(modelType)) {
             // Qwen模型使用特定的特殊token格式
 //            combinedText = "<|im_start|>query\n" + query + "<|im_end|>\ndocument\n" + document + "<|im_end|>";
             combinedText = "<|im_start|>query\n" + query + "<|im_end|>document\n" + document + "<|im_end|>";
@@ -114,7 +115,8 @@ public class TextReRank extends ArithmeticModel{
         inputs.put("attention_mask", attentionMaskTensor);
 
         // 根据模型类型添加输入
-        if ("qwen".equalsIgnoreCase(modelType)) {
+        if(modelType.contains("qwen")){
+//        if ("qwen".equalsIgnoreCase(modelType)) {
             // 对于Qwen模型，添加position_ids输入。
             // 注意：输入名称需要根据模型实际情况调整，有时可能是"position_ids"或类似名称。
             // 如果模型输入名称不是"position_ids"，请替换为正确的名称。
