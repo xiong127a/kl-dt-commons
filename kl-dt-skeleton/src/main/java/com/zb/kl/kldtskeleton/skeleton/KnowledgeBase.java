@@ -14,7 +14,6 @@ import com.zb.kl.kldtmetadata.metadata.PropertyDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.*;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicBoolean;
-import com.zb.kl.kldtmetadata.types.basictypes.BasicDatetime;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicTimestamp;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
@@ -81,11 +80,11 @@ import java.util.*;
 //内置属性
 //文档列表<数据表>字段：文档名称、处理状态、路径、全文条目编码、创建日期、更新日期
 @KLPropertyDefinitions(properties = {
-//        @KLPropertyDefinition(code = "PROP_KnowledgeBaseDocList", name = "文档列表", description = "文档列表", dataType = "ASPECT", aspectType = "数据模型", extraInfos = {"isBuiltIn:true"}),
+        @KLPropertyDefinition(code = "PROP_KnowledgeBaseDocList", name = "文档列表", description = "文档列表", dataType = "ASPECT", aspectType = "数据模型", extraInfos = {"isBuiltIn:true"}),
         @KLPropertyDefinition(code = "PROP_KnowledgeBaseUpdateRecord", name = "更新记录", description = "更新记录", dataType = "ASPECT", aspectType = "数据模型", extraInfos = {"isBuiltIn:true"}),
 })
 @KLPropertyBindings(properties = {
-//        @KLPropertyBinding(name = "PROP_KnowledgeBaseDocList", aspectId = "KnowledgeBaseDocListAspectModel", description = "文档列表", extraInfos = {"isBuiltIn:true"}),
+        @KLPropertyBinding(name = "PROP_KnowledgeBaseDocList", aspectId = "KnowledgeBaseDocListAspectModel", description = "文档列表", extraInfos = {"isBuiltIn:true"}),
         @KLPropertyBinding(name = "PROP_KnowledgeBaseUpdateRecord", aspectId = "KnowledgeBaseUpdateRecordAspectModel", description = "更新记录", extraInfos = {"isBuiltIn:true"})
 })
 
@@ -93,9 +92,6 @@ import java.util.*;
 @KLRelationDefinitions(relations = {
         @KLRelationDefinition(id = "Knowledge_relation", code = "Knowledge_relation", name = "属于", description = "知识条目实体属于某个知识库", linkType = LinkType.O2M,
                 modelId = "KnowledgeItem", modelCode = "KnowledgeItem", modelName = "知识全文条目", modelType = ModelType.DigitalTwin,
-                memberName = "本体属于某个组织", memberType = MemberType.Relation, relationshipType = RelationshipType.ASSOCIATION, sourceCode = "KnowledgeBase", sourceType = OriginType.Builtin),
-        @KLRelationDefinition(id = "Knowledge_reRank_relation", code = "Knowledge_reRank_relation", name = "属于", description = "重排序模型实体属于某个知识库", linkType = LinkType.O2O,
-                modelId = "TextReRank", modelCode = "TextReRank", modelName = "重排序模型", modelType = ModelType.DigitalTwin,
                 memberName = "本体属于某个组织", memberType = MemberType.Relation, relationshipType = RelationshipType.ASSOCIATION, sourceCode = "KnowledgeBase", sourceType = OriginType.Builtin),
 })
 //内置事件
@@ -124,14 +120,14 @@ import java.util.*;
                 category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.ENTITY,
                 fields = {
                         @KLFieldDefinition(code = "itemCode", name = "条目编码", dataType = "STRING", description = "删除条目的编码", ordinal = 1),
-                        @KLFieldDefinition(code = "timestamp", name = "删除时间", dataType = "TIMESTAMP", description = "变化前的属性值", ordinal = 2)
+                        @KLFieldDefinition(code = "timestamp", name = "删除时间", dataType = "TIMESTAMP", description = "删除条目编码的时间", ordinal = 2)
                 }),
         @KLEventDefinition(code = Constant.KNOWLEDGEBASE_ITEM_UPDATE_EVENT, name = "知识条目更新事件",
                 description = "知识条目更新时，触发该事件",
                 category = EventCategory.EVENT, originType = OriginType.Builtin, eventType = EventType.ENTITY,
                 fields = {
                         @KLFieldDefinition(code = "itemCode", name = "条目编码", dataType = "STRING", description = "跟新条目的编码", ordinal = 1),
-                        @KLFieldDefinition(code = "timestamp", name = "更新时间", dataType = "TIMESTAMP", description = "变化前的属性值", ordinal = 2)
+                        @KLFieldDefinition(code = "timestamp", name = "更新时间", dataType = "TIMESTAMP", description = "更新条目编码的时间", ordinal = 2)
                 })
 })
 @KLDigitalTwin(code = "KnowledgeBase", name = "知识库", description = "知识库")
@@ -142,12 +138,15 @@ public class KnowledgeBase extends OrganizationModel {
     private static final DigitalTwinEntityMapper entityMapper;
     private static final ObjectMapper objectMapper;
     private static final String manticoreTableName = "chunkVector";
+    private static TextReRank rerankModel = null;
 
     static {
         objectMapper = new ObjectMapper();
         objectMapper.registerModule(new JavaTimeModule());
 
         entityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
+        rerankModel = new TextReRank();
+//        rerankModel = SpringContextUtil.getBean(TextReRank.class);
     }
         @Override
         public void initializeEntity() throws Exception{
@@ -232,8 +231,11 @@ public class KnowledgeBase extends OrganizationModel {
         tikaString = TextPreprocessSet(tikaString, replaceString, deleteString);
         //4.对解析后的文本分块
         DataSet dataSet = textSegmentationModel(tikaString, chunkType, MAX_CHUNK_SIZE, GENERAL_IDENTIFIER, OVERLAP_SIZE, parentMode, P_MAX, C_MAX, PARENT_IDENTIFIER, CHILD_IDENTIFIER, P_OVERLAP_SIZE);
+        String randomUUID = UUID.randomUUID().toString();
+        String entityCode = String.format("full_item_%s", randomUUID);
+        String entityName = String.format("全文条目_%s", randomUUID);
         //5.fen块完后，把数据赋值到知识全文条目，并发送此事件
-        setValuesToKnowledgeFullTextItemAndEvent(tikaString, filePath, chunkType, MAX_CHUNK_SIZE, GENERAL_IDENTIFIER, OVERLAP_SIZE, parentMode, P_MAX, C_MAX, PARENT_IDENTIFIER, CHILD_IDENTIFIER, P_OVERLAP_SIZE);
+        setValuesToKnowledgeFullTextItemAndEvent(tikaString, filePath, chunkType, MAX_CHUNK_SIZE, GENERAL_IDENTIFIER, OVERLAP_SIZE, parentMode, P_MAX, C_MAX, PARENT_IDENTIFIER, CHILD_IDENTIFIER, P_OVERLAP_SIZE, entityCode, entityName);
         //6.对分块结果进行向量化
 //        DataSet dataSet1 = embeddingModel(dataSet, HighQualityEmbedding,"");
         //6.保存分块内容，到manticoresearch,直接存文本内容，它会通过列参数自动转换为向量
@@ -317,7 +319,10 @@ public class KnowledgeBase extends OrganizationModel {
         //4.对解析后的文本分块
         DataSet dataSet = textSegmentationModel(tikaString, chunkType, MAX_CHUNK_SIZE, GENERAL_IDENTIFIER, OVERLAP_SIZE, parentMode, P_MAX, C_MAX, PARENT_IDENTIFIER, CHILD_IDENTIFIER, P_OVERLAP_SIZE);
         //5.fen块完后，把数据赋值到知识全文条目，并发送此事件
-        setValuesToKnowledgeFullTextItemAndEvent(text, null, chunkType, MAX_CHUNK_SIZE, GENERAL_IDENTIFIER, OVERLAP_SIZE, parentMode, P_MAX, C_MAX, PARENT_IDENTIFIER, CHILD_IDENTIFIER, P_OVERLAP_SIZE);
+        String randomUUID = UUID.randomUUID().toString();
+        String entityCode = String.format("full_item_%s", randomUUID);
+        String entityName = String.format("全文条目_%s", randomUUID);
+        setValuesToKnowledgeFullTextItemAndEvent(text, null, chunkType, MAX_CHUNK_SIZE, GENERAL_IDENTIFIER, OVERLAP_SIZE, parentMode, P_MAX, C_MAX, PARENT_IDENTIFIER, CHILD_IDENTIFIER, P_OVERLAP_SIZE, entityCode, entityName);
         //6.对分块结果进行向量化
 //        DataSet dataSet1 = embeddingModel(dataSet, HighQualityEmbedding,"");
         //6.保存分块内容，到manticoresearch,直接存文本内容，它会通过列参数自动转换为向量
@@ -366,16 +371,16 @@ public class KnowledgeBase extends OrganizationModel {
     }
 
     //创建一个知识全文条目实体，并给属性赋值，然后发送事件
-    public void setValuesToKnowledgeFullTextItemAndEvent(String text, String sourcePath, String chunkType, int MAX_CHUNK_SIZE, String GENERAL_IDENTIFIER, int OVERLAP_SIZE, String parentMode, int P_MAX, int C_MAX, String PARENT_IDENTIFIER, String CHILD_IDENTIFIER, int P_OVERLAP_SIZE) throws Exception {
+    public void setValuesToKnowledgeFullTextItemAndEvent(String text, String sourcePath, String chunkType, int MAX_CHUNK_SIZE, String GENERAL_IDENTIFIER, int OVERLAP_SIZE, String parentMode, int P_MAX, int C_MAX, String PARENT_IDENTIFIER, String CHILD_IDENTIFIER, int P_OVERLAP_SIZE, String entityCode, String entityName) throws Exception {
 
         LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
         String abilityCode = localStoreInfo.getAbilityCode();
         DigitalTwinEntity entity = entityMapper.queryEntityByCode(localStoreInfo.getEntityCode());
         String organizationId = entity.getOrganizationId();
 
-        String randomUUID = UUID.randomUUID().toString();
-        String entityCode = String.format("full_item_%s", randomUUID);
-        String entityName = String.format("全文条目_%s", randomUUID);
+//        String randomUUID = UUID.randomUUID().toString();
+//        String entityCode = String.format("full_item_%s", randomUUID);
+//        String entityName = String.format("全文条目_%s", randomUUID);
 
         DigitalTwin knowledgeFullTextItemTwin = creatEntity(entityName, entityCode, "KnowledgeFullTextItem", organizationId, abilityCode);
         if (null == knowledgeFullTextItemTwin) {
@@ -486,10 +491,10 @@ public class KnowledgeBase extends OrganizationModel {
             @KLServiceParameter(code = "pOverlapSize", name = "父子模式分块重叠大小", dataType = "INT", extraInfos = {"isRequired:false"}) Integer P_OVERLAP_SIZE
     ) throws Exception {
         TextChuncks textChuncks = new TextChuncks();
-        setValuesToKnowledgeFullTextItemAndEvent(text, null, chunkType, MAX_CHUNK_SIZE, GENERAL_IDENTIFIER, OVERLAP_SIZE, ParentMode, P_MAX, C_MAX, PARENT_IDENTIFIER, CHILD_IDENTIFIER, P_OVERLAP_SIZE);
+//        setValuesToKnowledgeFullTextItemAndEvent(text, null, chunkType, MAX_CHUNK_SIZE, GENERAL_IDENTIFIER, OVERLAP_SIZE, ParentMode, P_MAX, C_MAX, PARENT_IDENTIFIER, CHILD_IDENTIFIER, P_OVERLAP_SIZE);
         DataSet dataSet = textChuncks.chooseMode(text, chunkType, ParentMode, MAX_CHUNK_SIZE, GENERAL_IDENTIFIER,
                 OVERLAP_SIZE, C_MAX, P_MAX, PARENT_IDENTIFIER, CHILD_IDENTIFIER, P_OVERLAP_SIZE);//generalChunk
-        saveChunk(dataSet, manticoreTableName);
+//        saveChunk(dataSet, manticoreTableName);
         return dataSet;
     }
 
@@ -664,39 +669,53 @@ public class KnowledgeBase extends OrganizationModel {
             @KLServiceParameter(code = "topK", name = "前K个结果", description = "前K个结果", dataType = "INT") Integer topK,
             @KLServiceParameter(code = "docs", name = "待重排列表", description = "待重排的文本列表", dataType = "String_Array") List<String> docs
     ) throws Exception {
-        LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
-        String abilityCode = localStoreInfo.getAbilityCode();
-        DigitalTwinEntity entity = entityMapper.queryEntityByCode(localStoreInfo.getEntityCode());
-        String organizationId = entity.getOrganizationId();
-        DigitalTwinEntityService entityService = (DigitalTwinEntityService) ResourceManager.getInstance().getEntity("DigitalTwinEntityService");
-        entityService.addOrganizationEntity("重排模型", "reRankModel", "TextReRank" , "TextReRank",organizationId,null, abilityCode,2,null,null,null,null);
-        DigitalTwin embeddingTwin = DigitalTwinManager.getInstance().getEntity("TextReRank");//"嵌入模型的编码"
-        if (null == embeddingTwin) {
-            log.error("无法获取高质量嵌入模型的数字孪生实体。模型编码: {}", reRankModel);
-            throw new Exception("模型服务未正确配置或未启动");
-        }
+//        LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
+//        String abilityCode = localStoreInfo.getAbilityCode();
+//        DigitalTwinEntity entity = entityMapper.queryEntityByCode(localStoreInfo.getEntityCode());
+//        String organizationId = entity.getOrganizationId();
+//        DigitalTwinEntityService entityService = (DigitalTwinEntityService) ResourceManager.getInstance().getEntity("DigitalTwinEntityService");
+//        entityService.addOrganizationEntity("重排模型", "reRankModel", "TextReRank" , "TextReRank",organizationId,null, abilityCode,2,null,null,null,null);
+//        DigitalTwin embeddingTwin = DigitalTwinManager.getInstance().getEntity("TextReRank");//"嵌入模型的编码"
+
+//        if (null == embeddingTwin) {
+//            log.error("无法获取高质量嵌入模型的数字孪生实体。模型编码: {}", reRankModel);
+//            throw new Exception("模型服务未正确配置或未启动");
+//        }
         try {
-            TextReRank textReRank = (TextReRank) embeddingTwin;//new TextVectorizer();
+//            TextReRank textReRank = (TextReRank) embeddingTwin;//new TextVectorizer();
 //            reRankModel = "bge-reranker-base";
             String modelPath = "D:/work/knowledge_base_system/rerank_models/"+reRankModel+"/onnx/model.onnx";
             String tokenizerPath = "D:/work/knowledge_base_system/rerank_models/"+reRankModel+"/tokenizer.json";
-            textReRank.initialize(modelPath,tokenizerPath,reRankModel);
-            DataSet dataSet = textReRank.rerank(query, topK, docs);
+            rerankModel.initialize(modelPath,tokenizerPath,reRankModel);
+            DataSet dataSet = rerankModel.rerank(query, topK, docs);
+//            textReRank.initialize(modelPath,tokenizerPath,reRankModel);
+//            DataSet dataSet = textReRank.rerank(query, topK, docs);
             return dataSet;
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
     }
 
-    //6.知识召回//含可选参数【是否递归】
+    //6.知识召回//含可选参数【是否递归】 TODO
     @KLServiceDefinition(code = "retrieve", name = "知识召回", description = "从知识库检索出相关文本块列表", category = CategoryType.KNOWLEDGEBASE)
     @KLServiceResult(code = "result", name = "文本块列表", description = "文本块列表", dataType = "STRING_ARRAY")
     public void retrieve(
             @KLServiceParameter(code = "query", name = "查询文本", description = "查询文本", dataType = "STRING") String query,
-            @KLServiceParameter(code = "isRecursive", name = "是否递归", description = "是否递归", dataType = "BOOLEAN") boolean isRecursive
+            @KLServiceParameter(code = "isRecursive", name = "是否递归", description = "是否递归", dataType = "BOOLEAN") Boolean isRecursive
     ) throws Exception {
         JSONObject RetrievalSet;
-        //直接调用retrieve方法
+        LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
+        String abilityCode = localStoreInfo.getAbilityCode();
+//        DigitalTwinEntity entity = entityMapper.queryEntityByCode(localStoreInfo.getEntityCode());
+//        String organizationId = entity.getOrganizationId();
+        long startTime = System.currentTimeMillis();
+        try (DigitalEntityReserver ignored = new DigitalEntityReserver(localStoreInfo)) {
+            embeddingSearchService = SpringContextUtil.getBean(EmbeddingSearchService.class);
+            //直接调用retrieve方法
+            Object dataSet = embeddingSearchService.search(2,query,"vector","chunkvector");
+            //,code,parentId,startOffset,endOffset,isParent
+            System.out.println("///");
+        }
 
     }
 
@@ -704,7 +723,7 @@ public class KnowledgeBase extends OrganizationModel {
     @KLServiceDefinition(code = "getKnowledgeItem", name = "获取知识条目", description = "获取知识条目", category = CategoryType.KNOWLEDGEBASE)
     @KLServiceResult(code = "result", name = "获取知识条目", description = "获取知识条目", dataType = "DATASET")
     public DataSet getKnowledgeItem(
-            @KLServiceParameter(code = "isRecursive", name = "是否递归", description = "是否递归", dataType = "BOOLEAN") boolean isRecursive
+            @KLServiceParameter(code = "isRecursive", name = "是否递归", description = "是否递归", dataType = "BOOLEAN") Boolean isRecursive
     ) throws Exception {
         DataSet dataSet = null;//todo
         if (isRecursive) {
@@ -785,26 +804,27 @@ public class KnowledgeBase extends OrganizationModel {
     @KLServiceDefinition(code = "saveDocProperty", name = "文件列表", description = "文件列表")
     @KLServiceResult(code = "result", name = "执行结果", description = "列表", dataType = "NOTHING")
     public void saveDocProperty(
-            @KLServiceParameter(code = "attrCharNumber", name = "数据量", description = "本体属性code", dataType = "Int", extraInfos = {"isRequired:true"}) Integer attrCharNumber,
+            @KLServiceParameter(code = "attrCharNumber", name = "数据量", description = "本体属性code", dataType = "INT", extraInfos = {"isRequired:true"}) Integer attrCharNumber,
             @KLServiceParameter(code = "attrKnowledgeEntityCode", name = "知识库实体编码", description = "知识库实体编码", dataType = "STRING", extraInfos = {"isRequired:false"}) String attrKnowledgeEntityCode,
-            @KLServiceParameter(code = "attrState", name = "文件名", description = "文件名", dataType = "STRING", extraInfos = {"isRequired:false"}) Integer attrState,
-            @KLServiceParameter(code = "attrFilename", name = "数据量", description = "数据量", dataType = "INT", extraInfos = {"isRequired:false"}) String attrFilename,
+            @KLServiceParameter(code = "attrState", name = "状态", description = "状态", dataType = "INT", extraInfos = {"isRequired:false"}) Integer attrState,
+            @KLServiceParameter(code = "attrFilename", name = "文件名", description = "文件名", dataType = "STRING", extraInfos = {"isRequired:false"}) String attrFilename,
             @KLServiceParameter(code = "attrSplitModel", name = "分段模式", description = "分段模式", dataType = "INT", extraInfos = {"isRequired:false"}) Integer attrSplitModel,
-            @KLServiceParameter(code = "attrUploadTime", name = "上传时间", description = "上传时间", dataType = "DateTime", extraInfos = {"isRequired:false"}) DateTime attrUploadTime
+            @KLServiceParameter(code = "attrUploadTime", name = "上传时间", description = "上传时间", dataType = "String", extraInfos = {"isRequired:false"}) String attrUploadTime
             ) throws Exception {
         DigitalTwin knowledgeBase = DigitalTwinManager.getInstance().getEntity("KnowledgeBase");
         Map<String, PropertyDefinition> defintions = knowledgeBase.getPropertyDefinitions();
 
         PropertyDefinition p= defintions.get("PROP_KnowledgeBaseDocList");
-        String tableName="";
+        String tableName="PROP_KnowledgeBaseDocList";
         List<JSONObject> dataJson =new ArrayList<>();
         dataJson.add(addInt("attrCharNumber",attrCharNumber));
         dataJson.add(addString("attrKnowledgeEntityCode",attrKnowledgeEntityCode));
         dataJson.add(addInt("attrState",attrState));
         dataJson.add(addString("attrFilename", attrFilename));
         dataJson.add(addInt("attrSplitModel", attrSplitModel));
-        dataJson.add(addDateTime("attrUploadTime", attrUploadTime));
+        dataJson.add(addString("attrUploadTime", attrUploadTime));
         knowledgeBase.addDataTable(tableName,dataJson);
+//        knowledgeBase.addDataTable();
         System.out.println("////");
     }
 
@@ -861,5 +881,4 @@ public class KnowledgeBase extends OrganizationModel {
         String twinCode = ThreadLocalUtil.getTwinCode();
         return StrUtil.isNotEmpty(file) ? twinCode + "/" + entityCode + "/" + file : twinCode + "/" + entityCode;
     }
-
 }

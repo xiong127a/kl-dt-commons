@@ -15,12 +15,12 @@ import lombok.extern.slf4j.Slf4j;
         @KLPropertyBinding(name = "PROP_KnowledgeSectionItem", aspectId = "KnowledgeSectionItemAspectModel", description = "知识分段条目", extraInfos = {"isBuiltIn:true"})
 })
 @KLRelationDefinitions(relations = {
-        @KLRelationDefinition(id = Constant.REF_entity_belong_org, code = Constant.REF_entity_belong_org, name = "属于", description = "实体属于某个组织", linkType = LinkType.O2M,
-                modelId = "KnowledgeChunkItem", modelCode = "KnowledgeChunkItem", modelName = "知识分块条目", modelType = ModelType.DigitalTwin,
-                memberName = "本体属于某个组织", memberType = MemberType.Relation, relationshipType = RelationshipType.ASSOCIATION, sourceCode = "KnowledgeSectionItem", sourceType = OriginType.Builtin),
-        @KLRelationDefinition(id = Constant.REF_entity_belong_org, code = Constant.REF_entity_belong_org, name = "属于", description = "实体属于某个组织", linkType = LinkType.O2O,
-                modelId = "KnowledgeFullTextItem", modelCode = "KnowledgeFullTextItem", modelName = "知识全文条目", modelType = ModelType.DigitalTwin,
-                memberName = "本体属于某个组织", memberType = MemberType.Relation, relationshipType = RelationshipType.ASSOCIATION, sourceCode = "KnowledgeSectionItem", sourceType = OriginType.Builtin)
+        @KLRelationDefinition(id = "REF_Section_Contain_Chunk", code = "REF_Section_Contain_Chunk", name = "包含", description = "分段条目属于哪个分块条目", linkType = LinkType.O2M,
+                modelId = "KnowledgeChunkItem", modelCode = "KnowledgeChunkItem", modelName = "知识分段条目", modelType = ModelType.DigitalTwin,
+                memberName = "全文条目包含哪些分段条目", memberType = MemberType.Relation, relationshipType = RelationshipType.ASSOCIATION, sourceCode = "KnowledgeSectionItem", sourceType = OriginType.Builtin),
+        @KLRelationDefinition(id = "REF_Section_Belong_FullText", code = "REF_Section_Belong_FullText", name = "属于", description = "分段属于哪个原文", linkType = LinkType.M2O,
+                modelId = "KnowledgeFullTextItem", modelCode = "KnowledgeFullTextItem", modelName = "知识条目", modelType = ModelType.DigitalTwin,
+                memberName = "分段属于哪个原文", memberType = MemberType.Relation, relationshipType = RelationshipType.ASSOCIATION, sourceCode = "KnowledgeSectionItem", sourceType = OriginType.Builtin)
 })
 @Slf4j
 @KLDigitalTwin(code = "KnowledgeSectionItem", name = "知识分段条目", description = "知识分段条目")

@@ -34,7 +34,7 @@ import org.json.JSONObject;
  * @since 2025-08-26
  */
 @Slf4j
-@KLDigitalTwin(code = "TextReRank", name = "块列表排序", description = "对块列表进行排序")//,disable = true)
+
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @KLConfigurationTables(definitions = {
@@ -42,6 +42,7 @@ import org.json.JSONObject;
                 @KLFieldDefinition(code = "modelPath", name = "model路径", dataType = "STRING", description = "model路径", ordinal = 1, extraInfos = {"isRequired:true"})
         })
 })
+@KLDigitalTwin(code = "TextReRank", name = "块列表排序", description = "对块列表进行排序")//,disable = true)
 public class TextReRank extends ArithmeticModel{
 //public class TextReRank {
     private OrtEnvironment env;
@@ -89,7 +90,7 @@ public class TextReRank extends ArithmeticModel{
 
         Encoding encoding = tokenizer.encode(combinedText);
         List<String> ts = Arrays.stream(encoding.getTokens()).toList();
-        System.out.println(ts);
+//        System.out.println(ts);
 
         // 获取token IDs和attention mask
         long[] tokenIds = encoding.getIds();
@@ -239,8 +240,8 @@ public class TextReRank extends ArithmeticModel{
                     "深度学习利用神经网络处理复杂模式识别"
             );
 
-            System.out.println("查询: " + query);
-            System.out.println("原始文档:");
+//            System.out.println("查询: " + query);
+//            System.out.println("原始文档:");
             for (int i = 0; i < documents.size(); i++) {
                 System.out.println(i + ": " + documents.get(i));
             }

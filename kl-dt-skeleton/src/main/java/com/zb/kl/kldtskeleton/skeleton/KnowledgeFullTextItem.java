@@ -19,9 +19,12 @@ import java.util.Map;
         @KLPropertyBinding(name = "PROP_KnowledgeFullTextItem", aspectId = "KnowledgeFullTextItemAspectModel", description = "知识全文条目", extraInfos = {"isBuiltIn:true"})
 })
 @KLRelationDefinitions(relations = {
-        @KLRelationDefinition(id = "REF_KnowledgeFullTextItem", code = "REF_KnowledgeFullTextItem", name = "属于", description = "全文条目属于哪个分快条目", linkType = LinkType.O2M,
+        @KLRelationDefinition(id = "REF_FullText_Contain_Chunk", code = "REF_FullText_Contain_Chunk", name = "包含", description = "全文条目属于哪个分块条目", linkType = LinkType.O2M,
                 modelId = "KnowledgeChunkItem", modelCode = "KnowledgeChunkItem", modelName = "知识分块条目", modelType = ModelType.DigitalTwin,
-                memberName = "全文条目属于哪个分快条目", memberType = MemberType.Relation, relationshipType = RelationshipType.ASSOCIATION, sourceCode = "KnowledgeFullTextItem", sourceType = OriginType.Builtin)
+                memberName = "全文条目包含哪些分块条目", memberType = MemberType.Relation, relationshipType = RelationshipType.ASSOCIATION, sourceCode = "KnowledgeFullTextItem", sourceType = OriginType.Builtin),
+        @KLRelationDefinition(id = "REF_FullText_Contain_Section", code = "REF_FullText_Contain_Section", name = "包含", description = "全文条目属于哪个分段条目", linkType = LinkType.O2M,
+                modelId = "KnowledgeSectionItem", modelCode = "KnowledgeSectionItem", modelName = "知识分段条目", modelType = ModelType.DigitalTwin,
+                memberName = "全文条目包含哪些分段条目", memberType = MemberType.Relation, relationshipType = RelationshipType.ASSOCIATION, sourceCode = "KnowledgeFullTextItem", sourceType = OriginType.Builtin)
 })
 
 @Slf4j

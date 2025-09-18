@@ -15,9 +15,9 @@ import lombok.extern.slf4j.Slf4j;
         @KLPropertyBinding(name = "PROP_KnowledgeChunkItem", aspectId = "KnowledgeChunkItemAspectModel", description = "知识分块条目", extraInfos = {"isBuiltIn:true"})
 })
 @KLRelationDefinitions(relations = {
-        @KLRelationDefinition(id = "REF_KnowledgeChunkItem", code = "REF_KnowledgeChunkItem", name = "属于", description = "实体属于某个组织", linkType = LinkType.O2M,
-                modelId = "KnowledgeItem", modelCode = "KnowledgeItem", modelName = "知识条目", modelType = ModelType.DigitalTwin,
-                memberName = "本体属于某个组织", memberType = MemberType.Relation, relationshipType = RelationshipType.ASSOCIATION, sourceCode = "KnowledgeChunkItem", sourceType = OriginType.Builtin)
+        @KLRelationDefinition(id = "REF_Chunk_Belong_FullText", code = "REF_Chunk_Belong_FullText", name = "属于", description = "分块属于哪个原文", linkType = LinkType.M2O,
+                modelId = "KnowledgeFullTextItem", modelCode = "KnowledgeFullTextItem", modelName = "知识条目", modelType = ModelType.DigitalTwin,
+                memberName = "分块属于哪个原文", memberType = MemberType.Relation, relationshipType = RelationshipType.ASSOCIATION, sourceCode = "KnowledgeChunkItem", sourceType = OriginType.Builtin)
 })
 
 @Slf4j
