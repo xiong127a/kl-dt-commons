@@ -243,6 +243,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
     private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool();
     private final TSDBPersistence tsdbPersistence = SpringContextUtil.getBean(TSDBPersistence.class);
+    private final DigitalTwinEntityConfigMapper configMapper = SpringContextUtil.getBean(DigitalTwinEntityConfigMapper.class);
 
     public DigitalTwin() {
     }
@@ -3205,6 +3206,30 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                             .entityRelaPropCode()
                             .entityRelaPropName()
                             .build());*/
+            /*********************************从配置中取EDGE字段-START**************************************/
+            //通过知识图谱组织实体code取配置
+            DigitalTwinEntityConfig configuration = configMapper.getByEntityCode("ENTITY_KnowledgeGraph");
+            // 如果configuration为null，则直接创建新的配置
+            if (configuration != null && StringUtils.isNotEmpty(configuration.getConfigInfo())) {
+                JSONObject settingInfo = new JSONObject(configuration.getConfigInfo());
+                if (settingInfo.has("KGNebulaEdgeSchema") && !settingInfo.getJSONArray("KGNebulaEdgeSchema").isEmpty()) {
+                    JSONArray dataArray = settingInfo.getJSONArray("KGNebulaEdgeSchema");
+                    for(int i = 0; i < dataArray.length(); i++){
+                        JSONObject data = dataArray.getJSONObject( i);
+                        String propertyCode = data.getString("propertyCode");
+                        String propertyName = data.getString("propertyName");
+                        String dataType = data.getString("dataType");
+                        String allowNull = data.getString("allowNull");
+                        relaPropList.add(TwinEntityRelaPropDto.builder()
+                                .entityRelaPropCode(propertyCode)
+                                .entityRelaPropName(propertyName)
+                                .build());
+                    }
+                }
+            }
+            /*********************************从配置中取EDGE字段-END**************************************/
+
+
             //创建知识图谱的EDGE表,表名:knowledge_【组织实体code】
             KnowledgeGraphEdgeCreateDto knowledgeGraphEdgeCreateDto = KnowledgeGraphEdgeCreateDto.builder()
                     .abilityCode(abilityCode)
