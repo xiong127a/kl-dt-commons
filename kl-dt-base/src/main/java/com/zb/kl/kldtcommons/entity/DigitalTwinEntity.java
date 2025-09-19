@@ -113,7 +113,7 @@ public class DigitalTwinEntity {
     private String organizationId;
 
     /**
-     * 实体类型 1-组织实体;2-孪生体实体;
+     * 实体类型 1-组织实体;2-元素实体;3-管理中心实体;4-融合实体;5-实体对齐数据
      */
     @TableField("entity_type")
     private Integer entityType;
@@ -161,7 +161,7 @@ public class DigitalTwinEntity {
     private Integer deleteFlag;
 
     /**
-     * 审核状态  0-未审核; 1-已审核;
+     * 审核状态  1-未审核; 2-已审核;
      */
     @TableField("audit")
     private Integer audit;

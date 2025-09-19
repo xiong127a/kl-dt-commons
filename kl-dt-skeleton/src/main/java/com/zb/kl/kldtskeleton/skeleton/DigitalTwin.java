@@ -283,7 +283,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "organizationId", name = "上级组织id", description = "上级组织id", dataType = "STRING") String organizationId,
             @KLServiceParameter(code = "description", name = "描述", description = "描述", dataType = "STRING") String description,
             @KLServiceParameter(code = "abilityCode", name = "能力code", description = "能力code", dataType = "STRING") String abilityCode,
-            @KLServiceParameter(code = "entityType", name = "实体类型 1-组织实体;2-本体实体", description = "实体类型 1-组织实体;2-元素实体;3-管理中心实体;4-融合实体;", dataType = "INT") Integer entityType,
+            @KLServiceParameter(code = "entityType", name = "实体类型", description = "1-组织实体;2-元素实体;3-管理中心实体;4-融合实体;5-实体对齐数据", dataType = "INT") Integer entityType,
             @KLServiceParameter(code = "relationCode", name = "关系code", description = "关系code", dataType = "STRING") String relationCode,
             @KLServiceParameter(code = "relationName", name = "关系名称", description = "关系名称", dataType = "STRING") String relationName,
             @KLServiceParameter(code = "primaryEntityCode", name = "主实体code", description = "主实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String primaryEntityCode,
@@ -3013,7 +3013,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     organizationId,
             @KLServiceParameter(code = "abilityCode", name = "能力code", description = "能力code", dataType = "STRING", extraInfos = {"isRequired:false"}) String
                     abilityCode,
-            @KLServiceParameter(code = "entityType", name = "实体类型 1-组织实体;2-元素实体;3-管理中心实体;4-融合实体;", description = "实体类型 1-组织实体;2-元素实体;3-管理中心实体;4-融合实体;",
+            @KLServiceParameter(code = "entityType", name = "实体类型 1-组织实体;2-元素实体;3-管理中心实体;4-融合实体;", description = "实体类型 1-组织实体;2-元素实体;3-管理中心实体;4-融合实体;5-实体对齐数据",
                     dataType = "INT", extraInfos = {"isRequired:false", "defaultValue:2"}) Integer entityType,
             @KLServiceParameter(code = "relationCode", name = "关系code", description = "关系code", dataType = "STRING", extraInfos = {"isRequired:false"}) String
                     relationCode,
@@ -3116,9 +3116,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     .description(description)
                     .organizationId(organizationId)
                     .organizationCode(organizationEntity != null ? organizationEntity.getEntityCode() : null)
-                    .entityType(entityType)
-//                    .relationCode(relationCode)
-//                    .relationName(relationName)
+                    // 如果是实体对齐 audit默认未审核
+                    .entityType(entityType == 5 ? 2 : entityType)
+                    .audit(entityType == 5 ? 1 : null)
                     .lineagesPath(lineagesPathBuilder.toString())
                     .build();
             if (StrUtil.isNotEmpty(userId)) {
@@ -3143,10 +3143,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
 
             if (entityType != 3) {
+                entityType = entityType == 5 ? 2 : entityType;
                 if (StrUtil.isNotEmpty(organizationId)) {
                     String[] organizationIds = organizationId.split(",");
                     for (String id : organizationIds) {
-                        if (id == null || "".equals(id.trim())) {
+                        if (id == null || id.trim().isEmpty()) {
                             continue;
                         }
                         saveEntityRelation(entityId, entityCode, entityName, entityType, id, abilityCode, dateTime, relationCode, relationName, userId);
