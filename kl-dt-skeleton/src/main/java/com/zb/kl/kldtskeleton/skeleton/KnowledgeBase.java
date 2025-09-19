@@ -47,34 +47,36 @@ import java.util.*;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 //内置配置项
 @KLConfigurationTables(definitions = {
-        @KLConfigurationTable(code = "chunkSet", name = "分段设置", description = "chunk大小设置", multiRow = true, order = 1000, items = {
-                @KLFieldDefinition(code = "chunkType", name = "分段方式设置", dataType = "STRING", description = "分段方式设置", ordinal = 1, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "maxChunkSize", name = "通用模式分块最大长度", dataType = "INT", description = "通用模式分块最大长度", ordinal = 2, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "generalIdentifier", name = "通用模式分块标识", dataType = "STRING", description = "通用模式分块标识", ordinal = 3, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "overlapSize", name = "通用模式分块重叠大小", dataType = "INT", description = "通用模式分块重叠大小", ordinal = 4, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "parentMode", name = "父块模式", dataType = "STRING", description = "父块模式，段落或全文", ordinal = 5, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "pMax", name = "父块最大长度", dataType = "INT", description = "父子模式分块父块最大长度", ordinal = 6, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "cMax", name = "子块最大长度", dataType = "INT", description = "父子模式分块子块最大长度", ordinal = 7, extraInfos = {"isRequired:true"}),
+        @KLConfigurationTable(code = "processRule_chunkSet", name = "分段设置", description = "chunk大小设置", multiRow = true, order = 1000, items = {
+                @KLFieldDefinition(code = "mode_chunkType", name = "分段方式", dataType = "STRING", description = "分段方式 (custom:通用; hierarchical:父子分段;)", ordinal = 1, extraInfos = {"isRequired:true", "defaultValue:custom"}),
+                @KLFieldDefinition(code = "segmentationMaxTokens_maxChunkSize", name = "分段最大长度", dataType = "INT", description = "分段最大长度", ordinal = 2, extraInfos = {"isRequired:true", "defaultValue:500"}),
+                @KLFieldDefinition(code = "segmentationSeparator_generalIdentifier", name = "分段标识符", dataType = "STRING", description = "分段标识符", ordinal = 3, extraInfos = {"isRequired:true", "defaultValue:\\n\\n"}),
+                @KLFieldDefinition(code = "segmentationChunkOverlap_overlapSize", name = "分段重叠大小", dataType = "INT", description = "分段重叠大小", ordinal = 4, extraInfos = {"isRequired:true", "defaultValue:50"}),
+                @KLFieldDefinition(code = "parentMode_parentMode", name = "父块模式", dataType = "STRING", description = "父块作用上下文 (paragraph:段落; full-doc:全文;)", ordinal = 5, extraInfos = {"isRequired:true", "defaultValue:paragraph"}),
+//                @KLFieldDefinition(code = "kpIdentifier_parentIdentifier", name = "父块标识符", dataType = "STRING", description = "父子模式分块父块标识符", ordinal = 9, extraInfos = {"isRequired:true"}),
+//                @KLFieldDefinition(code = "kpMaxSize_pMax", name = "父块分段最大长度", dataType = "INT", description = "父子模式分块父块最大长度", ordinal = 6, extraInfos = {"isRequired:true"}),
+                @KLFieldDefinition(code = "subchunkSegmentationSeparator_childIdentifier", name = "子块分段标识符", dataType = "STRING", description = "子块分段标识符", ordinal = 10, extraInfos = {"isRequired:true", "defaultValue:\\n"}),
+                @KLFieldDefinition(code = "subchunkSegmentationMaxTokens_cMax", name = "子块分段最大长度", dataType = "INT", description = "子块分段最大长度", ordinal = 7, extraInfos = {"isRequired:true", "defaultValue:200"}),
 //                @KLFieldDefinition(code = "C_MIN", name = "子块最小长度", dataType = "INT", description = "父子模式分块子块最小长度", ordinal = 8, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "parentIdentifier", name = "父块标识符", dataType = "STRING", description = "父子模式分块父块标识符", ordinal = 9, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "childIdentifier", name = "子块标识符", dataType = "STRING", description = "父子模式分块子块标识符", ordinal = 10, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "pOverlapSize", name = "父子模式分块重叠大小", dataType = "INT", description = "父子模式分块父块重叠大小", ordinal = 11, extraInfos = {"isRequired:true"})
+//                @KLFieldDefinition(code = "pOverlapSize", name = "父子模式分块重叠大小", dataType = "INT", description = "父子模式分块父块重叠大小", ordinal = 11, extraInfos = {"isRequired:true"})
         }),
-        @KLConfigurationTable(code = "textPreprocessSet", name = "文本预处理设置", description = "文本预处理设置", hidden = true, multiRow = false, order = 1001, items = {
-                @KLFieldDefinition(code = "replaceString", name = "文本预处理规则", dataType = "BOOLEAN", description = "替换掉连续的空格、换行符和制表符", ordinal = 1, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "deleteString", name = "删除所有url和Email", dataType = "BOOLEAN", description = "删除所有URL和电子邮件地址", ordinal = 2, extraInfos = {"isRequired:true"})
+        @KLConfigurationTable(code = "preProcessingRules_textPreprocessSet", name = "文本预处理规则", description = "文本预处理规则", hidden = true, multiRow = false, order = 1001, items = {
+                @KLFieldDefinition(code = "removeExtraSpaces_replaceString", name = "替换掉连续的空格、换行符和制表符", dataType = "BOOLEAN", description = "替换掉连续的空格、换行符和制表符", ordinal = 1, extraInfos = {"isRequired:true", "defaultValue:true"}),
+                @KLFieldDefinition(code = "removeUrlsEmails_deleteString", name = "删除所有URL和电子邮件地址", dataType = "BOOLEAN", description = "删除所有URL和电子邮件地址", ordinal = 2, extraInfos = {"isRequired:true", "defaultValue:false"})
         }),
         @KLConfigurationTable(code = "indexSet", name = "索引设置", description = "设置索引", hidden = false, multiRow = false, order = 1002, items = {
-                @KLFieldDefinition(code = "indexMode", name = "索引方式", dataType = "STRING", description = "高质量<向量>、经济<关键字>", ordinal = 1, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "highQualityEmbedding", name = "高质量Embedding模型", dataType = "STRING", description = "高质量-Embedding模型", ordinal = 2, extraInfos = {"isRequired:true"})
+                @KLFieldDefinition(code = "indexingTechnique", name = "索引方式", dataType = "STRING", description = "索引方式 (high_quality:高质量<向量>; economy:经济<关键字>); 索引方式为\"经济\"时检索方式是\"倒排索引\", 实际用的也是\"全文检索\";", ordinal = 1, extraInfos = {"isRequired:true", "defaultValue:high_quality"}),
+                @KLFieldDefinition(code = "embeddingModel_highQualityEmbedding", name = "高质量Embedding模型", dataType = "STRING", description = "高质量Embedding模型", ordinal = 2, extraInfos = {"isRequired:true", "defaultValue:bce-embedding-base_v1"})
         }),
-        @KLConfigurationTable(code = "retrievalSet", name = "检索设置", description = "检索设置", hidden = false, multiRow = false, order = 1003, items = {
-                @KLFieldDefinition(code = "retrievalMode", name = "检索模式", dataType = "STRING", description = "向量、全文、混合", ordinal = 1, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "reRankModel", name = "重排模型", dataType = "STRING", description = "重排模型", ordinal = 2, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "topK", name = "topK个结果", dataType = "INT", description = "前K个结果", ordinal = 3, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "scoreThreshold", name = "Score阈值", dataType = "FLOAT", description = "Score阈值取值范围[0,1]", ordinal = 4, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "mixingWeights", name = "混合权重", dataType = "FLOAT", description = "混合权重取值范围[0,1]###仅混合检索模式有效，且与reRank模型互斥", ordinal = 5, extraInfos = {"isRequired:true"}),
-                @KLFieldDefinition(code = "economicIndexTopK", name = "经济索引", dataType = "INT", description = "经济索引（检索模式倒排索引）topK取值范围[1,10]", ordinal = 6, extraInfos = {"isRequired:true"})
+        @KLConfigurationTable(code = "retrievalModel_retrievalSet", name = "检索设置", description = "检索设置", hidden = false, multiRow = false, order = 1003, items = {
+                @KLFieldDefinition(code = "searchMethod_retrievalMode", name = "检索方式", dataType = "STRING", description = "检索方式 (semantic_search:向量; full_text_search:全文; hybrid_search:混合;)", ordinal = 1, extraInfos = {"isRequired:true", "defalutValue:semantic_search"}),
+                @KLFieldDefinition(code = "rerankingEnable_reRankModel", name = "Rerank模型开关", dataType = "BOOLEAN", description = "重排序模型开关; 当检索方式(searchMethod)为\"混合\"且此属性值为false时代表当前是\"权重设置\"; 重排序模型将根据候选文档列表与用户问题语义匹配度进行重新排序，从而改进语义排序的结果", ordinal = 2, extraInfos = {"isRequired:true", "defaultValue:true"}),
+                @KLFieldDefinition(code = "topK", name = "topK", dataType = "INT", description = "top K; 范围:[1, 10]", ordinal = 3, extraInfos = {"isRequired:true", "defaultValue:3"}),
+                @KLFieldDefinition(code = "scoreThresholdEnabled", name = "Score阈值", dataType = "BOOLEAN", description = "Score 阈值", ordinal = 3, extraInfos = {"isRequired:true", "defaultValue:false"}),
+                @KLFieldDefinition(code = "scoreThreshold", name = "Score阈值", dataType = "FLOAT", description = "Score 阈值; 取值范围[0, 1]", ordinal = 4, extraInfos = {"isRequired:true", "defaultValue:0.5"}),
+                @KLFieldDefinition(code = "vectorWeight", name = "语义", dataType = "FLOAT", description = "权重设置-语义; 取值范围[0, 1]; 仅混合检索模式有效，且与reRank模型互斥", ordinal = 5, extraInfos = {"isRequired:true", "defaultValue:0.7"}),
+                @KLFieldDefinition(code = "keywordWeight", name = "关键词", dataType = "FLOAT", description = "权重设置-关键词; 取值范围[0, 1]; 仅混合检索模式有效，且与reRank模型互斥", ordinal = 5, extraInfos = {"isRequired:true", "defaultValue:0.7"}),
+                @KLFieldDefinition(code = "rerankingModel", name = "Rerank模型", dataType = "INT", description = "Rerank模型名称; 当前检索是Rerank模型时生效;", ordinal = 6, extraInfos = {"isRequired:true", "defaultValue:bge-reranker-base"})
         })
 })
 //内置属性
@@ -132,7 +134,7 @@ import java.util.*;
 })
 @KLDigitalTwin(code = "KnowledgeBase", name = "知识库", description = "知识库")
 public class KnowledgeBase extends OrganizationModel {
-    public static final String FILE_REPOSITORY_BUCKET_NAME = "knowledgeBase-file-repository";
+    public static final String FILE_REPOSITORY_BUCKET_NAME = "knowledge-base-file-repository";
     private static final MinioAble minioComponent = SpringContextUtil.getBean(MinioAble.class);
     private static EmbeddingSearchService embeddingSearchService = null;
     private static final DigitalTwinEntityMapper entityMapper;
@@ -148,10 +150,10 @@ public class KnowledgeBase extends OrganizationModel {
         rerankModel = new TextReRank();
 //        rerankModel = SpringContextUtil.getBean(TextReRank.class);
     }
-        @Override
-        public void initializeEntity() throws Exception{
-                super.initializeEntity();
-        }
+    @Override
+    public void initializeEntity() throws Exception{
+        super.initializeEntity();
+    }
 
     /**
      * 清理entity
@@ -882,3 +884,4 @@ public class KnowledgeBase extends OrganizationModel {
         return StrUtil.isNotEmpty(file) ? twinCode + "/" + entityCode + "/" + file : twinCode + "/" + entityCode;
     }
 }
+
