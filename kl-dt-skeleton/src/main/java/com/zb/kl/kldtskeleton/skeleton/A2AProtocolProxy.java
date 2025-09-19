@@ -243,6 +243,7 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                     WebClient.create()
                             .post()
                             .uri(a2aUrl)
+                            .header("Accept", "text/event-stream")
                             .bodyValue(request)
                             .retrieve()
                             .onStatus(HttpStatusCode::is4xxClientError, r ->

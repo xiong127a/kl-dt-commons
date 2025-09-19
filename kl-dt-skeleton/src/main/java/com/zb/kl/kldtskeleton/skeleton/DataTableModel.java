@@ -139,7 +139,7 @@ public class DataTableModel extends BaseAspectModel {
             // 表列名集合
             Set<String> columnSet = tableInfoMap.keySet();
 
-            // 数据库有，但属性中没有 ---> 删除
+            // 数据库有，但属性中没有 ---> 删除pp
             List<String> discard = new ArrayList<>(columnSet);
             discard.removeAll(propertySet);
             // 删除数据库多余列

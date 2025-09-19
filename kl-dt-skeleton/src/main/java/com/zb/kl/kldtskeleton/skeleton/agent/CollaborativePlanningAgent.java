@@ -97,6 +97,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
 
         // 创建一个 Sink，用于发布实时数据流
         Sinks.Many<String> eventSink = Sinks.many().multicast().onBackpressureBuffer();
+        eventSink.tryEmitNext("协同规划智能体开始执行任务");
 
         try {
             /*if (null != getAgentState() && !AgentState.IDLE.equals(getAgentState())) {
@@ -188,7 +189,6 @@ public class CollaborativePlanningAgent extends ToolAgent {
             LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo();
             executorService.execute(() -> {
                 try {
-                    eventSink.tryEmitNext("协同规划智能体开始执行任务\\n");
                     ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
                     String content = getContent(JSON.toJSONString(requestLlmMessages), llmDigitalSystem);
                     String[] split = content.split("</think>");
@@ -214,20 +214,20 @@ public class CollaborativePlanningAgent extends ToolAgent {
                     log.info("规划出来的结果为: [{}]", resultList);
 
                     StringBuilder planResult = new StringBuilder("我将按照下列计划进行工作：\\n");
-                    eventSink.tryEmitNext("我将按照下列计划进行工作：\\n");
+                    eventSink.tryEmitNext("我将按照下列计划进行工作：");
                     for (Map<String, Object> resultMap : resultList) {
-                        String step = resultMap.get("step") + "\\n";
+                        String step = (String) resultMap.get("step");
                         eventSink.tryEmitNext(step);
                         planResult.append(step);
                     }
                     planResult.append("在我的工作过程中，你可以随时打断我，告诉我新的信息或者调整计划。\\n");
-                    eventSink.tryEmitNext("在我的工作过程中，你可以随时打断我，告诉我新的信息或者调整计划。\\n");
+                    eventSink.tryEmitNext("在我的工作过程中，你可以随时打断我，告诉我新的信息或者调整计划。");
                     qaSingle.addMessage(new Message().setRole("assistant").setContent(planResult.toString()));
 
                     // 调用子智能体的服务
                     StringBuilder stringBuilder = new StringBuilder();
                     for (Map<String, Object> resultMap : resultList) {
-                        String step = resultMap.get("step") + "\\n";
+                        String step = (String) resultMap.get("step");
                         stringBuilder.append("规划出来的子任务：").append(step).append("\n\r");
                         eventSink.tryEmitNext(step);
                         qaSingle.addMessage(new Message().setRole("assistant").setContent(step));
@@ -273,7 +273,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
                     requestLlmMessages2.add(new Message().setRole("user").setContent(String.format(summeryPrompt, task, stringBuilder)));
                     String summeryResult = getContent(JSON.toJSONString(requestLlmMessages2), llmDigitalSystem);
                     log.info("总结结果为: [{}]", summeryResult);
-                    eventSink.tryEmitNext("协同规划智能体的工作已经完成，以下是我的总结：\\n");
+                    eventSink.tryEmitNext("协同规划智能体的工作已经完成，以下是我的总结：");
                     eventSink.tryEmitNext(summeryResult);
 
                     eventSink.tryEmitNext("协同规划智能体处理完毕。");

@@ -52,7 +52,7 @@ public interface AgentInvoker {
      * @param userId
      * @return flux StreamData
      */
-    Flux<StreamData> invokeStream(SendStreamingMessageRequest request, String abilityCode, String entityCode, String userId);
+    Flux<?> invokeStream(SendStreamingMessageRequest request, String abilityCode, String entityCode, String userId);
 
     Boolean cancelTask(CancelTaskRequest CancelTaskRequest);
 

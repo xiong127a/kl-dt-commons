@@ -8,6 +8,7 @@ import reactor.core.scheduler.Schedulers;
 
 import java.util.Collections;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  *
@@ -30,19 +31,26 @@ public class InMemoryTaskManager extends AbstractTaskManager {
             return Mono.just(new SendMessageResponse(request.getId(), error.getError()));
         }
 
+        String taskId = params.message().getTaskId();
         // 3. save
-        this.upsertTask(params);
-        Task taskWorking = this.updateStore(request.getId().toString(), new TaskStatus(TaskState.WORKING), null);
+        this.saveTask(params);
+        this.updateStore(taskId, new TaskStatus(TaskState.WORKING), null);
 
         // 4. agent invoke
         return agentInvoker.invoke(request, abilityCode, entityCode, userId)
                 .map(artifacts -> {
                     // 5. save and notification
-                    Task taskCompleted = this.updateStore(request.getId().toString(), new TaskStatus(TaskState.COMPLETED), artifacts);
+                    Task taskCompleted = this.updateStore(taskId, new TaskStatus(TaskState.COMPLETED), artifacts);
 
                     // 6. return task snapshot
-                    Integer historyLength = request.getParams().configuration().historyLength();
-                    int historyLengthR = historyLength == null || historyLength < 0 ? agentInvoker.returnTaskHistoryNum() : historyLength;
+                    MessageSendConfiguration configuration = request.getParams().configuration();
+                    if (null == configuration) {
+                        Task taskSnapshot = this.appendTaskHistory(taskCompleted, agentInvoker.returnTaskHistoryNum());
+                        return new SendMessageResponse(request.getId(), taskSnapshot);
+                    }
+
+                    Integer historyLength = configuration.historyLength();
+                    int historyLengthR = historyLength < 0 ? agentInvoker.returnTaskHistoryNum() : historyLength;
                     Task taskSnapshot = this.appendTaskHistory(taskCompleted, historyLengthR);
                     return new SendMessageResponse(request.getId(), taskSnapshot);
                 });
@@ -63,8 +71,9 @@ public class InMemoryTaskManager extends AbstractTaskManager {
                 }
 
                 // 3. save
-                this.upsertTask(ps);
-                Task taskWorking = this.updateStore(taskId, new TaskStatus(TaskState.WORKING), null);
+                this.saveTask(ps);
+
+                this.updateStore(taskId, new TaskStatus(TaskState.WORKING), null);
 
                 // 4. init event queue
                 this.initEventQueue(taskId, false);
@@ -73,16 +82,27 @@ public class InMemoryTaskManager extends AbstractTaskManager {
                 agentInvoker.invokeStream(request, abilityCode, entityCode, userId)
                         .filter(Objects::nonNull)
                         .subscribeOn(Schedulers.boundedElastic())
-                        .subscribe(streamData -> {
+                        .subscribe(data -> {
+                            if (data instanceof SendStreamingMessageResponse streamingMessageResponse) {
+                                StreamingEventKind streamingEventKind = streamingMessageResponse.getResult();
+                                this.enqueueEvent(taskId, streamingEventKind);
+                                return;
+                            }
+
+                            StreamData streamData = (StreamData) data;
                             Message message = streamData.getMessage();
                             Artifact artifact = streamData.getArtifact();
                             TaskStatus taskStatus = new TaskStatus(streamData.getState(), message, null);
 
-                            Task latestTask = this.updateStore(taskId, taskStatus, Collections.singletonList(artifact));
+                            this.updateStore(taskId, taskStatus, Collections.singletonList(artifact));
 
                             // 7. artifact event
                             if (artifact != null) {
-                                TaskArtifactUpdateEvent taskArtifactUpdateEvent = new TaskArtifactUpdateEvent.Builder().taskId(taskId).artifact(artifact).build();
+                                TaskArtifactUpdateEvent taskArtifactUpdateEvent = new TaskArtifactUpdateEvent.Builder()
+                                        .taskId(taskId)
+                                        .contextId(UUID.randomUUID().toString())
+                                        .artifact(artifact)
+                                        .build();
                                 this.enqueueEvent(taskId, taskArtifactUpdateEvent);
                             }
 
@@ -91,8 +111,7 @@ public class InMemoryTaskManager extends AbstractTaskManager {
                                     .taskId(taskId)
                                     .status(taskStatus)
                                     .isFinal(streamData.isEndStream())
-                                    // todo contextId
-                                    .contextId(message == null ? "contextId" : message.getContextId())
+                                    .contextId(message == null ? UUID.randomUUID().toString() : message.getContextId())
                                     .build();
                             this.enqueueEvent(taskId, taskStatusUpdateEvent);
                         });

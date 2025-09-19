@@ -13,6 +13,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlignment;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
 import com.zb.kl.kldtcommons.entity.dto.DataBaseTableInfo;
 import com.zb.kl.kldtmetadata.metadata.AspectDefinition;
@@ -35,6 +36,7 @@ import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.llm.Message;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityAlignmentMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.skeleton.agent.AIAgent;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
@@ -72,10 +74,12 @@ import java.util.stream.Collectors;
 public class TextExtract extends AIAgent {
 
     private static final String vectorTableName = "digital_twin_entity";
-    private static final List<String> vectorFieldName = List.of("abilityCode","entityId","entityCode","entityName","twinId","twinCode","twinName","organizationId","organizationCode","propertyCode","attributes","entityAttributesVector-float_vector");
+    private static final String queryField = "entityId,entityCode,entityName,twinCode";
+    private static final List<String> vectorFieldName = List.of("abilityCode","entityId","entityCode","entityName","twinId","twinCode","twinName","organizationId","organizationCode","attributes","entityAttributesVector-float_vector");
     private static final ObjectMapper objectMapper = new ObjectMapper();
     private static final DigitalTwinEntityMapper entityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
     private static final EmbeddingSearchService searchService = SpringContextUtil.getBean(EmbeddingSearchService.class);
+    private static final DigitalTwinEntityAlignmentMapper alignmentMapper = SpringContextUtil.getBean(DigitalTwinEntityAlignmentMapper.class);
 
     @KLServiceDefinition(code = "extractEntitiesAndRelations", name = "提取实体和关系", description = "从文本中提取实体和关系", category = CategoryType.AGENT)
     @KLServiceResult(code = "result", name = "执行结果", description = "向量结果", dataType = "Json_Array")
@@ -613,15 +617,17 @@ public class TextExtract extends AIAgent {
 
     @KLServiceDefinition(code = "similarityDetection", name = "实体相似性检测", description = "实体相似性检测", category = CategoryType.AGENT)
     @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "NOTHING")
-    public void entitySimilarityDetection(){
+    public void similarityDetection(){
         LambdaQueryWrapper<DigitalTwinEntity> qw = new LambdaQueryWrapper<>();
-        qw.eq(DigitalTwinEntity::getAudit, 0);
+        qw.eq(DigitalTwinEntity::getAudit, 1);
         List<DigitalTwinEntity> entitieList = entityMapper.selectList(qw);
         if(entitieList == null || entitieList.isEmpty()){
             return;
         }
         // 创建向量表
         createVectorizerTable();
+
+        Map<String, DigitalTwinEntity> entityMap = new HashMap<>();
         // 添加向量数据
         for(DigitalTwinEntity entity : entitieList){
             TableData tableData = new TableData();
@@ -640,10 +646,121 @@ public class TextExtract extends AIAgent {
                 log.error("实体相似性检测 孪生体 {} 属性为空", entity.getTwinCode());
                 continue;
             }
-
+            // 实体属性添加向量库
             entityPropToVector(entity, digitalTwin, tableData);
+            entityMap.put(entity.getId(), entity);
+            // "abilityCode","entityId","entityCode","entityName","twinId","twinCode","twinName","organizationId","organizationCode",
+            // "attributes","entityAttributesVector"
+        }
+        LambdaQueryWrapper<DigitalTwinEntityAlignment> alignmentQW = new LambdaQueryWrapper<>();
+        for(Map.Entry<String, DigitalTwinEntity> entry : entityMap.entrySet()){
+            DigitalTwinEntity entity = entry.getValue();
 
-            // "abilityCode","entityId","entityCode","entityName","twinId","twinCode","twinName","organizationId","organizationCode","propertyCode","attributes","entityAttributesVector-float_vector"
+            Set<String> idList = new HashSet<>();
+            List<String> attributes = new ArrayList<>();
+            JSONObject match = new JSONObject();
+            match.put("abilityCode", entity.getAbilityCode());
+            match.put("twinCode", entity.getTwinCode());
+            match.put("entityName", entity.getEntityName());
+            String matchStr = match.toString();
+            Object obj = searchService.search(20, matchStr, "entityAttributesVector", vectorTableName);
+            JSONObject object = new JSONObject( obj);
+            if(object.has("hits")){
+                object = object.getJSONObject("hits");
+                JSONArray hits = object.getJSONArray("hits");
+                for (int i = 0; i < hits.length(); i++) {
+                    JSONObject hit = hits.getJSONObject(i);
+                    JSONObject source = hit.getJSONObject("source");
+                    attributes.add(source.getString("attributes"));
+                    idList.add(source.getString("entityId"));
+                }
+            }
+
+            idList.add(entity.getId());
+
+            // 查询被召回的实体 有没有主实体
+            alignmentQW.in(DigitalTwinEntityAlignment::getTargetEntityId, idList);
+            List<DigitalTwinEntityAlignment> alignmentList = alignmentMapper.selectList(alignmentQW);
+
+            String result = searchService.getReranker(matchStr, attributes);
+            JSONObject resJson = new JSONObject( result);
+            if(resJson.has("results")){
+                // 将JSONArray转换为List进行排序
+                List<JSONObject> resultsList = new ArrayList<>();
+                JSONArray array = resJson.getJSONArray("results");
+                for (int i = 0; i < array.length(); i++) {
+                    JSONObject d = array.getJSONObject(i);
+                    resultsList.add(d);
+                }
+
+                // 使用Stream API排序，按relevance_score（评分）降序排列（最大的在第一个）
+                resultsList = resultsList.stream()
+                        .sorted(Comparator.comparingDouble((JSONObject j) -> j.getDouble("relevance_score")).reversed())
+                        .toList();
+
+                // 如果存在主实体，则直接更新数据
+                if(alignmentList != null && !alignmentList.isEmpty()){
+                    DigitalTwinEntityAlignment alignment = null;
+                    Map<String, DigitalTwinEntityAlignment> map = alignmentList.stream().collect(Collectors.toMap(DigitalTwinEntityAlignment::getTargetEntityId, Function.identity()));
+                    // 遍历排序好的数据，找到第一个匹配的
+                    for(JSONObject d : resultsList){
+                        String  text = d.getJSONObject("document").getString("text");
+                        JSONObject txtJson = new JSONObject(text);
+                        String id = txtJson.getString("entityId");
+                        if(alignment == null && map.containsKey(id)){
+                            alignment = map.get(id);
+                        }
+                    }
+                    if(alignment != null){
+                        JSONArray fArray = null;
+                        Set<String> idSet = new HashSet<>();
+                        String entityBlend = alignment.getEntityBlend();
+                        if(StrUtil.isEmpty(entityBlend)){
+                            fArray = new JSONArray();
+                        }else{
+                            fArray = new JSONArray(entityBlend);
+                            for(int i = 0; i < fArray.length(); i++){
+                                JSONObject f = fArray.getJSONObject(i);
+                                idSet.add(f.getString("entityId"));
+                            }
+                        }
+                        for(JSONObject d : resultsList){
+                            String  text = d.getJSONObject("document").getString("text");
+                            JSONObject txtJson = new JSONObject(text);
+                            String id = txtJson.getString("entityId");
+                            if(alignment.getTargetEntityId().equals(id) || map.containsKey(id)){
+                                continue;
+                            }
+
+                        }
+                    }
+                }
+                JSONObject firstResult = resultsList.get(0);
+                String  text = firstResult.getJSONObject("document").getString("text");
+                JSONObject txtJson = new JSONObject(text);
+                String pId = txtJson.getString("entityId");
+                DigitalTwinEntity pEntity = entityMap.get(pId);
+
+                DigitalTwinEntityAlignment alignment = new DigitalTwinEntityAlignment();
+                alignment.setTargetEntityId(pId);
+                alignment.setTargetEntityCode(pEntity.getEntityCode());
+                alignment.setTargetEntityName(pEntity.getEntityName());
+                alignment.setTwinId(entity.getTwinId());
+                alignment.setTwinCode(entity.getTwinCode());
+                alignment.setTwinName(entity.getTwinName());
+                JSONArray fArray = new JSONArray();
+                for(String id : idList){
+                    JSONObject fObj = new JSONObject();
+                    DigitalTwinEntity fEntity = entityMap.get(id);
+                    fObj.put("entityId", fEntity.getId());
+                    fObj.put("entityCode", fEntity.getEntityCode());
+                    fObj.put("entityName", fEntity.getEntityName());
+                    fArray.put(fObj);
+                }
+                alignment.setEntityBlend(fArray.toString());
+                alignment.setStatusFlag("1");
+                alignmentMapper.insert(alignment);
+            }
         }
     }
 
@@ -661,7 +778,11 @@ public class TextExtract extends AIAgent {
         JSONObject map = new JSONObject();
         map.put("abilityCode", entity.getAbilityCode());
         map.put("twinCode", entity.getTwinCode());
+        map.put("entityId", entity.getId());
+        map.put("entityName", entity.getEntityName());
         map.put("entityCode", entity.getEntityCode());
+        JSONArray array = new JSONArray();
+        map.put("propertyList", array);
         try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
             for(Map.Entry<String, DigitalTwinProperty> entry : digitalTwin.getProperties().entrySet()){
                 String propertyCode = entry.getKey();
@@ -673,6 +794,7 @@ public class TextExtract extends AIAgent {
                     log.error("当前孪生体 = {},没有此属性 = {}", entity.getTwinCode(), propertyCode);
                     return;
                 }
+                JSONObject property = new JSONObject();
                 JSONObject attributes = new JSONObject();
                 KVCollection kv = dataSet.getFirstRow();
                 List<FieldDefinition> list = dataSet.getSchema().getFields();
@@ -682,17 +804,14 @@ public class TextExtract extends AIAgent {
                         attributes.put(fieldDefinition.getCode(), value);
                     }
                 }
-                tableData = tableData.deepCopy();
-                map.put("attributes", attributes);
-                map.put("propertyCode", propertyCode);
-                String entityAttributes = map.toString();
-                tableData.addColumnValue("entityAttributesVector", entityAttributes, true);
-                tableData.addColumnValue("attributes", attributes, false);
-                tableData.addColumnValue("propertyCode", propertyCode, false);
-                searchService.insert(tableData);
-
-                //
+                property.put("attributes", attributes);
+                property.put("propertyCode", propertyCode);
+                array.put( property);
             }
+            String entityAttributes = map.toString();
+            tableData.addColumnValue("attributes", entityAttributes, false);
+            tableData.addColumnValue("entityAttributesVector", entityAttributes, true);
+            searchService.insert(tableData);
         } catch (Exception e) {
             throw new RuntimeException(e);
         }

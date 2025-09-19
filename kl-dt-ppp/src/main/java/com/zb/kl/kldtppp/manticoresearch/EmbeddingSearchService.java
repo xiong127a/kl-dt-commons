@@ -5,10 +5,7 @@ import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.manticoresearch.client.model.SqlResponse;
-import com.zb.kl.kldtppp.entity.dto.ColumnDefinition;
-import com.zb.kl.kldtppp.entity.dto.EmbeddingParam;
-import com.zb.kl.kldtppp.entity.dto.TableData;
-import com.zb.kl.kldtppp.entity.dto.UpdateTableData;
+import com.zb.kl.kldtppp.entity.dto.*;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -81,11 +78,24 @@ public interface EmbeddingSearchService {
      */
     Object search(int limit, String queryParam, String vectorField, String tableName);
 
+
     /**
      * 获取向量参数
      * @return 向量参数
      */
     EmbeddingParam getEmbeddingParam();
+
+    RerankerParam getRerankerParam();
+
+    default String getReranker(String query, List<String> list){
+        RerankerParam p = getRerankerParam();
+        String url = p.getApiUrl()+p.getApiPath();
+        Map<String,  Object> param = Map.of("model", p.getModel(), "query", query, "documents", list);
+        HttpRequest request = HttpRequest.post(url)
+                .header("Content-Type", "application/json").header("Authorization", p.getApiKey())
+                .body(JSONUtil.toJsonStr( param));
+        return request.execute().body();
+    }
 
     /**
      * 文本向量
