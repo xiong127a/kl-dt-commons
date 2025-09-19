@@ -10,10 +10,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import javax.annotation.Nullable;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -128,12 +125,13 @@ public abstract class AbstractTaskManager implements TaskManager {
     public JSONRPCErrorResponse validRequest(JSONRPCRequest<MessageSendParams> request) {
 
         MessageSendParams params = request.getParams();
-        if (!Util.areModalitiesCompatible(params.configuration().acceptedOutputModes(), agentInvoker.acceptOutputModes())) {
+        // todo a2a 协议config 是非必传
+        /*if (!Util.areModalitiesCompatible(params.configuration().acceptedOutputModes(), agentInvoker.acceptOutputModes())) {
             log.warn("Unsupported output mode. Received: {}, Support: {}",
                     params.configuration().acceptedOutputModes(),
                     agentInvoker.acceptOutputModes());
             return Util.newIncompatibleTypesError(request.getId().toString());
-        }
+        }*/
 
         return null;
     }
@@ -151,31 +149,31 @@ public abstract class AbstractTaskManager implements TaskManager {
         }
     }
 
-    protected Task upsertTask(MessageSendParams messageSendParams) {
+    protected void saveTask(MessageSendParams messageSendParams) {
         String taskId = messageSendParams.message().getTaskId();
-        log.info("Upserting task: {}", taskId);
+        log.info("saving task: {}", taskId);
 
         lock.lock();
         try {
             Task task = this.taskStore.get(taskId);
             if (task == null) {
-                task = new Task.Builder().id(taskId).contextId(messageSendParams.message().getContextId()).status(new TaskStatus(TaskState.SUBMITTED)).history(new ArrayList<>()).build();
+                taskStore.save(new Task.Builder().id(taskId).contextId(UUID.randomUUID().toString()).status(new TaskStatus(TaskState.SUBMITTED)).build());
+                return;
             }
 
             if (messageSendParams.message() != null) {
-                //todo  历史记录
-//                task.getHistory().add(messageSendParams.message());
+                this.taskStore.save(new Task.Builder(task).history(messageSendParams.message()).build());
             }
-            this.taskStore.save(task);
-            this.setPushNotificationInfo(task.getId(), messageSendParams.configuration().pushNotification());
-            return task;
+            if (messageSendParams.configuration() != null){
+                this.setPushNotificationInfo(task.getId(), messageSendParams.configuration().pushNotification());
+            }
         } finally {
             lock.unlock();
         }
     }
 
     protected Task updateStore(String taskId, TaskStatus status, List<Artifact> artifacts) {
-//        log.info("update Store: {}", taskId);
+        log.info("update Store: {}", taskId);
         lock.lock();
         try {
             Task task = this.taskStore.get(taskId);
