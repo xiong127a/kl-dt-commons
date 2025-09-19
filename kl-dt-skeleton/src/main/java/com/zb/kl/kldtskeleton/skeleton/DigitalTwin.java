@@ -243,6 +243,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
     private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool();
     private final TSDBPersistence tsdbPersistence = SpringContextUtil.getBean(TSDBPersistence.class);
+    private final DigitalTwinEntityConfigMapper configMapper = SpringContextUtil.getBean(DigitalTwinEntityConfigMapper.class);
 
     public DigitalTwin() {
     }
@@ -282,7 +283,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "organizationId", name = "上级组织id", description = "上级组织id", dataType = "STRING") String organizationId,
             @KLServiceParameter(code = "description", name = "描述", description = "描述", dataType = "STRING") String description,
             @KLServiceParameter(code = "abilityCode", name = "能力code", description = "能力code", dataType = "STRING") String abilityCode,
-            @KLServiceParameter(code = "entityType", name = "实体类型 1-组织实体;2-本体实体", description = "实体类型 1-组织实体;2-元素实体;3-管理中心实体;4-融合实体;", dataType = "INT") Integer entityType,
+            @KLServiceParameter(code = "entityType", name = "实体类型", description = "1-组织实体;2-元素实体;3-管理中心实体;4-融合实体;5-实体对齐数据", dataType = "INT") Integer entityType,
             @KLServiceParameter(code = "relationCode", name = "关系code", description = "关系code", dataType = "STRING") String relationCode,
             @KLServiceParameter(code = "relationName", name = "关系名称", description = "关系名称", dataType = "STRING") String relationName,
             @KLServiceParameter(code = "primaryEntityCode", name = "主实体code", description = "主实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String primaryEntityCode,
@@ -3012,7 +3013,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     organizationId,
             @KLServiceParameter(code = "abilityCode", name = "能力code", description = "能力code", dataType = "STRING", extraInfos = {"isRequired:false"}) String
                     abilityCode,
-            @KLServiceParameter(code = "entityType", name = "实体类型 1-组织实体;2-元素实体;3-管理中心实体;4-融合实体;", description = "实体类型 1-组织实体;2-元素实体;3-管理中心实体;4-融合实体;",
+            @KLServiceParameter(code = "entityType", name = "实体类型 1-组织实体;2-元素实体;3-管理中心实体;4-融合实体;", description = "实体类型 1-组织实体;2-元素实体;3-管理中心实体;4-融合实体;5-实体对齐数据",
                     dataType = "INT", extraInfos = {"isRequired:false", "defaultValue:2"}) Integer entityType,
             @KLServiceParameter(code = "relationCode", name = "关系code", description = "关系code", dataType = "STRING", extraInfos = {"isRequired:false"}) String
                     relationCode,
@@ -3115,9 +3116,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                     .description(description)
                     .organizationId(organizationId)
                     .organizationCode(organizationEntity != null ? organizationEntity.getEntityCode() : null)
-                    .entityType(entityType)
-//                    .relationCode(relationCode)
-//                    .relationName(relationName)
+                    // 如果是实体对齐 audit默认未审核
+                    .entityType(entityType == 5 ? 2 : entityType)
+                    .audit(entityType == 5 ? 1 : null)
                     .lineagesPath(lineagesPathBuilder.toString())
                     .build();
             if (StrUtil.isNotEmpty(userId)) {
@@ -3142,10 +3143,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
 
             if (entityType != 3) {
+                entityType = entityType == 5 ? 2 : entityType;
                 if (StrUtil.isNotEmpty(organizationId)) {
                     String[] organizationIds = organizationId.split(",");
                     for (String id : organizationIds) {
-                        if (id == null || "".equals(id.trim())) {
+                        if (id == null || id.trim().isEmpty()) {
                             continue;
                         }
                         saveEntityRelation(entityId, entityCode, entityName, entityType, id, abilityCode, dateTime, relationCode, relationName, userId);
@@ -3205,6 +3207,30 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                             .entityRelaPropCode()
                             .entityRelaPropName()
                             .build());*/
+            /*********************************从配置中取EDGE字段-START**************************************/
+            //通过知识图谱组织实体code取配置
+            DigitalTwinEntityConfig configuration = configMapper.getByEntityCode("ENTITY_KnowledgeGraph");
+            // 如果configuration为null，则直接创建新的配置
+            if (configuration != null && StringUtils.isNotEmpty(configuration.getConfigInfo())) {
+                JSONObject settingInfo = new JSONObject(configuration.getConfigInfo());
+                if (settingInfo.has("KGNebulaEdgeSchema") && !settingInfo.getJSONArray("KGNebulaEdgeSchema").isEmpty()) {
+                    JSONArray dataArray = settingInfo.getJSONArray("KGNebulaEdgeSchema");
+                    for(int i = 0; i < dataArray.length(); i++){
+                        JSONObject data = dataArray.getJSONObject( i);
+                        String propertyCode = data.getString("propertyCode");
+                        String propertyName = data.getString("propertyName");
+                        String dataType = data.getString("dataType");
+                        String allowNull = data.getString("allowNull");
+                        relaPropList.add(TwinEntityRelaPropDto.builder()
+                                .entityRelaPropCode(propertyCode)
+                                .entityRelaPropName(propertyName)
+                                .build());
+                    }
+                }
+            }
+            /*********************************从配置中取EDGE字段-END**************************************/
+
+
             //创建知识图谱的EDGE表,表名:knowledge_【组织实体code】
             KnowledgeGraphEdgeCreateDto knowledgeGraphEdgeCreateDto = KnowledgeGraphEdgeCreateDto.builder()
                     .abilityCode(abilityCode)

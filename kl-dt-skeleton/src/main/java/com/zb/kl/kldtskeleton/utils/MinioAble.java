@@ -28,13 +28,6 @@ public interface MinioAble {
 
     void removeObject(String bucketName, String fileName);
 
-    /**
-     * 批量移除文件
-     * @param bucketName
-     * @param fileNames
-     */
-    void removeObjects(String bucketName, Set<String> fileNames);
-
     ObjectWriteResponse putObject(String bucketName, MultipartFile multipartFile);
 
     ObjectWriteResponse putObject(String bucketName, String objectName, InputStream in, String contentType);
