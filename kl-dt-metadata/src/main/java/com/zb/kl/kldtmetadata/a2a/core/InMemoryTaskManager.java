@@ -85,6 +85,11 @@ public class InMemoryTaskManager extends AbstractTaskManager {
                         .subscribe(data -> {
                             if (data instanceof SendStreamingMessageResponse streamingMessageResponse) {
                                 StreamingEventKind streamingEventKind = streamingMessageResponse.getResult();
+                                if (null == streamingEventKind) {
+                                    log.error("返回值报错", streamingMessageResponse.getError());
+                                    return;
+                                }
+
                                 this.enqueueEvent(taskId, streamingEventKind);
                                 return;
                             }

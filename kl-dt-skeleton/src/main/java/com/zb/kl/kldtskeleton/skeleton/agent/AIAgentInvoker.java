@@ -3,6 +3,7 @@ package com.zb.kl.kldtskeleton.skeleton.agent;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtmetadata.a2a.core.AgentInvoker;
 import com.zb.kl.kldtmetadata.a2a.core.StreamData;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
@@ -10,8 +11,10 @@ import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import io.a2a.spec.*;
+import jakarta.annotation.Resource;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -29,8 +32,9 @@ import static com.zb.kl.kldtskeleton.service.ICallToolAbleAgent.log;
  **/
 @Component
 public class AIAgentInvoker implements AgentInvoker {
-    private final String collaborativePlanningAgent = "CollaborativePlanningAgent";
     private static final ObjectMapper objectMapper;
+    @Resource
+    private IgniteCacheAble igniteCacheAble;
 
     static {
         objectMapper = new ObjectMapper();
@@ -39,27 +43,25 @@ public class AIAgentInvoker implements AgentInvoker {
 
     @Override
     public Mono<List<Artifact>> invoke(SendMessageRequest request, String abilityCode, String entityCode, String userId) {
-        String userQuery = this.extractUserQuery(request.getParams());
-
-        DigitalTwin aiAgent = DigitalTwinManager.getInstance().getEntity(collaborativePlanningAgent);
-
-        KVCollection kvCollection = new KVCollection();
-        kvCollection.put("task", new BasicString(userQuery));
-        kvCollection.put("userId", new BasicString(userId));
-//        kvCollection.put("sessionId", new BasicString(request.getParams().getSessionId()));
-        kvCollection.put("sessionId", new BasicString(request.getId().toString()));
-
+        List<String> lineage = igniteCacheAble.getHashValue(Constant.ENTITY_BASE_INFO_PRE + entityCode,"lineage");
+        String twinCode = lineage.get(lineage.size() - 1);
+        DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
 
         try {
+            KVCollection kvCollection = new KVCollection();
+            kvCollection.put("task", new BasicString(objectMapper.writeValueAsString(request)));
+            kvCollection.put("userId", new BasicString(userId));
+            kvCollection.put("sessionId", new BasicString(request.getParams().message().getContextId()));
+
             String executeTaskBlock = "executeTaskBlock";
             ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
                     .abilityCode(abilityCode)
-                    .twinCode(collaborativePlanningAgent)
+                    .twinCode(twinCode)
                     .entityCode(entityCode)
                     .serviceCode(executeTaskBlock)
                     .build());
 
-            Mono<String> executeResult = (Mono<String>) aiAgent.executeService(executeTaskBlock, kvCollection);
+            Mono<String> executeResult = (Mono<String>) digitalTwin.executeService(executeTaskBlock, kvCollection);
             return executeResult.map(text -> {
                 Artifact artifact = new Artifact.Builder().name("answer").parts(List.of(new TextPart(text))).build();
                 return List.of(artifact);
@@ -74,27 +76,25 @@ public class AIAgentInvoker implements AgentInvoker {
 
     @Override
     public Flux<?> invokeStream(SendStreamingMessageRequest request, String abilityCode, String entityCode, String userId) {
-        String userQuery = this.extractUserQuery(request.getParams());
-
-        DigitalTwin aiAgent = DigitalTwinManager.getInstance().getEntity(collaborativePlanningAgent);
-
-        KVCollection kvCollection = new KVCollection();
-        kvCollection.put("task", new BasicString(userQuery));
-        kvCollection.put("userId", new BasicString(userId));
-//        kvCollection.put("sessionId", new BasicString(request.getParams().getSessionId()));
-        kvCollection.put("sessionId", new BasicString(request.getId().toString()));
-        kvCollection.put("taskId", new BasicString(request.getParams().message().getTaskId()));
+        List<String> lineage = igniteCacheAble.getHashValue(Constant.ENTITY_BASE_INFO_PRE + entityCode,"lineage");
+        String twinCode = lineage.get(lineage.size() - 1);
+        DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
 
         try {
+            KVCollection kvCollection = new KVCollection();
+            kvCollection.put("task", new BasicString(objectMapper.writeValueAsString(request)));
+            kvCollection.put("userId", new BasicString(userId));
+            kvCollection.put("sessionId", new BasicString(request.getParams().message().getContextId()));
+
             String executeTask = "executeTask";
             ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
                     .abilityCode(abilityCode)
-                    .twinCode(collaborativePlanningAgent)
+                    .twinCode(twinCode)
                     .entityCode(entityCode)
                     .serviceCode(executeTask)
                     .build());
 
-            Flux<String> executeResult = (Flux<String>) aiAgent.executeService(executeTask, kvCollection);
+            Flux<String> executeResult = (Flux<String>) digitalTwin.executeService(executeTask, kvCollection);
             return executeResult.map(text -> {
                         try {
                             return objectMapper.<SendStreamingMessageResponse>readValue(text, new TypeReference<>() {
@@ -132,14 +132,17 @@ public class AIAgentInvoker implements AgentInvoker {
     }
 
     @Override
-    public Boolean cancelTask(CancelTaskRequest request) {
+    public Boolean cancelTask(CancelTaskRequest request,String abilityCode, String entityCode, String userId) {
         KVCollection kvCollection = new KVCollection();
         kvCollection.put("taskId", new BasicString(request.getId().toString()));
         kvCollection.put("sessionId", new BasicString(request.getId().toString()));
 
         try {
-            DigitalTwin aiAgent = DigitalTwinManager.getInstance().getEntity(collaborativePlanningAgent);
-            Object cancelTaskResult = aiAgent.executeService("cancelTask", kvCollection);
+            List<String> lineage = igniteCacheAble.getHashValue(Constant.ENTITY_BASE_INFO_PRE + entityCode,"lineage");
+            String twinCode = lineage.get(lineage.size() - 1);
+            DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
+
+            Object cancelTaskResult = digitalTwin.executeService("cancelTask", kvCollection);
 
             return (Boolean) cancelTaskResult;
         } catch (Exception e) {
