@@ -47,7 +47,7 @@ import java.util.*;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 //内置配置项
 @KLConfigurationTables(definitions = {
-        @KLConfigurationTable(code = "processRule_chunkSet", name = "分段设置", description = "chunk大小设置", multiRow = true, order = 1000, items = {
+        @KLConfigurationTable(code = "processRule_chunkSet", name = "分段设置", description = "分段设置", multiRow = false, order = 1000, items = {
                 @KLFieldDefinition(code = "mode_chunkType", name = "分段方式", dataType = "STRING", description = "分段方式 (custom:通用; hierarchical:父子分段;)", ordinal = 1, extraInfos = {"isRequired:true", "defaultValue:custom"}),
                 @KLFieldDefinition(code = "segmentationMaxTokens_maxChunkSize", name = "分段最大长度", dataType = "INT", description = "分段最大长度", ordinal = 2, extraInfos = {"isRequired:true", "defaultValue:500"}),
                 @KLFieldDefinition(code = "segmentationSeparator_generalIdentifier", name = "分段标识符", dataType = "STRING", description = "分段标识符", ordinal = 3, extraInfos = {"isRequired:true", "defaultValue:\\n\\n"}),
@@ -60,11 +60,11 @@ import java.util.*;
 //                @KLFieldDefinition(code = "C_MIN", name = "子块最小长度", dataType = "INT", description = "父子模式分块子块最小长度", ordinal = 8, extraInfos = {"isRequired:true"}),
 //                @KLFieldDefinition(code = "pOverlapSize", name = "父子模式分块重叠大小", dataType = "INT", description = "父子模式分块父块重叠大小", ordinal = 11, extraInfos = {"isRequired:true"})
         }),
-        @KLConfigurationTable(code = "preProcessingRules_textPreprocessSet", name = "文本预处理规则", description = "文本预处理规则", hidden = true, multiRow = false, order = 1001, items = {
+        @KLConfigurationTable(code = "preProcessingRules_textPreprocessSet", name = "文本预处理规则", description = "文本预处理规则", hidden = false, multiRow = false, order = 1001, items = {
                 @KLFieldDefinition(code = "removeExtraSpaces_replaceString", name = "替换掉连续的空格、换行符和制表符", dataType = "BOOLEAN", description = "替换掉连续的空格、换行符和制表符", ordinal = 1, extraInfos = {"isRequired:true", "defaultValue:true"}),
                 @KLFieldDefinition(code = "removeUrlsEmails_deleteString", name = "删除所有URL和电子邮件地址", dataType = "BOOLEAN", description = "删除所有URL和电子邮件地址", ordinal = 2, extraInfos = {"isRequired:true", "defaultValue:false"})
         }),
-        @KLConfigurationTable(code = "indexSet", name = "索引设置", description = "设置索引", hidden = false, multiRow = false, order = 1002, items = {
+        @KLConfigurationTable(code = "indexSet", name = "索引方式", description = "索引方式", hidden = false, multiRow = false, order = 1002, items = {
                 @KLFieldDefinition(code = "indexingTechnique", name = "索引方式", dataType = "STRING", description = "索引方式 (high_quality:高质量<向量>; economy:经济<关键字>); 索引方式为\"经济\"时检索方式是\"倒排索引\", 实际用的也是\"全文检索\";", ordinal = 1, extraInfos = {"isRequired:true", "defaultValue:high_quality"}),
                 @KLFieldDefinition(code = "embeddingModel_highQualityEmbedding", name = "高质量Embedding模型", dataType = "STRING", description = "高质量Embedding模型", ordinal = 2, extraInfos = {"isRequired:true", "defaultValue:bce-embedding-base_v1"})
         }),
