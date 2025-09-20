@@ -64,7 +64,7 @@ import java.util.*;
                 @KLFieldDefinition(code = "removeExtraSpaces_replaceString", name = "替换掉连续的空格、换行符和制表符", dataType = "BOOLEAN", description = "替换掉连续的空格、换行符和制表符", ordinal = 1, extraInfos = {"isRequired:true", "defaultValue:true"}),
                 @KLFieldDefinition(code = "removeUrlsEmails_deleteString", name = "删除所有URL和电子邮件地址", dataType = "BOOLEAN", description = "删除所有URL和电子邮件地址", ordinal = 2, extraInfos = {"isRequired:true", "defaultValue:false"})
         }),
-        @KLConfigurationTable(code = "indexSet", name = "索引方式", description = "索引方式", hidden = false, multiRow = false, order = 1002, items = {
+        @KLConfigurationTable(code = "indexRule", name = "索引方式", description = "索引方式", hidden = false, multiRow = false, order = 1002, items = {
                 @KLFieldDefinition(code = "indexingTechnique", name = "索引方式", dataType = "STRING", description = "索引方式 (high_quality:高质量<向量>; economy:经济<关键字>); 索引方式为\"经济\"时检索方式是\"倒排索引\", 实际用的也是\"全文检索\";", ordinal = 1, extraInfos = {"isRequired:true", "defaultValue:high_quality"}),
                 @KLFieldDefinition(code = "embeddingModel_highQualityEmbedding", name = "高质量Embedding模型", dataType = "STRING", description = "高质量Embedding模型", ordinal = 2, extraInfos = {"isRequired:true", "defaultValue:bce-embedding-base_v1"})
         }),
