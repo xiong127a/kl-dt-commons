@@ -4147,12 +4147,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             for (Map.Entry<String, BaseAspectModel> aspectModelEntry : propName2AspectCollection.entrySet()) {
 
-                /*PropertyDefinition propertyDefinition = propertyDefinitionMap.get(aspectModelEntry.getKey());
+                PropertyDefinition propertyDefinition = propertyDefinitionMap.get(aspectModelEntry.getKey());
 
                 //展示非时序属性
                 if (propertyDefinition.getIsLogged()) {
                     continue;
-                }*/
+                }
 
                 String propertyCode = aspectModelEntry.getKey();
                 BaseAspectModel baseAspectModel = aspectModelEntry.getValue();

@@ -166,8 +166,17 @@ public class TextReRank extends ArithmeticModel{
 //        fields.add(new FieldDefinition("json", DataType.JSON.name()));
 //        fields.add(new FieldDefinition("json",DataType.DATASET.name()));
         fields.add(new FieldDefinition("index", DataType.INT.name()));
-        fields.add(new FieldDefinition("doc",DataType.STRING.name()));
+        fields.add(new FieldDefinition("code",DataType.STRING.name()));
         fields.add(new FieldDefinition("score",DataType.FLOAT.name()));
+        fields.add(new FieldDefinition("chunktext",DataType.STRING.name()));
+        fields.add(new FieldDefinition("startoffset",DataType.INT.name()));
+        fields.add(new FieldDefinition("endoffset",DataType.INT.name()));
+        fields.add(new FieldDefinition("isparent",DataType.INT.name()));
+        fields.add(new FieldDefinition("fulltextentitycode",DataType.STRING.name()));
+        fields.add(new FieldDefinition("sectionentitycode",DataType.STRING.name()));
+        fields.add(new FieldDefinition("knnDist",DataType.FLOAT.name()));
+//        fields.add(new FieldDefinition("doc",DataType.STRING.name()));
+//        fields.add(new FieldDefinition("score",DataType.FLOAT.name()));
         DataSchemaDefinition D = new DataSchemaDefinition(fields);
 
         chunks.setSchema(D);
@@ -186,13 +195,17 @@ public class TextReRank extends ArithmeticModel{
     }
     //[{"score":-1.6230729,"index":0,"doc":"机器学习是人工智能的一个分支"},{},]
     // 对多个文档进行重排序
-    public DataSet rerank(String query, int topK, List<String> documents) throws Exception {
+    public DataSet rerank(String query, int topK, JSONArray documents) throws Exception {
         DataSet dataSet=cre_dataset();
+        for (int i = 0; i < documents.length(); i++) {
+            JSONObject hit = documents.getJSONObject(i);
+            JSONObject source = hit.getJSONObject("source");
+            source.put("index",i);
 
-        for (int i = 0; i < documents.size(); i++) {
-            String doc = documents.get(i);
-            float score = inference(query, doc);
-            dataSet.addRow(singleResult(i, doc, score));
+            float score = inference(query, source.getString("chunktext"));
+            source.put("score",score);
+            source.put("knnDist",hit.getBigDecimal("knnDist"));
+            dataSet.addRow(source);
         }
         // 按分数降序排序
         JSONObject jsonObject=new JSONObject();
@@ -212,63 +225,4 @@ public class TextReRank extends ArithmeticModel{
             session.close();
         }
     }
-
-
-    // 主函数 - 使用示例
-    public void main(String[] args) throws Exception {
-
-        //[{"score":-1.6230729,"index":0,"doc":"机器学习是人工智能的一个分支"},{},]
-
-        TextReRank reranker = new TextReRank();
-
-        try {
-            // 初始化模型和分词器
-//            String modelPath = "D:/work/knowledge_base_system/rerank_models/Qwen3-Reranker-0_6B/onnx/model.onnx";
-////            String tokenizerPath = "D:/work/knowledge_base_system/rerank_models/Qwen3-Reranker-0_6B/tokenizer.json";
-//            String tokenizerPath = "D:/work/knowledge_base_system/rerank_models/Qwen3-Reranker-0_6B/tokenizer2.json";
-//            reranker.initialize(modelPath, tokenizerPath,"qwen");
-            String modelPath = "D:/work/knowledge_base_system/rerank_models/bge-reranker-base/onnx/model.onnx";
-            String tokenizerPath = "D:/work/knowledge_base_system/rerank_models/bge-reranker-base/tokenizer.json";
-            reranker.initialize(modelPath, tokenizerPath, "bge");
-
-            // 示例查询和文档
-            String query = "人工智能是什么？";
-            List<String> documents = Arrays.asList(
-                    "机器学习是人工智能的一个分支",
-                    "人工智能是模拟人类智能的计算机系统",
-                    "Java是一种编程语言，广泛用于企业开发",
-                    "深度学习利用神经网络处理复杂模式识别"
-            );
-
-//            System.out.println("查询: " + query);
-//            System.out.println("原始文档:");
-            for (int i = 0; i < documents.size(); i++) {
-                System.out.println(i + ": " + documents.get(i));
-            }
-
-            // 执行重排序
-            DataSet rankedResults = reranker.rerank(query,2, documents);
-            for(KVCollection kk :rankedResults.getData()){
-//                JSONArray jsonObject= kk.get("doc");
-            }
-            // 输出结果
-//            System.out.println("重排序结果:");
-//            for (int i = 0; i < rankedResults.size(); i++) {
-//                RankedDocument doc = rankedResults.get(i);
-//                System.out.println((i + 1) + ": " + doc);
-//            }
-
-        } catch (Exception e) {
-            e.printStackTrace();
-        } finally {
-            try {
-                reranker.close();
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }
-
-
-    }
-
 }
