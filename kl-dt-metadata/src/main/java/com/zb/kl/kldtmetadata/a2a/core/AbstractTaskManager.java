@@ -109,14 +109,14 @@ public abstract class AbstractTaskManager implements TaskManager {
     }
 
     @Override
-    public Mono<CancelTaskResponse> onCancelTask(CancelTaskRequest request) {
+    public Mono<CancelTaskResponse> onCancelTask(CancelTaskRequest request, String abilityCode, String entityCode, String userId) {
         return Mono.fromSupplier(() -> {
             log.info("Cancelling task: {}", request.getId());
             Task task = this.taskStore.get(request.getId().toString());
             if (task == null) {
                 return new CancelTaskResponse(request.getId(), new TaskNotFoundError());
             }
-            Boolean cancelTask = agentInvoker.cancelTask(request);
+            Boolean cancelTask = agentInvoker.cancelTask(request, abilityCode, entityCode, userId);
             TaskState taskState = cancelTask ? TaskState.CANCELED : TaskState.FAILED;
             return new CancelTaskResponse(request.getId(), new Task.Builder().id(task.getId()).status(new TaskStatus(taskState)).build());
         });
@@ -164,7 +164,7 @@ public abstract class AbstractTaskManager implements TaskManager {
             if (messageSendParams.message() != null) {
                 this.taskStore.save(new Task.Builder(task).history(messageSendParams.message()).build());
             }
-            if (messageSendParams.configuration() != null){
+            if (messageSendParams.configuration() != null) {
                 this.setPushNotificationInfo(task.getId(), messageSendParams.configuration().pushNotification());
             }
         } finally {
@@ -218,9 +218,9 @@ public abstract class AbstractTaskManager implements TaskManager {
         List<Message> hs = copy.getHistory();
         if (hs != null && !hs.isEmpty() && historyLength != null && historyLength > 0) {
             List<Message> lastList = hs.subList(historyLength > hs.size() ? 0 : hs.size() - historyLength, hs.size());
-//            copy.setHistory(new ArrayList<>(lastList));
+            copy = new Task.Builder(task).history(lastList).build();
         } else {
-//            copy.setHistory(new ArrayList<>());
+            copy = new Task.Builder(task).history(new ArrayList<>()).build();
         }
         return copy;
     }
