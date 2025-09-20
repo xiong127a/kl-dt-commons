@@ -677,11 +677,29 @@ public class TextExtract extends AIAgent {
             }
 
             idList.add(entity.getId());
+            // 如果召回的实体只有一个，那么这个就是主实体，不用再重排序
+            if(idList.size() == 1 && entity.getId().equals(idList.iterator().next())){
+                alignmentQW.eq(DigitalTwinEntityAlignment::getTargetEntityId, idList.iterator().next());
+                DigitalTwinEntityAlignment alignment = alignmentMapper.selectOne(alignmentQW);
+                if(alignment == null){
+                    alignment = new DigitalTwinEntityAlignment();
+                    alignment.setTargetEntityId(entity.getId());
+                    alignment.setTargetEntityCode(entity.getEntityCode());
+                    alignment.setTargetEntityName(entity.getEntityName());
+                    alignment.setTwinId(entity.getTwinId());
+                    alignment.setTwinCode(entity.getTwinCode());
+                    alignment.setTwinName(entity.getTwinName());
+                    alignment.setStatusFlag("1");
+                    alignmentMapper.insert(alignment);
+                }
+                alignmentQW.clear();
+                continue;
+            }
 
             // 查询被召回的实体 有没有主实体
             alignmentQW.in(DigitalTwinEntityAlignment::getTargetEntityId, idList);
             List<DigitalTwinEntityAlignment> alignmentList = alignmentMapper.selectList(alignmentQW);
-
+            alignmentQW.clear();
             String result = searchService.getReranker(matchStr, attributes);
             JSONObject resJson = new JSONObject( result);
             if(resJson.has("results")){
@@ -712,8 +730,9 @@ public class TextExtract extends AIAgent {
                         }
                     }
                     if(alignment != null){
-                        JSONArray fArray = null;
+                        JSONArray fArray;
                         Set<String> idSet = new HashSet<>();
+                        // 取出待融合实体
                         String entityBlend = alignment.getEntityBlend();
                         if(StrUtil.isEmpty(entityBlend)){
                             fArray = new JSONArray();
@@ -728,11 +747,20 @@ public class TextExtract extends AIAgent {
                             String  text = d.getJSONObject("document").getString("text");
                             JSONObject txtJson = new JSONObject(text);
                             String id = txtJson.getString("entityId");
-                            if(alignment.getTargetEntityId().equals(id) || map.containsKey(id)){
+                            // 过滤掉主实体 以及 已存在的待融合实体
+                            if(alignment.getTargetEntityId().equals(id) || map.containsKey(id) || idSet.contains(id)){
                                 continue;
                             }
-
+                            JSONObject fObj = new JSONObject();
+                            DigitalTwinEntity fEntity = entityMap.get(id);
+                            fObj.put("entityId", fEntity.getId());
+                            fObj.put("entityCode", fEntity.getEntityCode());
+                            fObj.put("entityName", fEntity.getEntityName());
+                            fArray.put(fObj);
                         }
+                        alignment.setEntityBlend(fArray.toString());
+                        alignmentMapper.updateById(alignment);
+                        continue;
                     }
                 }
                 JSONObject firstResult = resultsList.get(0);

@@ -4,11 +4,9 @@ import cn.hutool.http.HttpRequest;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
-import com.manticoresearch.client.model.SqlResponse;
 import com.zb.kl.kldtppp.entity.dto.*;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
  * @Author: wyt
@@ -78,6 +76,24 @@ public interface EmbeddingSearchService {
      */
     Object search(int limit, String queryParam, String vectorField, String tableName);
 
+    /**
+     * 精确搜索数据
+     * @param queryConditions 查询条件
+     * @param tableName 表名
+     * @param offset 当前页码
+     * @param limit 查询数量
+     */
+    Object preciseSearch(Map<String, Object> queryConditions, String tableName, Integer offset, Integer limit);
+
+    /**
+     * 组合查询
+     * @param limit 查询数量
+     * @param queryParam 搜索参数
+     * @param vectorField 向量字段
+     * @param tableName 表名
+     * @param queryConditions 查询条件
+     */
+    Object compoundQuery(int limit, String queryParam, String vectorField, String tableName, Map<String, Object> queryConditions);
 
     /**
      * 获取向量参数
@@ -118,30 +134,6 @@ public interface EmbeddingSearchService {
         }
     }
 
-    /**
-     * 根据类型获取表字段列表
-     * @param tableName 表名
-     * @param vector true获取向量字段，false获取非向量字段
-     */
-    default Set<String> getTableFieldsByType(String tableName, boolean vector) throws  Exception{
-        Set<String> fields = new HashSet<>();
-        Object result = exeSql("DESCRIBE " + tableName, true);
-        if (result != null) {
-            SqlResponse sqlResponse = (SqlResponse) result;
-            if(sqlResponse.getActualInstance() != null){
-                JSONArray data = JSONUtil.parseArray(sqlResponse.getActualInstance());
-                JSONArray jsonArray = data.getJSONObject(0).getJSONArray("data");
-                fields = jsonArray.stream()
-                        .filter(json -> {
-                            boolean isVectorType = "float_vector".equals(((JSONObject) json).getStr("Type"));
-                            return vector == isVectorType;
-                        })
-                        .map(json -> ((JSONObject) json).getStr("Field"))
-                        .collect(Collectors.toSet());
-            }
-        }
-        return fields;
-    }
 
     /**
      * 格式化SQL条件的辅助方法
