@@ -13,7 +13,7 @@ import com.zb.kl.kldtmetadata.types.AspectType;
  * @since 2025-09-04
  */
 @KLPropertyDefinitions(properties = {
-        @KLPropertyDefinition(code = "code", name = "编码", description = "知识条目的编码", dataType = "STRING", extraInfos = {"isBuiltIn:true"}),
+//        @KLPropertyDefinition(code = "code", name = "编码", description = "知识条目的编码", dataType = "STRING", extraInfos = {"isBuiltIn:true"}),
         @KLPropertyDefinition(code = "fullTextCode", name = "知识全文编码", description = "知识全文编码", dataType = "STRING", extraInfos = {"isBuiltIn:true"}),
 })
 @KLAspectModel(code = "KnowledgeSectionItemAspectModel", name = "知识全文条目", description = "知识", category = AspectType.DATA_TABLE)

@@ -2,6 +2,7 @@ package com.zb.kl.kldtskeleton.skeleton;
 
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.crypto.SecureUtil;
 import cn.hutool.crypto.digest.MD5;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -34,11 +35,12 @@ import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.checkerframework.checker.units.qual.C;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 
@@ -55,12 +57,8 @@ import java.util.*;
                 @KLFieldDefinition(code = "segmentationSeparator", name = "分段标识符", dataType = "STRING", description = "分段标识符", ordinal = 3, extraInfos = {"isRequired:true", "defaultValue:\\n\\n"}),
                 @KLFieldDefinition(code = "segmentationChunkOverlap", name = "分段重叠大小", dataType = "INT", description = "分段重叠大小", ordinal = 4, extraInfos = {"isRequired:true", "defaultValue:50"}),
                 @KLFieldDefinition(code = "parentMode", name = "父块模式", dataType = "STRING", description = "父块作用上下文 (paragraph:段落; full-doc:全文;)", ordinal = 5, extraInfos = {"isRequired:true", "defaultValue:paragraph"}),
-//                @KLFieldDefinition(code = "kpIdentifier_parentIdentifier", name = "父块标识符", dataType = "STRING", description = "父子模式分块父块标识符", ordinal = 9, extraInfos = {"isRequired:true"}),
-//                @KLFieldDefinition(code = "kpMaxSize_pMax", name = "父块分段最大长度", dataType = "INT", description = "父子模式分块父块最大长度", ordinal = 6, extraInfos = {"isRequired:true"}),
                 @KLFieldDefinition(code = "subchunkSegmentationSeparator", name = "子块分段标识符", dataType = "STRING", description = "子块分段标识符", ordinal = 10, extraInfos = {"isRequired:true", "defaultValue:\\n"}),
-                @KLFieldDefinition(code = "subchunkSegmentationMaxTokens", name = "子块分段最大长度", dataType = "INT", description = "子块分段最大长度", ordinal = 7, extraInfos = {"isRequired:true", "defaultValue:200"}),
-//                @KLFieldDefinition(code = "C_MIN", name = "子块最小长度", dataType = "INT", description = "父子模式分块子块最小长度", ordinal = 8, extraInfos = {"isRequired:true"}),
-//                @KLFieldDefinition(code = "pOverlapSize", name = "父子模式分块重叠大小", dataType = "INT", description = "父子模式分块父块重叠大小", ordinal = 11, extraInfos = {"isRequired:true"})
+                @KLFieldDefinition(code = "subchunkSegmentationMaxTokens", name = "子块分段最大长度", dataType = "INT", description = "子块分段最大长度", ordinal = 7, extraInfos = {"isRequired:true", "defaultValue:200"})
         }),
         @KLConfigurationTable(code = "preProcessingRules", name = "文本预处理规则", description = "文本预处理规则", hidden = false, multiRow = false, order = 1001, items = {
                 @KLFieldDefinition(code = "removeExtraSpaces", name = "替换掉连续的空格、换行符和制表符", dataType = "BOOLEAN", description = "替换掉连续的空格、换行符和制表符", ordinal = 1, extraInfos = {"isRequired:true", "defaultValue:true"}),
@@ -188,6 +186,7 @@ public class KnowledgeBase extends OrganizationModel {
     public void gainKnowledge(
             @KLServiceParameter(code = "path", name = "文件路径", description = "待新增入库的文件路径", dataType = "STRING", extraInfos = {"isRequired:true"}) String filePath
     ) throws Exception {
+
         byte[] rawData = getObject(filePath);
         if (null == rawData || rawData.length <= 0) {
             throw new IllegalArgumentException("输入数据不能为空");
@@ -201,16 +200,12 @@ public class KnowledgeBase extends OrganizationModel {
         }
         JSONObject chunkSet = settingInfo.getJSONArray("processRule").getJSONObject(0);
         String chunkType = chunkSet.getString("mode");
-        int MAX_CHUNK_SIZE = chunkSet.getInt("segmentationMaxTokens");
-        String GENERAL_IDENTIFIER = chunkSet.getString("segmentationSeparator");
-        int OVERLAP_SIZE = chunkSet.getInt("segmentationChunkOverlap");
+        int segmentationMaxTokens = chunkSet.getInt("segmentationMaxTokens");
+        String segmentationSeparator = chunkSet.getString("segmentationSeparator");
+        int segmentationChunkOverlap = chunkSet.getInt("segmentationChunkOverlap");
         String parentMode = chunkSet.getString("parentMode");
-        int P_MAX = chunkSet.getInt("pMax");
-        int C_MAX = chunkSet.getInt("subchunkSegmentationMaxTokens");
-        String PARENT_IDENTIFIER = chunkSet.getString("parentIdentifier");
-        String CHILD_IDENTIFIER = chunkSet.getString("subchunkSegmentationSeparator");
-        int P_OVERLAP_SIZE = chunkSet.getInt("pOverlapSize");
-
+        int subchunkSegmentationMaxTokens = chunkSet.getInt("subchunkSegmentationMaxTokens");
+        String subchunkSegmentationSeparator = chunkSet.getString("subchunkSegmentationSeparator");
         if (!settingInfo.has("preProcessingRules") || settingInfo.getJSONArray("preProcessingRules").isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置文本预处理设置参数", ThreadLocalUtil.getEntityCode()));
         }
@@ -231,18 +226,21 @@ public class KnowledgeBase extends OrganizationModel {
 
         //2.通过tika 提取数据，
         String tikaString = extractContentFromRawData(rawData);
+        //根据文件路径获取文件名
+        File file = new File(filePath);
+        String fileName = file.getName();
         //3.文本预处理
         tikaString = TextPreprocessSet(tikaString, replaceString, deleteString);
         //4.对解析后的文本分块
-        DataSet dataSet = textSegmentationModel(tikaString, chunkType, MAX_CHUNK_SIZE, GENERAL_IDENTIFIER, OVERLAP_SIZE, parentMode, P_MAX, C_MAX, PARENT_IDENTIFIER, CHILD_IDENTIFIER, P_OVERLAP_SIZE);
-//        String randomUUID = UUID.randomUUID().toString();
-//        String entityCode = String.format("full_item_%s", randomUUID);
-//        String entityName = String.format("全文条目_%s", randomUUID);
+        DataSet dataSet = textSegmentationModel(tikaString, chunkType, segmentationMaxTokens, segmentationSeparator, segmentationChunkOverlap, parentMode, subchunkSegmentationSeparator, subchunkSegmentationMaxTokens);
+        //        String randomUUID = UUID.randomUUID().toString();
+        //        String entityCode = String.format("full_item_%s", randomUUID);
+        //        String entityName = String.format("全文条目_%s", randomUUID);
         //5.fen块完后，把数据赋值到知识全文条目，并发送此事件
-        String fullTextEntityCode = setValuesToKnowledgeFullTextItemAndEvent(tikaString, filePath, chunkType, MAX_CHUNK_SIZE, GENERAL_IDENTIFIER, OVERLAP_SIZE, parentMode, P_MAX, C_MAX, PARENT_IDENTIFIER, CHILD_IDENTIFIER, P_OVERLAP_SIZE);
+        String fullTextEntityCode = setValuesToKnowledgeFullTextItemAndEvent(tikaString, filePath, chunkType, segmentationMaxTokens, segmentationSeparator, segmentationChunkOverlap, parentMode, subchunkSegmentationSeparator, subchunkSegmentationMaxTokens, fileName);
 
         //6.对分块结果进行向量化
-//        DataSet dataSet1 = embeddingModel(dataSet, HighQualityEmbedding,"");
+        //        DataSet dataSet1 = embeddingModel(dataSet, HighQualityEmbedding,"");
         //6.保存分块内容，到manticoresearch,直接存文本内容，它会通过列参数自动转换为向量
         //并将分块信息赋值到 知识分块条目属性和知识分段条目属性
         saveChunk(dataSet, manticoreTableName, fullTextEntityCode);
@@ -250,8 +248,8 @@ public class KnowledgeBase extends OrganizationModel {
         //知识库保存完成 发送事件
         long endTime = System.currentTimeMillis();
         // 将文档信息保存到文档列表
-        setValuesToKnowledgeBaseProperty("PROP_KnowledgeBaseDocList", chunkType, tikaString.length(),chunkSet, filePath, fullTextEntityCode, startTime, endTime);
-        fireKnowledgeBaseEvent(null, Constant.KNOWLEDGEBASE_GAIN_COMPLETED_EVENT,"",true,startTime,endTime,"分块结果保存到了知识条目和向量数据库中了");
+        setValuesToKnowledgeBaseProperty("PROP_KnowledgeBaseDocList", chunkType, tikaString.length(), chunkSet, filePath, fullTextEntityCode, startTime, endTime);
+        fireKnowledgeBaseEvent(null, Constant.KNOWLEDGEBASE_GAIN_COMPLETED_EVENT, "", true, startTime, endTime, "分块结果保存到了知识条目和向量数据库中了");
     }
 
     //文本预处理
@@ -292,15 +290,12 @@ public class KnowledgeBase extends OrganizationModel {
         }
         JSONObject chunkSet = settingInfo.getJSONArray("processRule").getJSONObject(0);
         String chunkType = chunkSet.getString("mode");
-        int MAX_CHUNK_SIZE = chunkSet.getInt("segmentationMaxTokens");
-        String GENERAL_IDENTIFIER = chunkSet.getString("segmentationSeparator");
-        int OVERLAP_SIZE = chunkSet.getInt("segmentationChunkOverlap");
+        int segmentationMaxTokens = chunkSet.getInt("segmentationMaxTokens");
+        String segmentationSeparator = chunkSet.getString("segmentationSeparator");
+        int segmentationChunkOverlap = chunkSet.getInt("segmentationChunkOverlap");
         String parentMode = chunkSet.getString("parentMode");
-        int P_MAX = chunkSet.getInt("pMax");
-        int C_MAX = chunkSet.getInt("subchunkSegmentationMaxTokens");
-        String PARENT_IDENTIFIER = chunkSet.getString("parentIdentifier");
-        String CHILD_IDENTIFIER = chunkSet.getString("subchunkSegmentationSeparator");
-        int P_OVERLAP_SIZE = chunkSet.getInt("pOverlapSize");
+        int subchunkSegmentationMaxTokens = chunkSet.getInt("subchunkSegmentationMaxTokens");
+        String subchunkSegmentationSeparator = chunkSet.getString("subchunkSegmentationSeparator");
 
         if (!settingInfo.has("preProcessingRules") || settingInfo.getJSONArray("preProcessingRules").isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置文本预处理设置参数", ThreadLocalUtil.getEntityCode()));
@@ -324,9 +319,11 @@ public class KnowledgeBase extends OrganizationModel {
         //3.文本预处理
         String tikaString = TextPreprocessSet(text, replaceString, deleteString);
         //4.对解析后的文本分块
-        DataSet dataSet = textSegmentationModel(tikaString, chunkType, MAX_CHUNK_SIZE, GENERAL_IDENTIFIER, OVERLAP_SIZE, parentMode, P_MAX, C_MAX, PARENT_IDENTIFIER, CHILD_IDENTIFIER, P_OVERLAP_SIZE);
+        DataSet dataSet = textSegmentationModel(tikaString, chunkType, segmentationMaxTokens, segmentationSeparator, segmentationChunkOverlap, parentMode, subchunkSegmentationSeparator, subchunkSegmentationMaxTokens);
         //5.fen块完后，把数据赋值到知识全文条目，并发送此事件
-        String fullTextEntityCode = setValuesToKnowledgeFullTextItemAndEvent(text, null, chunkType, MAX_CHUNK_SIZE, GENERAL_IDENTIFIER, OVERLAP_SIZE, parentMode, P_MAX, C_MAX, PARENT_IDENTIFIER, CHILD_IDENTIFIER, P_OVERLAP_SIZE);
+        // 计算文本的md5 作为文件名
+        String textMd5 = SecureUtil.md5(tikaString);
+        String fullTextEntityCode = setValuesToKnowledgeFullTextItemAndEvent(text, null, chunkType, segmentationMaxTokens, segmentationSeparator, segmentationChunkOverlap, parentMode, subchunkSegmentationSeparator, subchunkSegmentationMaxTokens, textMd5);
 
         //6.对分块结果进行向量化
 //        DataSet dataSet1 = embeddingModel(dataSet, HighQualityEmbedding,"");
@@ -376,47 +373,53 @@ public class KnowledgeBase extends OrganizationModel {
     }
 
     //创建一个知识全文条目实体，并给属性赋值，然后发送事件
-    public String setValuesToKnowledgeFullTextItemAndEvent(String text, String sourcePath, String chunkType, int MAX_CHUNK_SIZE, String GENERAL_IDENTIFIER, int OVERLAP_SIZE, String parentMode, int P_MAX, int C_MAX, String PARENT_IDENTIFIER, String CHILD_IDENTIFIER, int P_OVERLAP_SIZE) throws Exception {
+    public String setValuesToKnowledgeFullTextItemAndEvent(String text, String sourcePath, String chunkType, int segmentationMaxTokens, String segmentationSeparator, int segmentationChunkOverlap, String parentMode, String subchunkSegmentationSeparator, int subchunkSegmentationMaxTokens, String textMd5) throws Exception {
 
         LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
         String abilityCode = localStoreInfo.getAbilityCode();
         DigitalTwinEntity entity = entityMapper.queryEntityByCode(localStoreInfo.getEntityCode());
         String organizationId = entity.getOrganizationId();
 
-        String randomUUID = UUID.randomUUID().toString();
-        String entityCode = String.format("full_item_%s", randomUUID);
-        String entityName = String.format("全文条目_%s", randomUUID);
+//        String randomUUID = UUID.randomUUID().toString();
+//        String entityCode = String.format("full_item_%s", randomUUID);
+//        String entityName = String.format("全文条目_%s", randomUUID);
+
+        String entityCode = String.format("full_item_%s", textMd5);
+        String entityName = String.format("全文条目_%s", textMd5);
 
         DigitalTwin knowledgeFullTextItemTwin = creatEntity(entityName, entityCode, "KnowledgeFullTextItem", organizationId, abilityCode);
-        if (null == knowledgeFullTextItemTwin) {
+        DigitalTwin knowledgeItemTwin = creatEntity(entityName, entityCode, "KnowledgeItem", organizationId, abilityCode);
+        if (null == knowledgeFullTextItemTwin & knowledgeItemTwin == null) {
             log.error("无法获取高质量嵌入模型的数字孪生实体。模型编码: KnowledgeFullTextItem");
             throw new Exception("模型服务未正确配置或未启动");
         }
-
         localStoreInfo.setTwinCode("KnowledgeFullTextItem").setEntityCode(entityCode).setEntityDataId(entityCode);//full_item_code 即entityCode
+//        localStoreInfo.setTwinCode("KnowledgeItem").setEntityCode(entityCode).setEntityDataId(entityCode);
         try (DigitalEntityReserver ignored = new DigitalEntityReserver(localStoreInfo)) {
             KnowledgeFullTextItem knowledgeFullTextItem = (KnowledgeFullTextItem) knowledgeFullTextItemTwin;
             String propertyName="PROP_KnowledgeFullTextItem";
             JSONObject values= new JSONObject();
-            values.put("code", entityCode);
+            values.put("itemCode", entityCode);
             values.put("content",text);
             values.put("startOffset",0);
             values.put("endOffset",text.length()-1);
             values.put("sourcePath",sourcePath);
-            values.put("chunkingType",chunkType);
-            values.put("maxChunkSize",MAX_CHUNK_SIZE);
-            values.put("generalIdentifier",GENERAL_IDENTIFIER);
-            values.put("overlapSize",OVERLAP_SIZE);
+            values.put("mode",chunkType);
+            values.put("segmentationMaxTokens",segmentationMaxTokens);
+            values.put("segmentationSeparator",segmentationSeparator);
+            values.put("segmentationChunkOverlap",segmentationChunkOverlap);
             values.put("parentMode",parentMode);
-            values.put("pMax", P_MAX);
-            values.put("cMax", C_MAX);
-            values.put("parentIdentifier", PARENT_IDENTIFIER);
-            values.put("childIdentifier",CHILD_IDENTIFIER);
-            values.put("pOverlapSize",P_OVERLAP_SIZE);
+            values.put("subchunkSegmentationMaxTokens", subchunkSegmentationMaxTokens);
+            values.put("subchunkSegmentationSeparator",subchunkSegmentationSeparator);
+            knowledgeFullTextItem.setPropertyValues("PROP_KnowledgeItem",values,entityCode);
+//            int segmentationMaxTokens, String segmentationSeparator, int segmentationChunkOverlap, String parentMode, String subchunkSegmentationSeparator, int subchunkSegmentationMaxTokens,
             knowledgeFullTextItem.setPropertyValues(propertyName,values,entityCode);
+
             setRelationEntityCode("Knowledge_relation", "KnowledgeFullTextItem", entityCode);
             fireKnowledgeBaseEvent(entityCode, Constant.KNOWLEDGEBASE_ITEM_CREATE_EVENT, null,false,0,0,null);
         }
+
+
         return entityCode;
     }
 
@@ -436,12 +439,13 @@ public class KnowledgeBase extends OrganizationModel {
             KnowledgeSectionItem knowledgeSectionItem = (KnowledgeSectionItem) KnowledgeSectionItemTwin;
             String propertyName = "PROP_KnowledgeSectionItem";
             JSONObject values = new JSONObject();
-            values.put("code", entityCode);
+            values.put("itemCode", entityCode);
             values.put("content", chunk.getString("text"));
             values.put("startOffset", chunk.getInt("start"));
             values.put("endOffset", chunk.getInt("end"));
-            values.put("fullTextEntityCode", fullTextEntityCode);
+            values.put("fullTextCode", fullTextEntityCode);
             knowledgeSectionItem.setPropertyValues(propertyName, values, entityCode);
+            knowledgeSectionItem.setPropertyValues("PROP_KnowledgeItem",values,entityCode);
             setRelationEntityCode("Knowledge_relation", "KnowledgeSectionItem", entityCode);
 //            setRelationEntityCode("REF_FullText_Contain_Section", "KnowledgeSectionItem", fullTextEntityCode);
             fireKnowledgeBaseEvent(entityCode, Constant.KNOWLEDGEBASE_ITEM_CREATE_EVENT,null,false,0,0,null);
@@ -454,8 +458,8 @@ public class KnowledgeBase extends OrganizationModel {
         DigitalTwin knowledgeBase = DigitalTwinManager.getInstance().getEntity(twinCode);
 //        String propertyName = "PROP_KnowledgeChunkItem";
         JSONObject values = new JSONObject();
-        Map<String, DigitalTwinProperty> aa= knowledgeBase.getProperties();
-        System.out.println("///");
+//        Map<String, DigitalTwinProperty> aa= knowledgeBase.getProperties();
+//        System.out.println("///");
         values.put("name",name);
         values.put("mode",mode);
         values.put("size",size);
@@ -485,53 +489,93 @@ public class KnowledgeBase extends OrganizationModel {
             KnowledgeChunkItem knowledgeChunkItem = (KnowledgeChunkItem) KnowledgeChunkItemTwin;
             String propertyName = "PROP_KnowledgeChunkItem";
             JSONObject values = new JSONObject();
-            values.put("code", entityCode);
+            values.put("itemCode", entityCode);
             values.put("content", chunk.getString("text"));
             values.put("startOffset", chunk.getInt("start"));
             values.put("endOffset", chunk.getInt("end"));
-//            values.put("chunkId", chunk.getString("id"));
-//            values.put("parentId", parentId);
-            values.put("fullTextEntityCode", fullTextEntityCode);
-            values.put("sectionEntityCode", sectionEntityCode);
+            values.put("fullTextCode", fullTextEntityCode);
+            values.put("sectionCode", sectionEntityCode);
             if(chunk_item !=null){
                 values.put("content", chunk_item.getString("text"));
                 values.put("startOffset", chunk_item.getInt("start"));
                 values.put("endOffset", chunk_item.getInt("end"));
             }
-            knowledgeChunkItem.setPropertyValues(propertyName, values, null);
-//            knowledgeChunkItem.addDataTable(tableName,values);
+            knowledgeChunkItem.setPropertyValues(propertyName, values, entityCode);//PROP_KnowledgeItem
+            knowledgeChunkItem.setPropertyValues("PROP_KnowledgeItem", values, entityCode);
             setRelationEntityCode("Knowledge_relation", "KnowledgeChunkItem", entityCode);
             fireKnowledgeBaseEvent(entityCode, Constant.KNOWLEDGEBASE_ITEM_CREATE_EVENT, null,false,0,0,null);
         }
     }
 
-    //3.文档内容分块//返回结构按分段配置结构定义，分段配置参数可选，也用于客户端预览【可重写】
+    /**
+     * 3.文档内容分块//返回结构按分段配置结构定义，分段配置参数可选，也用于客户端预览【可重写】
+     *
+     * @return
+     * @throws Exception
+     */
     @KLServiceDefinition(code = "textSegmentationModel", name = "文档内容分块", description = "返回结构按分段配置结构定义，分段配置参数可选，也用于客户端预览", category = CategoryType.KNOWLEDGEBASE)
     @KLServiceResult(code = "result", name = "文档内容分块", description = "文档内容分块", dataType = "DATASET")
     public DataSet textSegmentationModel(
             @KLServiceParameter(code = "text", name = "待分块文档", description = "待分块文档", dataType = "STRING", extraInfos = {"isRequired:false"}) String text,
-            @KLServiceParameter(code = "chunkType", name = "分块模式", description = "分块模式", dataType = "STRING", extraInfos = {"isRequired:false"}) String chunkType,
-            @KLServiceParameter(code = "maxChunkSize", name = "通用模式分块最大长度", dataType = "INT", extraInfos = {"isRequired:false"}) Integer MAX_CHUNK_SIZE,
-            @KLServiceParameter(code = "generalIdentifier", name = "通用模式分块标识", dataType = "STRING", extraInfos = {"isRequired:false"}) String GENERAL_IDENTIFIER,
-            @KLServiceParameter(code = "overlapSize", name = "OVERLAP_SIZE", dataType = "INT", extraInfos = {"isRequired:false"}) Integer OVERLAP_SIZE,
-            @KLServiceParameter(code = "parentMode", name = "父块模式", dataType = "STRING", extraInfos = {"isRequired:false"}) String ParentMode,
-            @KLServiceParameter(code = "pMax", name = "父块最大长度", dataType = "INT", extraInfos = {"isRequired:false"}) Integer P_MAX,
-            @KLServiceParameter(code = "cMax", name = "子块最大长度", dataType = "INT", extraInfos = {"isRequired:false"}) Integer C_MAX,
-            @KLServiceParameter(code = "parentIdentifier", name = "父块标识符", dataType = "STRING", extraInfos = {"isRequired:false"}) String PARENT_IDENTIFIER,
-            @KLServiceParameter(code = "childIdentifier", name = "子块标识符", dataType = "STRING", extraInfos = {"isRequired:false"}) String CHILD_IDENTIFIER,
-            @KLServiceParameter(code = "pOverlapSize", name = "父子模式分块重叠大小", dataType = "INT", extraInfos = {"isRequired:false"}) Integer P_OVERLAP_SIZE
+            @KLServiceParameter(code = "mode", name = "分段方式", dataType = "STRING", description = "分段方式 (custom:通用; hierarchical:父子分段;)", extraInfos = {"isRequired:true", "defaultValue:custom"})String chunkType,
+            @KLServiceParameter(code = "segmentationMaxTokens", name = "分段最大长度", dataType = "INT", description = "分段最大长度", extraInfos = {"isRequired:true", "defaultValue:500"})Integer segmentationMaxTokens,
+            @KLServiceParameter(code = "segmentationSeparator", name = "分段标识符", dataType = "STRING", description = "分段标识符", extraInfos = {"isRequired:true", "defaultValue:\\n\\n"})String segmentationSeparator,
+            @KLServiceParameter(code = "segmentationChunkOverlap", name = "分段重叠大小", dataType = "INT", description = "分段重叠大小", extraInfos = {"isRequired:true", "defaultValue:50"})Integer segmentationChunkOverlap,
+            @KLServiceParameter(code = "parentMode", name = "父块模式", dataType = "STRING", description = "父块作用上下文 (paragraph:段落; full-doc:全文;)",  extraInfos = {"isRequired:true", "defaultValue:paragraph"})String parentMode,
+            @KLServiceParameter(code = "subchunkSegmentationSeparator", name = "子块分段标识符", dataType = "STRING", description = "子块分段标识符", extraInfos = {"isRequired:true", "defaultValue:\\n"})String subchunkSegmentationSeparator,
+            @KLServiceParameter(code = "subchunkSegmentationMaxTokens", name = "子块分段最大长度", dataType = "INT", description = "子块分段最大长度", extraInfos = {"isRequired:true", "defaultValue:200"})Integer subchunkSegmentationMaxTokens
     ) throws Exception {
+        long startTime = System.currentTimeMillis();
         TextChuncks textChuncks = new TextChuncks();
-        String enCode = setValuesToKnowledgeFullTextItemAndEvent(text, null, chunkType, MAX_CHUNK_SIZE, GENERAL_IDENTIFIER, OVERLAP_SIZE, ParentMode, P_MAX, C_MAX, PARENT_IDENTIFIER, CHILD_IDENTIFIER, P_OVERLAP_SIZE);
-        JSONObject jj = new JSONObject();
-        jj.put("cc","cc");
-//        setValuesToKnowledgeBaseProperty("PROP_KnowledgeBaseDocList", chunkType, text.length(),jj, " path" , enCode,DateTime.now(), DateTime.now());
-        DataSet dataSet = textChuncks.chooseMode(text, chunkType, ParentMode, MAX_CHUNK_SIZE, GENERAL_IDENTIFIER,
-                OVERLAP_SIZE, C_MAX, P_MAX, PARENT_IDENTIFIER, CHILD_IDENTIFIER, P_OVERLAP_SIZE);//generalChunk
+        String textMd5 = SecureUtil.md5(text);
+        String enCode = setValuesToKnowledgeFullTextItemAndEvent(text, "qq", chunkType, segmentationMaxTokens, segmentationSeparator, segmentationChunkOverlap, parentMode, subchunkSegmentationSeparator, subchunkSegmentationMaxTokens, textMd5);
+        long endTime = System.currentTimeMillis();
+        JSONObject chunkSet = new JSONObject();
+        chunkSet.put("mode","通用");
+        setValuesToKnowledgeBaseProperty("PROP_KnowledgeBaseDocList", chunkType, text.length(),chunkSet, "filePahaa", enCode, startTime, endTime);
+//        setValuesToKnowledgeBaseProperty("PROP_KnowledgeBaseDocList", chunkType, text.length(),jj, " path" , enCode,startTime, endTime);
+        DataSet dataSet = textChuncks.chooseMode(text, chunkType, segmentationMaxTokens, segmentationSeparator, segmentationChunkOverlap, parentMode, subchunkSegmentationSeparator, subchunkSegmentationMaxTokens);//generalChunk
         saveChunk(dataSet, manticoreTableName, enCode);
         return dataSet;
     }
 
+    @KLServiceDefinition(code = "preview", name = "知识分块条目展示", description = "知识分块条目展示", category = CategoryType.KNOWLEDGEBASE)
+    @KLServiceResult(code = "result", name = "文档内容分块", description = "文档内容分块", dataType = "JSON")
+    public JSONObject preview(
+            @KLServiceParameter(code = "text", name = "待分块文档", description = "待分块文档", dataType = "STRING", extraInfos = {"isRequired:false"}) String text,
+            @KLServiceParameter(code = "mode", name = "分段方式", dataType = "STRING", description = "分段方式 (custom:通用; hierarchical:父子分段;)", extraInfos = {"isRequired:true", "defaultValue:custom"})String chunkType,
+            @KLServiceParameter(code = "segmentationMaxTokens", name = "分段最大长度", dataType = "INT", description = "分段最大长度", extraInfos = {"isRequired:true", "defaultValue:500"})Integer segmentationMaxTokens,
+            @KLServiceParameter(code = "segmentationSeparator", name = "分段标识符", dataType = "STRING", description = "分段标识符", extraInfos = {"isRequired:true", "defaultValue:\\n\\n"})String segmentationSeparator,
+            @KLServiceParameter(code = "segmentationChunkOverlap", name = "分段重叠大小", dataType = "INT", description = "分段重叠大小", extraInfos = {"isRequired:true", "defaultValue:50"})Integer segmentationChunkOverlap,
+            @KLServiceParameter(code = "parentMode", name = "父块模式", dataType = "STRING", description = "父块作用上下文 (paragraph:段落; full-doc:全文;)",  extraInfos = {"isRequired:true", "defaultValue:paragraph"})String parentMode,
+            @KLServiceParameter(code = "subchunkSegmentationSeparator", name = "子块分段标识符", dataType = "STRING", description = "子块分段标识符", extraInfos = {"isRequired:true", "defaultValue:\\n"})String subchunkSegmentationSeparator,
+            @KLServiceParameter(code = "subchunkSegmentationMaxTokens", name = "子块分段最大长度", dataType = "INT", description = "子块分段最大长度", extraInfos = {"isRequired:true", "defaultValue:200"})Integer subchunkSegmentationMaxTokens
+
+    ) throws Exception {
+        JSONObject result = new JSONObject();
+        TextChuncks textChuncks = new TextChuncks();
+        DataSet dataSet = textChuncks.chooseMode(text, chunkType, segmentationMaxTokens, segmentationSeparator, segmentationChunkOverlap, parentMode, subchunkSegmentationSeparator, subchunkSegmentationMaxTokens);//generalChunk
+        List<JSONObject> previewListJson = new ArrayList<>();
+        for (KVCollection ochunk : dataSet.getData()) {
+            JSONObject chunk = (JSONObject) ochunk.getValue("json");
+            JSONObject onePreview = new JSONObject();
+            onePreview.put("content",chunk.getString("text"));
+            List<String> child_chunks=new ArrayList<>();
+            if (chunk.has("childChunks")) {
+                JSONArray child_items = chunk.getJSONArray("childChunks");
+                for (int i = 0; i <= child_items.length() - 1; i++) {
+                    JSONObject chunk_item = child_items.getJSONObject(i);
+                    child_chunks.add(chunk_item.getString("text"));
+                }
+            }
+            onePreview.put("child_chunks",child_chunks);
+            previewListJson.add(onePreview);
+        }
+        result.put("total_segments",previewListJson.size());
+        result.put("preview",previewListJson);
+//        result.put("qa_preview",null);
+        return result;
+    }
     //4.向量索引//按照分块结果，依照索引配置，将索引文本块转换成向量【可重写】  直接调用向量化模型
     @KLServiceDefinition(code = "embeddingModel", name = "文档内容分块", description = "接收指定文档库、指定路径文件，返回提取文档内容", category = CategoryType.KNOWLEDGEBASE)
     @KLServiceResult(code = "result", name = "文档内容分块", description = "文档内容分块", dataType = "DATASET")
@@ -596,6 +640,7 @@ public class KnowledgeBase extends OrganizationModel {
         columnValue.setIsVector(isVector);
         return columnValue;
     }
+
 
     //5.索引存储//按照检索配置，将向量索引、全文检索保存至manticore search，并建立与条目关系
     //保存块信息到 manticore、知识分块条目属性、知识分段条目属性
@@ -754,19 +799,40 @@ public class KnowledgeBase extends OrganizationModel {
             embeddingSearchService = SpringContextUtil.getBean(EmbeddingSearchService.class);
             Object obj = embeddingSearchService.search(2,query,"vector","chunkvector");
 
+
+//            Map<String, Object> map = new HashMap<>();
+//            map.put("chunkText", query);
+//            Object obj = embeddingSearchService.preciseSearch(map, "chunkText", 0, 10);
+
 //            List<String> chunks = new ArrayList<>();
 //            List<JSONObject> chunkJsons = new ArrayList<>();
             JSONObject object = new JSONObject( obj);
             if(object.has("hits")){
                 object = object.getJSONObject("hits");
                 JSONArray hits = object.getJSONArray("hits");
-//                for (int i = 0; i < hits.length(); i++) {
-//                    JSONObject hit = hits.getJSONObject(i);
-//                    JSONObject source = hit.getJSONObject("source");
+                /*
+                JSONArray result_hits = new JSONArray();
+                for (int i = 0; i < hits.length(); i++) {
+                    JSONObject hit = hits.getJSONObject(i);
+                    JSONObject result = new JSONObject();
+                    JSONObject source = hit.getJSONObject("source");
+                    result.put("chunktext", source.getString("chunktext"));
+                    result.put("startoffset", source.getInt("startoffset"));
+                    result.put("endoffset", source.getInt("endoffset"));
+                    result.put("code", source.getString("code"));
+                    result.put("fulltextentitycode", source.getString("fulltextentitycode"));
+                    result.put("knnDist", source.getBigDecimal("knnDist"));
+                    if(source.getInt("isParent")==0){
+                        String sectionItemSectionentitycode = source.getString("sectionentitycode");
+                        DigitalTwinEntity sectionItemSectionentity = entityMapper.queryEntityByCode(sectionItemSectionentitycode);
+//                        sectionItemSectionentity.
+                    }
 //                    chunkJsons.add(source);
+//                    result.put("")
 //                    chunks.add(source.getString("chunktext"));
-//                }
-
+//                    result_hits.put(i,result);
+                }
+*/
                 DataSet rankResult= reRankerModel(query,"bge-reranker-base",hits.length(),hits);
                 System.out.println("aaa");
                 return rankResult;
@@ -824,111 +890,6 @@ public class KnowledgeBase extends OrganizationModel {
         fireKnowledgeBaseEvent(entityCodes, Constant.KNOWLEDGEBASE_ITEM_UPDATE_EVENT, null,false,0,0,null);
     }
 
-    // 获取文档列表
-//    @KLServiceDefinition(code = "getDocList", name = "获取文档列表", description = "根据表名获取文档列表")
-//    @KLServiceResult(code = "result", name = "执行结果", description = "文档列表", dataType = "STRING_ARRAY")
-//    public List<String> getDocList(
-//            @KLServiceParameter(code = "tableName", name = "表名", description = "表名", dataType = "STRING", extraInfos = {"isRequired:false"}) String tableName,
-//            @KLServiceParameter(code = "pageName", name = "页码", description = "上传文件所放置的目录", dataType = "INT", extraInfos = {"isRequired:false"}) Integer pageName,
-//            @KLServiceParameter(code = "pageSize", name = "大小", description = "一页文档数量", dataType = "INT", extraInfos = {"isRequired:false"}) Integer pageSize) throws Exception {
-//        DigitalTwin knowledgeBase = DigitalTwinManager.getInstance().getEntity("KnowledgeBase");
-//        Map<String, PropertyDefinition> defintions = knowledgeBase.getPropertyDefinitions();
-//        JSONArray docList = knowledgeBase.dataQueryList(pageName, pageSize, null, tableName);
-//        List<String> result = new ArrayList<>();
-//        JSONArray funParamJsonArray = null;
-//        if (null != docList && !docList.isEmpty()) {
-//            funParamJsonArray = docList.getJSONObject(0).getJSONArray("result");
-//        }
-//        return result;
-//    }
-
-    /*
-    public JSONObject addString(String k,String v){
-        JSONObject jj = new JSONObject();
-        jj.put("idKey",k);
-        jj.put("idValue",v);
-        return jj;
-    }
-    public JSONObject addInt(String k,Integer v){
-        JSONObject jj = new JSONObject();
-        jj.put("idKey",k);
-        jj.put("idValue",v);
-        return jj;
-    }
-    public JSONObject addDateTime(String k,DateTime v){
-        JSONObject jj = new JSONObject();
-        jj.put("idKey",k);
-        jj.put("idValue",v);
-        return jj;
-    }
-    public JSONObject addJSON(String k,JSONObject v){
-        JSONObject jj = new JSONObject();
-        jj.put("idKey",k);
-        jj.put("idValue",v);
-        return jj;
-    }
-
-
-    //保存文档信息到文档列表
-    @KLServiceDefinition(code = "saveDocProperty", name = "文件列表", description = "文件列表")
-    @KLServiceResult(code = "result", name = "执行结果", description = "列表", dataType = "NOTHING")
-    public void saveDocProperty(
-//            @KLServiceParameter(code = "attrCharNumber", name = "数据量", description = "本体属性code", dataType = "INT", extraInfos = {"isRequired:true"}) Integer attrCharNumber,
-//            @KLServiceParameter(code = "attrKnowledgeEntityCode", name = "知识库实体编码", description = "知识库实体编码", dataType = "STRING", extraInfos = {"isRequired:false"}) String attrKnowledgeEntityCode,
-//            @KLServiceParameter(code = "attrState", name = "状态", description = "状态", dataType = "INT", extraInfos = {"isRequired:false"}) Integer attrState,
-//            @KLServiceParameter(code = "attrFilename", name = "文件名", description = "文件名", dataType = "STRING", extraInfos = {"isRequired:false"}) String attrFilename,
-//            @KLServiceParameter(code = "attrSplitModel", name = "分段模式", description = "分段模式", dataType = "INT", extraInfos = {"isRequired:false"}) Integer attrSplitModel,
-//            @KLServiceParameter(code = "attrUploadTime", name = "上传时间", description = "上传时间", dataType = "String", extraInfos = {"isRequired:false"}) String attrUploadTime
-            @KLServiceParameter(code = "name", name = "名称", description = "文档名称", dataType = "STRING", extraInfos = {"isReadOnly:true"})String name,
-            @KLServiceParameter(code = "size", name = "数据量", description = "数据量", dataType = "STRING", extraInfos = {"isReadOnly:true"}) String size,
-            @KLServiceParameter(code = "mode", name = "分段模式", description = "分段模式", dataType = "STRING", extraInfos = {"isReadOnly:true"})String mode,
-            @KLServiceParameter(code = "config", name = "配置", description = "配置", dataType = "JSON", extraInfos = {"isReadOnly:true"}) JSONObject config,
-            @KLServiceParameter(code = "status", name = "处理状态", description = "处理状态", dataType = "STRING", extraInfos = {"isReadOnly:true"})String status,
-            @KLServiceParameter(code = "path", name = "路径", description = "路径", dataType = "STRING", extraInfos = {"isReadOnly:true"})String path,
-            @KLServiceParameter(code = "twinCode", name = "条目本体编码", description = "条目本体编码", dataType = "STRING", extraInfos = {"isReadOnly:true"})String twinCode,
-            @KLServiceParameter(code = "entityCode", name = "条目实体编码", description = "条目实体编码", dataType = "STRING", extraInfos = {"isReadOnly:true"})String entityCode,
-            @KLServiceParameter(code = "createTime", name = "创建时间", description = "创建时间", dataType = "DateTime", extraInfos = {"isReadOnly:true"}) DateTime createTime,
-            @KLServiceParameter(code = "updateTime", name = "更新时间", description = "更新时间", dataType = "DateTime", extraInfos = {"isReadOnly:true"})DateTime updateTime
-            ) throws Exception {
-        DigitalTwin knowledgeBase = DigitalTwinManager.getInstance().getEntity("KnowledgeBase");
-        Map<String, PropertyDefinition> defintions = knowledgeBase.getPropertyDefinitions();
-        PropertyDefinition p= defintions.get("PROP_KnowledgeBaseDocList");
-        String tableName="PROP_KnowledgeBaseDocList";
-        List<JSONObject> dataJson =new ArrayList<>();
-        dataJson.add(addString("name",name));
-        dataJson.add(addString("mode",mode));
-        dataJson.add(addString("size",size));
-        dataJson.add(addJSON("config", config));
-        dataJson.add(addString("twinCode", twinCode));
-        dataJson.add(addString("path", path));
-        dataJson.add(addString("entityCode", entityCode));
-        dataJson.add(addDateTime("updateTime", updateTime));
-        dataJson.add(addDateTime("createTime", createTime));
-//        dataJson.add(addInt("attrCharNumber",attrCharNumber));
-//        dataJson.add(addString("attrKnowledgeEntityCode",attrKnowledgeEntityCode));
-//        dataJson.add(addInt("attrState",attrState));
-//        dataJson.add(addString("attrFilename", attrFilename));
-//        dataJson.add(addInt("attrSplitModel", attrSplitModel));
-//        dataJson.add(addString("attrUploadTime", attrUploadTime));
-        //
-        knowledgeBase.addDataTable(tableName,dataJson);
-        System.out.println("////");
-    }
-
-     */
-
-
-//    @KLServiceDefinition(code = "deleteDoc", name = "删除文档", description = "从文档列表中删除指定文档")
-//    @KLServiceResult(code = "result", name = "执行结果", description = "从文档列表中删除指定文档", dataType = "NOTHING")
-//    public void deleteDoc(
-//            @KLServiceParameter(code = "docName", name = "文档名称", description = "要删除的文档名称", dataType = "STRING", extraInfos = {"isRequired:false"}) String docName){
-//        DigitalTwin knowledgeBase = DigitalTwinManager.getInstance().getEntity("KnowledgeBase");
-//        Map<String, PropertyDefinition> defintions = knowledgeBase.getPropertyDefinitions();
-//        String propCodes = String.valueOf(defintions.get(docName));
-//        knowledgeBase.deleteDataTable(propCodes);
-//
-//    }
-
     ///////////////
     //下面的服务直接从文档库copy
     //获取文档列表//含可选参数【是否递归】，//获取文档库中文档列表 、、直接从文档库本体copy整个listObjectNames服务
@@ -942,7 +903,7 @@ public class KnowledgeBase extends OrganizationModel {
     @KLServiceDefinition(code = "upload", name = "上传文档到文档库", description = "上传文档到文档库", category = CategoryType.KNOWLEDGEBASE)
     @KLServiceResult(code = "result", name = "上传文档到文档库", description = "上传文档到文档库", dataType = "NOTHING")
     public void upload(
-            @KLServiceParameter(code = "file", name = "", description = "是否递归", dataType = "file") byte[] file
+            @KLServiceParameter(code = "file", name = "", description = "是否递归", dataType = "FILE") byte[] file
     ) throws Exception {
         //TODO  z直接从文档库本体copy整个上传文档库服务
 
@@ -1033,5 +994,6 @@ public class KnowledgeBase extends OrganizationModel {
             private String rerankingModel;
         }
     }
+
 }
 

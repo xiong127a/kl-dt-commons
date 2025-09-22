@@ -174,7 +174,7 @@ public class TextReRank extends ArithmeticModel{
         fields.add(new FieldDefinition("isparent",DataType.INT.name()));
         fields.add(new FieldDefinition("fulltextentitycode",DataType.STRING.name()));
         fields.add(new FieldDefinition("sectionentitycode",DataType.STRING.name()));
-        fields.add(new FieldDefinition("knnDist",DataType.FLOAT.name()));
+//        fields.add(new FieldDefinition("knnDist",DataType.FLOAT.name()));
 //        fields.add(new FieldDefinition("doc",DataType.STRING.name()));
 //        fields.add(new FieldDefinition("score",DataType.FLOAT.name()));
         DataSchemaDefinition D = new DataSchemaDefinition(fields);
@@ -204,7 +204,7 @@ public class TextReRank extends ArithmeticModel{
 
             float score = inference(query, source.getString("chunktext"));
             source.put("score",score);
-            source.put("knnDist",hit.getBigDecimal("knnDist"));
+//            source.put("knnDist",hit.getBigDecimal("knnDist"));
             dataSet.addRow(source);
         }
         // 按分数降序排序
