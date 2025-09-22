@@ -17,5 +17,5 @@ import com.zb.kl.kldtmetadata.types.AspectType;
         @KLPropertyDefinition(code = "fullTextCode", name = "知识全文编码", description = "知识全文编码", dataType = "STRING", extraInfos = {"isBuiltIn:true"}),
 })
 @KLAspectModel(code = "KnowledgeSectionItemAspectModel", name = "知识全文条目", description = "知识", category = AspectType.DATA_TABLE)
-public class KnowledgeSectionItemAspectModel extends AspectModel {
+public class KnowledgeSectionItemAspectModel extends DataTableModel {
 }
