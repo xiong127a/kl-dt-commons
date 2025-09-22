@@ -27,10 +27,12 @@ public abstract class AbstractTaskManager implements TaskManager {
     protected final ConcurrentMap<String, LinkedBlockingQueue<StreamingEventKind>> sseEventQueueMap = new ConcurrentHashMap<>();
     protected boolean isClosing;
     protected AgentInvoker agentInvoker;
+    protected A2AChatRecordAble a2AChatRecordAble;
 
-    public AbstractTaskManager(TaskStore taskStore, AgentInvoker agentInvoker) {
+    public AbstractTaskManager(TaskStore taskStore, AgentInvoker agentInvoker, A2AChatRecordAble a2AChatRecordAble) {
         this.taskStore = taskStore;
         this.agentInvoker = agentInvoker;
+        this.a2AChatRecordAble = a2AChatRecordAble;
     }
 
     protected LinkedBlockingQueue<StreamingEventKind> initEventQueue(String taskId, boolean resubscribe) {
