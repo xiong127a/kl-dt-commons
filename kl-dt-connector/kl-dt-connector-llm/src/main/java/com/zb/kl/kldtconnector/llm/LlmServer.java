@@ -93,7 +93,7 @@ public class LlmServer {
                     .build();
         } catch (Exception e) {
             log.error("createLlmRequest error,e={}", e);
-            return null;
+            throw new RuntimeException(e);
         }
     }
 
@@ -181,7 +181,8 @@ public class LlmServer {
             }
         } catch (Exception e) {
             log.error("okHttpClient请求大模型异常,", e);
-            return "请求处理异常";
+//            return "请求处理异常";
+            throw new RuntimeException(e);
         }
     }
 
@@ -216,7 +217,7 @@ public class LlmServer {
             }
         } catch (Exception e) {
             log.error("okHttpClient请求大模型异常,", e);
-            return null;
+            throw new RuntimeException(e);
         }
     }
 

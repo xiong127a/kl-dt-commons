@@ -20,7 +20,6 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
-import java.util.UUID;
 
 import static com.zb.kl.kldtskeleton.service.ICallToolAbleAgent.log;
 
@@ -84,7 +83,8 @@ public class AIAgentInvoker implements AgentInvoker {
             KVCollection kvCollection = new KVCollection();
             kvCollection.put("task", new BasicString(objectMapper.writeValueAsString(request)));
             kvCollection.put("userId", new BasicString(userId));
-            kvCollection.put("sessionId", new BasicString(request.getParams().message().getContextId()));
+            String contextId = request.getParams().message().getContextId();
+            kvCollection.put("sessionId", new BasicString(contextId));
 
             String executeTask = "executeTask";
             ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
@@ -106,7 +106,7 @@ public class AIAgentInvoker implements AgentInvoker {
                         Message message = new Message.Builder()
                                 .role(Message.Role.AGENT)
                                 .parts(List.of(new TextPart(text)))
-                                .contextId(UUID.randomUUID().toString())
+                                .contextId(contextId)
                                 .build();
                         return StreamData.builder()
                                 .state(TaskState.WORKING)
@@ -120,7 +120,7 @@ public class AIAgentInvoker implements AgentInvoker {
                             .message(new Message.Builder()
                                     .role(Message.Role.AGENT)
                                     .parts(List.of(new TextPart("")))
-                                    .contextId(UUID.randomUUID().toString())
+                                    .contextId(contextId)
                                     .build())
                             .endStream(true)
                             .build());
