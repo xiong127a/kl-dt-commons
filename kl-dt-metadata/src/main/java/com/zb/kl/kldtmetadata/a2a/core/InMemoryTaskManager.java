@@ -1,5 +1,6 @@
 package com.zb.kl.kldtmetadata.a2a.core;
 
+import com.alibaba.fastjson.JSON;
 import io.a2a.server.tasks.TaskStore;
 import io.a2a.spec.*;
 import lombok.extern.slf4j.Slf4j;
@@ -7,8 +8,10 @@ import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  *
@@ -17,8 +20,8 @@ import java.util.UUID;
  */
 @Slf4j
 public class InMemoryTaskManager extends AbstractTaskManager {
-    public InMemoryTaskManager(TaskStore taskStore, AgentInvoker agentInvoker) {
-        super(taskStore, agentInvoker);
+    public InMemoryTaskManager(TaskStore taskStore, AgentInvoker agentInvoker, A2AChatRecordAble a2AChatRecordAble) {
+        super(taskStore, agentInvoker, a2AChatRecordAble);
     }
 
     @Override
@@ -35,6 +38,9 @@ public class InMemoryTaskManager extends AbstractTaskManager {
         // 3. save
         this.saveTask(params);
         this.updateStore(taskId, new TaskStatus(TaskState.WORKING), null);
+
+        // 保存历史会话（补充参数）
+        saveHistorySession("", params.message().getContextId(), abilityCode, entityCode, userId, extractUserQuery(params),1);
 
         // 4. agent invoke
         return agentInvoker.invoke(request, abilityCode, entityCode, userId)
@@ -61,7 +67,8 @@ public class InMemoryTaskManager extends AbstractTaskManager {
         return Mono.fromCallable(() -> {
             log.debug("onSendTaskSubscribe request: {}", request);
             MessageSendParams ps = request.getParams();
-            String taskId = request.getParams().message().getTaskId();
+            String taskId = ps.message().getTaskId();
+            String contextId = ps.message().getContextId();
 
             try {
                 // 1. check
@@ -72,6 +79,9 @@ public class InMemoryTaskManager extends AbstractTaskManager {
 
                 // 3. save
                 this.saveTask(ps);
+
+                // 保存历史会话（请求）
+                saveHistorySession("", contextId, abilityCode, entityCode, userId, extractUserQuery(ps), 1);
 
                 this.updateStore(taskId, new TaskStatus(TaskState.WORKING), null);
 
@@ -91,6 +101,9 @@ public class InMemoryTaskManager extends AbstractTaskManager {
                                 }
 
                                 this.enqueueEvent(taskId, streamingEventKind);
+
+                                saveHistorySession(JSON.toJSONString(data), contextId, abilityCode, entityCode, userId, "", 1);
+
                                 return;
                             }
 
@@ -109,6 +122,7 @@ public class InMemoryTaskManager extends AbstractTaskManager {
                                         .artifact(artifact)
                                         .build();
                                 this.enqueueEvent(taskId, taskArtifactUpdateEvent);
+                                saveHistorySession(JSON.toJSONString(taskArtifactUpdateEvent), contextId, abilityCode, entityCode, userId, "", 1);
                             }
 
                             // 6. status event
@@ -119,6 +133,7 @@ public class InMemoryTaskManager extends AbstractTaskManager {
                                     .contextId(message == null ? UUID.randomUUID().toString() : message.getContextId())
                                     .build();
                             this.enqueueEvent(taskId, taskStatusUpdateEvent);
+                            saveHistorySession(JSON.toJSONString(taskStatusUpdateEvent), contextId, abilityCode, entityCode, userId, "", 1);
                         });
             } catch (Exception e) {
                 log.error("Error in SSE stream, requestId: {}, error: {}", request.getId(), e.getMessage(), e);
@@ -127,5 +142,17 @@ public class InMemoryTaskManager extends AbstractTaskManager {
             }
             return null;
         });
+    }
+
+    private void saveHistorySession(String data, String contextId, String abilityCode, String entityCode, String userId, String question, int supplementFlag) {
+        a2AChatRecordAble.save(contextId, data, abilityCode, entityCode, userId, question,supplementFlag);
+    }
+
+    String extractUserQuery(MessageSendParams ps) {
+        List<Part<?>> parts = ps.message().getParts();
+        return parts.stream()
+                .filter(p -> p instanceof TextPart)
+                .map(p -> ((TextPart) p).getText())
+                .collect(Collectors.joining("\n"));
     }
 }
