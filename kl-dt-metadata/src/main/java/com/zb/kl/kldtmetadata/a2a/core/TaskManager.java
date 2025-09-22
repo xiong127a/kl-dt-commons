@@ -11,7 +11,7 @@ public interface TaskManager {
     Mono<GetTaskResponse> onGetTask(GetTaskRequest request);
     Mono<SendMessageResponse> onSendTask(SendMessageRequest request, String abilityCode, String entityCode, String userId);
 
-    Mono<CancelTaskResponse> onCancelTask(CancelTaskRequest request);
+    Mono<CancelTaskResponse> onCancelTask(CancelTaskRequest request,String abilityCode, String entityCode, String userId);
 
     Mono<? extends JSONRPCResponse<?>> onSendTaskSubscribe(SendStreamingMessageRequest request, String abilityCode, String entityCode, String userId);
 

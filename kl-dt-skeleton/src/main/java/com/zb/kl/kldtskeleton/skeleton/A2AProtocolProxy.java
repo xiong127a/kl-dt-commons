@@ -1,5 +1,6 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
 import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
@@ -21,14 +22,15 @@ import okhttp3.*;
 import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.slf4j.MDC;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
 
-import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -138,7 +140,7 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
     @KLServiceDefinition(code = "executeTaskBlock", name = "阻塞回复用户提问", description = "阻塞回复用户提问", category = CategoryType.AGENT)
     @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "MONO")
     public Mono<String> executeTaskBlock(
-            @KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
+            @KLServiceParameter(code = "task", name = "页面A2A请求JSON字符串", description = "页面A2A请求JSON字符串", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
             @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
             @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId,
             @KLServiceParameter(code = "withPlan", name = "是否使用规划功能", description = "是否使用规划功能：是-true，否-false", dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) Boolean withPlan,
@@ -150,44 +152,58 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
             String agentCardStr = agentCard();
             if (null == agentCardStr) {
                 log.error("获取A2A实例信息AgentCard出错");
-                return Mono.just("获取A2A实例信息AgentCard出错");
+                throw new RuntimeException("获取A2A实例信息AgentCard出错");
             }
 
-            SendMessageRequest sendMessageRequest = new SendMessageRequest.Builder()
-                    .params(new MessageSendParams.Builder()
-                            .message(new Message.Builder()
-                                    .taskId(String.valueOf(idWorker.nextId()))
-                                    .parts(List.of(new TextPart(task)))
+            SendMessageRequest sendMessageRequest = objectMapper.readValue(task, new TypeReference<>() {
+            });
+
+            MessageSendParams params = sendMessageRequest.getParams();
+            Message message = params.message();
+            SendMessageRequest changedMessageRequest = new SendMessageRequest.Builder()
+                    .id(sendMessageRequest.getId())
+                    .method(sendMessageRequest.getMethod())
+                    .jsonrpc(sendMessageRequest.getJsonrpc())
+                    .params(new MessageSendParams.Builder().configuration(params.configuration())
+                            .metadata(params.metadata())
+                            .message(new Message.Builder(message)
                                     .role(Message.Role.USER)
-                                    .build()).build()).build();
+                                    .messageId(UUID.randomUUID().toString())
+                                    .taskId("SUPPLEMENT_" + message.getTaskId())
+                                    .contextId("SUPPLEMENT_" + message.getContextId()).build()).build()).build();
             Request request = new Request.Builder()
                     .url(objectMapper.readValue(agentCardStr, AgentCard.class).url())
-                    .post(RequestBody.create(DigitalTwin.objectMapper.writeValueAsString(sendMessageRequest), MediaType.get("application/json")))
+                    .post(RequestBody.create(objectMapper.writeValueAsString(changedMessageRequest), MediaType.get("application/json")))
                     .build();
 
+            Object error = "";
             try (Response response = okHttpClient.newCall(request).execute()) {
                 if (!response.isSuccessful()) {
                     log.error("请求出错{}", response);
-                    return Mono.empty();
+                    throw new RuntimeException("请求出错");
                 }
 
                 if (null == response.body()) {
                     log.error("请求A2A实例未返回结果");
-                    return Mono.empty();
+                    throw new RuntimeException("请求A2A实例未返回结果");
                 }
 
-                SendMessageResponse sendMessageResponse = DigitalTwin.objectMapper.readValue(response.body().string(), new TypeReference<>() {
+                Map<String, Object> resultMap = objectMapper.readValue(response.body().string(), new TypeReference<>() {
                 });
+                error = resultMap.get("error");
+                if (null != error) {
+                    log.error("填充信息报错[detailsMsg={}]", error);
+                    return Mono.just(objectMapper.writeValueAsString(error));
+                }
 
-                EventKind result = sendMessageResponse.getResult();
-                return Mono.just(DigitalTwin.objectMapper.writeValueAsString(result));
-            } catch (Exception e) {
-                log.error("请求A2A实例出错", e);
                 return Mono.empty();
+            } catch (Exception e) {
+                log.error("填充信息报错", e);
+                return Mono.just(objectMapper.writeValueAsString(error));
             }
         } catch (Exception e) {
             log.error("请求出错", e);
-            return Mono.empty();
+            return Mono.just("填充信息报错，具体请查看后台日志");
         } finally {
             removeSessionThreadMap(sessionId);
         }
@@ -208,8 +224,8 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
             @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
             @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId,
             @KLServiceParameter(code = "withPlan", name = "是否使用规划功能", description = "是否使用规划功能：是-true，否-false", dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) Boolean withPlan,
-            @KLServiceParameter(code = "historicalQuantity", name = "请求大模型时，携带的会话历史记录数量", description = "请求大模型时，携带的会话历史记录数量（每次prompt提问属于一次历史记录）", dataType = "INT", extraInfos = {"isRequired:false"}) Integer historicalQuantity
-    ) {
+            @KLServiceParameter(code = "historicalQuantity", name = "请求大模型时，携带的会话历史记录数量", description = "请求大模型时，携带的会话历史记录数量（每次prompt提问属于一次历史记录）",
+                    dataType = "INT", extraInfos = {"isRequired:false"}) Integer historicalQuantity) {
         log.info("执行任务:task={} userId={} sessionId={} withPlan={}", task, userId, sessionId, withPlan);
 
         // 创建一个 Sink，用于发布实时数据流
@@ -224,14 +240,6 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                 return eventSink.asFlux();
             }
 
-            SendStreamingMessageRequest request = new SendStreamingMessageRequest.Builder()
-                    .params(new MessageSendParams.Builder()
-                            .message(new Message.Builder()
-//                                    .taskId(taskId)
-                                    .parts(List.of(new TextPart(task)))
-                                    .role(Message.Role.USER)
-                                    .build()).build()).build();
-
             LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo();
             executorService.execute(() -> {
                 try {
@@ -243,58 +251,51 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                     WebClient.create()
                             .post()
                             .uri(a2aUrl)
-                            .header("Accept", "text/event-stream")
-                            .bodyValue(request)
+                            .headers(headers -> {
+                                headers.set("X-Trace-Id", MDC.get("traceId"));
+                                headers.set("Accept", "text/event-stream");
+                                Map<String, String> extension = Map.of("entityCode", localStoreInfo.getEntityCode(),
+                                        "userId", userId,
+                                        "twinCode", localStoreInfo.getTwinCode());
+                                try {
+                                    headers.set("ExtraInfo", objectMapper.writeValueAsString(extension));
+                                } catch (JsonProcessingException e) {
+                                    throw new RuntimeException(e);
+                                }
+                            })
+                            .bodyValue(task)
                             .retrieve()
                             .onStatus(HttpStatusCode::is4xxClientError, r ->
                                     r.bodyToMono(String.class).map(body ->
                                             new RuntimeException("Client error: " + body))
                             )
                             .bodyToFlux(String.class)
-                            .map(s -> {
-                                /*try {
+                            .<String>handle((s, sink) -> {
+                                log.info("外部A2A [{}]返回结果：{}", ThreadLocalUtil.getEntityCode(), s);
+
+                                try {
                                     SendStreamingMessageResponse sendStreamingMessageResponse = DigitalTwin.objectMapper.readValue(s, new TypeReference<>() {
                                     });
-
                                     StreamingEventKind streamingEventKind = sendStreamingMessageResponse.getResult();
-
                                     if (streamingEventKind instanceof TaskStatusUpdateEvent taskStatusUpdateEvent) {
-                                        if (taskStatusUpdateEvent.isFinal()) {
-                                            eventSink.tryEmitComplete();
-                                        }
                                         taskStatusUpdateEvent.getStatus().message().getParts().forEach(part -> {
-                                            if (part instanceof TextPart textPart) {
-                                                eventSink.tryEmitNext(textPart.getText());
-                                            } else if (part instanceof FilePart filePart) {
-                                                try {
-                                                    eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(filePart.getFile()));
-                                                } catch (JsonProcessingException e) {
-                                                    throw new RuntimeException(e);
-                                                }
-                                            } else if (part instanceof DataPart dataPart) {
-                                                try {
-                                                    eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(dataPart.getData()));
-                                                } catch (JsonProcessingException e) {
-                                                    throw new RuntimeException(e);
+                                            if (part instanceof DataPart dataPart) {
+                                                Map<String, Object> data = dataPart.getData();
+                                                if (null != data) {
+                                                    Map<String, String> extension = Map.of("entityCode", localStoreInfo.getEntityCode(),
+                                                            "twinCode", localStoreInfo.getTwinCode());
+                                                    data.put("ExtraInfo", extension);
                                                 }
                                             }
                                         });
-                                    } else if (streamingEventKind instanceof TaskArtifactUpdateEvent taskArtifactUpdateEvent) {
-                                        Artifact artifact = taskArtifactUpdateEvent.getArtifact();
-                                        eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(artifact));
-                                        if (taskArtifactUpdateEvent.isLastChunk()) {
-                                            eventSink.tryEmitComplete();
-                                        }
-                                    } else if (streamingEventKind instanceof Task taskResult) {
-
-                                        eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(taskResult));
                                     }
+
+                                    eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(sendStreamingMessageResponse));
                                 } catch (JsonProcessingException e) {
-                                    log.error("json解析异常", e);
-                                    eventSink.tryEmitComplete();
-                                }*/
-                                eventSink.tryEmitNext(s);
-                                return s;
+                                    sink.error(new RuntimeException(e));
+                                    return;
+                                }
+                                sink.next(s);
                             })
                             .doOnComplete(() -> {
                                 log.info("外部A2A任务执行完成");

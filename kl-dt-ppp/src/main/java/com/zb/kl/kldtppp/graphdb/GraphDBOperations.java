@@ -74,7 +74,19 @@ public abstract class GraphDBOperations {
 
     public abstract Response executeNGQL(NGQLQueryDto request);
 
+    /**
+     * 通过起点和终点删除关系数据
+     * @param request
+     * @return
+     */
     public abstract Response deleteTwinEntityRelaData(TwinEntityRelaDataDeleteDto request);
+
+    /**
+     * 删除实体出点和入点双向关系
+     * @param request
+     * @return
+     */
+    public abstract Response deleteTwinEntityRelaDataInAndOut(String entityCode);
 
     public abstract Response getRelaEntitys(TwinEntityRelaDataQueryDto request);
 

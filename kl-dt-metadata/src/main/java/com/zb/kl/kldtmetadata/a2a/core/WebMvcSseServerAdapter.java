@@ -178,7 +178,7 @@ public class WebMvcSseServerAdapter implements ServerAdapter {
             CancelTaskRequest req = om.convertValue(request, new TypeReference<>() {
             });
             Util.validate(validator, req);
-            response = taskManager.onCancelTask(req);
+            response = taskManager.onCancelTask(req, abilityCode, entityCode, userId);
         } else {
             return ServerResponse.badRequest().body(Mono.just(new MethodNotFoundError()));
         }
