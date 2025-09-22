@@ -173,7 +173,7 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                                     .contextId("SUPPLEMENT_" + message.getContextId()).build()).build()).build();
             Request request = new Request.Builder()
                     .url(objectMapper.readValue(agentCardStr, AgentCard.class).url())
-                    .post(RequestBody.create(objectMapper.writeValueAsString(changedMessageRequest), MediaType.get("application/json")))
+                    .post(RequestBody.create(objectMapper.writeValueAsString(changedMessageRequest), MediaType.parse("application/json")))
                     .build();
 
             Object error = "";
@@ -278,24 +278,26 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                                     });
                                     StreamingEventKind streamingEventKind = sendStreamingMessageResponse.getResult();
                                     if (streamingEventKind instanceof TaskStatusUpdateEvent taskStatusUpdateEvent) {
-                                        taskStatusUpdateEvent.getStatus().message().getParts().forEach(part -> {
-                                            if (part instanceof DataPart dataPart) {
-                                                Map<String, Object> data = dataPart.getData();
-                                                if (null != data) {
-                                                    Map<String, String> extension = Map.of("entityCode", localStoreInfo.getEntityCode(),
-                                                            "twinCode", localStoreInfo.getTwinCode());
-                                                    data.put("ExtraInfo", extension);
+
+                                        TaskStatus status = taskStatusUpdateEvent.getStatus();
+                                        if (TaskState.INPUT_REQUIRED == status.state()) {
+                                            status.message().getParts().forEach(part -> {
+                                                if (part instanceof DataPart dataPart) {
+                                                    Map<String, Object> data = dataPart.getData();
+                                                    if (null != data) {
+                                                        Map<String, String> extension = Map.of("entityCode", localStoreInfo.getEntityCode(),
+                                                                "twinCode", localStoreInfo.getTwinCode());
+                                                        data.put("ExtraInfo", extension);
+                                                    }
                                                 }
-                                            }
-                                        });
+                                            });
+                                        }
                                     }
 
                                     eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(sendStreamingMessageResponse));
                                 } catch (JsonProcessingException e) {
-                                    sink.error(new RuntimeException(e));
-                                    return;
+                                    eventSink.tryEmitError(e);
                                 }
-                                sink.next(s);
                             })
                             .doOnComplete(() -> {
                                 log.info("外部A2A任务执行完成");

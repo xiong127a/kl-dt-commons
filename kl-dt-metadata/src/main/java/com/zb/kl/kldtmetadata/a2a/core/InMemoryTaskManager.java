@@ -137,6 +137,7 @@ public class InMemoryTaskManager extends AbstractTaskManager {
                             TaskStatusUpdateEvent taskStatusUpdateEvent = new TaskStatusUpdateEvent.Builder()
                                     .taskId(taskId)
                                     .status(taskStatus)
+                                    // todo 单个智能体的终结标识，不能用
                                     .isFinal(streamData.isEndStream())
                                     .contextId(message == null ? UUID.randomUUID().toString() : message.getContextId())
                                     .build();

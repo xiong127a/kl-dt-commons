@@ -17,7 +17,6 @@ import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.llm.Message;
-import com.zb.kl.kldtskeleton.llm.tool.QASingle;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
@@ -148,12 +147,10 @@ public class CollaborativePlanningAgent extends ToolAgent {
                 return eventSink.asFlux();
             }
 
-            QASingle qaSingle = new QASingle();
             SendStreamingMessageRequest sendStreamingMessageRequest = DigitalTwin.objectMapper.readValue(task, new TypeReference<>() {
             });
 
             String taskDetails = extractUserQuery(sendStreamingMessageRequest.getParams());
-            qaSingle.addMessage(new Message().setRole("user").setContent(taskDetails));
             DigitalTwinEntityConfig configuration = entityConfigMapper.getByEntityCode(ThreadLocalUtil.getEntityCode());
             if (configuration == null || StringUtils.isBlank(configuration.getConfigInfo())) {
                 return interruptExecutionReturn(eventSink, "当前智能体的配置为空，请编辑保存该智能体的配置信息。\\n");
@@ -217,7 +214,6 @@ public class CollaborativePlanningAgent extends ToolAgent {
 
                     planResult.append("在我的工作过程中，你可以随时打断我，告诉我新的信息或者调整计划。\\n");
                     eventSink.tryEmitNext("在我的工作过程中，你可以随时打断我，告诉我新的信息或者调整计划。");
-                    qaSingle.addMessage(new Message().setRole("assistant").setContent(planResult.toString()));
 
                     // 调用子智能体的服务
                     StringBuilder stringBuilder = new StringBuilder();
@@ -233,7 +229,6 @@ public class CollaborativePlanningAgent extends ToolAgent {
                         textParts.add(new TextPart(step));
 //                        textParts.add(new FilePart(new FileWithUri("text/plain", "user_info_1.xlsx", "https://example.com/path/to/file.txt")));
                         eventSink.tryEmitNext(step);
-                        qaSingle.addMessage(new Message().setRole("assistant").setContent(step));
 
                         Object agentEntityCode = resultMap.get("agentEntityCode");
 
@@ -248,6 +243,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
                                     .params(new MessageSendParams.Builder()
                                             .message(messageBuilder
                                                     .parts(Collections.unmodifiableList(textParts))
+                                                    .contextId(sendStreamingMessageRequest.getParams().message().getContextId())
                                                     .build()).build()).build();
 
                             kvCollection.put("task", new BasicString(DigitalTwin.objectMapper.writeValueAsString(request)));
@@ -272,44 +268,21 @@ public class CollaborativePlanningAgent extends ToolAgent {
                                             if (streamingEventKind instanceof TaskStatusUpdateEvent taskStatusUpdateEvent) {
                                                 taskStatusUpdateEvent.getStatus().message().getParts().forEach(part -> {
                                                     if (part instanceof TextPart textPart) {
-                                                        try {
-                                                            Map<String, Object> a2AgentResult = DigitalTwin.objectMapper.readValue(textPart.getText(), new TypeReference<>() {
-                                                            });
-
-                                                            Object contentObj = a2AgentResult.get("content");
-                                                            if (null != contentObj) {
-                                                                textPartsResultBuilder.append(contentObj);
-                                                            }
-                                                        } catch (JsonProcessingException e) {
-                                                            // 非子智能体调用大模型返回数据格式，不拼接结果
-                                                        }
+                                                        textParts.add(JSON.parseObject(JSON.toJSONString(textPart), TextPart.class));
                                                     } else if (part instanceof FilePart filePart) {
-
+                                                        textParts.add(JSON.parseObject(JSON.toJSONString(filePart), FilePart.class));
                                                     } else if (part instanceof DataPart dataPart) {
-                                                        Map<String, Object> data = dataPart.getData();
-                                                        if (null != data) {
-                                                            try {
-                                                                // 提示信息添加到结果中
-                                                                textPartsResultBuilder.append(DigitalTwin.objectMapper.writeValueAsString(data));
-                                                            } catch (JsonProcessingException e) {
-                                                                throw new RuntimeException(e);
-                                                            }
-                                                        }
+                                                        textParts.add(JSON.parseObject(JSON.toJSONString(dataPart), DataPart.class));
                                                     }
                                                 });
                                             } else if (streamingEventKind instanceof TaskArtifactUpdateEvent taskArtifactUpdateEvent) {
-                                                taskArtifactUpdateEvent.getArtifact().parts().forEach(textPart -> {
-                                                    TextPart text = (TextPart) textPart;
-                                                    try {
-                                                        Map<String, Object> a2AgentResult = DigitalTwin.objectMapper.readValue(text.getText(), new TypeReference<>() {
-                                                        });
-
-                                                        Object contentObj = a2AgentResult.get("content");
-                                                        if (null != contentObj) {
-                                                            textPartsResultBuilder.append(contentObj);
-                                                        }
-                                                    } catch (JsonProcessingException e) {
-                                                        // 非子智能体调用大模型返回数据格式，不拼接结果
+                                                taskArtifactUpdateEvent.getArtifact().parts().forEach(part -> {
+                                                    if (part instanceof TextPart textPart) {
+                                                        textParts.add(JSON.parseObject(JSON.toJSONString(textPart), TextPart.class));
+                                                    } else if (part instanceof FilePart filePart) {
+                                                        textParts.add(JSON.parseObject(JSON.toJSONString(filePart), FilePart.class));
+                                                    } else if (part instanceof DataPart dataPart) {
+                                                        textParts.add(JSON.parseObject(JSON.toJSONString(dataPart), DataPart.class));
                                                     }
                                                 });
                                             }
@@ -323,9 +296,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
 
                             subAgentFlux.blockLast();
 
-                            textParts.add(new TextPart(textPartsResultBuilder.toString()));
                             stringBuilder.append("子任务的执行结果：").append(subResult).append("\r");
-                            qaSingle.addMessage(new Message().setRole("assistant").setContent(subResult.toString()));
                         }
                     }
 
