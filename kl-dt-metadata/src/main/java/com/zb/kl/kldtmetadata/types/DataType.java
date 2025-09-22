@@ -161,8 +161,8 @@ public enum DataType implements Serializable {
             }
         }
 
-        return null;
-//        throw new IllegalArgumentException(String.format("No enum constant %s", name));
+//        return null;
+        throw new IllegalArgumentException(String.format("未找到数据类型(DataType): %s; 请检查内置定义!", name));
     }
 
     public static DataType fromCode(byte code) {
