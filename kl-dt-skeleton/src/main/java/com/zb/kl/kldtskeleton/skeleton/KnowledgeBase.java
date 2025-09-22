@@ -28,10 +28,13 @@ import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.resource.entity.DigitalTwinEntityService;
 import com.zb.kl.kldtskeleton.utils.*;
 import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.checkerframework.checker.units.qual.C;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -966,6 +969,69 @@ public class KnowledgeBase extends OrganizationModel {
         String entityCode = ThreadLocalUtil.getEntityCode();
         String twinCode = ThreadLocalUtil.getTwinCode();
         return StrUtil.isNotEmpty(file) ? twinCode + "/" + entityCode + "/" + file : twinCode + "/" + entityCode;
+    }
+
+    /**
+     * 知识库配置
+     */
+    @Setter
+    @Getter
+    static class Config {
+        private ProcessRule processRule;
+        private PreProcessingRules preProcessingRules;
+        private IndexRule indexRule;
+        private RetrievalModel RetrievalModel;
+
+        /**
+         * 知识库配置-分段设置
+         */
+        @Setter
+        @Getter
+        static class ProcessRule {
+            private String mode;
+            private Integer segmentationMaxTokens;
+            private String segmentationSeparator;
+            private Integer segmentationChunkOverlap;
+            private String parentMode;
+            private String subchunkSegmentationSeparator;
+            private Integer subchunkSegmentationMaxTokens;
+        }
+
+        /**
+         * 知识库配置-文本预处理规则
+         */
+        @Setter
+        @Getter
+        static class PreProcessingRules {
+            private Boolean removeExtraSpaces;
+            private Boolean removeUrlsEmails;
+        }
+
+        /**
+         * 知识库配置-索引方式
+         */
+        @Setter
+        @Getter
+        static class IndexRule {
+            private String indexingTechnique;
+            private String embeddingModel;
+        }
+
+        /**
+         * 知识库配置-检索设置
+         */
+        @Setter
+        @Getter
+        static class RetrievalModel {
+            private String searchMethod;
+            private String reankingEnable;
+            private Integer topK;
+            private Boolean scoreThresholdEnabled;
+            private Float scoreThreshold;
+            private Float vectorWeight;
+            private Float keywordWeight;
+            private String rerankingModel;
+        }
     }
 }
 
