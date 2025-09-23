@@ -39,9 +39,10 @@ public interface AgentInvoker {
      * @param abilityCode
      * @param entityCode
      * @param userId
+     * @param satoken
      * @return Artifact list
      */
-    Mono<List<Artifact>> invoke(SendMessageRequest request, String abilityCode, String entityCode, String userId);
+    Mono<List<Artifact>> invoke(SendMessageRequest request, String abilityCode, String entityCode, String userId, String satoken);
 
     /**
      * invoke agent: agent will handle request and return StreamData one by one
@@ -50,9 +51,10 @@ public interface AgentInvoker {
      * @param abilityCode
      * @param entityCode
      * @param userId
+     * @param satoken
      * @return flux StreamData
      */
-    Flux<?> invokeStream(SendStreamingMessageRequest request, String abilityCode, String entityCode, String userId);
+    Flux<?> invokeStream(SendStreamingMessageRequest request, String abilityCode, String entityCode, String userId, String satoken);
 
     Boolean cancelTask(CancelTaskRequest CancelTaskRequest,String abilityCode, String entityCode, String userId);
 

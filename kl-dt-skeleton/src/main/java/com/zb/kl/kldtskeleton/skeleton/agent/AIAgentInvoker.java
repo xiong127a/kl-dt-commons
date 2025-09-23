@@ -20,6 +20,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
+import java.util.Map;
 
 import static com.zb.kl.kldtskeleton.service.ICallToolAbleAgent.log;
 
@@ -41,8 +42,8 @@ public class AIAgentInvoker implements AgentInvoker {
     }
 
     @Override
-    public Mono<List<Artifact>> invoke(SendMessageRequest request, String abilityCode, String entityCode, String userId) {
-        List<String> lineage = igniteCacheAble.getHashValue(Constant.ENTITY_BASE_INFO_PRE + entityCode,"lineage");
+    public Mono<List<Artifact>> invoke(SendMessageRequest request, String abilityCode, String entityCode, String userId, String satoken) {
+        List<String> lineage = igniteCacheAble.getHashValue(Constant.ENTITY_BASE_INFO_PRE + entityCode, "lineage");
         String twinCode = lineage.get(lineage.size() - 1);
         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
 
@@ -51,6 +52,7 @@ public class AIAgentInvoker implements AgentInvoker {
             kvCollection.put("task", new BasicString(objectMapper.writeValueAsString(request)));
             kvCollection.put("userId", new BasicString(userId));
             kvCollection.put("sessionId", new BasicString(request.getParams().message().getContextId()));
+            kvCollection.put("satoken", new BasicString(satoken));
 
             String executeTaskBlock = "executeTaskBlock";
             ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
@@ -74,8 +76,8 @@ public class AIAgentInvoker implements AgentInvoker {
     }
 
     @Override
-    public Flux<?> invokeStream(SendStreamingMessageRequest request, String abilityCode, String entityCode, String userId) {
-        List<String> lineage = igniteCacheAble.getHashValue(Constant.ENTITY_BASE_INFO_PRE + entityCode,"lineage");
+    public Flux<?> invokeStream(SendStreamingMessageRequest request, String abilityCode, String entityCode, String userId, String satoken) {
+        List<String> lineage = igniteCacheAble.getHashValue(Constant.ENTITY_BASE_INFO_PRE + entityCode, "lineage");
         String twinCode = lineage.get(lineage.size() - 1);
         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
 
@@ -85,6 +87,7 @@ public class AIAgentInvoker implements AgentInvoker {
             kvCollection.put("userId", new BasicString(userId));
             String contextId = request.getParams().message().getContextId();
             kvCollection.put("sessionId", new BasicString(contextId));
+            kvCollection.put("satoken", new BasicString(satoken));
 
             String executeTask = "executeTask";
             ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
@@ -102,10 +105,10 @@ public class AIAgentInvoker implements AgentInvoker {
                         } catch (Exception e) {
                             log.info("非子智能体数据，处理成A2A协议格式返回");
                         }
-
+                        // 处理大模型返回数据
                         Message message = new Message.Builder()
                                 .role(Message.Role.AGENT)
-                                .parts(List.of(new TextPart(text)))
+                                .parts(List.of(new DataPart(Map.of("llm", Map.of("role", "assistant", "reasoning_content", "", "content", text)))))
                                 .contextId(contextId)
                                 .build();
                         return StreamData.builder()
@@ -119,7 +122,7 @@ public class AIAgentInvoker implements AgentInvoker {
                             .state(TaskState.COMPLETED)
                             .message(new Message.Builder()
                                     .role(Message.Role.AGENT)
-                                    .parts(List.of(new TextPart("")))
+                                    .parts(List.of(new DataPart(Map.of("llm", Map.of("role", "assistant", "reasoning_content", "", "content", "")))))
                                     .contextId(contextId)
                                     .build())
                             .endStream(true)
@@ -132,13 +135,13 @@ public class AIAgentInvoker implements AgentInvoker {
     }
 
     @Override
-    public Boolean cancelTask(CancelTaskRequest request,String abilityCode, String entityCode, String userId) {
+    public Boolean cancelTask(CancelTaskRequest request, String abilityCode, String entityCode, String userId) {
         KVCollection kvCollection = new KVCollection();
         kvCollection.put("taskId", new BasicString(request.getId().toString()));
         kvCollection.put("sessionId", new BasicString(request.getId().toString()));
 
         try {
-            List<String> lineage = igniteCacheAble.getHashValue(Constant.ENTITY_BASE_INFO_PRE + entityCode,"lineage");
+            List<String> lineage = igniteCacheAble.getHashValue(Constant.ENTITY_BASE_INFO_PRE + entityCode, "lineage");
             String twinCode = lineage.get(lineage.size() - 1);
             DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
 
