@@ -452,7 +452,7 @@ public class KnowledgeBase extends OrganizationModel {
         }
     }
 
-    public void setValuesToKnowledgeBaseProperty(String name, String mode, int size,JSONObject config, String path, String knowledgeItemEntityCode, long createTime, long updateTime) throws Exception {
+    public void setValuesToKnowledgeBaseProperty(String propName, String mode, int size,JSONObject config, String path, String knowledgeItemEntityCode, long createTime, long updateTime) throws Exception {
         String entityCode = ThreadLocalUtil.getEntityCode();
         String twinCode = ThreadLocalUtil.getTwinCode();
         DigitalTwin knowledgeBase = DigitalTwinManager.getInstance().getEntity(twinCode);
@@ -460,7 +460,9 @@ public class KnowledgeBase extends OrganizationModel {
         JSONObject values = new JSONObject();
 //        Map<String, DigitalTwinProperty> aa= knowledgeBase.getProperties();
 //        System.out.println("///");
-        values.put("name",name);
+
+        // TODO 此name是文档名,修改
+        values.put("name",propName);
         values.put("mode",mode);
         values.put("size",size);
         values.put("config", config);
@@ -469,7 +471,10 @@ public class KnowledgeBase extends OrganizationModel {
         values.put("entityCode", knowledgeItemEntityCode);
         values.put("createTime", createTime);
         values.put("updateTime", updateTime);
-        knowledgeBase.setPropertyValues(name, values, null);
+        List<JSONObject> dataJson = new ArrayList<>();
+        dataJson.add(values);
+//        knowledgeBase.setPropertyValues(propName, values, null);
+        knowledgeBase.addDataTable(propName, dataJson);
 
     }
 
