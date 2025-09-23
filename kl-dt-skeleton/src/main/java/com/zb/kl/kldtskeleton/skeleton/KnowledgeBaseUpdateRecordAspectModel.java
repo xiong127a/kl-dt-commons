@@ -16,7 +16,6 @@ import com.zb.kl.kldtmetadata.types.AspectType;
 @KLPropertyDefinitions(properties = {
         @KLPropertyDefinition(code = "uniqueId", name = "唯一id", description = "唯一id", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(code = "knowledgeItemCode", name = "知识条目编码", description = "知识条目编码", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
-        @KLPropertyDefinition(code = "knowledgeItemCode", name = "知识条目编码", description = "知识条目编码", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(code = "processType", name = "操作类型", description = "操作类型(新增、修改、删除)", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(code = "useID", name = "用户ID", description = "用户ID", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(code = "createTime", name = "创建日期", description = "创建日期", dataType = "TIMESTAMP", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
