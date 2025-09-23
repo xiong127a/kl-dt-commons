@@ -41,6 +41,9 @@ public class DigitalTwinEntityAlignment {
     @TableField("twin_name")
     private String twinName;
 
+    @TableField("ability_code")
+    private String abilityCode;
+
     @TableField("status_flag")
     private String statusFlag;
 

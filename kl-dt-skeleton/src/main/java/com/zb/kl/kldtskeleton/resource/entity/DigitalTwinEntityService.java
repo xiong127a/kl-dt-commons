@@ -586,7 +586,7 @@ public class DigitalTwinEntityService extends ResourceModel {
 
     public List<String> getTwinCodeList(String abilityCode, String organizationCode, String twinCode){
         TwinEntityQuery twinEntityQuery = new TwinEntityQuery();
-        twinEntityQuery.setEntityType(2);
+//        twinEntityQuery.setEntityType(2);
         twinEntityQuery.setAbilityCode(abilityCode);
         if(StrUtil.isNotEmpty(organizationCode)){
             twinEntityQuery.setOrganizationCode(organizationCode);

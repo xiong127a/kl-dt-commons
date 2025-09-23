@@ -39,8 +39,8 @@ public class InMemoryTaskManager extends AbstractTaskManager {
         this.saveTask(params);
         this.updateStore(taskId, new TaskStatus(TaskState.WORKING), null);
 
-        // 保存历史会话（补充参数）
-        saveHistorySession("", params.message().getContextId(), abilityCode, entityCode, userId, extractUserQuery(params),1);
+        // 保存历史会话（A2A格式补充参数）
+        saveHistorySession(JSON.toJSONString(params), params.message().getContextId(), abilityCode, entityCode, userId, "", 1);
 
         // 4. agent invoke
         return agentInvoker.invoke(request, abilityCode, entityCode, userId)
@@ -80,8 +80,14 @@ public class InMemoryTaskManager extends AbstractTaskManager {
                 // 3. save
                 this.saveTask(ps);
 
-                // 保存历史会话（请求）
-                saveHistorySession("", contextId, abilityCode, entityCode, userId, extractUserQuery(ps), 1);
+                // 保存历史会话（A2A格式会话请求）
+                if (a2AChatRecordAble.list(entityCode, abilityCode, userId).isEmpty()) {
+                    // 当前会话中首个问题
+                    saveHistorySession(JSON.toJSONString(ps), contextId, abilityCode, entityCode, userId, extractUserQuery(ps), 0);
+                }else {
+                    // 当前会话中非首个问题
+                    saveHistorySession(JSON.toJSONString(ps), contextId, abilityCode, entityCode, userId, "", 0);
+                }
 
                 this.updateStore(taskId, new TaskStatus(TaskState.WORKING), null);
 
@@ -102,7 +108,8 @@ public class InMemoryTaskManager extends AbstractTaskManager {
 
                                 this.enqueueEvent(taskId, streamingEventKind);
 
-                                saveHistorySession(JSON.toJSONString(data), contextId, abilityCode, entityCode, userId, "", 1);
+                                // 保存历史会话（A2A格式会话状态更新响应）
+                                saveHistorySession(JSON.toJSONString(streamingEventKind), contextId, abilityCode, entityCode, userId, "", 0);
 
                                 return;
                             }
@@ -122,18 +129,21 @@ public class InMemoryTaskManager extends AbstractTaskManager {
                                         .artifact(artifact)
                                         .build();
                                 this.enqueueEvent(taskId, taskArtifactUpdateEvent);
-                                saveHistorySession(JSON.toJSONString(taskArtifactUpdateEvent), contextId, abilityCode, entityCode, userId, "", 1);
+                                // 保存历史会话（A2A格式会话产物响应）
+                                saveHistorySession(JSON.toJSONString(taskArtifactUpdateEvent), contextId, abilityCode, entityCode, userId, "", 0);
                             }
 
                             // 6. status event
                             TaskStatusUpdateEvent taskStatusUpdateEvent = new TaskStatusUpdateEvent.Builder()
                                     .taskId(taskId)
                                     .status(taskStatus)
+                                    // todo 单个智能体的终结标识，不能用
                                     .isFinal(streamData.isEndStream())
                                     .contextId(message == null ? UUID.randomUUID().toString() : message.getContextId())
                                     .build();
                             this.enqueueEvent(taskId, taskStatusUpdateEvent);
-                            saveHistorySession(JSON.toJSONString(taskStatusUpdateEvent), contextId, abilityCode, entityCode, userId, "", 1);
+                            // 保存历史会话（A2A格式会话状态完成响应）
+                            saveHistorySession(JSON.toJSONString(taskStatusUpdateEvent), contextId, abilityCode, entityCode, userId, "", 0);
                         });
             } catch (Exception e) {
                 log.error("Error in SSE stream, requestId: {}, error: {}", request.getId(), e.getMessage(), e);
@@ -144,8 +154,8 @@ public class InMemoryTaskManager extends AbstractTaskManager {
         });
     }
 
-    private void saveHistorySession(String data, String contextId, String abilityCode, String entityCode, String userId, String question, int supplementFlag) {
-        a2AChatRecordAble.save(contextId, data, abilityCode, entityCode, userId, question,supplementFlag);
+    private void saveHistorySession(String history, String contextId, String abilityCode, String entityCode, String userId, String question, int supplementFlag) {
+        a2AChatRecordAble.save(contextId, history, abilityCode, entityCode, userId, question, supplementFlag);
     }
 
     String extractUserQuery(MessageSendParams ps) {

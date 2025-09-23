@@ -6,6 +6,8 @@ import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtppp.entity.dto.*;
 import com.zb.kl.kldtppp.entity.dto.nebula.*;
 
+import java.util.List;
+
 
 /**
  * 图数据库操作
@@ -99,11 +101,18 @@ public abstract class GraphDBOperations {
     public abstract Response createKnowledgeGraphEdge(KnowledgeGraphEdgeCreateDto request);
 
     /**
-     * 【知识图谱】-查询EDGE表的字段
+     * 【知识图谱】-查询EDGE表的字段,包含定义
      * @param request
      * @return
      */
     public abstract Response getKnowledgeGraphEdgeColumns(KnowledgeGraphEdgeCreateDto request);
+
+    /**
+     * 【知识图谱】-查询EDGE表的字段编码code
+     * @param request
+     * @return
+     */
+    public abstract List<String> getKnowledgeGraphEdgeColumnCodes(KnowledgeGraphEdgeCreateDto request);
 
     /**
      * 给【知识图谱】的EDGE TYPE添加字段

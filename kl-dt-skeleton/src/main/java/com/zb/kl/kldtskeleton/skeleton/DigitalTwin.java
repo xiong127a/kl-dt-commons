@@ -3533,7 +3533,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             // 如果非递归查找，按照本体编码查找
             twinEntityQuery.setTwinCode(this.getCode());
         }
-        twinEntityQuery.setEntityType(2);
+//        twinEntityQuery.setEntityType(2);
         twinEntityQuery.setOrganizationCode(organizationCode);
 
         List<DigitalTwinEntity> entityList = digitalTwinEntityMapper.getDigitalTwinEntityList(twinEntityQuery);
