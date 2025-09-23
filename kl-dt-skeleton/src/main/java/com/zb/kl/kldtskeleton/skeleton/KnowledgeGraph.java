@@ -490,6 +490,7 @@ public class KnowledgeGraph extends OrganizationModel {
                     alignment.setTwinId(entity.getTwinId());
                     alignment.setTwinCode(entity.getTwinCode());
                     alignment.setTwinName(entity.getTwinName());
+                    alignment.setAbilityCode(entity.getAbilityCode());
                     alignment.setStatusFlag("1");
                     alignmentMapper.insert(alignment);
                 }
@@ -579,6 +580,7 @@ public class KnowledgeGraph extends OrganizationModel {
                 alignment.setTwinId(entity.getTwinId());
                 alignment.setTwinCode(entity.getTwinCode());
                 alignment.setTwinName(entity.getTwinName());
+                alignment.setAbilityCode(entity.getAbilityCode());
                 JSONArray fArray = new JSONArray();
                 for(String id : idList){
                     JSONObject fObj = new JSONObject();

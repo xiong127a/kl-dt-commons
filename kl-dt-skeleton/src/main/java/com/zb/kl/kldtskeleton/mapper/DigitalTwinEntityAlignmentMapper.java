@@ -3,6 +3,9 @@ package com.zb.kl.kldtskeleton.mapper;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlignment;
+import org.apache.ibatis.annotations.Param;
+
+import java.util.List;
 
 /**
  * @Author: wyt
@@ -11,4 +14,6 @@ import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlignment;
  */
 @DS("igniteBuilder")
 public interface DigitalTwinEntityAlignmentMapper extends BaseMapper<DigitalTwinEntityAlignment> {
+    List<DigitalTwinEntityAlignment> similarityPage(@Param("entityName")String entityName, @Param("pageNo") Long pageNo, @Param("pageSize") Long pageSize);
+    Long similarityCount(@Param("entityName")String entityName);
 }

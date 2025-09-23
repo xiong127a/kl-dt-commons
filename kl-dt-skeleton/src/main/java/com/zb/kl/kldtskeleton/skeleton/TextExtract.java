@@ -649,12 +649,14 @@ public class TextExtract extends AIAgent {
             // 实体属性添加向量库
             entityPropToVector(entity, digitalTwin, tableData);
             entityMap.put(entity.getId(), entity);
-            // "abilityCode","entityId","entityCode","entityName","twinId","twinCode","twinName","organizationId","organizationCode",
-            // "attributes","entityAttributesVector"
         }
+        Set<String> entityIdSet = new HashSet<>();
         LambdaQueryWrapper<DigitalTwinEntityAlignment> alignmentQW = new LambdaQueryWrapper<>();
         for(Map.Entry<String, DigitalTwinEntity> entry : entityMap.entrySet()){
             DigitalTwinEntity entity = entry.getValue();
+            if(entityIdSet.contains(entity.getId())){
+                continue;
+            }
 
             DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(entity.getTwinCode());
             if (null == digitalTwin) {
@@ -670,19 +672,19 @@ public class TextExtract extends AIAgent {
             Map<String, Object> filterCollection = new HashMap<>();
             filterCollection.put("abilityCode", entity.getAbilityCode());
             filterCollection.put("twinCode", entity.getTwinCode());
-            filterCollection.put("organizationCode", entity.getOrganizationCode());
+//            filterCollection.put("organizationCode", entity.getOrganizationCode());
+            System.out.println("matchStr = "+matchStr);
             Object obj = searchService.compoundQuery(10, matchStr, "entityAttributesVector", vectorTableName, filterCollection);
-            JSONObject object = new JSONObject( obj);
-            if(object.has("hits")){
-                object = object.getJSONObject("hits");
-                JSONArray hits = object.getJSONArray("hits");
-                for (int i = 0; i < hits.length(); i++) {
-                    JSONObject hit = hits.getJSONObject(i);
-                    JSONObject source = hit.getJSONObject("source");
-                    attributes.add(source.getString("attributes"));
-                    idList.add(source.getString("entityId"));
-                    attrEntity.put(source.getString("attributes"), source.getString("entityId"));
-                }
+            System.out.println("向量结果 = "+ obj);
+            List<JSONObject> hitsList = filterByKnnDistance(obj);
+            if(hitsList.isEmpty()){
+                continue;
+            }
+            for(JSONObject hit : hitsList){
+                JSONObject source = hit.getJSONObject("source");
+                attributes.add(source.getString("attributes"));
+                idList.add(source.getString("entityid"));
+                attrEntity.put(source.getString("attributes"), source.getString("entityid"));
             }
 
             idList.add(entity.getId());
@@ -711,6 +713,7 @@ public class TextExtract extends AIAgent {
             List<DigitalTwinEntityAlignment> alignmentList = alignmentMapper.selectList(alignmentQW);
             alignmentQW.clear();
             String result = searchService.getReranker(matchStr, attributes);
+            System.out.println("重排序结果："+ result);
             JSONObject resJson = new JSONObject( result);
             if(resJson.has("results")){
                 // 将JSONArray转换为List进行排序
@@ -739,6 +742,7 @@ public class TextExtract extends AIAgent {
                         String id = attrEntity.get(txtJson.toString());
                         if(alignment == null && map.containsKey(id)){
                             alignment = map.get(id);
+                            entityIdSet.add(id);
                         }
                     }
                     if(alignment != null){
@@ -769,6 +773,7 @@ public class TextExtract extends AIAgent {
                             fObj.put("entityCode", fEntity.getEntityCode());
                             fObj.put("entityName", fEntity.getEntityName());
                             fArray.put(fObj);
+                            entityIdSet.add(id);
                         }
                         alignment.setEntityBlend(fArray.toString());
                         alignmentMapper.updateById(alignment);
@@ -777,10 +782,11 @@ public class TextExtract extends AIAgent {
                 }
                 JSONObject firstResult = resultsList.get(0);
                 String  text = firstResult.getJSONObject("document").getString("text");
-                JSONObject txtJson = new JSONObject(text);
-                String pId = txtJson.getString("entityId");
+//                JSONObject txtJson = new JSONObject(text);
+//                String pId = txtJson.getString("entityId");
+                String pId = attrEntity.get(text);
                 DigitalTwinEntity pEntity = entityMap.get(pId);
-
+                entityIdSet.add(pId);
                 DigitalTwinEntityAlignment alignment = new DigitalTwinEntityAlignment();
                 alignment.setTargetEntityId(pId);
                 alignment.setTargetEntityCode(pEntity.getEntityCode());
@@ -796,6 +802,7 @@ public class TextExtract extends AIAgent {
                     fObj.put("entityCode", fEntity.getEntityCode());
                     fObj.put("entityName", fEntity.getEntityName());
                     fArray.put(fObj);
+                    entityIdSet.add(id);
                 }
                 alignment.setEntityBlend(fArray.toString());
                 alignment.setStatusFlag("1");
@@ -841,14 +848,24 @@ public class TextExtract extends AIAgent {
                     }
                 }
                 property.put("attributes", attributes);
-                property.put("propertyCode", propertyCode);
+                property.put("propertyCode", entry.getValue().getPropertyDefinition().getName());
                 array.put( property);
             }
             if(tableData != null){
-                String entityAttributes = map.toString();
-                tableData.addColumnValue("attributes", entityAttributes, false);
-                tableData.addColumnValue("entityAttributesVector", entityAttributes, true);
-                searchService.insert(tableData);
+                Map<String, Object> queryConditions = new HashMap<>();
+                queryConditions.put("entityId", entity.getId());
+                queryConditions.put("entityCode", entity.getEntityCode());
+                Object result = searchService.preciseSearch(queryConditions, vectorTableName, 0,1);
+                JSONObject object = new JSONObject( result);
+                if(object.has("hits")){
+                    object = object.getJSONObject("hits");
+                    if(object.getInt("total") == 0){
+                        String entityAttributes = map.toString();
+                        tableData.addColumnValue("attributes", entityAttributes, false);
+                        tableData.addColumnValue("entityAttributesVector", entityAttributes, true);
+                        searchService.insert(tableData);
+                    }
+                }
             }
         } catch (Exception e) {
             throw new RuntimeException(e);
@@ -877,17 +894,17 @@ public class TextExtract extends AIAgent {
     public void createVectorizerTable(){
         String sql = "SHOW TABLES LIKE '"+vectorTableName+"'";
         Object result = searchService.exeSql(sql, true);
-        if(result == null || ((JSONArray)result).isEmpty()){
+        if(result == null){
             return;
         }
-        JSONArray array = new JSONArray( result);
-        JSONObject object = array.getJSONObject(0);
+        cn.hutool.json.JSONArray array =  JSONUtil.parseArray(result);
+        cn.hutool.json.JSONObject object = array.getJSONObject(0);
         if(object.getInt("total") > 0){
             array = object.getJSONArray("data");
-            for(int i = 0; i < array.length(); i++){
-                JSONObject item = array.getJSONObject(i);
+            for(int i = 0; i < array.size(); i++){
+                cn.hutool.json.JSONObject item = array.getJSONObject(i);
                 // 判断表是否存在
-                if(vectorTableName.equals(item.getString("Table"))){
+                if(vectorTableName.equals(item.getStr("Table"))){
                     return;
                 }
             }
@@ -908,5 +925,84 @@ public class TextExtract extends AIAgent {
             columns.add(column);
         }
         searchService.create(columns);
+    }
+
+    /**
+     * 筛选命中
+     */
+    public static List<JSONObject> filterByKnnDistance(Object o){
+        // 1. 提取所有命中项和它们的 knnDist
+        List<org.json.JSONObject> allHits = new ArrayList<>();
+        List<Double> distances = new ArrayList<>();
+        org.json.JSONObject object = new org.json.JSONObject( o);
+        if(object.has("hits")){
+            object = object.getJSONObject("hits");
+            org.json.JSONArray hits = object.getJSONArray("hits");
+            for (int i = 0; i < hits.length(); i++) {
+                org.json.JSONObject hit = hits.getJSONObject(i);
+                allHits.add(hit);
+                Double knnDist = hit.getDouble("knnDist");
+                if(knnDist != null){
+                    distances.add(knnDist);
+                }
+            }
+        }
+
+        final double SECOND_MAX_DIST = 0.5;
+
+        List<Double> workingDistances = distances;
+
+        if (distances.size() >= 2 && distances.get(0) < 0.1) {
+            double secondDist = distances.get(1);
+            if (secondDist <= SECOND_MAX_DIST) {
+                workingDistances = distances.subList(1, distances.size()); // 从第二个开始
+            }
+        }
+
+        // 计算相邻距离的间隔 (gap)
+        List<Double> gaps = new ArrayList<>();
+        for (int i = 1; i < workingDistances.size(); i++) {
+            double gap = workingDistances.get(i) - workingDistances.get(i - 1);
+            gaps.add(gap);
+        }
+        // 计算所有相邻距离差值（gaps）的平均值
+        double avgGap = gaps.stream().mapToDouble(Double::doubleValue).average().orElse(0.0);
+        // 将平均间隔乘以2 设置显著间隔阈值
+        double thresholdGap = avgGap * 1.5;
+
+        int splitIndex = -1;
+        for (int i = 0; i < gaps.size(); i++) {
+            if (gaps.get(i) > thresholdGap) {
+                splitIndex = i;
+                break;
+            }
+        }
+
+        // 如果没找到，使用最大间隔
+        if (splitIndex == -1 && !gaps.isEmpty()) {
+            double maxGap = Collections.max(gaps);
+            splitIndex = gaps.indexOf(maxGap);
+        }
+
+        // 使用 splitIndex 位置的值作为阈值
+        double dynamicThreshold = distances.get(distances.size() - 1);
+        if (splitIndex >= 0) {
+            dynamicThreshold = distances.get(splitIndex == 0 ? 0 : splitIndex - 1); // 不是 get(splitIndex + 1)
+        }
+
+        // 最终阈值：取动态阈值和硬性上限的最小值
+        double finalThreshold = Math.min(dynamicThreshold, 0.6);
+
+        List<org.json.JSONObject> filteredHits = new ArrayList<>();
+        for (int i = 0; i < allHits.size(); i++) {
+            org.json.JSONObject hit = allHits.get(i);
+            Double dist = distances.get(i);
+
+            if (dist != null && dist <= finalThreshold) {
+                filteredHits.add(hit);
+            }
+        }
+
+        return filteredHits;
     }
 }
