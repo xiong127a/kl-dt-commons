@@ -17,7 +17,10 @@ import lombok.extern.slf4j.Slf4j;
 @KLRelationDefinitions(relations = {
         @KLRelationDefinition(id = "REF_Chunk_Belong_FullText", code = "REF_Chunk_Belong_FullText", name = "属于", description = "分块属于哪个原文", linkType = LinkType.M2O,
                 modelId = "KnowledgeFullTextItem", modelCode = "KnowledgeFullTextItem", modelName = "知识条目", modelType = ModelType.DigitalTwin,
-                memberName = "分块属于哪个原文", memberType = MemberType.Relation, relationshipType = RelationshipType.ASSOCIATION, sourceCode = "KnowledgeChunkItem", sourceType = OriginType.Builtin)
+                memberName = "分块属于哪个原文", memberType = MemberType.Relation, relationshipType = RelationshipType.ASSOCIATION, sourceCode = "KnowledgeChunkItem", sourceType = OriginType.Builtin),
+        @KLRelationDefinition(id = "REF_Chunk_Belong_Section", code = "REF_Chunk_Belong_Section", name = "包含", description = "分块属于哪个分段", linkType = LinkType.M2O,
+                modelId = "KnowledgeSectionItem", modelCode = "KnowledgeSectionItem", modelName = "知识分块条目", modelType = ModelType.DigitalTwin,
+                memberName = "分段条目包含哪些分段条目", memberType = MemberType.Relation, relationshipType = RelationshipType.ASSOCIATION, sourceCode = "KnowledgeChunkItem", sourceType = OriginType.Builtin),
 })
 
 @Slf4j
@@ -51,10 +54,4 @@ public class KnowledgeChunkItem extends KnowledgeItem {
 //            }
 //        });
 //    }
-
-    public void test() throws Exception {
-        DataSet dataSet = this.getRelationEntityCode("REF_KnowledgeChunkItem", "KnowledgeFullTextItem", false, false);
-
-
-    }
 }

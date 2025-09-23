@@ -4,6 +4,7 @@ import cn.hutool.core.date.DateTime;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.SecureUtil;
 import cn.hutool.crypto.digest.MD5;
+import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.zb.kl.kldtcommons.common.Constant;
@@ -16,6 +17,7 @@ import com.zb.kl.kldtmetadata.types.*;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicBoolean;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicTimestamp;
+import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.DataSetInstanceFactory;
 import com.zb.kl.kldtppp.entity.dto.ColumnDefinition;
@@ -218,6 +220,7 @@ public class KnowledgeBase extends OrganizationModel {
         }
         JSONObject indexSet = settingInfo.getJSONArray("indexRule").getJSONObject(0);
         String HighQualityEmbedding = indexSet.getString("embeddingModel");
+        String indexingTechnique = indexSet.getString("indexingTechnique");
         if (!settingInfo.has("retrievalModel") || settingInfo.getJSONArray("retrievalModel").isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置检索设置参数", ThreadLocalUtil.getEntityCode()));
         }
@@ -248,7 +251,7 @@ public class KnowledgeBase extends OrganizationModel {
         //知识库保存完成 发送事件
         long endTime = System.currentTimeMillis();
         // 将文档信息保存到文档列表
-        setValuesToKnowledgeBaseProperty("PROP_KnowledgeBaseDocList", chunkType, tikaString.length(), chunkSet, filePath, fullTextEntityCode, startTime, endTime);
+        setValuesToKnowledgeBaseProperty("PROP_KnowledgeBaseDocList", chunkType, tikaString.length(), chunkSet, filePath, fullTextEntityCode, startTime, endTime, indexingTechnique,true, "可用");
         fireKnowledgeBaseEvent(null, Constant.KNOWLEDGEBASE_GAIN_COMPLETED_EVENT, "", true, startTime, endTime, "分块结果保存到了知识条目和向量数据库中了");
     }
 
@@ -309,6 +312,7 @@ public class KnowledgeBase extends OrganizationModel {
         }
         JSONObject indexSet = settingInfo.getJSONArray("indexSet").getJSONObject(0);
         String HighQualityEmbedding = indexSet.getString("embeddingModel");
+        String indexingTechnique = indexSet.getString("indexingTechnique");
         if (!settingInfo.has("searchMethod") || settingInfo.getJSONArray("searchMethod").isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置检索设置参数", ThreadLocalUtil.getEntityCode()));
         }
@@ -400,6 +404,7 @@ public class KnowledgeBase extends OrganizationModel {
             String propertyName="PROP_KnowledgeFullTextItem";
             JSONObject values= new JSONObject();
             values.put("itemCode", entityCode);
+
             values.put("content",text);
             values.put("startOffset",0);
             values.put("endOffset",text.length()-1);
@@ -412,10 +417,12 @@ public class KnowledgeBase extends OrganizationModel {
             values.put("subchunkSegmentationMaxTokens", subchunkSegmentationMaxTokens);
             values.put("subchunkSegmentationSeparator",subchunkSegmentationSeparator);
             knowledgeFullTextItem.setPropertyValues("PROP_KnowledgeItem",values,entityCode);
+
 //            int segmentationMaxTokens, String segmentationSeparator, int segmentationChunkOverlap, String parentMode, String subchunkSegmentationSeparator, int subchunkSegmentationMaxTokens,
             knowledgeFullTextItem.setPropertyValues(propertyName,values,entityCode);
 
             setRelationEntityCode("Knowledge_relation", "KnowledgeFullTextItem", entityCode);
+            //todo
             fireKnowledgeBaseEvent(entityCode, Constant.KNOWLEDGEBASE_ITEM_CREATE_EVENT, null,false,0,0,null);
         }
 
@@ -447,12 +454,13 @@ public class KnowledgeBase extends OrganizationModel {
             knowledgeSectionItem.setPropertyValues(propertyName, values, entityCode);
             knowledgeSectionItem.setPropertyValues("PROP_KnowledgeItem",values,entityCode);
             setRelationEntityCode("Knowledge_relation", "KnowledgeSectionItem", entityCode);
+            knowledgeSectionItem.setRelationEntityCode("REF_Section_Belong_FullText","KnowledgeFullTextItem",fullTextEntityCode);
 //            setRelationEntityCode("REF_FullText_Contain_Section", "KnowledgeSectionItem", fullTextEntityCode);
             fireKnowledgeBaseEvent(entityCode, Constant.KNOWLEDGEBASE_ITEM_CREATE_EVENT,null,false,0,0,null);
         }
     }
 
-    public void setValuesToKnowledgeBaseProperty(String name, String mode, int size,JSONObject config, String path, String knowledgeItemEntityCode, long createTime, long updateTime) throws Exception {
+    public void setValuesToKnowledgeBaseProperty(String name, String mode, int size,JSONObject config, String path, String knowledgeItemEntityCode, long createTime, long updateTime, String indexingTechnique, Boolean enableStatus, String status) throws Exception {
         String entityCode = ThreadLocalUtil.getEntityCode();
         String twinCode = ThreadLocalUtil.getTwinCode();
         DigitalTwin knowledgeBase = DigitalTwinManager.getInstance().getEntity(twinCode);
@@ -469,6 +477,10 @@ public class KnowledgeBase extends OrganizationModel {
         values.put("entityCode", knowledgeItemEntityCode);
         values.put("createTime", createTime);
         values.put("updateTime", updateTime);
+        values.put("uniqueId",StrUtil.uuid());
+        values.put("indexingTechnique",indexingTechnique);
+        values.put("enableStatus",enableStatus);
+        values.put("status",status);
         knowledgeBase.setPropertyValues(name, values, null);
 
     }
@@ -503,6 +515,8 @@ public class KnowledgeBase extends OrganizationModel {
             knowledgeChunkItem.setPropertyValues(propertyName, values, entityCode);//PROP_KnowledgeItem
             knowledgeChunkItem.setPropertyValues("PROP_KnowledgeItem", values, entityCode);
             setRelationEntityCode("Knowledge_relation", "KnowledgeChunkItem", entityCode);
+            knowledgeChunkItem.setRelationEntityCode("REF_Chunk_Belong_FullText","KnowledgeFullTextItem",fullTextEntityCode);
+            knowledgeChunkItem.setRelationEntityCode("REF_Chunk_Belong_Section","KnowledgeSectionItem",sectionEntityCode);
             fireKnowledgeBaseEvent(entityCode, Constant.KNOWLEDGEBASE_ITEM_CREATE_EVENT, null,false,0,0,null);
         }
     }
@@ -532,7 +546,7 @@ public class KnowledgeBase extends OrganizationModel {
         long endTime = System.currentTimeMillis();
         JSONObject chunkSet = new JSONObject();
         chunkSet.put("mode","通用");
-        setValuesToKnowledgeBaseProperty("PROP_KnowledgeBaseDocList", chunkType, text.length(),chunkSet, "filePahaa", enCode, startTime, endTime);
+        setValuesToKnowledgeBaseProperty("PROP_KnowledgeBaseDocList", chunkType, text.length(),chunkSet, "filahaa", enCode, startTime, endTime, "indexingTechniquettt",true, "可用");
 //        setValuesToKnowledgeBaseProperty("PROP_KnowledgeBaseDocList", chunkType, text.length(),jj, " path" , enCode,startTime, endTime);
         DataSet dataSet = textChuncks.chooseMode(text, chunkType, segmentationMaxTokens, segmentationSeparator, segmentationChunkOverlap, parentMode, subchunkSegmentationSeparator, subchunkSegmentationMaxTokens);//generalChunk
         saveChunk(dataSet, manticoreTableName, enCode);
@@ -592,7 +606,9 @@ public class KnowledgeBase extends OrganizationModel {
             throw new Exception("模型服务未正确配置或未启动");
         }
         LocalStoreInfo newStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
-        newStoreInfo.setTwinCode(highQualityEmbedding).setEntityCode(entityCode).setEntityDataId(entityCode);
+        newStoreInfo.setTwinCode(highQualityEmbedding);
+        newStoreInfo.setEntityCode(entityCode);
+        newStoreInfo.setEntityDataId(entityCode);
         try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
             TextVectorizer textVectorizer = (TextVectorizer) embeddingTwin;//new TextVectorizer();
             for (KVCollection ochunk : dataSet.getData()) {
@@ -662,10 +678,8 @@ public class KnowledgeBase extends OrganizationModel {
             columns.add(creatColumn(tableName,"code","String",false));
             columns.add(creatColumn(tableName, "chunkText", "String", false));
             columns.add(creatColumn(tableName, "vector", "float_vector", true));
-            columns.add(creatColumn(tableName, "parentId", "String", false));
             columns.add(creatColumn(tableName, "startOffset", "INT", false));
             columns.add(creatColumn(tableName, "endOffset", "INT", false));
-            columns.add(creatColumn(tableName, "isParent", "INT", false));
             columns.add(creatColumn(tableName, "fullTextEntityCode", "STRING", false));
             columns.add(creatColumn(tableName, "sectionEntityCode", "STRING", false));
             embeddingSearchService.create(columns);
@@ -693,10 +707,8 @@ public class KnowledgeBase extends OrganizationModel {
                         documentData.add(setColumnValue("code",entityCode,false));
                         documentData.add(setColumnValue("chunkText", chunk_item.getString("text"), false));
                         documentData.add(setColumnValue("vector", chunk_item.getString("text"), true));
-                        documentData.add(setColumnValue("parentId", chunk.getString("id"), false));
                         documentData.add(setColumnValue("startOffset", chunk_item.getInt("start"), false));
                         documentData.add(setColumnValue("endOffset", chunk_item.getInt("end"), false));
-                        documentData.add(setColumnValue("isParent", 0, false));
                         documentData.add(setColumnValue("fullTextEntityCode", fullTextEntityCode, false));
                         documentData.add(setColumnValue("sectionEntityCode", entityCodeSection, false));
                         tableData.setDocumentData(documentData);
@@ -712,10 +724,8 @@ public class KnowledgeBase extends OrganizationModel {
                     documentData.add(setColumnValue("code",entityCode,false));
                     documentData.add(setColumnValue("chunkText", chunk.getString("text"), false));
                     documentData.add(setColumnValue("vector", chunk.getString("text"), true));
-                    documentData.add(setColumnValue("parentId", chunk.getString("id"), false));
                     documentData.add(setColumnValue("startOffset", chunk.getInt("start"), false));
                     documentData.add(setColumnValue("endOffset", chunk.getInt("end"), false));
-                    documentData.add(setColumnValue("isParent", 1, false));
                     documentData.add(setColumnValue("fullTextEntityCode", fullTextEntityCode, false));
                     documentData.add(setColumnValue("sectionEntityCode", " ", false));
                     tableData.setDocumentData(documentData);
@@ -795,45 +805,74 @@ public class KnowledgeBase extends OrganizationModel {
 //        DigitalTwinEntity entity = entityMapper.queryEntityByCode(localStoreInfo.getEntityCode());
 //        String organizationId = entity.getOrganizationId();
         long startTime = System.currentTimeMillis();
+        String indexingTechnique = "high_quality";//,索引方式 (high_quality:高质量<向量>; economy:经济<关键字>)
         try (DigitalEntityReserver ignored = new DigitalEntityReserver(localStoreInfo)) {
             embeddingSearchService = SpringContextUtil.getBean(EmbeddingSearchService.class);
-            Object obj = embeddingSearchService.search(2,query,"vector","chunkvector");
+            Object obj = null;// embeddingSearchService.search(2,query,"vector","chunkvector");
+            if (indexingTechnique.equals("high_quality")){
+                obj = embeddingSearchService.search(2,query,"vector","chunkvector");
+            }else{
+                Map<String, Object> map = new HashMap<>();
+                map.put("chunkText", query);
+                obj = embeddingSearchService.preciseSearch(map, "chunktext", 0, 10);
+            }
 
-
-//            Map<String, Object> map = new HashMap<>();
-//            map.put("chunkText", query);
-//            Object obj = embeddingSearchService.preciseSearch(map, "chunkText", 0, 10);
-
-//            List<String> chunks = new ArrayList<>();
-//            List<JSONObject> chunkJsons = new ArrayList<>();
             JSONObject object = new JSONObject( obj);
             if(object.has("hits")){
                 object = object.getJSONObject("hits");
                 JSONArray hits = object.getJSONArray("hits");
-                /*
                 JSONArray result_hits = new JSONArray();
+                Set<String> sectionentitycodeSet = new HashSet<>();
                 for (int i = 0; i < hits.length(); i++) {
                     JSONObject hit = hits.getJSONObject(i);
                     JSONObject result = new JSONObject();
                     JSONObject source = hit.getJSONObject("source");
-                    result.put("chunktext", source.getString("chunktext"));
-                    result.put("startoffset", source.getInt("startoffset"));
-                    result.put("endoffset", source.getInt("endoffset"));
-                    result.put("code", source.getString("code"));
-                    result.put("fulltextentitycode", source.getString("fulltextentitycode"));
-                    result.put("knnDist", source.getBigDecimal("knnDist"));
-                    if(source.getInt("isParent")==0){
-                        String sectionItemSectionentitycode = source.getString("sectionentitycode");
-                        DigitalTwinEntity sectionItemSectionentity = entityMapper.queryEntityByCode(sectionItemSectionentitycode);
-//                        sectionItemSectionentity.
+                    String sectionItemSectionentitycode = source.getString("sectionentitycode");
+                    if (sectionItemSectionentitycode == " ") {
+                        result.put("chunktext", source.getString("chunktext"));
+                        result.put("startoffset", source.getInt("startoffset"));
+                        result.put("endoffset", source.getInt("endoffset"));
+                        result.put("code", source.getString("code"));
+                        result.put("fulltextentitycode", source.getString("fulltextentitycode"));
+                        result_hits.put(i, result);
+                    }
+                    else{
+                        sectionentitycodeSet.add(sectionItemSectionentitycode);
+                    }
+                }
+
+                if( sectionentitycodeSet != null){
+                    for(String sectionentitycode : sectionentitycodeSet){
+                        JSONObject result = new JSONObject();
+                        DigitalTwinEntity sectionItemSectionentity = entityMapper.queryEntityByCode(sectionentitycode);
+                        DigitalTwin KnowledgeSectionItemTwin = DigitalTwinManager.getInstance().getEntity("KnowledgeSectionItem");
+                        LocalStoreInfo localStoreInfo1 = LocalStoreInfo.builder()
+                                .twinCode("KnowledgeSectionItem")
+                                .entityCode(sectionentitycode)
+                                .serviceCode("getAspectValues")
+                                .abilityCode(abilityCode).build();
+                        try (DigitalEntityReserver ignored1 = new DigitalEntityReserver(localStoreInfo1)) {
+                            KnowledgeSectionItem knowledgeSectionItem = (KnowledgeSectionItem) KnowledgeSectionItemTwin;
+                            KVCollection kvCollection = new KVCollection();//"PROP_KnowledgeSectionItem"
+                            kvCollection.put("propertyName",new BasicString("PROP_KnowledgeSectionItem"));
+                            kvCollection.put("aspectPropertyNames", new BasicString("fullTextCode"));
+                            Object getAspectValues = knowledgeSectionItem.executeService("getAspectValues", kvCollection);
+                            KVCollection kvCollection1 = new KVCollection();//"PROP_KnowledgeSectionItem"
+                            kvCollection1.put("propertyName",new BasicString("PROP_KnowledgeItem"));
+                            kvCollection1.put("aspectPropertyNames", new BasicString("itemCode,content,startOffset,endOffset"));
+                            Object getAspectValues1 = knowledgeSectionItem.executeService("getAspectValues", kvCollection1);
+                            //itemCode,content,startOffset,endOffset,fullTextCode   KnowledgeSectionItemAspectModel,KnowledgeItemAspectModel
+                            System.out.println("//" + JSON.toJSONString(getAspectValues1));
+
+                        }
+
                     }
 //                    chunkJsons.add(source);
 //                    result.put("")
 //                    chunks.add(source.getString("chunktext"));
-//                    result_hits.put(i,result);
+
                 }
-*/
-                DataSet rankResult= reRankerModel(query,"bge-reranker-base",hits.length(),hits);
+                DataSet rankResult= reRankerModel(query,"bge-reranker-base",result_hits.length(),result_hits);
                 System.out.println("aaa");
                 return rankResult;
             }
