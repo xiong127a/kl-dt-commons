@@ -337,6 +337,7 @@ public class KnowledgeBase extends OrganizationModel {
 
         //知识库保存完成 发送事件
         long endTime = System.currentTimeMillis();
+        setValuesToKnowledgeBaseProperty("PROP_KnowledgeBaseDocList", chunkType, tikaString.length(), chunkSet, textMd5, fullTextEntityCode, startTime, endTime, indexingTechnique,true, "可用");
         fireKnowledgeBaseEvent(null, Constant.KNOWLEDGEBASE_GAIN_COMPLETED_EVENT,"",true,startTime,endTime,"分块结果保存到了知识条目和向量数据库中了");
     }
 
@@ -404,7 +405,6 @@ public class KnowledgeBase extends OrganizationModel {
             String propertyName="PROP_KnowledgeFullTextItem";
             JSONObject values= new JSONObject();
             values.put("itemCode", entityCode);
-
             values.put("content",text);
             values.put("startOffset",0);
             values.put("endOffset",text.length()-1);
@@ -425,7 +425,6 @@ public class KnowledgeBase extends OrganizationModel {
             //todo
             fireKnowledgeBaseEvent(entityCode, Constant.KNOWLEDGEBASE_ITEM_CREATE_EVENT, null,false,0,0,null);
         }
-
 
         return entityCode;
     }
@@ -511,7 +510,10 @@ public class KnowledgeBase extends OrganizationModel {
             values.put("startOffset", chunk.getInt("start"));
             values.put("endOffset", chunk.getInt("end"));
             values.put("fullTextCode", fullTextEntityCode);
-            values.put("sectionCode", sectionEntityCode);
+            if (StringUtils.isNoneBlank(sectionEntityCode)) {
+                values.put("sectionCode", sectionEntityCode);
+            }
+
             if(chunk_item !=null){
                 values.put("content", chunk_item.getString("text"));
                 values.put("startOffset", chunk_item.getInt("start"));
@@ -677,6 +679,7 @@ public class KnowledgeBase extends OrganizationModel {
 //        DigitalTwinEntity entity = entityMapper.queryEntityByCode(localStoreInfo.getEntityCode());
 //        String organizationId = entity.getOrganizationId();
         long startTime = System.currentTimeMillis();
+        String fileName=List.of(fullTextEntityCode.split("_")).get(2);
         try (DigitalEntityReserver ignored = new DigitalEntityReserver(localStoreInfo)) {
             embeddingSearchService = SpringContextUtil.getBean(EmbeddingSearchService.class);
             List<ColumnDefinition> columns = new ArrayList<>();
@@ -695,17 +698,19 @@ public class KnowledgeBase extends OrganizationModel {
                 if (chunk.has("childChunks")) {
                     JSONArray child_items = chunk.getJSONArray("childChunks");
 //                  //给知识分段条目属性赋值
-                    String randomUUID = UUID.randomUUID().toString();
-                    String entityCodeSection = String.format("section_item_%s", randomUUID);
-                    String entityNameSection = String.format("分段条目_%s", randomUUID);
+
+//                    String randomUUID = UUID.randomUUID().toString();
+                    String entityCodeSection = String.format("section_item_%s", fileName);
+                    String entityNameSection = String.format("分段条目_%s", fileName);
+
                     //创建一个知识分段条目，并给属性赋值，然后发送事件
                     setValuesToKnowledgeSectionItemAndEvent(chunk, entityCodeSection, entityNameSection,fullTextEntityCode);
                     for (int i = 0; i <= child_items.length() - 1; i++) {
                         List<ColumnValue> documentData = new ArrayList<>();
                         JSONObject chunk_item = child_items.getJSONObject(i);
-                        String randomUUIDChunk = UUID.randomUUID().toString();
-                        String entityCode = String.format("chunk_item_%s", randomUUIDChunk);
-                        String entityName = String.format("分块条目_%s", randomUUIDChunk);
+//                        String randomUUIDChunk = UUID.randomUUID().toString();
+                        String entityCode = String.format("chunk_item_%s", fileName);
+                        String entityName = String.format("分块条目_%s", fileName);
                         //把父子分块子块存到知识分块条目属性中
                         setValuesToKnowledgeChunkItemAndEvent(chunk_item, chunk, entityName, entityCode, chunk.getString("id"), fullTextEntityCode, entityCodeSection);
                         // 将父子分块子块信息存到manticore里面
@@ -720,9 +725,9 @@ public class KnowledgeBase extends OrganizationModel {
                         embeddingSearchService.insert(tableData);
                     }
                 } else {
-                    String randomUUIDChunk = UUID.randomUUID().toString();
-                    String entityCode = String.format("chunk_item_%s", randomUUIDChunk);
-                    String entityName = String.format("分块条目_%s", randomUUIDChunk);
+//                    String randomUUIDChunk = UUID.randomUUID().toString();
+                    String entityCode = String.format("chunk_item_%s", fileName);
+                    String entityName = String.format("分块条目_%s", fileName);
                     //把父子分块子块存到知识分块条目属性中
                     setValuesToKnowledgeChunkItemAndEvent(null, chunk, entityName, entityCode, chunk.getString("id"), fullTextEntityCode, null);
                     List<ColumnValue> documentData = new ArrayList<>();
