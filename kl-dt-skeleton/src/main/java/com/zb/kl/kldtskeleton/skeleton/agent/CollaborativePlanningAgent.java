@@ -96,7 +96,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
 
         // 创建一个 Sink，用于发布实时数据流
         Sinks.Many<String> eventSink = Sinks.many().multicast().onBackpressureBuffer();
-        wordForWord("协同规划智能体开始执行任务", eventSink);
+        wordForWord("协同规划智能体开始执行任务。\\n", eventSink);
 
         try {
             DigitalTwin a2AProtocolProxy = DigitalTwinManager.getInstance().getEntity("A2AProtocolProxy");
@@ -157,6 +157,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
                     if (!result.contains("<result>") || !result.contains("</result>")) {
                         log.info("大模型未进行任务规划，返回数据为[{}]", content);
                         eventSink.tryEmitNext(content);
+                        wordForWord("协同规划智能体任务处理结束。", eventSink);
                         eventSink.tryEmitComplete();
                         return;
                     }
@@ -234,7 +235,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
                     wordForWord("协同规划智能体的工作已经完成，以下是我的总结：", eventSink);
                     eventSink.tryEmitNext(summeryResult);
 
-                    wordForWord("协同规划智能体处理完毕。", eventSink);
+                    wordForWord("协同规划智能体任务处理结束。", eventSink);
                     eventSink.tryEmitComplete();
                 } catch (Exception e) {
                     log.error("协同规划智能体执行异常", e);

@@ -35,8 +35,6 @@ import io.modelcontextprotocol.client.McpClient;
 import io.modelcontextprotocol.client.transport.WebFluxSseClientTransport;
 import io.modelcontextprotocol.spec.McpSchema;
 import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.Setter;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -119,7 +117,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
             AIAgent
                """;
 
-    public void setSessionState(String sessionId, AgentState agentState){
+    public void setSessionState(String sessionId, AgentState agentState) {
         agentStateMap.put(sessionId, agentState);
     }
 

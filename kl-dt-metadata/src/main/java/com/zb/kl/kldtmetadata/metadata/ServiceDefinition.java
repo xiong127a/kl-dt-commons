@@ -3,7 +3,6 @@ package com.zb.kl.kldtmetadata.metadata;
 import com.zb.kl.kldtmetadata.types.BaseObject;
 import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.ISourceObject;
-import com.zb.kl.kldtmetadata.types.OriginType;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
@@ -44,12 +43,12 @@ public class ServiceDefinition extends BaseObject implements ISourceObject {
     private String sourceType;
     private String sourceCode;
 
-    public FieldDefinition getParamDefinition(String paramName) {
-        if (null == parameters || parameters.isEmpty() || StringUtils.isBlank(paramName)) {
+    public FieldDefinition getParamDefinition(String paramCode) {
+        if (null == parameters || parameters.isEmpty() || StringUtils.isBlank(paramCode)) {
             return null;
         }
         for (FieldDefinition param : parameters) {
-            if (StringUtils.equals(param.getName(), paramName)) {
+            if (StringUtils.equals(param.getCode(), paramCode)) {
                 return param;
             }
         }
