@@ -571,7 +571,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      * @param userId
      * @return
      */
-    private McpSchema.ListToolsResult listUserDefTools(String entityCode, String userId) {
+    public McpSchema.ListToolsResult listUserDefTools(String entityCode, String userId) {
         Map<String, ServiceDefinition> serviceDefMap = this.getServiceDefinitionMap();
         List<McpSchema.Tool> tools = new ArrayList<>();
         for (ServiceDefinition serviceDefinition : serviceDefMap.values()) {
