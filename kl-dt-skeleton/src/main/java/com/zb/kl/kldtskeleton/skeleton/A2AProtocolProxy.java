@@ -96,7 +96,7 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
 
             DigitalTwinEntityConfig configuration = entityConfigMapper.getByEntityCode(storeInfo.getEntityCode());
             if (configuration == null || StringUtils.isBlank(configuration.getConfigInfo())) {
-                log.error("当前智能体的配置为空，请编辑保存该智能体的配置信息。");
+                log.error("当前智能体[{}]的配置为空，请编辑保存该智能体的配置信息。", storeInfo.getEntityCode());
                 return null;
             }
 
@@ -280,7 +280,7 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                             )
                             .bodyToFlux(String.class)
                             .<String>handle((s, sink) -> {
-                                log.info("外部A2A [{}]返回结果：{}", ThreadLocalUtil.getEntityCode(), s);
+                                log.info("外部A2A [{}]返回结果：{}", localStoreInfo.getEntityCode(), s);
 
                                 try {
                                     SendStreamingMessageResponse sendStreamingMessageResponse = DigitalTwin.objectMapper.readValue(s, new TypeReference<>() {

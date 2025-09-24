@@ -105,10 +105,21 @@ public class AIAgentInvoker implements AgentInvoker {
                         } catch (Exception e) {
                             log.info("非子智能体数据，处理成A2A协议格式返回");
                         }
+
+                        DataPart dataPart;
                         // 处理大模型返回数据
+                        if (text.contains("<think>\n") && text.contains("\n</think>\n\n")) {
+                            dataPart = new DataPart(Map.of("llm",
+                                    Map.of("role", "assistant", "reasoning_content",
+                                            text.substring(text.indexOf("<think>\n") + "<think>\n".length(), text.indexOf("\n</think>\n\n")),
+                                            "content", text.substring(text.indexOf("\n</think>\n\n") + "\n</think>\n\n".length()))));
+                        } else {
+                            dataPart = new DataPart(Map.of("llm", Map.of("role", "assistant", "reasoning_content", "", "content", text)));
+                        }
+
                         Message message = new Message.Builder()
                                 .role(Message.Role.AGENT)
-                                .parts(List.of(new DataPart(Map.of("llm", Map.of("role", "assistant", "reasoning_content", "", "content", text)))))
+                                .parts(List.of(dataPart))
                                 .contextId(contextId)
                                 .build();
                         return StreamData.builder()

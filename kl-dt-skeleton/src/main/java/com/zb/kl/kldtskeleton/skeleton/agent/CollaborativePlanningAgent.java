@@ -40,6 +40,8 @@ import reactor.core.publisher.Sinks;
 
 import java.time.Duration;
 import java.util.*;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
@@ -94,7 +96,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
 
         // 创建一个 Sink，用于发布实时数据流
         Sinks.Many<String> eventSink = Sinks.many().multicast().onBackpressureBuffer();
-        eventSink.tryEmitNext("协同规划智能体开始执行任务");
+        wordForWord("协同规划智能体开始执行任务", eventSink);
 
         try {
             DigitalTwin a2AProtocolProxy = DigitalTwinManager.getInstance().getEntity("A2AProtocolProxy");
@@ -172,16 +174,16 @@ public class CollaborativePlanningAgent extends ToolAgent {
 
                     log.info("规划出来的结果为: [{}]", resultList);
 
-                    eventSink.tryEmitNext("我将按照下列计划进行工作：");
+                    wordForWord("我将按照下列计划进行工作：\\n", eventSink);
                     StringBuilder requestBuilder = new StringBuilder("完整任务：").append(taskDetails).append("；分步任务：");
                     for (Map<String, Object> resultMap : resultList) {
                         String step = (String) resultMap.get("step");
                         requestBuilder.append(step).append("、");
-                        eventSink.tryEmitNext(step);
+                        eventSink.tryEmitNext(step + "\\n");
                     }
                     requestBuilder.deleteCharAt(requestBuilder.length() - 1).append("；");
 
-                    eventSink.tryEmitNext("在我的工作过程中，你可以随时打断我，告诉我新的信息或者调整计划。");
+                    wordForWord("在我的工作过程中，你可以随时打断我，告诉我新的信息或者调整计划。\\n", eventSink);
 
                     // 调用子智能体的服务
                     StringBuilder stringBuilder = new StringBuilder();
@@ -195,7 +197,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
                         stringBuilder.append("规划出来的子任务：").append(step).append("\n\r");
 
                         textParts.add(new TextPart(step));
-                        eventSink.tryEmitNext(step);
+                        wordForWord(step + "\\n", eventSink);
 
                         Object agentEntityCode = resultMap.get("agentEntityCode");
 
@@ -229,10 +231,10 @@ public class CollaborativePlanningAgent extends ToolAgent {
                     requestLlmSummaryMessages.add(new Message().setRole("user").setContent(String.format(summeryPrompt, taskDetails, stringBuilder)));
                     String summeryResult = getContent(JSON.toJSONString(requestLlmSummaryMessages), llmDigitalSystem);
                     log.info("总结结果为: [{}]", summeryResult);
-                    eventSink.tryEmitNext("协同规划智能体的工作已经完成，以下是我的总结：");
+                    wordForWord("协同规划智能体的工作已经完成，以下是我的总结：", eventSink);
                     eventSink.tryEmitNext(summeryResult);
 
-                    eventSink.tryEmitNext("协同规划智能体处理完毕。");
+                    wordForWord("协同规划智能体处理完毕。", eventSink);
                     eventSink.tryEmitComplete();
                 } catch (Exception e) {
                     log.error("协同规划智能体执行异常", e);
@@ -349,6 +351,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
         try {
             String a2aUrl = internalAgentMap.get(agentEntityCode.toString());
             log.info("发起外部A2A请求：[{}]", a2aUrl);
+            CountDownLatch countDownLatch = new CountDownLatch(1);
 
             WebClient.create()
                     .post()
@@ -369,7 +372,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
                     )
                     .bodyToFlux(String.class)
                     .<String>handle((s, sink) -> {
-                        log.info("外部A2A [{}]返回结果：{}", ThreadLocalUtil.getEntityCode(), s);
+                        log.info("外部A2A [{}]返回结果：{}", agentEntityCode, s);
 
                         try {
                             SendStreamingMessageResponse sendStreamingMessageResponse = DigitalTwin.objectMapper.readValue(s, new TypeReference<>() {
@@ -397,11 +400,16 @@ public class CollaborativePlanningAgent extends ToolAgent {
                         }
                     })
                     .doOnComplete(() -> {
-                        log.info("外部A2A任务执行完成");
-                        eventSink.tryEmitComplete();
+                        log.info("调用内部智能体A2A任务执行完成");
+                        countDownLatch.countDown();
                     })
                     .publish()
                     .connect();
+
+            boolean await = countDownLatch.await(3, TimeUnit.MINUTES);
+            if (!await) {
+                log.error("调用内部智能体A2A任务执行超时");
+            }
 
             stringBuilder.append("子任务的执行结果：").append(subResult).append("\r");
         } catch (Exception e) {

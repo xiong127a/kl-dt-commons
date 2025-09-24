@@ -425,6 +425,12 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
         }
     }
 
+    protected void wordForWord(String word, Sinks.Many<String> eventSink) {
+        word.codePoints()            // IntStream
+                .mapToObj(cp -> new String(Character.toChars(cp)))
+                .forEach(eventSink::tryEmitNext);
+    }
+
     @KLServiceDefinition(code = "executeTask", name = "流式回复用户提问", description = "流式回复用户提问", category = CategoryType.AGENT)
     @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STREAM")
     public Flux<String> executeTask(
@@ -441,6 +447,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
         // 创建一个 Sink，用于发布实时数据流
         Sinks.Many<String> eventSink = Sinks.many().multicast().onBackpressureBuffer();
         try {
+            wordForWord("开始处理您的任务...\\n", eventSink);
             if (null != getAgentState() && !AgentState.IDLE.equals(getAgentState())) {
                 eventSink.tryEmitNext("智能体状态非空闲，请稍后再试\\n");
                 eventSink.tryEmitComplete();
@@ -473,7 +480,8 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
             executorService.execute(() -> {
                 try {
                     ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
-                    eventSink.tryEmitNext("开始处理您的任务...\\n");
+//                    eventSink.tryEmitNext("开始处理您的任务...\\n");
+//                    wordForWord("开始处理您的任务...\\n", eventSink);
                     setSessionThreadMap(sessionId);
 
                     if (Boolean.TRUE.equals(withPlan)) {
@@ -537,8 +545,8 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
         }
     }
 
-    public Flux<String> executeTaskWithPlan(String task, String userId, String sessionId,String satoken) {
-        return executeTask(task, userId, sessionId, satoken,true, null);
+    public Flux<String> executeTaskWithPlan(String task, String userId, String sessionId, String satoken) {
+        return executeTask(task, userId, sessionId, satoken, true, null);
     }
 
     public boolean getCurrentThreadCancelState() {
