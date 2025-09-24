@@ -7,6 +7,9 @@ import cn.hutool.crypto.digest.MD5;
 import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+//import com.manticoresearch.client.model.SearchQuery;
+//import com.manticoresearch.client.model.SearchRequest;
+//import com.manticoresearch.client.model.SearchResponse;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
@@ -84,7 +87,7 @@ import java.util.*;
 //内置属性
 //文档列表<数据表>字段：文档名称、处理状态、路径、全文条目编码、创建日期、更新日期
 @KLPropertyDefinitions(properties = {
-        @KLPropertyDefinition(code = "PROP_KnowledgeBaseDocList", name = "文档列表", description = "文档列表", dataType = "ASPECT", aspectType = "数据模型", extraInfos = {"isBuiltIn:true"}),
+        @KLPropertyDefinition(code = "PROP_KnowledgeBaseDocList", name = "文档列表", description = "文档列表", dataType = "ASPECT", aspectType = "数据表", extraInfos = {"isBuiltIn:true"}),
         @KLPropertyDefinition(code = "PROP_KnowledgeBaseUpdateRecord", name = "更新记录", description = "更新记录", dataType = "ASPECT", aspectType = "数据模型", extraInfos = {"isBuiltIn:true"}),
 })
 @KLPropertyBindings(properties = {
@@ -197,10 +200,10 @@ public class KnowledgeBase extends OrganizationModel {
         long startTime = System.currentTimeMillis();
         // 1、先获取配置信息
         JSONObject settingInfo = setparam();
-        if (!settingInfo.has("processRule") || settingInfo.getJSONArray("processRule").isEmpty()) {
+        if (!settingInfo.has("processRule") || settingInfo.getJSONObject("processRule").isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置分块参数", ThreadLocalUtil.getEntityCode()));
         }
-        JSONObject chunkSet = settingInfo.getJSONArray("processRule").getJSONObject(0);
+        JSONObject chunkSet = settingInfo.getJSONObject("processRule");//.getJSONObject(0);
         String chunkType = chunkSet.getString("mode");
         int segmentationMaxTokens = chunkSet.getInt("segmentationMaxTokens");
         String segmentationSeparator = chunkSet.getString("segmentationSeparator");
@@ -208,23 +211,23 @@ public class KnowledgeBase extends OrganizationModel {
         String parentMode = chunkSet.getString("parentMode");
         int subchunkSegmentationMaxTokens = chunkSet.getInt("subchunkSegmentationMaxTokens");
         String subchunkSegmentationSeparator = chunkSet.getString("subchunkSegmentationSeparator");
-        if (!settingInfo.has("preProcessingRules") || settingInfo.getJSONArray("preProcessingRules").isEmpty()) {
+        if (!settingInfo.has("preProcessingRules") || settingInfo.getJSONObject("preProcessingRules").isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置文本预处理设置参数", ThreadLocalUtil.getEntityCode()));
         }
-        JSONObject textPreprocessSet = settingInfo.getJSONArray("preProcessingRules").getJSONObject(0);
+        JSONObject textPreprocessSet = settingInfo.getJSONObject("preProcessingRules");//.getJSONObject(0);
         boolean replaceString = textPreprocessSet.getBoolean("removeExtraSpaces");
         boolean deleteString = textPreprocessSet.getBoolean("removeUrlsEmails");
 
-        if (!settingInfo.has("indexRule") || settingInfo.getJSONArray("indexRule").isEmpty()) {
+        if (!settingInfo.has("indexRule") || settingInfo.getJSONObject("indexRule").isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置索引设置参数", ThreadLocalUtil.getEntityCode()));
         }
-        JSONObject indexSet = settingInfo.getJSONArray("indexRule").getJSONObject(0);
+        JSONObject indexSet = settingInfo.getJSONObject("indexRule");//.getJSONObject(0);
         String HighQualityEmbedding = indexSet.getString("embeddingModel");
         String indexingTechnique = indexSet.getString("indexingTechnique");
-        if (!settingInfo.has("retrievalModel") || settingInfo.getJSONArray("retrievalModel").isEmpty()) {
+        if (!settingInfo.has("retrievalModel") || settingInfo.getJSONObject("retrievalModel").isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置检索设置参数", ThreadLocalUtil.getEntityCode()));
         }
-        JSONObject retrievalSet = settingInfo.getJSONArray("retrievalModel").getJSONObject(0);
+        JSONObject retrievalSet = settingInfo.getJSONObject("retrievalModel");//.getJSONObject(0);
         String reRankModel = retrievalSet.getString("reankingEnable");
 
         //2.通过tika 提取数据，
@@ -252,7 +255,7 @@ public class KnowledgeBase extends OrganizationModel {
         long endTime = System.currentTimeMillis();
         // 将文档信息保存到文档列表
         setValuesToKnowledgeBaseProperty("PROP_KnowledgeBaseDocList", chunkType, tikaString.length(), chunkSet, filePath, fullTextEntityCode, startTime, endTime, indexingTechnique,true, "可用");
-        fireKnowledgeBaseEvent(null, Constant.KNOWLEDGEBASE_GAIN_COMPLETED_EVENT, "", true, startTime, endTime, "分块结果保存到了知识条目和向量数据库中了");
+        fireKnowledgeBaseEvent(null, Constant.KNOWLEDGEBASE_GAIN_COMPLETED_EVENT, fullTextEntityCode, true, startTime, endTime, "分块结果保存到了知识条目和向量数据库中了");
     }
 
     //文本预处理
@@ -288,10 +291,10 @@ public class KnowledgeBase extends OrganizationModel {
         }
         //1.获取配置参数信息
         JSONObject settingInfo = setparam();
-        if (!settingInfo.has("processRule") || settingInfo.getJSONArray("processRule").isEmpty()) {
+        if (!settingInfo.has("processRule") || settingInfo.getJSONObject("processRule").isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置分块参数", ThreadLocalUtil.getEntityCode()));
         }
-        JSONObject chunkSet = settingInfo.getJSONArray("processRule").getJSONObject(0);
+        JSONObject chunkSet = settingInfo.getJSONObject("processRule");//.getJSONObject(0);
         String chunkType = chunkSet.getString("mode");
         int segmentationMaxTokens = chunkSet.getInt("segmentationMaxTokens");
         String segmentationSeparator = chunkSet.getString("segmentationSeparator");
@@ -299,25 +302,24 @@ public class KnowledgeBase extends OrganizationModel {
         String parentMode = chunkSet.getString("parentMode");
         int subchunkSegmentationMaxTokens = chunkSet.getInt("subchunkSegmentationMaxTokens");
         String subchunkSegmentationSeparator = chunkSet.getString("subchunkSegmentationSeparator");
-
-        if (!settingInfo.has("preProcessingRules") || settingInfo.getJSONArray("preProcessingRules").isEmpty()) {
+        if (!settingInfo.has("preProcessingRules") || settingInfo.getJSONObject("preProcessingRules").isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置文本预处理设置参数", ThreadLocalUtil.getEntityCode()));
         }
-        JSONObject textPreprocessSet = settingInfo.getJSONArray("preProcessingRules").getJSONObject(0);
+        JSONObject textPreprocessSet = settingInfo.getJSONObject("preProcessingRules");//.getJSONObject(0);
         boolean replaceString = textPreprocessSet.getBoolean("removeExtraSpaces");
         boolean deleteString = textPreprocessSet.getBoolean("removeUrlsEmails");
 
-        if (!settingInfo.has("indexSet") || settingInfo.getJSONArray("indexSet").isEmpty()) {
+        if (!settingInfo.has("indexRule") || settingInfo.getJSONObject("indexRule").isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置索引设置参数", ThreadLocalUtil.getEntityCode()));
         }
-        JSONObject indexSet = settingInfo.getJSONArray("indexSet").getJSONObject(0);
+        JSONObject indexSet = settingInfo.getJSONObject("indexRule");//.getJSONObject(0);
         String HighQualityEmbedding = indexSet.getString("embeddingModel");
         String indexingTechnique = indexSet.getString("indexingTechnique");
-        if (!settingInfo.has("searchMethod") || settingInfo.getJSONArray("searchMethod").isEmpty()) {
+        if (!settingInfo.has("retrievalModel") || settingInfo.getJSONObject("retrievalModel").isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置检索设置参数", ThreadLocalUtil.getEntityCode()));
         }
-        JSONObject retrievalSet = settingInfo.getJSONArray("searchMethod").getJSONObject(0);
-        String reankingEnable = retrievalSet.getString("reRankModel");
+        JSONObject retrievalSet = settingInfo.getJSONObject("retrievalModel");//.getJSONObject(0);
+        String reRankModel = retrievalSet.getString("reankingEnable");
         //2.这里不需要通过tika提取数据，
 //       String tikaString = extractContentFromRawData(rawData);
         //3.文本预处理
@@ -338,7 +340,7 @@ public class KnowledgeBase extends OrganizationModel {
         //知识库保存完成 发送事件
         long endTime = System.currentTimeMillis();
         setValuesToKnowledgeBaseProperty("PROP_KnowledgeBaseDocList", chunkType, tikaString.length(), chunkSet, textMd5, fullTextEntityCode, startTime, endTime, indexingTechnique,true, "可用");
-        fireKnowledgeBaseEvent(null, Constant.KNOWLEDGEBASE_GAIN_COMPLETED_EVENT,"",true,startTime,endTime,"分块结果保存到了知识条目和向量数据库中了");
+        fireKnowledgeBaseEvent(null, Constant.KNOWLEDGEBASE_GAIN_COMPLETED_EVENT,fullTextEntityCode,true,startTime,endTime,"分块结果保存到了知识条目和向量数据库中了");
     }
 
     //1.//接收指定文本内容（字节数组），返回提取文档内容【可重写】
@@ -552,7 +554,13 @@ public class KnowledgeBase extends OrganizationModel {
         String enCode = setValuesToKnowledgeFullTextItemAndEvent(text, "qq", chunkType, segmentationMaxTokens, segmentationSeparator, segmentationChunkOverlap, parentMode, subchunkSegmentationSeparator, subchunkSegmentationMaxTokens, textMd5);
         long endTime = System.currentTimeMillis();
         JSONObject chunkSet = new JSONObject();
-        chunkSet.put("mode","通用");
+        chunkSet.put("mode", "custom");
+        chunkSet.put("segmentationMaxTokens", 500);
+        chunkSet.put("segmentationSeparator","\n\n");
+        chunkSet.put("segmentationChunkOverlap",  50);
+        chunkSet.put("parentMode", "custom");
+        chunkSet.put("subchunkSegmentationSeparator","\n");
+        chunkSet.put("subchunkSegmentationMaxTokens", 200);
         setValuesToKnowledgeBaseProperty("PROP_KnowledgeBaseDocList", chunkType, text.length(),chunkSet, "filahaa", enCode, startTime, endTime, "indexingTechniquettt",true, "可用");
 //        setValuesToKnowledgeBaseProperty("PROP_KnowledgeBaseDocList", chunkType, text.length(),jj, " path" , enCode,startTime, endTime);
         DataSet dataSet = textChuncks.chooseMode(text, chunkType, segmentationMaxTokens, segmentationSeparator, segmentationChunkOverlap, parentMode, subchunkSegmentationSeparator, subchunkSegmentationMaxTokens);//generalChunk
@@ -826,6 +834,21 @@ public class KnowledgeBase extends OrganizationModel {
                 map.put("chunkText", query);
                 obj = embeddingSearchService.preciseSearch(map, "chunktext", 0, 10);
             }
+
+//            Map<String,Object> map = new HashMap<>();
+//            map.put("chunktext","query");
+//            SearchQuery searchQuery = new SearchQuery();
+//            searchQuery.matchAll(map);
+//            System.out.println(searchQuery);
+//            SearchResponse resp = null;
+//            try{
+//                SearchRequest req = new SearchRequest()
+//                        .table("chunkvector").query(searchQuery);
+//                resp = searchApi.search(resp);
+//                System.out.println(resp);
+//            }catch (Exception e){
+//                throw new RuntimeException(e);
+//            }
 
             JSONObject object = new JSONObject( obj);
             if(object.has("hits")){

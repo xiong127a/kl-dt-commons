@@ -21,6 +21,6 @@ import com.zb.kl.kldtmetadata.types.AspectType;
         @KLPropertyDefinition(code = "createTime", name = "创建日期", description = "创建日期", dataType = "TIMESTAMP", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(code = "updateTime", name = "更新日期", description = "更新日期", dataType = "TIMESTAMP", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"})
 })
-@KLAspectModel(code = "KnowledgeBaseUpdateRecordAspectModel", name = "更新记录", description = "更新记录", category = AspectType.DATA_TABLE)
+@KLAspectModel(code = "KnowledgeBaseUpdateRecordAspectModel", name = "更新记录", description = "更新记录", category = AspectType.DATA_SCHEMA)
 public class KnowledgeBaseUpdateRecordAspectModel extends DataTableModel {
 }

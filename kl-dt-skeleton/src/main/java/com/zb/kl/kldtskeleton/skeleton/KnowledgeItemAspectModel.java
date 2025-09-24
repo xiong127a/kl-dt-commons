@@ -16,6 +16,6 @@ import com.zb.kl.kldtmetadata.types.OriginType;
     @KLPropertyDefinition(code = "startOffset", name = "起始位置", description = "条目在原文中的起始位置", dataType = "INT", extraInfos = {"isBuiltIn:true"}),
     @KLPropertyDefinition(code = "endOffset", name = "结束位置", description = "条目在原文中的结束位置", dataType = "INT", extraInfos = {"isBuiltIn:true"})
 })
-@KLAspectModel(code = "KnowledgeItemAspectModel", name = "知识全文条目", description = "知识", category = AspectType.DATA_TABLE)
+@KLAspectModel(code = "KnowledgeItemAspectModel", name = "知识条目", description = "知识条目", category = AspectType.DATA_SCHEMA)
 public class KnowledgeItemAspectModel extends DataTableModel {
 }

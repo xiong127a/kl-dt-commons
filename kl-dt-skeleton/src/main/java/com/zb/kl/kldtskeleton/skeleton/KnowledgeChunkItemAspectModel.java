@@ -18,6 +18,6 @@ import com.zb.kl.kldtmetadata.types.AspectType;
         @KLPropertyDefinition(code = "fullTextCode", name = "知识全文条目编码", description = "知识全文条目编码", dataType = "STRING", extraInfos = {"isBuiltIn:true"}),
         @KLPropertyDefinition(code = "sectionCode", name = "知识分段条目编码", description = "知识分段条目编码", dataType = "STRING", extraInfos = {"isBuiltIn:true"})
 })
-@KLAspectModel(code = "KnowledgeChunkItemAspectModel", name = "知识分块条目", description = "知识分块条目", category = AspectType.DATA_TABLE)
+@KLAspectModel(code = "KnowledgeChunkItemAspectModel", name = "知识分块条目", description = "知识分块条目", category = AspectType.DATA_SCHEMA)
 public class KnowledgeChunkItemAspectModel extends DataTableModel {
 }

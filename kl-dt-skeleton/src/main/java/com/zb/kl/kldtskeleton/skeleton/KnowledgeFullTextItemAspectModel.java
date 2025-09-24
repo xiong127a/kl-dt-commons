@@ -22,6 +22,6 @@ import com.zb.kl.kldtmetadata.types.AspectType;
         @KLPropertyDefinition(code = "subchunkSegmentationMaxTokens", name = "子块分段最大长度", dataType = "INT", description = "子块分段最大长度", extraInfos = {"isRequired:true", "defaultValue:200"}),
         @KLPropertyDefinition(code = "sourcePath", name = "源文件路径", description = "源文件路径(文档库中相对路径)", dataType = "STRING", aspectType = "数据模型", extraInfos = {"isBuiltIn:true"})
 })
-@KLAspectModel(code = "KnowledgeFullTextItemAspectModel", name = "知识全文条目", description = "知识", category = AspectType.DATA_TABLE)
+@KLAspectModel(code = "KnowledgeFullTextItemAspectModel", name = "知识全文条目", description = "知识", category = AspectType.DATA_SCHEMA)
 public class KnowledgeFullTextItemAspectModel extends DataTableModel {
 }
