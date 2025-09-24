@@ -23,6 +23,9 @@ public class TwinEntityPropertyDto implements Serializable {
     @Schema(description = "属性名称")
     private String propertyName;
 
+    @Schema(description = "属性数据类型:int、string、datetime")
+    private String propertyDataType;
+
     @Schema(description = "属性值")
     private String propertyValue;
 
