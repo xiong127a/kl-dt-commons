@@ -100,9 +100,9 @@ import java.util.concurrent.atomic.AtomicReference;
 public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActAbleAgent, IPlanAbleAgent {
     // key: userId value: 对话记忆
     protected Map<String, Memory> memoryMap = new HashMap<>();
-    @Setter
-    @Getter
-    AgentState agentState = AgentState.IDLE; // 默认IDLE
+
+    // key: sessionId value: 状态
+    protected final Map<String, AgentState> agentStateMap = new ConcurrentHashMap<>();
     // 会话id -> 线程id
     protected final Map<String, String> sessionThreadMap = new ConcurrentHashMap<>();
     // 线程id -> 任务取消状态
@@ -118,6 +118,10 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
     static final String DESCRIPTION = """
             AIAgent
                """;
+
+    public void setSessionState(String sessionId, AgentState agentState){
+        agentStateMap.put(sessionId, agentState);
+    }
 
     @KLServiceDefinition(code = "getMcpConfig", name = "获取mcp配置信息", description = "获取mcp配置信息", category = CategoryType.MCP)
     @KLServiceResult(code = "result", name = "mcp配置信息", description = "mcp配置信息", dataType = "JSON_ARRAY")
@@ -159,7 +163,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
         if (null != treadId) {
             this.threadCancelMap.put(treadId, true);
         }
-        setAgentState(AgentState.IDLE);
+        agentStateMap.put(sessionId, AgentState.IDLE);
         return true;
     }
 
@@ -176,7 +180,8 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
         try {
             log.info("执行任务:{}", task);
 
-            if (!AgentState.IDLE.equals(getAgentState())) {
+            AgentState agentState = agentStateMap.get(sessionId);
+            if (agentState != null && !AgentState.IDLE.equals(agentState)) {
                 log.error("AiAgent状态非空闲，请稍后再试");
                 return Mono.just("AiAgent状态非空闲，请稍后再试");
             }
@@ -448,7 +453,8 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
         Sinks.Many<String> eventSink = Sinks.many().multicast().onBackpressureBuffer();
         try {
             wordForWord("开始处理您的任务...\\n", eventSink);
-            if (null != getAgentState() && !AgentState.IDLE.equals(getAgentState())) {
+            AgentState agentState = agentStateMap.get(sessionId);
+            if (null != agentState && !AgentState.IDLE.equals(agentState)) {
                 eventSink.tryEmitNext("智能体状态非空闲，请稍后再试\\n");
                 eventSink.tryEmitComplete();
                 return eventSink.asFlux();
@@ -456,25 +462,25 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
 
             final LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo();
             if (localStoreInfo == null) {
-                return interruptExecutionReturn(eventSink, "引擎模块运行时数据不完整\\n");
+                return interruptExecutionReturn(sessionId, eventSink, "引擎模块运行时数据不完整\\n");
             }
             DigitalTwinEntityConfig configuration = entityConfigMapper.getByEntityCode(localStoreInfo.getEntityCode());
             if (configuration == null || StringUtils.isBlank(configuration.getConfigInfo())) {
-                return interruptExecutionReturn(eventSink, "当前智能体的配置为空，请编辑保存该智能体的配置信息。\\n");
+                return interruptExecutionReturn(sessionId, eventSink, "当前智能体的配置为空，请编辑保存该智能体的配置信息。\\n");
             }
             JSONObject settingInfo = new JSONObject(configuration.getConfigInfo());
             JSONArray datasource;
             // VLLM数据源
             if (!settingInfo.has("datasource") || (datasource = settingInfo.getJSONArray("datasource")).isEmpty()) {
-                return interruptExecutionReturn(eventSink, "请选择大模型并保存当前配置");
+                return interruptExecutionReturn(sessionId, eventSink, "请选择大模型并保存当前配置");
             }
             if (!datasource.getJSONObject(0).has("vllmDatasource")) {
-                return interruptExecutionReturn(eventSink, "请选择大模型并保存当前配置");
+                return interruptExecutionReturn(sessionId, eventSink, "请选择大模型并保存当前配置");
             }
             String llmCode = datasource.getJSONObject(0).getString("vllmDatasource");
             DigitalSystem<?, ?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
             if (llmDigitalSystem == null) {
-                return interruptExecutionReturn(eventSink, String.format("数据源实例[id=%s]不存在，请检查数据源实例初始化逻辑", llmCode));
+                return interruptExecutionReturn(sessionId, eventSink, String.format("数据源实例[id=%s]不存在，请检查数据源实例初始化逻辑", llmCode));
             }
 
             executorService.execute(() -> {
@@ -529,7 +535,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
      *
      * @param sessionId
      */
-    private void setSessionThreadMap(String sessionId) {
+    public void setSessionThreadMap(String sessionId) {
         sessionThreadMap.put(sessionId, String.valueOf(Thread.currentThread().getId()));
     }
 
@@ -565,7 +571,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
         String task = reActEntity.getTask();
         try {
             List<QASingle> historyMemory = memory.getQASingles(sessionId, tsdbPersistence);
-            setAgentState(AgentState.RUNNING);
+            agentStateMap.put(sessionId, AgentState.RUNNING);
             Message userPromptMessage = null;
 
             if (reActEntity.getSettingInfo().has("reAct")) {
@@ -578,7 +584,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
                 }
             }
 
-            while (currentStep < steps && !AgentState.FINISHED.equals(getAgentState()) && !getCurrentThreadCancelState()) {
+            while (currentStep < steps && !AgentState.FINISHED.equals(agentStateMap.get(sessionId)) && !getCurrentThreadCancelState()) {
                 try {
                     if (currentStep == 0) {
                         qaSingle.addMessage(new Message().setRole("user").setContent(task));
@@ -605,7 +611,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
                 currentStep++;
             }
         } finally {
-            handleCompletion(eventSink, currentStep, withPlan, steps, qaSingle);
+            handleCompletion(eventSink, currentStep, withPlan, steps, qaSingle, sessionId);
             saveLlmChatMapper(task, userId, sessionId, qaSingle);
             saveLlmChatTsdb(sessionId, qaSingle);
             memory.addQA(sessionId, qaSingle);
@@ -634,8 +640,8 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
         return null;
     }
 
-    private void handleCompletion(Sinks.Many<String> sink, int currentStep, boolean withPlan, int steps, QASingle qaSingle) {
-        setAgentState(AgentState.IDLE);
+    private void handleCompletion(Sinks.Many<String> sink, int currentStep, boolean withPlan, int steps, QASingle qaSingle, String sessionId) {
+        agentStateMap.put(sessionId, AgentState.IDLE);
         if (getCurrentThreadCancelState()) {
             if (null != sink && !withPlan) {
                 sink.tryEmitNext("任务取消。\\n");
@@ -664,15 +670,14 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
         }
     }
 
-    public Flux<String> interruptExecutionReturn(Sinks.Many<String> sink, String msg) {
-        setAgentState(AgentState.IDLE);
+    public Flux<String> interruptExecutionReturn(String sessionId, Sinks.Many<String> sink, String msg) {
+        agentStateMap.put(sessionId, AgentState.IDLE);
         log.warn(msg);
         if (null != sink) {
             sink.tryEmitNext(msg);
             sink.tryEmitComplete();
             return sink.asFlux();
         }
-
         return null;
     }
 
