@@ -3,6 +3,7 @@ package com.zb.kl.kldtskeleton.skeleton.agent;
 import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
@@ -31,6 +32,9 @@ import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.slf4j.MDC;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
 
@@ -82,17 +86,17 @@ public class CollaborativePlanningAgent extends ToolAgent {
             @KLServiceParameter(code = "task", name = "页面A2A请求JSON字符串", description = "页面A2A请求JSON字符串", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
             @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
             @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId,
+            @KLServiceParameter(code = "satoken", name = "satoken", description = "satoken", dataType = "STRING", extraInfos = {"isRequired:false"}) String satoken,
             @KLServiceParameter(code = "withPlan", name = "是否使用规划功能", description = "是否使用规划功能：是-true，否-false", dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) Boolean withPlan,
             @KLServiceParameter(code = "historicalQuantity", name = "请求大模型时，携带的会话历史记录数量", description = "请求大模型时，携带的会话历史记录数量（每次prompt提问属于一次历史记录）",
                     dataType = "INT", extraInfos = {"isRequired:false"}) Integer historicalQuantity) {
-        log.info("执行任务:task={} userId={} sessionId={} withPlan={}", task, userId, sessionId, withPlan);
+        log.info("执行任务:task={} userId={} sessionId={} withPlan={} satoken={}", task, userId, sessionId, withPlan, satoken);
 
         // 创建一个 Sink，用于发布实时数据流
         Sinks.Many<String> eventSink = Sinks.many().multicast().onBackpressureBuffer();
         eventSink.tryEmitNext("协同规划智能体开始执行任务");
 
         try {
-
             DigitalTwin a2AProtocolProxy = DigitalTwinManager.getInstance().getEntity("A2AProtocolProxy");
             if (null == a2AProtocolProxy) {
                 log.error("A2AProtocolProxy智能体未初始化成功，请在管理平台重新编辑并保存一下。");
@@ -100,57 +104,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
                 eventSink.tryEmitComplete();
                 return eventSink.asFlux();
             }
-            List<Map<String, Object>> list = new ArrayList<>();
 
-            Map<String, Object> map;
-            // 通过配置找到A2A协议代理子智能体
-            TwinEntityQuery twinEntityQuery = new TwinEntityQuery();
-            twinEntityQuery.setAbilityCode(ThreadLocalUtil.getAbilityCode());
-            twinEntityQuery.setTwinCode("A2AProtocolProxy");
-            List<DigitalTwinEntity> a2aEntities = digitalTwinEntityMapper.getDigitalTwinEntityList(twinEntityQuery);
-            if (null == a2aEntities || a2aEntities.isEmpty()) {
-                log.warn("未找到A2A协议代理子智能体");
-                eventSink.tryEmitNext("未找到A2A协议代理子智能体\\n");
-                eventSink.tryEmitComplete();
-                return eventSink.asFlux();
-            }
-
-            String agentCard = "agentCard";
-            for (DigitalTwinEntity a2aProtocolProxyEntity : a2aEntities) {
-
-                LocalStoreInfo localStoreInfo = LocalStoreInfo.builder()
-                        .entityCode(a2aProtocolProxyEntity.getEntityCode())
-                        .serviceCode(agentCard)
-                        .twinCode(a2aProtocolProxyEntity.getTwinCode())
-                        .build();
-
-                try (DigitalEntityReserver ignore = new DigitalEntityReserver(localStoreInfo)) {
-                    // 获取a2a协议代理子智能体的agentCard信息
-                    DataSet agentCardDataSet = (DataSet) a2AProtocolProxy.executeService(agentCard, null);
-                    String entityCode = ThreadLocalUtil.getEntityCode();
-                    KVCollection firstRow;
-                    if (agentCardDataSet.isEmpty() || (firstRow = agentCardDataSet.getFirstRow()).isEmpty()) {
-                        log.error("获取[{}]智能体的agentCard信息失败", entityCode);
-                        continue;
-                    }
-
-                    map = new HashMap<>();
-                    map.put("agentEntityCode", entityCode);
-                    map.put(agentCard, firstRow.getStringValue("result"));
-                    list.add(map);
-                }
-            }
-            if (list.isEmpty()) {
-                log.warn("未找到A2A协议代理子智能体");
-                eventSink.tryEmitNext("未找到A2A协议代理子智能体\\n");
-                eventSink.tryEmitComplete();
-                return eventSink.asFlux();
-            }
-
-            SendStreamingMessageRequest sendStreamingMessageRequest = DigitalTwin.objectMapper.readValue(task, new TypeReference<>() {
-            });
-
-            String taskDetails = extractUserQuery(sendStreamingMessageRequest.getParams());
             DigitalTwinEntityConfig configuration = entityConfigMapper.getByEntityCode(ThreadLocalUtil.getEntityCode());
             if (configuration == null || StringUtils.isBlank(configuration.getConfigInfo())) {
                 return interruptExecutionReturn(eventSink, "当前智能体的配置为空，请编辑保存该智能体的配置信息。\\n");
@@ -170,14 +124,31 @@ public class CollaborativePlanningAgent extends ToolAgent {
                 return interruptExecutionReturn(eventSink, String.format("数据源实例[id=%s]不存在，请检查数据源实例初始化逻辑", llmCode));
             }
 
-            List<Message> requestLlmMessages = new ArrayList<>();
-            requestLlmMessages.add(new Message().setRole("system").setContent(String.format(PLAN_PROMPT, list)));
-            requestLlmMessages.add(new Message().setRole("user").setContent(taskDetails));
-
-            LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo();
+            final LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo();
             executorService.execute(() -> {
                 try {
                     ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
+
+                    List<Map<String, Object>> list = new ArrayList<>();
+                    Map<String, String> internalAgentMap = new HashMap<>();
+
+                    obtainAgentCard(userId, satoken, a2AProtocolProxy, list, internalAgentMap);
+
+                    if (list.isEmpty()) {
+                        log.warn("未找到A2A协议代理子智能体");
+                        eventSink.tryEmitNext("未找到A2A协议代理子智能体\\n");
+                        eventSink.tryEmitComplete();
+                        return;
+                    }
+
+                    List<Message> requestLlmMessages = new ArrayList<>();
+                    requestLlmMessages.add(new Message().setRole("system").setContent(String.format(PLAN_PROMPT, JSON.toJSONString(list))));
+                    SendStreamingMessageRequest sendStreamingMessageRequest = DigitalTwin.objectMapper.readValue(task, new TypeReference<>() {
+                    });
+
+                    String taskDetails = extractUserQuery(sendStreamingMessageRequest.getParams());
+                    requestLlmMessages.add(new Message().setRole("user").setContent(taskDetails));
+
                     String content = getContent(JSON.toJSONString(requestLlmMessages), llmDigitalSystem);
                     String[] split = content.split("</think>");
                     String result = split[1];
@@ -201,18 +172,15 @@ public class CollaborativePlanningAgent extends ToolAgent {
 
                     log.info("规划出来的结果为: [{}]", resultList);
 
-                    StringBuilder planResult = new StringBuilder("我将按照下列计划进行工作：\\n");
                     eventSink.tryEmitNext("我将按照下列计划进行工作：");
                     StringBuilder requestBuilder = new StringBuilder("完整任务：").append(taskDetails).append("；分步任务：");
                     for (Map<String, Object> resultMap : resultList) {
                         String step = (String) resultMap.get("step");
                         requestBuilder.append(step).append("、");
                         eventSink.tryEmitNext(step);
-                        planResult.append(step);
                     }
                     requestBuilder.deleteCharAt(requestBuilder.length() - 1).append("；");
 
-                    planResult.append("在我的工作过程中，你可以随时打断我，告诉我新的信息或者调整计划。\\n");
                     eventSink.tryEmitNext("在我的工作过程中，你可以随时打断我，告诉我新的信息或者调整计划。");
 
                     // 调用子智能体的服务
@@ -227,16 +195,15 @@ public class CollaborativePlanningAgent extends ToolAgent {
                         stringBuilder.append("规划出来的子任务：").append(step).append("\n\r");
 
                         textParts.add(new TextPart(step));
-//                        textParts.add(new FilePart(new FileWithUri("text/plain", "user_info_1.xlsx", "https://example.com/path/to/file.txt")));
                         eventSink.tryEmitNext(step);
 
                         Object agentEntityCode = resultMap.get("agentEntityCode");
 
-                        try (DigitalEntityReserver ignore = new DigitalEntityReserver(LocalStoreInfo.builder()
-                                .twinCode("A2AProtocolProxy")
-                                .entityCode(agentEntityCode.toString())
-                                .serviceCode("executeTask")
-                                .build())) {
+                        // 内部智能体执行逻辑
+                        List<String> lineage = igniteCacheAble.getHashValue(Constant.ENTITY_BASE_INFO_PRE + agentEntityCode, "lineage");
+                        if (!lineage.contains("A2AProtocolProxy")) {
+                            internalAgentExecute(task, userId, satoken, agentEntityCode, internalAgentMap, localStoreInfo, eventSink, stringBuilder);
+                        } else {
                             KVCollection kvCollection = new KVCollection();
 
                             SendStreamingMessageRequest request = new SendStreamingMessageRequest.Builder()
@@ -249,63 +216,18 @@ public class CollaborativePlanningAgent extends ToolAgent {
                             kvCollection.put("task", new BasicString(DigitalTwin.objectMapper.writeValueAsString(request)));
                             kvCollection.put("userId", new BasicString(userId));
                             kvCollection.put("sessionId", new BasicString(sessionId));
+                            kvCollection.put("satoken", new BasicString(satoken));
 
-                            log.info("发送A2A镜像代理请求：[{}]", agentEntityCode);
-
-                            Flux<String> subAgentFlux = (Flux<String>) a2AProtocolProxy.executeService("executeTask", kvCollection);
-
-                            StringBuilder subResult = new StringBuilder();
-                            StringBuilder textPartsResultBuilder = new StringBuilder("[" + step + "]结果：");
-                            // 子智能体产物
-                            subAgentFlux.doOnComplete(() -> log.info("子智能体[{}]处理完毕", agentEntityCode))
-                                    // 此流发出的两个信号之间的超时时间
-                                    .timeout(Duration.ofMinutes(5))
-                                    .subscribe(s -> {
-                                        try {
-                                            SendStreamingMessageResponse sendStreamingMessageResponse = DigitalTwin.objectMapper.readValue(s, new TypeReference<>() {
-                                            });
-                                            StreamingEventKind streamingEventKind = sendStreamingMessageResponse.getResult();
-                                            if (streamingEventKind instanceof TaskStatusUpdateEvent taskStatusUpdateEvent) {
-                                                taskStatusUpdateEvent.getStatus().message().getParts().forEach(part -> {
-                                                    if (part instanceof TextPart textPart) {
-                                                        textParts.add(JSON.parseObject(JSON.toJSONString(textPart), TextPart.class));
-                                                    } else if (part instanceof FilePart filePart) {
-                                                        textParts.add(JSON.parseObject(JSON.toJSONString(filePart), FilePart.class));
-                                                    } else if (part instanceof DataPart dataPart) {
-                                                        textParts.add(JSON.parseObject(JSON.toJSONString(dataPart), DataPart.class));
-                                                    }
-                                                });
-                                            } else if (streamingEventKind instanceof TaskArtifactUpdateEvent taskArtifactUpdateEvent) {
-                                                taskArtifactUpdateEvent.getArtifact().parts().forEach(part -> {
-                                                    if (part instanceof TextPart textPart) {
-                                                        textParts.add(JSON.parseObject(JSON.toJSONString(textPart), TextPart.class));
-                                                    } else if (part instanceof FilePart filePart) {
-                                                        textParts.add(JSON.parseObject(JSON.toJSONString(filePart), FilePart.class));
-                                                    } else if (part instanceof DataPart dataPart) {
-                                                        textParts.add(JSON.parseObject(JSON.toJSONString(dataPart), DataPart.class));
-                                                    }
-                                                });
-                                            }
-                                        } catch (JsonProcessingException e) {
-                                            throw new RuntimeException(e);
-                                        }
-
-                                        eventSink.tryEmitNext(s);
-                                        subResult.append(s);
-                                    });
-
-                            subAgentFlux.blockLast();
-
-                            stringBuilder.append("子任务的执行结果：").append(subResult).append("\r");
+                            a2aProtocolProxyAgentExecute(kvCollection, agentEntityCode, textParts, a2AProtocolProxy, eventSink, stringBuilder);
                         }
                     }
 
                     // 做最后总结
-                    List<Message> requestLlmMessages2 = new ArrayList<>();
-                    requestLlmMessages2.add(new Message().setRole("system").setContent(SUMMARY_PROMPT));
+                    List<Message> requestLlmSummaryMessages = new ArrayList<>();
+                    requestLlmSummaryMessages.add(new Message().setRole("system").setContent(SUMMARY_PROMPT));
                     String summeryPrompt = "完整任务：%s\n\r已规划子任务及子任务执行结果：%s";
-                    requestLlmMessages2.add(new Message().setRole("user").setContent(String.format(summeryPrompt, taskDetails, stringBuilder)));
-                    String summeryResult = getContent(JSON.toJSONString(requestLlmMessages2), llmDigitalSystem);
+                    requestLlmSummaryMessages.add(new Message().setRole("user").setContent(String.format(summeryPrompt, taskDetails, stringBuilder)));
+                    String summeryResult = getContent(JSON.toJSONString(requestLlmSummaryMessages), llmDigitalSystem);
                     log.info("总结结果为: [{}]", summeryResult);
                     eventSink.tryEmitNext("协同规划智能体的工作已经完成，以下是我的总结：");
                     eventSink.tryEmitNext(summeryResult);
@@ -326,13 +248,200 @@ public class CollaborativePlanningAgent extends ToolAgent {
         } catch (Exception e) {
             return interruptExecutionReturn(eventSink, e.getMessage());
         }
+    }
 
-        // 获取相关智能体的agentCard信息，将当前任务、相关智能体agentCard信息、相关智能体code发送给大模型，让大模型根据每个智能体的技能去拆分任务
+    private static void obtainAgentCard(String userId, String satoken, DigitalTwin a2AProtocolProxy, List<Map<String, Object>> list, Map<String, String> agentEntityCodeMap) throws Exception {
+        // 通过配置找到A2A协议代理子智能体
+        TwinEntityQuery twinEntityQuery = new TwinEntityQuery();
+        twinEntityQuery.setAbilityCode(ThreadLocalUtil.getAbilityCode());
+        twinEntityQuery.setTwinCode("A2AProtocolProxy");
+        List<DigitalTwinEntity> a2aEntities = digitalTwinEntityMapper.getDigitalTwinEntityList(twinEntityQuery);
+        Map<String, Object> map;
+        String agentCard = "agentCard";
+        for (DigitalTwinEntity a2aProtocolProxyEntity : a2aEntities) {
 
-        // 按照步骤分智能体去执行，【获取每步执行结果，将当前步骤任务及执行结果给大模型，让其判断是否执行成功，是否需要重新执行】
+            LocalStoreInfo localStoreInfo = LocalStoreInfo.builder()
+                    .entityCode(a2aProtocolProxyEntity.getEntityCode())
+                    .serviceCode(agentCard)
+                    .twinCode(a2aProtocolProxyEntity.getTwinCode())
+                    .build();
 
-        // 分步骤执行及结果输出，最终结果返回
+            try (DigitalEntityReserver ignore = new DigitalEntityReserver(localStoreInfo)) {
+                // 获取a2a协议代理子智能体的agentCard信息
+                DataSet agentCardDataSet = (DataSet) a2AProtocolProxy.executeService(agentCard, null);
+                String entityCode = ThreadLocalUtil.getEntityCode();
+                KVCollection firstRow;
+                if (agentCardDataSet.isEmpty() || (firstRow = agentCardDataSet.getFirstRow()).isEmpty()) {
+                    log.error("获取[{}]智能体的agentCard信息失败", entityCode);
+                    continue;
+                }
 
+                map = new HashMap<>();
+                map.put("agentEntityCode", entityCode);
+                map.put(agentCard, firstRow.getStringValue("result"));
+                list.add(map);
+            }
+        }
+        // 增加【通用智能体】空间下的智能体
+        addInternalAgent(userId, satoken, agentCard, list, agentEntityCodeMap);
+    }
+
+    private static void a2aProtocolProxyAgentExecute(KVCollection kvCollection, Object agentEntityCode, List<Part<?>> textParts, DigitalTwin a2AProtocolProxy,
+                                                     Sinks.Many<String> eventSink, StringBuilder stringBuilder) throws Exception {
+        StringBuilder subResult = new StringBuilder();
+        try (DigitalEntityReserver ignore = new DigitalEntityReserver(LocalStoreInfo.builder()
+                .twinCode("A2AProtocolProxy")
+                .entityCode(agentEntityCode.toString())
+                .serviceCode("executeTask")
+                .build())) {
+
+            log.info("发送A2A镜像代理请求：[{}]", agentEntityCode);
+
+            Flux<String> subAgentFlux = (Flux<String>) a2AProtocolProxy.executeService("executeTask", kvCollection);
+
+            // 子智能体产物
+            subAgentFlux.doOnComplete(() -> log.info("子智能体[{}]处理完毕", agentEntityCode))
+                    // 此流发出的两个信号之间的超时时间
+                    .timeout(Duration.ofMinutes(5))
+                    .subscribe(s -> {
+                        try {
+                            SendStreamingMessageResponse sendStreamingMessageResponse = DigitalTwin.objectMapper.readValue(s, new TypeReference<>() {
+                            });
+                            StreamingEventKind streamingEventKind = sendStreamingMessageResponse.getResult();
+                            if (streamingEventKind instanceof TaskStatusUpdateEvent taskStatusUpdateEvent) {
+                                taskStatusUpdateEvent.getStatus().message().getParts().forEach(part -> {
+                                    if (part instanceof TextPart textPart) {
+                                        textParts.add(JSON.parseObject(JSON.toJSONString(textPart), TextPart.class));
+                                    } else if (part instanceof FilePart filePart) {
+                                        textParts.add(JSON.parseObject(JSON.toJSONString(filePart), FilePart.class));
+                                    } else if (part instanceof DataPart dataPart) {
+                                        textParts.add(JSON.parseObject(JSON.toJSONString(dataPart), DataPart.class));
+                                    }
+                                });
+                            } else if (streamingEventKind instanceof TaskArtifactUpdateEvent taskArtifactUpdateEvent) {
+                                taskArtifactUpdateEvent.getArtifact().parts().forEach(part -> {
+                                    if (part instanceof TextPart textPart) {
+                                        textParts.add(JSON.parseObject(JSON.toJSONString(textPart), TextPart.class));
+                                    } else if (part instanceof FilePart filePart) {
+                                        textParts.add(JSON.parseObject(JSON.toJSONString(filePart), FilePart.class));
+                                    } else if (part instanceof DataPart dataPart) {
+                                        textParts.add(JSON.parseObject(JSON.toJSONString(dataPart), DataPart.class));
+                                    }
+                                });
+                            }
+                        } catch (JsonProcessingException e) {
+                            throw new RuntimeException(e);
+                        }
+
+                        eventSink.tryEmitNext(s);
+                        subResult.append(s);
+                    });
+
+            subAgentFlux.blockLast();
+
+            stringBuilder.append("子任务的执行结果：").append(subResult).append("\r");
+        }
+    }
+
+    private static void internalAgentExecute(String task, String userId, String satoken, Object agentEntityCode, Map<String, String> internalAgentMap,
+                                             LocalStoreInfo localStoreInfo, Sinks.Many<String> eventSink, StringBuilder stringBuilder) {
+        StringBuilder subResult = new StringBuilder();
+        try {
+            String a2aUrl = internalAgentMap.get(agentEntityCode.toString());
+            log.info("发起外部A2A请求：[{}]", a2aUrl);
+
+            WebClient.create()
+                    .post()
+                    .uri(a2aUrl)
+                    .headers(headers -> {
+                        headers.set("X-Trace-Id", MDC.get("traceId"));
+                        headers.set("Accept", "text/event-stream");
+                        Map<String, String> extension = Map.of("entityCode", localStoreInfo.getEntityCode(),
+                                "userId", userId,
+                                "satoken", satoken);
+                        headers.set("ExtraInfo", JSON.toJSONString(extension));
+                    })
+                    .bodyValue(task)
+                    .retrieve()
+                    .onStatus(HttpStatusCode::is4xxClientError, r ->
+                            r.bodyToMono(String.class).map(body ->
+                                    new RuntimeException("Client error: " + body))
+                    )
+                    .bodyToFlux(String.class)
+                    .<String>handle((s, sink) -> {
+                        log.info("外部A2A [{}]返回结果：{}", ThreadLocalUtil.getEntityCode(), s);
+
+                        try {
+                            SendStreamingMessageResponse sendStreamingMessageResponse = DigitalTwin.objectMapper.readValue(s, new TypeReference<>() {
+                            });
+                            StreamingEventKind streamingEventKind = sendStreamingMessageResponse.getResult();
+                            if (streamingEventKind instanceof TaskStatusUpdateEvent taskStatusUpdateEvent) {
+
+                                TaskStatus status = taskStatusUpdateEvent.getStatus();
+                                if (TaskState.INPUT_REQUIRED == status.state()) {
+                                    status.message().getParts().forEach(part -> {
+                                        if (part instanceof DataPart dataPart) {
+                                            Map<String, Object> data = dataPart.getData();
+                                            if (null != data) {
+                                                Map<String, String> extension = Map.of("entityCode", localStoreInfo.getEntityCode());
+                                                data.put("ExtraInfo", extension);
+                                            }
+                                        }
+                                    });
+                                }
+                            }
+
+                            eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(sendStreamingMessageResponse));
+                        } catch (JsonProcessingException e) {
+                            eventSink.tryEmitError(e);
+                        }
+                    })
+                    .doOnComplete(() -> {
+                        log.info("外部A2A任务执行完成");
+                        eventSink.tryEmitComplete();
+                    })
+                    .publish()
+                    .connect();
+
+            stringBuilder.append("子任务的执行结果：").append(subResult).append("\r");
+        } catch (Exception e) {
+            log.error("内部智能体执行逻辑异常", e);
+        }
+    }
+
+    private static void addInternalAgent(String userId, String satoken, String agentCard, List<Map<String, Object>> list, Map<String, String> agentEntityCodeMap) {
+        TwinEntityQuery twinEntityQuery = new TwinEntityQuery();
+        twinEntityQuery.setAbilityCode("17060192942944");
+        twinEntityQuery.setEntityType(2);
+        List<DigitalTwinEntity> a2aEntities = digitalTwinEntityMapper.getDigitalTwinEntityList(twinEntityQuery);
+        Map<String, Object> map;
+        String magicUrl;
+        if (null != a2aEntities && !a2aEntities.isEmpty()) {
+            Map<String, Object> detailMap;
+            for (DigitalTwinEntity a2aProtocolProxyEntity : a2aEntities) {
+
+                String entityCode = a2aProtocolProxyEntity.getEntityCode();
+                Object description = igniteCacheAble.getHashValue(Constant.ENTITY_BASE_INFO_PRE + entityCode, "description");
+                if (null == description) {
+                    log.warn("获取[{}]实体描述信息失败", entityCode);
+                    continue;
+                }
+
+                detailMap = new HashMap<>();
+                magicUrl = String.format("http://%s:7667/kunlun/a2a/api/%s/entity/%s/userid/%s/satoken/%s",
+                        LOCAL_HOST_IPV4, a2aProtocolProxyEntity.getAbilityCode(), a2aProtocolProxyEntity.getEntityCode(), userId, satoken);
+                detailMap.put("url", magicUrl);
+                detailMap.put("description", description);
+
+                map = new HashMap<>();
+                map.put("agentEntityCode", entityCode);
+                map.put(agentCard, JSON.toJSONString(detailMap));
+
+                list.add(map);
+
+                agentEntityCodeMap.put(entityCode, magicUrl);
+            }
+        }
     }
 
     String extractUserQuery(MessageSendParams ps) {

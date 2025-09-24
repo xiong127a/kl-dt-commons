@@ -1,9 +1,11 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.date.DateTime;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.pinyin.PinyinUtil;
+import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtcommons.common.Constant;
@@ -440,12 +442,15 @@ public class KnowledgeGraph extends OrganizationModel {
             // 实体属性添加向量库
             entityPropToVector(entity, digitalTwin, tableData);
             entityMap.put(entity.getId(), entity);
-            // "abilityCode","entityId","entityCode","entityName","twinId","twinCode","twinName","organizationId","organizationCode",
-            // "attributes","entityAttributesVector"
         }
+        // 库里已有的主实体id
+        Set<String> entityIdSet = new HashSet<>();
         LambdaQueryWrapper<DigitalTwinEntityAlignment> alignmentQW = new LambdaQueryWrapper<>();
         for(Map.Entry<String, DigitalTwinEntity> entry : entityMap.entrySet()){
             DigitalTwinEntity entity = entry.getValue();
+            if(entityIdSet.contains(entity.getId())){
+                continue;
+            }
 
             DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(entity.getTwinCode());
             if (null == digitalTwin) {
@@ -461,8 +466,11 @@ public class KnowledgeGraph extends OrganizationModel {
             Map<String, Object> filterCollection = new HashMap<>();
             filterCollection.put("abilityCode", entity.getAbilityCode());
             filterCollection.put("twinCode", entity.getTwinCode());
-            filterCollection.put("organizationCode", entity.getOrganizationCode());
-            Object obj = searchService.compoundQuery(10, matchStr, "entityAttributesVector", vectorTableName, filterCollection);
+//            filterCollection.put("organizationCode", entity.getOrganizationCode());
+            System.out.println("matchStr = "+matchStr);
+            Object obj = searchService.compoundQuery(20, matchStr, "entityAttributesVector", vectorTableName, filterCollection);
+            System.out.println("向量结果 = "+ obj);
+
             JSONObject object = new JSONObject( obj);
             if(object.has("hits")){
                 object = object.getJSONObject("hits");
@@ -471,11 +479,12 @@ public class KnowledgeGraph extends OrganizationModel {
                     JSONObject hit = hits.getJSONObject(i);
                     JSONObject source = hit.getJSONObject("source");
                     attributes.add(source.getString("attributes"));
-                    idList.add(source.getString("entityId"));
-                    attrEntity.put(source.getString("attributes"), source.getString("entityId"));
+                    idList.add(source.getString("entityid"));
+                    attrEntity.put(source.getString("attributes"), source.getString("entityid"));
                 }
             }
 
+            Date now = new DateTime();
             idList.add(entity.getId());
             // 如果召回的实体只有一个，那么这个就是主实体，不用再重排序
             if(idList.size() == 1 && entity.getId().equals(idList.iterator().next())){
@@ -491,7 +500,8 @@ public class KnowledgeGraph extends OrganizationModel {
                     alignment.setTwinCode(entity.getTwinCode());
                     alignment.setTwinName(entity.getTwinName());
                     alignment.setAbilityCode(entity.getAbilityCode());
-                    alignment.setStatusFlag("1");
+                    alignment.setStatusFlag(1);
+                    alignment.setCreateTime( now).setUpdateTime( now);
                     alignmentMapper.insert(alignment);
                 }
                 alignmentQW.clear();
@@ -515,8 +525,10 @@ public class KnowledgeGraph extends OrganizationModel {
 
                 // 使用Stream API排序，按relevance_score（评分）降序排列（最大的在第一个）
                 resultsList = resultsList.stream()
+                        .filter(j -> j.getDouble("relevance_score") > 0.5)
                         .sorted(Comparator.comparingDouble((JSONObject j) -> j.getDouble("relevance_score")).reversed())
                         .toList();
+                System.out.println("过滤>0.5并且倒序 重排序结果："+ resultsList);
 
                 // 如果存在主实体，则直接更新数据
                 if(alignmentList != null && !alignmentList.isEmpty()){
@@ -529,8 +541,10 @@ public class KnowledgeGraph extends OrganizationModel {
                         // 怎么通过 txtJson 属性获取实体ID
 
                         String id = attrEntity.get(txtJson.toString());
-                        if(alignment == null && map.containsKey(id)){
+                        if(map.containsKey(id)){
                             alignment = map.get(id);
+                            entityIdSet.add(id);
+                            break;
                         }
                     }
                     if(alignment != null){
@@ -561,7 +575,9 @@ public class KnowledgeGraph extends OrganizationModel {
                             fObj.put("entityCode", fEntity.getEntityCode());
                             fObj.put("entityName", fEntity.getEntityName());
                             fArray.put(fObj);
+                            entityIdSet.add(id);
                         }
+                        alignment.setUpdateTime( now);
                         alignment.setEntityBlend(fArray.toString());
                         alignmentMapper.updateById(alignment);
                         continue;
@@ -569,10 +585,9 @@ public class KnowledgeGraph extends OrganizationModel {
                 }
                 JSONObject firstResult = resultsList.get(0);
                 String  text = firstResult.getJSONObject("document").getString("text");
-                JSONObject txtJson = new JSONObject(text);
-                String pId = txtJson.getString("entityId");
+                String pId = attrEntity.get(text);
                 DigitalTwinEntity pEntity = entityMap.get(pId);
-
+                entityIdSet.add(pId);
                 DigitalTwinEntityAlignment alignment = new DigitalTwinEntityAlignment();
                 alignment.setTargetEntityId(pId);
                 alignment.setTargetEntityCode(pEntity.getEntityCode());
@@ -581,17 +596,23 @@ public class KnowledgeGraph extends OrganizationModel {
                 alignment.setTwinCode(entity.getTwinCode());
                 alignment.setTwinName(entity.getTwinName());
                 alignment.setAbilityCode(entity.getAbilityCode());
+
                 JSONArray fArray = new JSONArray();
-                for(String id : idList){
-                    JSONObject fObj = new JSONObject();
+                for(JSONObject json : resultsList){
+                    String  t = json.getJSONObject("document").getString("text");
+                    JSONObject txtJson = new JSONObject(t);
+                    String id = attrEntity.get(txtJson.toString());
                     DigitalTwinEntity fEntity = entityMap.get(id);
+                    JSONObject fObj = new JSONObject();
                     fObj.put("entityId", fEntity.getId());
                     fObj.put("entityCode", fEntity.getEntityCode());
                     fObj.put("entityName", fEntity.getEntityName());
                     fArray.put(fObj);
+                    entityIdSet.add(id);
                 }
                 alignment.setEntityBlend(fArray.toString());
-                alignment.setStatusFlag("1");
+                alignment.setStatusFlag(1);
+                alignment.setCreateTime( now).setUpdateTime( now);
                 alignmentMapper.insert(alignment);
             }
         }
@@ -634,14 +655,24 @@ public class KnowledgeGraph extends OrganizationModel {
                     }
                 }
                 property.put("attributes", attributes);
-                property.put("propertyCode", propertyCode);
+                property.put("propertyCode", entry.getValue().getPropertyDefinition().getName());
                 array.put( property);
             }
             if(tableData != null){
-                String entityAttributes = map.toString();
-                tableData.addColumnValue("attributes", entityAttributes, false);
-                tableData.addColumnValue("entityAttributesVector", entityAttributes, true);
-                searchService.insert(tableData);
+                Map<String, Object> queryConditions = new HashMap<>();
+                queryConditions.put("entityId", entity.getId());
+                queryConditions.put("entityCode", entity.getEntityCode());
+                Object result = searchService.preciseSearch(queryConditions, vectorTableName, 0,1);
+                JSONObject object = new JSONObject( result);
+                if(object.has("hits")){
+                    object = object.getJSONObject("hits");
+                    if(object.getInt("total") == 0){
+                        String entityAttributes = map.toString();
+                        tableData.addColumnValue("attributes", entityAttributes, false);
+                        tableData.addColumnValue("entityAttributesVector", entityAttributes, true);
+                        searchService.insert(tableData);
+                    }
+                }
             }
         } catch (Exception e) {
             throw new RuntimeException(e);
@@ -670,17 +701,17 @@ public class KnowledgeGraph extends OrganizationModel {
     public void createVectorizerTable(){
         String sql = "SHOW TABLES LIKE '"+vectorTableName+"'";
         Object result = searchService.exeSql(sql, true);
-        if(result == null || ((JSONArray)result).isEmpty()){
+        if(result == null){
             return;
         }
-        JSONArray array = new JSONArray( result);
-        JSONObject object = array.getJSONObject(0);
+        cn.hutool.json.JSONArray array =  JSONUtil.parseArray(result);
+        cn.hutool.json.JSONObject object = array.getJSONObject(0);
         if(object.getInt("total") > 0){
             array = object.getJSONArray("data");
-            for(int i = 0; i < array.length(); i++){
-                JSONObject item = array.getJSONObject(i);
+            for(int i = 0; i < array.size(); i++){
+                cn.hutool.json.JSONObject item = array.getJSONObject(i);
                 // 判断表是否存在
-                if(vectorTableName.equals(item.getString("Table"))){
+                if(vectorTableName.equals(item.getStr("Table"))){
                     return;
                 }
             }

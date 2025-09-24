@@ -30,7 +30,7 @@ import java.util.Map;
 @Slf4j
 public class WebMvcSseServerAdapter implements ServerAdapter {
     private ObjectMapper om;
-    private String messageEndpoint = "/a2a/api/{abilitycode}/entity/{entitycode}/userid/{userid}";
+    private String messageEndpoint = "/a2a/api/{abilitycode}/entity/{entitycode}/userid/{userid}/satoken/{satoken}";
     private String agentCardEndpoint = "/.well-known/agent.json";
     private String jwksEndpoint = "/.well-known/jwks.json";
     private final RouterFunction<ServerResponse> routerFunction;
@@ -97,13 +97,14 @@ public class WebMvcSseServerAdapter implements ServerAdapter {
             String abilityCode = request.pathVariable("abilitycode");
             String entityCode = request.pathVariable("entitycode");
             String userId = request.pathVariable("userid");
+            String satoken = request.pathVariable("satoken");
             // streaming request
             if (Method.isSse(req.get("method").toString())) {
-                return this.handleRequestSse(req, abilityCode, entityCode, userId);
+                return this.handleRequestSse(req, abilityCode, entityCode, userId, satoken);
             }
 
             // common request
-            return handleRequest(req, abilityCode, entityCode, userId);
+            return handleRequest(req, abilityCode, entityCode, userId, satoken);
         } catch (JacksonException e) {
             log.error("json parse error: {}", e.getMessage(), e);
             return ServerResponse.badRequest().body(new JSONParseError());
@@ -117,14 +118,14 @@ public class WebMvcSseServerAdapter implements ServerAdapter {
     }
 
 
-    public <T> ServerResponse handleRequestSse(Map<String, Object> request, String abilityCode, String entityCode, String userId) {
+    public <T> ServerResponse handleRequestSse(Map<String, Object> request, String abilityCode, String entityCode, String userId, String satoken) {
         Mono<? extends JSONRPCResponse<?>> monoResponse;
         String taskId;
         if (Method.MESSAGE_STREAM.equalsIgnoreCase(request.get("method").toString())) {
             SendStreamingMessageRequest req = om.convertValue(request, new TypeReference<>() {
             });
             Util.validate(validator, req);
-            monoResponse = taskManager.onSendTaskSubscribe(req, abilityCode, entityCode, userId);
+            monoResponse = taskManager.onSendTaskSubscribe(req, abilityCode, entityCode, userId, satoken);
             taskId = req.getParams().message().getTaskId();
         } else {
             return ServerResponse.badRequest().body(new MethodNotFoundError());
@@ -161,7 +162,7 @@ public class WebMvcSseServerAdapter implements ServerAdapter {
         }
     }
 
-    public <T> ServerResponse handleRequest(Map<String, Object> request, String abilityCode, String entityCode, String userId) {
+    public <T> ServerResponse handleRequest(Map<String, Object> request, String abilityCode, String entityCode, String userId, String satoken) {
         Mono<? extends JSONRPCResponse<?>> response;
         String method = request.get("method").toString();
         if (Method.TASKS_GET.equalsIgnoreCase(method)) {
@@ -173,7 +174,7 @@ public class WebMvcSseServerAdapter implements ServerAdapter {
             SendMessageRequest req = om.convertValue(request, new TypeReference<>() {
             });
             Util.validate(validator, req);
-            response = taskManager.onSendTask(req, abilityCode, entityCode, userId);
+            response = taskManager.onSendTask(req, abilityCode, entityCode, userId, satoken);
         } else if (Method.TASKS_CANCEL.equalsIgnoreCase(method)) {
             CancelTaskRequest req = om.convertValue(request, new TypeReference<>() {
             });
