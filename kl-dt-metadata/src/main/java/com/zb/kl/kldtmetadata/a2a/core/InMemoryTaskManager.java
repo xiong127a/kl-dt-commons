@@ -25,7 +25,7 @@ public class InMemoryTaskManager extends AbstractTaskManager {
     }
 
     @Override
-    public Mono<SendMessageResponse> onSendTask(SendMessageRequest request, String abilityCode, String entityCode, String userId) {
+    public Mono<SendMessageResponse> onSendTask(SendMessageRequest request, String abilityCode, String entityCode, String userId, String satoken) {
         log.info("onSendTask request: {}", request);
         MessageSendParams params = request.getParams();
         // 1. check
@@ -43,7 +43,7 @@ public class InMemoryTaskManager extends AbstractTaskManager {
         saveHistorySession(JSON.toJSONString(params), params.message().getContextId(), abilityCode, entityCode, userId, "", 1);
 
         // 4. agent invoke
-        return agentInvoker.invoke(request, abilityCode, entityCode, userId)
+        return agentInvoker.invoke(request, abilityCode, entityCode, userId, satoken)
                 .map(artifacts -> {
                     // 5. save and notification
                     Task taskCompleted = this.updateStore(taskId, new TaskStatus(TaskState.COMPLETED), artifacts);
@@ -63,7 +63,7 @@ public class InMemoryTaskManager extends AbstractTaskManager {
     }
 
     @Override
-    public Mono<? extends JSONRPCResponse<?>> onSendTaskSubscribe(SendStreamingMessageRequest request, String abilityCode, String entityCode, String userId) {
+    public Mono<? extends JSONRPCResponse<?>> onSendTaskSubscribe(SendStreamingMessageRequest request, String abilityCode, String entityCode, String userId, String satoken) {
         return Mono.fromCallable(() -> {
             log.debug("onSendTaskSubscribe request: {}", request);
             MessageSendParams ps = request.getParams();
@@ -84,7 +84,7 @@ public class InMemoryTaskManager extends AbstractTaskManager {
                 if (a2AChatRecordAble.list(entityCode, abilityCode, userId).isEmpty()) {
                     // 当前会话中首个问题
                     saveHistorySession(JSON.toJSONString(ps), contextId, abilityCode, entityCode, userId, extractUserQuery(ps), 0);
-                }else {
+                } else {
                     // 当前会话中非首个问题
                     saveHistorySession(JSON.toJSONString(ps), contextId, abilityCode, entityCode, userId, "", 0);
                 }
@@ -95,7 +95,7 @@ public class InMemoryTaskManager extends AbstractTaskManager {
                 this.initEventQueue(taskId, false);
 
                 // 5. subscribe agent stream data
-                agentInvoker.invokeStream(request, abilityCode, entityCode, userId)
+                agentInvoker.invokeStream(request, abilityCode, entityCode, userId, satoken)
                         .filter(Objects::nonNull)
                         .subscribeOn(Schedulers.boundedElastic())
                         .subscribe(data -> {
