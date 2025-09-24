@@ -109,21 +109,21 @@ public class CollaborativePlanningAgent extends ToolAgent {
 
             DigitalTwinEntityConfig configuration = entityConfigMapper.getByEntityCode(ThreadLocalUtil.getEntityCode());
             if (configuration == null || StringUtils.isBlank(configuration.getConfigInfo())) {
-                return interruptExecutionReturn(eventSink, "当前智能体的配置为空，请编辑保存该智能体的配置信息。\\n");
+                return interruptExecutionReturn(sessionId, eventSink, "当前智能体的配置为空，请编辑保存该智能体的配置信息。\\n");
             }
             JSONObject settingInfo = new JSONObject(configuration.getConfigInfo());
             JSONArray datasource;
             // VLLM数据源
             if (!settingInfo.has("datasource") || (datasource = settingInfo.getJSONArray("datasource")).isEmpty()) {
-                return interruptExecutionReturn(eventSink, "请选择大模型并保存当前配置");
+                return interruptExecutionReturn(sessionId, eventSink, "请选择大模型并保存当前配置");
             }
             if (!datasource.getJSONObject(0).has("vllmDatasource")) {
-                return interruptExecutionReturn(eventSink, "请选择大模型并保存当前配置");
+                return interruptExecutionReturn(sessionId, eventSink, "请选择大模型并保存当前配置");
             }
             String llmCode = datasource.getJSONObject(0).getString("vllmDatasource");
             DigitalSystem<?, ?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
             if (llmDigitalSystem == null) {
-                return interruptExecutionReturn(eventSink, String.format("数据源实例[id=%s]不存在，请检查数据源实例初始化逻辑", llmCode));
+                return interruptExecutionReturn(sessionId, eventSink, String.format("数据源实例[id=%s]不存在，请检查数据源实例初始化逻辑", llmCode));
             }
 
             final LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo();
@@ -248,7 +248,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
 
             return eventSink.asFlux();
         } catch (Exception e) {
-            return interruptExecutionReturn(eventSink, e.getMessage());
+            return interruptExecutionReturn(sessionId, eventSink, e.getMessage());
         }
     }
 

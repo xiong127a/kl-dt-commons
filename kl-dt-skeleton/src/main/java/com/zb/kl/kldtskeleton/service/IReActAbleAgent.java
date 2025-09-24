@@ -290,7 +290,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
 
         QASingle qaSingle = reActEntity.getQaSingle();
         if (!act(qaSingle, reActEntity.getEventSink(), aiAgent, reActEntity.getSessionId())) {
-            aiAgent.setAgentState(AgentState.FINISHED);
+            aiAgent.setSessionState(reActEntity.getSessionId(), AgentState.FINISHED);
             aiAgent.buildAndReturn(qaSingle);
         }
     }
