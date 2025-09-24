@@ -45,7 +45,7 @@ public class DigitalTwinEntityAlignment {
     private String abilityCode;
 
     @TableField("status_flag")
-    private String statusFlag;
+    private Integer statusFlag;
 
     @TableField("create_time")
     @JsonFormat(pattern = DatePattern.NORM_DATETIME_PATTERN, timezone = "Asia/Shanghai")
