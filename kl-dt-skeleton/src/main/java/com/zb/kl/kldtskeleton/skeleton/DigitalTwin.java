@@ -1291,14 +1291,16 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         // 任意属性值改变事件
         eventCode = Constant.DIGITAL_TWIN_ANY_PROPERTY_EVENT;
         propertyChangeEvent(oldValue, propertyValue, eventCode, memberCode, null);
-
+        //字段类型
+        String dataType = propertyValue.getDataType().name();
         //TODO: The type of json string handle error.
-        if (!DataType.JSON.name().equals(propertyValue.getDataType().name())) {
+        if (!DataType.JSON.name().equals(dataType)) {
             //更新Nebula中VERTEX字段
             if (ymlPropConfig.getNebulaEnabled()) {
                 List<TwinEntityPropertyDto> propertyList = Lists.newArrayList(
                         TwinEntityPropertyDto.builder()
                                 .propertyCode(propertyName + "·" + aspectPropName)
+                                .propertyDataType(DataType.toNebulaDataType(dataType))
                                 .propertyValue(propertyValue.getStringValue())
                                 .build()
                 );
@@ -3759,11 +3761,12 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
             propList.add(TwinEntityPropertyDto.builder()
                     .propertyCode(twinEntityPropertyDto.getPropertyCode())
+                    .propertyDataType(twinEntityPropertyDto.getPropertyDataType())
                     .propertyValue(twinEntityPropertyDto.getPropertyValue())
                     .build());
         }
         TwinEntityDataInsertUpdateDto entityDataInsertDto = TwinEntityDataInsertUpdateDto.builder()
-                .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
+                .abilityCode(abilityCode)
                 .twinCode(getCode())
                 .entityCode(entityCode)
                 .entityName(twinEntity != null ? twinEntity.getEntityName() : "")
