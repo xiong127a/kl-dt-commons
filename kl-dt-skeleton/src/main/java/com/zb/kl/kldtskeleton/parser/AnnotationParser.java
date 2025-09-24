@@ -144,6 +144,11 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             baseModelDefinition.setName(StrUtil.isNotEmpty(annotation.name()) ? annotation.name() : code);
             baseModelDefinition.setDescription(annotation.description());
             baseModelDefinition.setId(StrUtil.isNotEmpty(annotation.id()) ? annotation.id() : code);
+
+            KLAspectModel aspect = clazz.getAnnotation(KLAspectModel.class);
+            if (aspect != null) {
+                baseModelDefinition.setCategory(aspect.category().getName());
+            }
         }
     }
 
