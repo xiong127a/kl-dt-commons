@@ -6,6 +6,7 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.text.CharSequenceUtil;
+import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSON;
@@ -237,6 +238,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     private static final DigitalTwinMixEntityMapper digitalTwinMixEntityMapper = SpringContextUtil.getBean(DigitalTwinMixEntityMapper.class);
     private static final DigitalTwinEntityRelationMapper entityRelationMapper = SpringContextUtil.getBean(DigitalTwinEntityRelationMapper.class);
     protected static final DigitalTwinEntityConfigMapper entityConfigMapper = SpringContextUtil.getBean(DigitalTwinEntityConfigMapper.class);
+    protected static final DigitalTwinEntityMcpMapper entityMcpMapper = SpringContextUtil.getBean(DigitalTwinEntityMcpMapper.class);
     private static final GraphDBOperations graphDBOperations = SpringContextUtil.getBean(GraphDBOperations.class);
     protected static final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
     protected static final YmlPropConfig ymlPropConfig = SpringContextUtil.getBean(YmlPropConfig.class);
@@ -289,6 +291,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             @KLServiceParameter(code = "primaryEntityCode", name = "主实体code", description = "主实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String primaryEntityCode,
             @KLServiceParameter(code = "secondaryEntityCode", name = "副实体code", description = "副实体code", dataType = "STRING", extraInfos = {"isRequired:false"}) String secondaryEntityCode,
             @KLServiceParameter(code = "settingInfo", name = "LLM设置信息", description = "LLM设置信息", dataType = "DataSet") DataSet settingInfo,
+//            @KLServiceParameter(code = "mcpInfo", name = "MCP设置信息", description = "MCP设置信息", dataType = "DataSet") DataSet mcpInfo,
             @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING") String userId,
             @KLServiceParameter(code = "userName", name = "用户名称", description = "用户名称", dataType = "STRING") String userName) throws Exception {
         if (StringUtils.isEmpty(entityName)) {
@@ -331,6 +334,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 DigitalTwinEntityConfig digitalTwinEntityConfig = new DigitalTwinEntityConfig().setId(idWorker.nextId() + "").setEntityId(id).setEntityCode(entityCode).setConfigInfo(settingInfo.toString()).setCreateTime(dateTime).setUpdateTime(dateTime);
                 entityConfigMapper.insert(digitalTwinEntityConfig);
             }
+//            if (mcpInfo != null && mcpInfo.getLength() > 0) {
+//                DateTime dateTime = DateUtil.date();
+//                DigitalTwinEntityMcp digitalTwinEntityMcp = new DigitalTwinEntityMcp().setId(idWorker.nextId() + "").setEntityId(id).setEntityCode(entityCode).setMcpInfo(mcpInfo.toString()).setCreateTime(dateTime).setUpdateTime(dateTime);
+//                entityMcpMapper.insert(digitalTwinEntityMcp);
+//            }
 
             if ((entityType == 2 || entityType == 4) && StrUtil.isNotEmpty(relationCode)) {
                 // 元素实体 需要设置与组织本体关系
