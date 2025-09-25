@@ -243,9 +243,10 @@ public class KnowledgeGraph extends OrganizationModel {
             @KLServiceParameter(code = "startTime", name = "开始时间", description = "开始时间,格式:2025-09-01 10:00:00", dataType = "STRING", extraInfos = {"isRequired: false"}) String startTime,
             @KLServiceParameter(code = "endTime", name = "结束时间", description = "结束时间,格式:2025-09-03 12:00:00", dataType = "STRING", extraInfos = {"isRequired: false"}) String endTime,
             @KLServiceParameter(code = "queryType", name = "查询方式", description = "查询方式:1-精确查询;2-模糊查询", dataType = "STRING", extraInfos = {"isRequired: false"}) String queryType,
-            @KLServiceParameter(code = "queryContent", name = "查询内容", description = "查询内容", dataType = "STRING", extraInfos = {"isRequired: false"}) String queryContent
+            @KLServiceParameter(code = "queryContent", name = "查询内容,实体名或关系名", description = "查询内容,实体名或关系名", dataType = "STRING", extraInfos = {"isRequired: false"}) String queryContent,
+            @KLServiceParameter(code = "twinCodeAndProperties", name = "本体属性过滤条件", description = "本体属性过滤条件", dataType = "JSON_ARRAY", extraInfos = {"isRequired:false"}) List<JSONObject> twinCodeAndProperties
     ) throws Exception {
-        return knowledgeGraphService.queryKnowledgeGraph(startTime, endTime, queryType, queryContent);
+        return knowledgeGraphService.queryKnowledgeGraph(startTime, endTime, queryType, queryContent, twinCodeAndProperties);
     }
 
     @KLServiceDefinition(code = "createSubKnowledgeGraph", name = "创建知识图谱子图", description = "创建知识图谱子图", category = CategoryType.KNOWLEDGEGRAPH)
