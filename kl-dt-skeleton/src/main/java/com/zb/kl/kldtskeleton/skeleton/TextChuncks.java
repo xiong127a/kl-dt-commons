@@ -74,9 +74,9 @@ public class TextChuncks {
 
     public DataSet chooseMode(String rawText, String chunkType, int segmentationMaxTokens, String segmentationSeparator, int segmentationChunkOverlap, String parentMode, String subchunkSegmentationSeparator, int subchunkSegmentationMaxTokens) throws Exception {
         DataSet resultChunk ;
-        if(chunkType.equals("generalChunk")) {
+        if(chunkType.equals("custom")) {
             resultChunk = generalchunks(rawText, segmentationMaxTokens, segmentationSeparator, segmentationChunkOverlap);
-        }else if(parentMode.equals("全文")){
+        }else if(parentMode.equals("full-doc")){
             resultChunk = generalchunks(rawText, subchunkSegmentationMaxTokens, subchunkSegmentationSeparator, 0);
         }else{
             resultChunk=parentchildchunk(rawText, subchunkSegmentationMaxTokens, segmentationMaxTokens, segmentationSeparator, subchunkSegmentationSeparator, segmentationChunkOverlap);

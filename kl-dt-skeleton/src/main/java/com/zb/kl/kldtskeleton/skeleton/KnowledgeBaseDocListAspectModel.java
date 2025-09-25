@@ -19,7 +19,7 @@ import com.zb.kl.kldtmetadata.types.AspectType;
         @KLPropertyDefinition(code = "size", name = "数据量", description = "数据量", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(code = "mode", name = "分段模式", description = "分段模式", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(code = "indexingTechnique", name = "索引方式", description = "索引方式", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
-        @KLPropertyDefinition(code = "config", name = "配置", description = "配置", dataType = "JSON", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
+        @KLPropertyDefinition(code = "config", name = "配置", description = "配置", dataType = "String", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(code = "status", name = "处理状态", description = "处理状态", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(code = "enableStatus", name = "启用状态", description = "启用状态(true:启用; false:禁用)", dataType = "BOOLEAN", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(code = "path", name = "路径", description = "路径", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),

@@ -92,6 +92,7 @@ public enum DataType implements Serializable {
         typeMapping.put("DECIMAL", Types.DECIMAL);
         typeMapping.put("NUMERIC", Types.NUMERIC);
         typeMapping.put("BOOLEAN", Types.BOOLEAN);
+        typeMapping.put("BOOL", Types.BOOLEAN);
         typeMapping.put("BIT", Types.BIT);
         typeMapping.put("DATE", Types.DATE);
         typeMapping.put("TIME", Types.TIME);

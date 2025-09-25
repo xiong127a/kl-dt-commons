@@ -171,9 +171,8 @@ public class TextReRank extends ArithmeticModel{
         fields.add(new FieldDefinition("chunktext",DataType.STRING.name()));
         fields.add(new FieldDefinition("startoffset",DataType.INT.name()));
         fields.add(new FieldDefinition("endoffset",DataType.INT.name()));
-        fields.add(new FieldDefinition("isparent",DataType.INT.name()));
+//        fields.add(new FieldDefinition("isparent",DataType.INT.name()));
         fields.add(new FieldDefinition("fulltextentitycode",DataType.STRING.name()));
-        fields.add(new FieldDefinition("sectionentitycode",DataType.STRING.name()));
 //        fields.add(new FieldDefinition("knnDist",DataType.FLOAT.name()));
 //        fields.add(new FieldDefinition("doc",DataType.STRING.name()));
 //        fields.add(new FieldDefinition("score",DataType.FLOAT.name()));
@@ -199,8 +198,14 @@ public class TextReRank extends ArithmeticModel{
         DataSet dataSet=cre_dataset();
         for (int i = 0; i < documents.length(); i++) {
             JSONObject hit = documents.getJSONObject(i);
-            JSONObject source = hit.getJSONObject("source");
+            JSONObject source = new JSONObject();
+//            JSONObject source = hit.getJSONObject("source");
             source.put("index",i);
+            source.put("code",hit.getString("code"));
+            source.put("chunktext",hit.getString("chunktext"));
+            source.put("startoffset",hit.getInt("startoffset"));
+            source.put("endoffset",hit.getInt("endoffset"));
+            source.put("fulltextentitycode",hit.getString("fulltextentitycode"));
 
             float score = inference(query, source.getString("chunktext"));
             source.put("score",score);
