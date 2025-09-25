@@ -29,4 +29,7 @@ public class TwinEntityPropertyDto implements Serializable {
     @Schema(description = "属性值")
     private String propertyValue;
 
+    @Schema(description = "默认值")
+    private String defaultValue;
+
 }

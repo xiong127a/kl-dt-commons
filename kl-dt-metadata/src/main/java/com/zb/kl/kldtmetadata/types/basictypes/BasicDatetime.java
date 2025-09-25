@@ -1,6 +1,7 @@
 package com.zb.kl.kldtmetadata.types.basictypes;
 
 
+import cn.hutool.core.date.DateUtil;
 import com.zb.kl.kldtmetadata.types.DataType;
 import org.apache.commons.lang3.StringUtils;
 import org.joda.time.DateTime;
@@ -27,6 +28,13 @@ public final class BasicDatetime implements IBasicType<BasicDatetime, DateTime>,
 
     public BasicDatetime(DateTime value) {
         this.setValue(value);
+    }
+
+    public static void main(String[] args) throws Exception {
+        //System.out.println(convertFromObject("2022-01-01 12:00:00"));
+        System.out.println(convertFromObject("1758712433000"));
+        System.out.println(convertFromObject("2022-01-01T00:00:00.000Z"));
+        System.out.println(convertFromObject("2022-01-01 18:25:20"));
     }
 
     public static BasicDatetime convertFromObject(Object data) throws Exception {
@@ -90,8 +98,20 @@ public final class BasicDatetime implements IBasicType<BasicDatetime, DateTime>,
             } catch (Exception e1) {
                 // continue
             }
-            DateTimeFormatter fmtParse = ISODateTimeFormat.dateTimeParser();
-            return new BasicDatetime(fmtParse.parseDateTime((String) data));
+
+            try {
+                // ISO 8601 标准的 UTC 时间字符串格式：2022-01-01T00:00:00.000Z
+                DateTimeFormatter fmtParse = ISODateTimeFormat.dateTimeParser();
+                return new BasicDatetime(fmtParse.parseDateTime((String) data));
+            } catch (Exception e) {
+                try {
+                    //如果转换报错,再用htutool转一次
+                    cn.hutool.core.date.DateTime dateTime = DateUtil.parse((String) data);
+                    return new BasicDatetime(dateTime.getTime());
+                } catch (Exception ex) {
+                    throw new Exception(e);
+                }
+            }
         }
         DataType.generateConversionException(data, DataType.DATETIME);
         return null;
