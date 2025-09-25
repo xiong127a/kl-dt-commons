@@ -166,7 +166,7 @@ public class KnowledgeBase extends OrganizationModel {
         //TODO: 判断knowledge_base_chunk_vector表是否存在，不存在时新创建该表
         List<ColumnDefinition> columns = new ArrayList<>();
         columns.add(creatColumn(VECTOR_TABLE_NAME,"code","String",false));
-        columns.add(creatColumn(VECTOR_TABLE_NAME, "chunkText", "Text", false));
+        columns.add(creatColumn(VECTOR_TABLE_NAME, "chunkText", "text", false));
         columns.add(creatColumn(VECTOR_TABLE_NAME, "vector", "float_vector", true));
         columns.add(creatColumn(VECTOR_TABLE_NAME, "startOffset", "INT", false));
         columns.add(creatColumn(VECTOR_TABLE_NAME, "endOffset", "INT", false));
@@ -251,7 +251,7 @@ public class KnowledgeBase extends OrganizationModel {
         JSONObject settingInfo = getConfiguration();
 
         //2.获取文本预分段配置信息
-        JSONObject chunkConf = settingInfo.getJSONObject("processRule");
+        JSONObject chunkConf = settingInfo.getJSONArray("processRule").getJSONObject(0);
         String chunkType = chunkConf.getString("mode");
 
         int segmentationMaxTokens = chunkConf.getInt("segmentationMaxTokens");
@@ -264,12 +264,12 @@ public class KnowledgeBase extends OrganizationModel {
         String subchunkSegmentationSeparator = chunkConf.getString("subchunkSegmentationSeparator");
 
         //3.获取文本预处理配置信息
-        JSONObject textPreprocessSet = settingInfo.getJSONObject("preProcessingRules");
+        JSONObject textPreprocessSet = settingInfo.getJSONArray("preProcessingRules").getJSONObject(0);
         boolean replaceString = textPreprocessSet.getBoolean("removeExtraSpaces");
         boolean deleteString = textPreprocessSet.getBoolean("removeUrlsEmails");
 
         //4.获取知识库索引配置信息
-        JSONObject indexSet = settingInfo.getJSONObject("indexRule");
+        JSONObject indexSet = settingInfo.getJSONArray("indexRule").getJSONObject(0);
         //String HighQualityEmbedding = indexSet.getString("embeddingModel");
         String indexingTechnique = indexSet.getString("indexingTechnique");
         /*if (!settingInfo.has("retrievalModel") || settingInfo.getJSONObject("retrievalModel").isEmpty()) {
@@ -312,6 +312,7 @@ public class KnowledgeBase extends OrganizationModel {
             }
             fireKnowledgeBaseEvent(null, Constant.KNOWLEDGEBASE_GAIN_COMPLETED_EVENT, fullTextEntityCode, true, startTime, endTime, "分块结果保存到了知识条目和向量数据库中了");
         } catch (Exception e) {
+            log.error("          .......    ,", e);
             if (StringUtils.isNoneBlank(docRecordID)) {
                 updateDocProcessStatus(docRecordID, "错误", false);
             }
@@ -404,16 +405,16 @@ public class KnowledgeBase extends OrganizationModel {
             throw new StatusCodeException(StatusCode.E_SERVICE_UNAVAILABLE, String.format("知识库实体【%s】初始化配置为空.", storeInfo.getEntityCode()));
         }
 
-        if (!settingInfo.has("processRule") || settingInfo.getJSONObject("processRule").isEmpty()) {
+        if (!settingInfo.has("processRule") || settingInfo.getJSONArray("processRule").isEmpty()) {
 
             throw StatusCodeException.error(StatusCode.E_SERVICE_UNAVAILABLE, "请先配置分块所需参数.");
         }
 
-        if (!settingInfo.has("preProcessingRules") || settingInfo.getJSONObject("preProcessingRules").isEmpty()) {
+        if (!settingInfo.has("preProcessingRules") || settingInfo.getJSONArray("preProcessingRules").isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, "请先配置文本预处理设置参数");
         }
 
-        if (!settingInfo.has("indexRule") || settingInfo.getJSONObject("indexRule").isEmpty()) {
+        if (!settingInfo.has("indexRule") || settingInfo.getJSONArray("indexRule").isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, "请先配置索引设置参数");
         }
 
