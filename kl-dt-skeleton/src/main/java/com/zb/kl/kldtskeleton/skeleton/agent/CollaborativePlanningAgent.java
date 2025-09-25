@@ -40,8 +40,10 @@ import reactor.core.publisher.Sinks;
 
 import java.time.Duration;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 /**
@@ -62,6 +64,8 @@ import java.util.stream.Collectors;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @KLDigitalTwin(code = "CollaborativePlanningAgent", name = "协同规划智能体", description = "协同规划智能体")
 public class CollaborativePlanningAgent extends ToolAgent {
+    // {taskId, [{subTask, taskState}], [{subTask, taskState}]}
+    private final Map<String, List<Map<String, Object>>> taskStates = new ConcurrentHashMap<>();
 
     final String PLAN_PROMPT = """
             #角色定义
@@ -83,6 +87,10 @@ public class CollaborativePlanningAgent extends ToolAgent {
               1、接受整体任务、已规划子任务及子任务执行结果，汇总结果，形成最终报告给用户。
             """;
 
+    public List<Map<String, Object>> getTaskStates(String taskId) {
+        return taskStates.get(taskId);
+    }
+
     @Override
     public Flux<String> executeTask(
             @KLServiceParameter(code = "task", name = "页面A2A请求JSON字符串", description = "页面A2A请求JSON字符串", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
@@ -98,7 +106,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
         Sinks.Many<String> eventSink = Sinks.many().multicast().onBackpressureBuffer();
 //        wordForWord("协同规划智能体开始执行任务。\\n", eventSink);
         eventSink.tryEmitNext("协同规划智能体开始执行任务。\\n");
-
+        AtomicReference<String> taskIdReference = new AtomicReference<>();
         try {
             DigitalTwin a2AProtocolProxy = DigitalTwinManager.getInstance().getEntity("A2AProtocolProxy");
             if (null == a2AProtocolProxy) {
@@ -177,6 +185,19 @@ public class CollaborativePlanningAgent extends ToolAgent {
 
                     log.info("规划出来的结果为: [{}]", resultList);
 
+                    String taskId = sendStreamingMessageRequest.getParams().message().getTaskId();
+                    taskIdReference.set(taskId);
+                    taskStates.put(taskId, resultList.stream()
+                            .map(subTask ->
+                                    {
+                                        Map<String, Object> map = new HashMap<>();
+                                        map.put("name", subTask.get("step"));
+                                        map.put("taskState", TaskState.SUBMITTED.asString());
+                                        return map;
+                                    }
+                            )
+                            .collect(Collectors.toList()));
+
 //                    wordForWord("我将按照下列计划进行工作：\\n", eventSink);
                     eventSink.tryEmitNext("我将按照下列计划进行工作：\\n");
                     StringBuilder requestBuilder = new StringBuilder("完整任务：").append(taskDetails).append("；分步任务：");
@@ -194,29 +215,38 @@ public class CollaborativePlanningAgent extends ToolAgent {
                     StringBuilder stringBuilder = new StringBuilder();
                     List<Part<?>> textParts = new ArrayList<>();
                     textParts.add(new TextPart(requestBuilder.toString()));
-                    io.a2a.spec.Message.Builder messageBuilder = new io.a2a.spec.Message.Builder()
-                            .role(io.a2a.spec.Message.Role.USER)
-                            .taskId(sendStreamingMessageRequest.getParams().message().getTaskId());
                     for (Map<String, Object> resultMap : resultList) {
                         String step = (String) resultMap.get("step");
                         stringBuilder.append("规划出来的子任务：").append(step).append("\n\r");
 
                         textParts.add(new TextPart(step));
 //                        wordForWord(step + "\\n", eventSink);
-                        eventSink.tryEmitNext(step + "\\n");
+                        // 前端展示标题
+                        eventSink.tryEmitNext("#PARAGRAPH#" + step + "\\n");
 
                         Object agentEntityCode = resultMap.get("agentEntityCode");
 
                         // 内部智能体执行逻辑
                         List<String> lineage = igniteCacheAble.getHashValue(Constant.ENTITY_BASE_INFO_PRE + agentEntityCode, "lineage");
                         if (!lineage.contains("A2AProtocolProxy")) {
-                            internalAgentExecute(task, userId, satoken, agentEntityCode, internalAgentMap, localStoreInfo, eventSink, stringBuilder);
+                            SendStreamingMessageRequest request = new SendStreamingMessageRequest.Builder()
+                                    .params(new MessageSendParams.Builder()
+                                            .message(new io.a2a.spec.Message.Builder()
+                                                    .role(io.a2a.spec.Message.Role.USER)
+                                                    .taskId("#SUB_TASK#" + taskId)
+                                                    .parts(Collections.unmodifiableList(textParts))
+                                                    .contextId(sendStreamingMessageRequest.getParams().message().getContextId())
+                                                    .build()).build()).build();
+
+                            internalAgentExecute(request, userId, satoken, agentEntityCode, internalAgentMap, localStoreInfo, eventSink, stringBuilder);
                         } else {
                             KVCollection kvCollection = new KVCollection();
 
                             SendStreamingMessageRequest request = new SendStreamingMessageRequest.Builder()
                                     .params(new MessageSendParams.Builder()
-                                            .message(messageBuilder
+                                            .message(new io.a2a.spec.Message.Builder()
+                                                    .role(io.a2a.spec.Message.Role.USER)
+                                                    .taskId(taskId)
                                                     .parts(Collections.unmodifiableList(textParts))
                                                     .contextId(sendStreamingMessageRequest.getParams().message().getContextId())
                                                     .build()).build()).build();
@@ -227,6 +257,12 @@ public class CollaborativePlanningAgent extends ToolAgent {
                             kvCollection.put("satoken", new BasicString(satoken));
 
                             a2aProtocolProxyAgentExecute(kvCollection, agentEntityCode, textParts, a2AProtocolProxy, eventSink, stringBuilder);
+                        }
+
+                        for (Map<String, Object> subTask : taskStates.get(taskId)) {
+                            if (step.equals(subTask.get("name"))) {
+                                subTask.put("taskState", TaskState.COMPLETED.asString());
+                            }
                         }
                     }
 
@@ -250,6 +286,9 @@ public class CollaborativePlanningAgent extends ToolAgent {
                     eventSink.tryEmitComplete();
                 } finally {
                     ThreadLocalUtil.clear();
+                    /*if (!taskIdReference.get().isEmpty()){
+                        taskStates.remove(taskIdReference.get());
+                    }*/
                 }
             });
 
@@ -353,7 +392,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
         }
     }
 
-    private static void internalAgentExecute(String task, String userId, String satoken, Object agentEntityCode, Map<String, String> internalAgentMap,
+    private static void internalAgentExecute(SendStreamingMessageRequest request, String userId, String satoken, Object agentEntityCode, Map<String, String> internalAgentMap,
                                              LocalStoreInfo localStoreInfo, Sinks.Many<String> eventSink, StringBuilder stringBuilder) {
         StringBuilder subResult = new StringBuilder();
         try {
@@ -372,7 +411,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
                                 "satoken", satoken);
                         headers.set("ExtraInfo", JSON.toJSONString(extension));
                     })
-                    .bodyValue(task)
+                    .bodyValue(JSON.toJSONString(request))
                     .retrieve()
                     .onStatus(HttpStatusCode::is4xxClientError, r ->
                             r.bodyToMono(String.class).map(body ->
