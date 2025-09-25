@@ -71,11 +71,11 @@ import java.util.*;
                 @KLFieldDefinition(code = "searchMethod", name = "检索方式", dataType = "STRING", description = "检索方式 (semantic_search:向量; full_text_search:全文; hybrid_search:混合;)", ordinal = 1, extraInfos = {"isRequired:true", "defalutValue:semantic_search"}),
                 @KLFieldDefinition(code = "rerankingEnable", name = "Rerank模型开关", dataType = "BOOLEAN", description = "重排序模型开关; 当检索方式(searchMethod)为\"混合\"且此属性值为false时代表当前是\"权重设置\"; 重排序模型将根据候选文档列表与用户问题语义匹配度进行重新排序，从而改进语义排序的结果", ordinal = 2, extraInfos = {"isRequired:true", "defaultValue:true"}),
                 @KLFieldDefinition(code = "topK", name = "topK", dataType = "INT", description = "top K; 范围:[1, 10]", ordinal = 3, extraInfos = {"isRequired:true", "defaultValue:3"}),
-                @KLFieldDefinition(code = "scoreThresholdEnabled", name = "Score阈值开关", dataType = "BOOLEAN", description = "Score 阈值开关", ordinal = 3, extraInfos = {"isRequired:true", "defaultValue:false"}),
-                @KLFieldDefinition(code = "scoreThreshold", name = "Score阈值", dataType = "FLOAT", description = "Score 阈值; 取值范围[0, 1]", ordinal = 4, extraInfos = {"isRequired:true", "defaultValue:0.5"}),
-                @KLFieldDefinition(code = "vectorWeight", name = "语义", dataType = "FLOAT", description = "权重设置-语义; 取值范围[0, 1]; 仅混合检索模式有效，且与reRank模型互斥", ordinal = 5, extraInfos = {"isRequired:true", "defaultValue:0.7"}),
-                @KLFieldDefinition(code = "keywordWeight", name = "关键词", dataType = "FLOAT", description = "权重设置-关键词; 取值范围[0, 1]; 仅混合检索模式有效，且与reRank模型互斥", ordinal = 5, extraInfos = {"isRequired:true", "defaultValue:0.7"}),
-                @KLFieldDefinition(code = "rerankingModel", name = "Rerank模型", dataType = "STRING", description = "Rerank模型名称; 当前检索是Rerank模型时生效;", ordinal = 6, extraInfos = {"isRequired:true", "defaultValue:bge-reranker-base"})
+                @KLFieldDefinition(code = "scoreThresholdEnabled", name = "Score阈值开关", dataType = "BOOLEAN", description = "Score 阈值开关", ordinal = 4, extraInfos = {"isRequired:true", "defaultValue:false"}),
+                @KLFieldDefinition(code = "scoreThreshold", name = "Score阈值", dataType = "FLOAT", description = "Score 阈值; 取值范围[0, 1]", ordinal = 5, extraInfos = {"isRequired:true", "defaultValue:0.5"}),
+                @KLFieldDefinition(code = "vectorWeight", name = "语义", dataType = "FLOAT", description = "权重设置-语义; 取值范围[0, 1]; 仅混合检索模式有效，且与reRank模型互斥", ordinal = 6, extraInfos = {"isRequired:true", "defaultValue:0.7"}),
+                @KLFieldDefinition(code = "keywordWeight", name = "关键词", dataType = "FLOAT", description = "权重设置-关键词; 取值范围[0, 1]; 仅混合检索模式有效，且与reRank模型互斥", ordinal = 7, extraInfos = {"isRequired:true", "defaultValue:0.3"}),
+                @KLFieldDefinition(code = "rerankingModel", name = "Rerank模型", dataType = "STRING", description = "Rerank模型名称; 当前检索是Rerank模型时生效;", ordinal = 8, extraInfos = {"isRequired:true", "defaultValue:bge-reranker-base"})
         })
 })
 //内置属性
