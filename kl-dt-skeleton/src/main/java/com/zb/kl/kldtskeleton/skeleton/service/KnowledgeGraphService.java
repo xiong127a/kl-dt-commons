@@ -13,7 +13,7 @@ import java.util.List;
  */
 public interface KnowledgeGraphService{
 
-    APIResponse<Object> queryKnowledgeGraph(String startTime, String endTime, String queryType, String queryContent);
+    APIResponse<Object> queryKnowledgeGraph(String startTime, String endTime, String queryType, String queryContent, List<JSONObject> twinCodeAndProperties);
 
     /**
      * 创建子图
