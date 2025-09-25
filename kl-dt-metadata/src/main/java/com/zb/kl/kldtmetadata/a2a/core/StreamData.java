@@ -4,6 +4,7 @@ package com.zb.kl.kldtmetadata.a2a.core;
 import io.a2a.spec.Artifact;
 import io.a2a.spec.Message;
 import io.a2a.spec.TaskState;
+import jakarta.validation.constraints.NotEmpty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -22,7 +23,7 @@ import javax.annotation.Nullable;
 @Data
 public class StreamData {
     private TaskState state;
-    @Nullable
+    @NotEmpty
     private Message message;
     @Nullable
     private Artifact artifact;

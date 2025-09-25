@@ -21,6 +21,7 @@ import reactor.core.publisher.Mono;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static com.zb.kl.kldtskeleton.service.ICallToolAbleAgent.log;
 
@@ -106,7 +107,7 @@ public class AIAgentInvoker implements AgentInvoker {
                             log.info("非子智能体数据，处理成A2A协议格式返回");
                         }
 
-                        DataPart dataPart;
+                        Part<?> dataPart;
                         // 处理大模型返回数据
                         if (text.contains("<think>\n") && text.contains("\n</think>\n\n")) {
                             dataPart = new DataPart(Map.of("llm",
@@ -114,30 +115,25 @@ public class AIAgentInvoker implements AgentInvoker {
                                             text.substring(text.indexOf("<think>\n") + "<think>\n".length(), text.indexOf("\n</think>\n\n")),
                                             "content", text.substring(text.indexOf("\n</think>\n\n") + "\n</think>\n\n".length()))));
                         } else {
-                            dataPart = new DataPart(Map.of("llm", Map.of("role", "assistant", "reasoning_content", "", "content", text)));
+                            dataPart = new TextPart(text);
                         }
 
-                        Message message = new Message.Builder()
-                                .role(Message.Role.AGENT)
-                                .parts(List.of(dataPart))
-                                .contextId(contextId)
+                        Artifact artifact = new Artifact.Builder().artifactId(UUID.randomUUID().toString())
+                                .parts(dataPart)
                                 .build();
+
                         return StreamData.builder()
-                                .state(TaskState.WORKING)
-                                .message(message)
+                                .artifact(artifact)
                                 .endStream(false)
                                 .build();
                     })
-                    // append last StreamData to complete flux
-                    .concatWithValues(StreamData.builder()
-                            .state(TaskState.COMPLETED)
-                            .message(new Message.Builder()
-                                    .role(Message.Role.AGENT)
-                                    .parts(List.of(new DataPart(Map.of("llm", Map.of("role", "assistant", "reasoning_content", "", "content", "")))))
-                                    .contextId(contextId)
-                                    .build())
-                            .endStream(true)
-                            .build());
+                    // append last StreamData to complete flux 返回时不需要这些数据
+                    .concatWithValues(
+                            StreamData.builder()
+                                    .state(TaskState.COMPLETED)
+                                    .endStream(true)
+                                    .build()
+                    );
         } catch (Exception e) {
             throw new RuntimeException(e);
         } finally {

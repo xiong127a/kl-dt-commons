@@ -15,5 +15,5 @@ public interface IPlanAbleAgent {
     String PLAN_SYSTEM_MSG = "你是一名规划助理。制定一个简洁、可操作的计划，包括明确的步骤。关注关键里程碑，而不是详细的子步骤。优化以提高清晰度和效率。";
     String MSG = "制定一个合理的计划，明确完成任务的步骤：%s";
 
-    Flux<String> executeTaskWithPlan(String task, String userId, String sessionId);
+    Flux<String> executeTaskWithPlan(String task, String userId, String sessionId, String satoken);
 }

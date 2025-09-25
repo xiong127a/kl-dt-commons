@@ -10,7 +10,6 @@ import reactor.core.scheduler.Schedulers;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -99,10 +98,29 @@ public class InMemoryTaskManager extends AbstractTaskManager {
                         .filter(Objects::nonNull)
                         .subscribeOn(Schedulers.boundedElastic())
                         .subscribe(data -> {
+                            // 子智能体状态及产物更新事件
                             if (data instanceof SendStreamingMessageResponse streamingMessageResponse) {
                                 StreamingEventKind streamingEventKind = streamingMessageResponse.getResult();
                                 if (null == streamingEventKind) {
                                     log.error("返回值报错", streamingMessageResponse.getError());
+                                    return;
+                                }
+
+                                // 改变子智能体 状态更新的final状态
+                                if (streamingEventKind instanceof TaskStatusUpdateEvent taskStatusUpdateEvent && taskStatusUpdateEvent.isFinal()) {
+                                    TaskStatusUpdateEvent newTaskStatusUpdateEvent = new TaskStatusUpdateEvent.Builder()
+                                            .taskId(taskStatusUpdateEvent.getTaskId())
+                                            .contextId(taskStatusUpdateEvent.getContextId())
+                                            .metadata(taskStatusUpdateEvent.getMetadata())
+                                            .status(new TaskStatus(TaskState.WORKING, taskStatusUpdateEvent.getStatus().message(), taskStatusUpdateEvent.getStatus().timestamp()))
+                                            .isFinal(false)
+                                            .build();
+
+                                    this.enqueueEvent(taskId, newTaskStatusUpdateEvent);
+
+                                    // 保存历史会话（A2A格式会话状态更新响应）
+                                    saveHistorySession(JSON.toJSONString(newTaskStatusUpdateEvent), contextId, abilityCode, entityCode, userId, "", 0);
+
                                     return;
                                 }
 
@@ -115,31 +133,31 @@ public class InMemoryTaskManager extends AbstractTaskManager {
                             }
 
                             StreamData streamData = (StreamData) data;
-                            Message message = streamData.getMessage();
                             Artifact artifact = streamData.getArtifact();
-                            TaskStatus taskStatus = new TaskStatus(streamData.getState(), message, null);
 
-                            this.updateStore(taskId, taskStatus, Collections.singletonList(artifact));
+                            this.updateStore(taskId, new TaskStatus(TaskState.WORKING), Collections.singletonList(artifact));
 
-                            // 7. artifact event
+                            // 7. artifact event 规划智能体产物更新事件
                             if (artifact != null) {
                                 TaskArtifactUpdateEvent taskArtifactUpdateEvent = new TaskArtifactUpdateEvent.Builder()
                                         .taskId(taskId)
-                                        .contextId(UUID.randomUUID().toString())
+                                        .contextId(contextId)
                                         .artifact(artifact)
+                                        .append(false)
+                                        .lastChunk(streamData.isEndStream())
                                         .build();
                                 this.enqueueEvent(taskId, taskArtifactUpdateEvent);
                                 // 保存历史会话（A2A格式会话产物响应）
                                 saveHistorySession(JSON.toJSONString(taskArtifactUpdateEvent), contextId, abilityCode, entityCode, userId, "", 0);
+                                return;
                             }
 
                             // 6. status event
                             TaskStatusUpdateEvent taskStatusUpdateEvent = new TaskStatusUpdateEvent.Builder()
                                     .taskId(taskId)
-                                    .status(taskStatus)
-                                    // todo 单个智能体的终结标识，不能用
-                                    .isFinal(streamData.isEndStream())
-                                    .contextId(message == null ? UUID.randomUUID().toString() : message.getContextId())
+                                    .contextId(contextId)
+                                    .status(new TaskStatus(TaskState.COMPLETED))
+                                    .isFinal(true)
                                     .build();
                             this.enqueueEvent(taskId, taskStatusUpdateEvent);
                             // 保存历史会话（A2A格式会话状态完成响应）
