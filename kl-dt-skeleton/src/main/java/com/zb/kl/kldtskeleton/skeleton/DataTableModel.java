@@ -607,7 +607,7 @@ public class DataTableModel extends BaseAspectModel {
         // 表名
         String tableName = getTableName();
         // 构建查询语句
-        String sql = "delete from "+ tableName + " where "+field+" = ?";
+        String sql = "delete from " + TABLE_SCHEMA + "." +  tableName + " where "+field+" = ?";
         return KLJdbc.update(KLJdbc.currentUse(), sql, value) > 0;
     }
 
@@ -623,7 +623,7 @@ public class DataTableModel extends BaseAspectModel {
         // 表名
         String tableName = getTableName();
         // 构建查询语句
-        String sql = "delete from "+ tableName + " where ABILITY_CODE = ? and TWIN_CODE = ? and ENTITY_CODE = ? ";
+        String sql = "delete from " + TABLE_SCHEMA + "." + tableName + " where ABILITY_CODE = ? and TWIN_CODE = ? and ENTITY_CODE = ? ";
         String whereStr = QueryConverter.convertToSqlWhereClause(whereData.toString(), false);
         if(StrUtil.isNotEmpty(whereStr)){
             sql += " and "+ whereStr;
@@ -680,7 +680,7 @@ public class DataTableModel extends BaseAspectModel {
         String tableName = getTableName();
         List<Object> value = new ArrayList<>();
         // 更新数据
-        StringBuilder updateSql = new StringBuilder("update "+ tableName + " set ");
+        StringBuilder updateSql = new StringBuilder("update " + TABLE_SCHEMA + "." + tableName + " set ");
         for(String entry : updateData.keySet()){
             updateSql.append(entry).append(" = ?,");
             value.add(updateData.get(entry));
@@ -784,7 +784,7 @@ public class DataTableModel extends BaseAspectModel {
         // 构建查询语句
         String whereStr = null;
         List<Object> whereValue = null;
-        String sql = "select "+field+" from "+ tableName + " where ABILITY_CODE = ? and TWIN_CODE = ? and ENTITY_CODE = ? ";
+        String sql = "select "+field+" from " + TABLE_SCHEMA + "." +  tableName + " where ABILITY_CODE = ? and TWIN_CODE = ? and ENTITY_CODE = ? ";
         if(whereData != null){
             whereStr = QueryConverter.convertToSqlWhereClause(whereData.toString(), false);
             if(StrUtil.isNotEmpty(whereStr)){
