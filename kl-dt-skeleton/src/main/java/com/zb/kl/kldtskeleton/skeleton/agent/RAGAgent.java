@@ -20,6 +20,7 @@ import com.zb.kl.kldtskeleton.llm.Message;
 import com.zb.kl.kldtskeleton.llm.tool.Memory;
 import com.zb.kl.kldtskeleton.llm.tool.QASingle;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
+import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.AccessLevel;
 import lombok.experimental.Accessors;
@@ -29,8 +30,12 @@ import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
+import reactor.core.scheduler.Scheduler;
+import reactor.core.scheduler.Schedulers;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -56,8 +61,10 @@ public class RAGAgent extends AIAgent{
                     dataType = "INT", extraInfos = {"isRequired:false"}) Integer historicalQuantity) {
         log.info("执行任务:task={} userId={} sessionId={} historicalQuantity={}", task, userId, sessionId, historicalQuantity);
 
-        // 创建一个 Sink，用于发布实时数据流
-        Sinks.Many<String> eventSink = Sinks.many().multicast().onBackpressureBuffer();
+        // 创建支持多播和背压缓冲的 Sink
+        Sinks.Many<String> eventSink = Sinks.many()
+                .multicast()    // 多播：一个事件可以被多个订阅者接收
+                .onBackpressureBuffer(100);    // 背压：缓冲区最多 100 条，防止 OOM
         AgentState agentState = agentStateMap.get(sessionId);
         if (null != agentState && !AgentState.IDLE.equals(agentState)) {
             eventSink.tryEmitNext("智能体状态非空闲，请稍后再试\\n");
@@ -87,109 +94,140 @@ public class RAGAgent extends AIAgent{
         if (llmDigitalSystem == null) {
             return interruptExecutionReturn(sessionId, eventSink, String.format("数据源实例[id=%s]不存在，请检查数据源实例初始化逻辑", llmCode));
         }
-        CompletableFuture.supplyAsync(() -> {
-            // rag任务 大模型异步执行
-            ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
-            eventSink.tryEmitNext("开始处理您的任务...\\n");
+
+        processRAGRequest(eventSink, userId, sessionId, task, settingInfo, historicalQuantity, llmCode, localStoreInfo);
+
+        return eventSink.asFlux();
+//                .doOnSubscribe(sub -> {
+//
+//        });
+    }
+
+    public void processRAGRequest(Sinks.Many<String> eventSink, String userId, String sessionId, String task,
+                                  JSONObject settingInfo, Integer historicalQuantity, String llmCode, LocalStoreInfo localStoreInfo){
+        eventSink.tryEmitNext("开始处理您的任务...\\n");
 //            setSessionThreadMap(sessionId);
 
-            QASingle qaSingle = new QASingle();
-            Memory memory = memoryMap.computeIfAbsent(userId, k -> new Memory());
-            // 获取历史会话记录
-            List<QASingle> historyMemory = memory.getQASingles(sessionId, tsdbPersistence);
-            agentStateMap.put(sessionId, AgentState.RUNNING);
+        QASingle qaSingle = new QASingle();
+        Memory memory = memoryMap.computeIfAbsent(userId, k -> new Memory());
+        // 获取历史会话记录
+        List<QASingle> historyMemory = memory.getQASingles(sessionId, tsdbPersistence);
+        agentStateMap.put(sessionId, AgentState.RUNNING);
 
-            if(!AgentState.FINISHED.equals(agentStateMap.get(sessionId))){
-                // 当前用户问题
-                qaSingle.addMessage(new Message().setRole("user").setContent(task));
+        if(!AgentState.FINISHED.equals(agentStateMap.get(sessionId))){
+            // 当前用户问题
+            qaSingle.addMessage(new Message().setRole("user").setContent(task));
+        }
+
+        List<Message> requestLlmMessages = new ArrayList<>();
+        // 获取系统提示词
+        if (settingInfo.has("prompt") && settingInfo.getJSONArray("prompt").getJSONObject(0).has("systemPrompt")) {
+            // 添加系统提示词到 requestLlmMessages
+            Message sysMessage = new Message().setRole("system").setContent(settingInfo.getJSONArray("prompt").getJSONObject(0).getString("systemPrompt"));
+            requestLlmMessages.add(BeanUtil.copyProperties(sysMessage, Message.class));
+        }
+
+        // 需要携带历史记录
+        if (!historyMemory.isEmpty() && null != historicalQuantity && historicalQuantity > 0) {
+            // 从history列表中获取最后historicalQuantity个元素组成的子列表，并添加到requestLlmMessages列表中
+            historyMemory.subList(Math.max(historyMemory.size() - historicalQuantity, 0), historyMemory.size())
+                    .forEach(qa -> requestLlmMessages.addAll(BeanUtil.copyToList(qa.getMessages(), Message.class)));
+        }
+        // 添加当前用户问题
+        requestLlmMessages.addAll(qaSingle.getMessages());
+
+        try {
+            ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
+            // rag任务 大模型异步执行
+            KVCollection params = new KVCollection();
+            params.setStringValue("content", JSON.toJSONString(requestLlmMessages));
+
+            DataSet dataSet = (DataSet) DigitalSystemManager.getInstance().getEntity(llmCode).executeService("chatNoStreamOrigin", params);
+            if (dataSet == null) {
+                throw new IllegalStateException("大模型返回数据集为空");
             }
 
-            List<Message> requestLlmMessages = new ArrayList<>();
-            // 获取系统提示词
-            if (settingInfo.has("prompt") && settingInfo.getJSONArray("prompt").getJSONObject(0).has("systemPrompt")) {
-                // 添加系统提示词到 requestLlmMessages
-                Message sysMessage = new Message().setRole("system").setContent(settingInfo.getJSONArray("prompt").getJSONObject(0).getString("systemPrompt"));
-                requestLlmMessages.add(BeanUtil.copyProperties(sysMessage, Message.class));
+            if (null == dataSet.getFirstRow() || dataSet.getFirstRow().isEmpty()) {
+                log.error("AIAgent思考出错，大模型返回数据为空\\n");
+                throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "AIAgent思考出错，大模型返回数据为空");
+            }
+            Object value = dataSet.getFirstRow().getValue("result");
+            if (value == null) {
+                throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "大模型返回结果字段为空");
+            }
+            JSONObject llmResponseJSON = JSONUtilities.readJSON(value.toString());
+            log.info("大模型返回数据{}", llmResponseJSON.toString());
+
+            JSONObject choice = llmResponseJSON.optJSONArray("choices")
+                    .optJSONObject(0);
+            if (choice == null) { // 新增choice校验
+                throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "大模型返回choice格式异常");
             }
 
-            // 需要携带历史记录
-            if (!historyMemory.isEmpty() && null != historicalQuantity && historicalQuantity > 0) {
-                // 从history列表中获取最后historicalQuantity个元素组成的子列表，并添加到requestLlmMessages列表中
-                historyMemory.subList(Math.max(historyMemory.size() - historicalQuantity, 0), historyMemory.size())
-                        .forEach(qa -> requestLlmMessages.addAll(BeanUtil.copyToList(qa.getMessages(), Message.class)));
+            JSONObject messageJSONObject = choice.optJSONObject("message");
+            ThreadLocalUtil.setExtraInfo("finish_reason", choice.optString("finish_reason"));
+            String content = messageJSONObject.optString("content");
+
+            if (content == null || content.isEmpty()) {
+                log.warn("大模型返回内容为空");
+                return;
             }
-            // 添加当前用户问题
-            requestLlmMessages.addAll(qaSingle.getMessages());
-
-            try {
-                KVCollection params = new KVCollection();
-                params.setStringValue("content", JSON.toJSONString(requestLlmMessages));
-
-                DataSet dataSet = (DataSet) DigitalSystemManager.getInstance().getEntity(llmCode).executeService("chatNoStreamOrigin", params);
-                if (dataSet == null) {
-                    throw new IllegalStateException("大模型返回数据集为空");
-                }
-
-                if (null == dataSet.getFirstRow() || dataSet.getFirstRow().isEmpty()) {
-                    log.error("AIAgent思考出错，大模型返回数据为空\\n");
-                    throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "AIAgent思考出错，大模型返回数据为空");
-                }
-                Object value = dataSet.getFirstRow().getValue("result");
-                if (value == null) {
-                    throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "大模型返回结果字段为空");
-                }
-                JSONObject llmResponseJSON = JSONUtilities.readJSON(value.toString());
-                log.info("大模型返回数据{}", llmResponseJSON.toString());
-
-                JSONObject choice = llmResponseJSON.optJSONArray("choices")
-                        .optJSONObject(0);
-                if (choice == null) { // 新增choice校验
-                    throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "大模型返回choice格式异常");
-                }
-
-                JSONObject messageJSONObject = choice.optJSONObject("message");
-                ThreadLocalUtil.setExtraInfo("finish_reason", choice.optString("finish_reason"));
-                String content = messageJSONObject.optString("content");
-
-                if (content == null || content.isEmpty()) {
-                    log.warn("大模型返回内容为空");
-                    return null;
-                }
-                // think下去掉一个换行符
-                String aiThink = content.substring(0, content.indexOf(THINK_END) + THINK_END.length())
-                        // 返回前端数据换行符转译
-                        .replace("\n", "\\n");
-                // 去掉```xml及其以后得内容
-                if (aiThink.contains("```xml")) {
-                    aiThink = aiThink.substring(0, aiThink.indexOf("```xml"));
-                }
-                eventSink.tryEmitNext("AIAgent 的思考:" + aiThink);
-
-                // 去掉```xml及其以后得内容
-                String qaContent;
-                if (!content.contains("```xml")) {
-                    qaContent = content;
-                } else {
-                    qaContent = content.substring(0, content.indexOf("```xml"));
-                }
-                qaSingle.addMessage(new Message().setRole("assistant").setContent(qaContent));
-
-                this.setSessionState(sessionId, AgentState.FINISHED);
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }finally {
-                saveLlmChatMapper(task, userId, sessionId, qaSingle);
-                saveLlmChatTsdb(sessionId, qaSingle);
-                memory.addQA(sessionId, qaSingle);
+            // think下去掉一个换行符
+            String aiThink = content.substring(0, content.indexOf(THINK_END) + THINK_END.length())
+                    // 返回前端数据换行符转译
+                    .replace("\n", "\\n");
+            // 去掉```xml及其以后得内容
+            if (aiThink.contains("```xml")) {
+                aiThink = aiThink.substring(0, aiThink.indexOf("```xml"));
             }
-            return null;
-        }).exceptionally(throwable -> {
-            // 异常处理
-            log.error("任务执行异常", throwable);
-            eventSink.tryEmitNext("任务执行异常: " + throwable.getMessage());
+            eventSink.tryEmitNext("AIAgent 的思考:" + aiThink);
+
+//            aiThink = "AIAgent 的思考:" + aiThink;
+//            emitWithCheck(eventSink, aiThink);
+
+            // 去掉```xml及其以后得内容
+            String qaContent;
+            if (!content.contains("```xml")) {
+                qaContent = content;
+            } else {
+                qaContent = content.substring(0, content.indexOf("```xml"));
+            }
+            qaSingle.addMessage(new Message().setRole("assistant").setContent(qaContent));
+            this.setSessionState(sessionId, AgentState.FINISHED);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }finally {
+            agentStateMap.put(sessionId, AgentState.IDLE);
+            saveLlmChatMapper(task, userId, sessionId, qaSingle);
+            saveLlmChatTsdb(sessionId, qaSingle);
+            memory.addQA(sessionId, qaSingle);
+            ThreadLocalUtil.clear();
+
+            eventSink.tryEmitNext("任务处理结束。\\n");
             eventSink.tryEmitComplete();
-            return null;
-        });
-        return eventSink.asFlux();
+        }
+    }
+
+    // 安全发送方法：检查订阅者并处理发射结果
+    private void emitWithCheck(Sinks.Many<String> sink, String data) {
+        Sinks.EmitResult result = sink.tryEmitNext(data);
+        if (result.isFailure()) {
+            switch (result) {
+                case FAIL_NON_SERIALIZED:
+                    System.err.println("发射序列化失败");
+                    break;
+                case FAIL_OVERFLOW:
+                    System.err.println("缓冲区溢出");
+                    break;
+                case FAIL_TERMINATED:
+                    System.err.println("流已终止");
+                    break;
+                case FAIL_CANCELLED:
+                    System.err.println("流已被取消");
+                    break;
+                default:
+                    System.err.println("发射失败: " + result);
+            }
+        }
     }
 }
