@@ -133,6 +133,7 @@ public class DataTableModel extends BaseAspectModel {
         Map<String, Object> map = KLJdbc.queryForMap(KLJdbc.currentUse(), tableSql, TABLE_SCHEMA, tableName);
         // 判断表是否存在，如果存在，判断列是否相同
         if(!map.isEmpty() && Integer.parseInt(map.get("COUNT(*)").toString()) > 0){
+
             // 获取表列名 obj -> string
             Map<String, DataBaseTableInfo> tableInfoMap = getTableColumns(tableName);
             // 属性定义集合

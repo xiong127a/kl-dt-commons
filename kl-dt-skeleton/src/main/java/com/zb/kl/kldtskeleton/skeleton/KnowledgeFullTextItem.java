@@ -13,7 +13,7 @@ import java.util.Map;
 
 
 @KLPropertyDefinitions(properties = {
-        @KLPropertyDefinition(code = "PROP_KnowledgeFullTextItem", name = "知识全文条目", description = "知识全文条目", dataType = "ASPECT", aspectType = "数据模型", extraInfos = {"isBuiltIn:true"}),
+        @KLPropertyDefinition(code = "PROP_KnowledgeFullTextItem", name = "全文条目信息", description = "全文条目信息", dataType = "ASPECT", aspectType = "数据模型", extraInfos = {"isBuiltIn:true"}),
 })
 @KLPropertyBindings(properties = {
         @KLPropertyBinding(name = "PROP_KnowledgeFullTextItem", aspectId = "KnowledgeFullTextItemAspectModel", description = "知识全文条目", extraInfos = {"isBuiltIn:true"})

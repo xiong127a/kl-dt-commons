@@ -79,7 +79,7 @@ public class TextChuncks {
         }else if(parentMode.equals("full-doc")){
             resultChunk = generalchunks(rawText, subchunkSegmentationMaxTokens, subchunkSegmentationSeparator, 0);
         }else{
-            resultChunk=parentchildchunk(rawText, subchunkSegmentationMaxTokens, segmentationMaxTokens, segmentationSeparator, subchunkSegmentationSeparator, segmentationChunkOverlap);
+            resultChunk = parentchildchunk(rawText, subchunkSegmentationMaxTokens, segmentationMaxTokens, segmentationSeparator, subchunkSegmentationSeparator, segmentationChunkOverlap);
         }
 
         return resultChunk;
