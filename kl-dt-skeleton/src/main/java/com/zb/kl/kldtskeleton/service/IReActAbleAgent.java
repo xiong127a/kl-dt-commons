@@ -290,7 +290,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
 
         QASingle qaSingle = reActEntity.getQaSingle();
         if (!act(qaSingle, reActEntity.getEventSink(), aiAgent, reActEntity.getSessionId())) {
-            aiAgent.setAgentState(AgentState.FINISHED);
+            aiAgent.setSessionState(reActEntity.getSessionId(), AgentState.FINISHED);
             aiAgent.buildAndReturn(qaSingle);
         }
     }
@@ -478,7 +478,8 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
             }
         }
 
-        McpSchema.ListToolsResult listToolsResult = aiAgent.listTools(ThreadLocalUtil.getEntityCode(), null);
+        // 查询孪生体自定义服务
+        McpSchema.ListToolsResult listToolsResult = aiAgent.listUserDefTools(ThreadLocalUtil.getEntityCode(), null);
         List<Object> jsTools;
         if (toolCodeArrayValue.has("jsTools") && !(jsTools = toolCodeArrayValue.getJSONArray("jsTools").toList()).isEmpty()) {
             // 添加本体js服务

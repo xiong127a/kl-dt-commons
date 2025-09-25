@@ -27,7 +27,7 @@ public interface IA2AServiceProvider {
      * @param historicalQuantity
      * @return
      */
-    Mono<String> executeTaskBlock(String task, String userId, String sessionId, String satoken, Boolean withPlan, Integer historicalQuantity);
+    Mono<String> executeTaskBlock(String task, String userId, String sessionId, Boolean withPlan, Integer historicalQuantity);
 
     /**
      * 流式执行任务
@@ -39,7 +39,7 @@ public interface IA2AServiceProvider {
      * @param historicalQuantity
      * @return
      */
-    Flux<String> executeTask(String task, String userId, String sessionId, String satoken, Boolean withPlan, Integer historicalQuantity);
+    Flux<String> executeTask(String task, String userId, String sessionId, Boolean withPlan, Integer historicalQuantity);
 
     /**
      * 重新订阅任务
