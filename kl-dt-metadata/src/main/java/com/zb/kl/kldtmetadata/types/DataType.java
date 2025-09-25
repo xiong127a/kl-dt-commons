@@ -388,8 +388,6 @@ public enum DataType implements Serializable {
         return this._friendlyName;
     }
 
-
-
     /**
      * DataType数据类型转换为对应的JDBC类型
      * @return type to java.sql.Types
@@ -692,5 +690,27 @@ public enum DataType implements Serializable {
         };
     }
 
-}
+    /**
+     * 获取Nebula数据库中对应的数据类型
+     * @return Nebula中的数据类型字符串
+     */
+    public static String toNebulaDataType(String dataTypeName) {
+        DataType dataType = DataType.lookup(dataTypeName);
+        if (dataType == null) {
+            return "string"; // 默认使用string
+        }
+        return switch (dataType) {
+            case STRING, STRING_ARRAY, JSON, JSON_ARRAY, DATASCHEMANAME -> "string";
+            case BOOLEAN, BOOLEAN_ARRAY -> "bool";
+            case CHAR, CHAR_ARRAY, BYTE, BYTE_ARRAY -> "string"; // Nebula中没有char/byte类型，使用string
+            case SHORT, SHORT_ARRAY, INT, INT_ARRAY, LONG, LONG_ARRAY, BIGINTEGER, BIGINTEGER_ARRAY -> "int64";
+            case FLOAT, FLOAT_ARRAY -> "float";
+            case DOUBLE, DOUBLE_ARRAY -> "double";
+            case TIMESTAMP, TIMESTAMP_ARRAY, DATETIME -> "datetime";
+            //case POINT, LINESTRING, POLYGON, GEOMETRY -> "geography";
+            case NOTHING -> "string"; // 默认使用string
+            default -> "string";
+        };
+    }
 
+}

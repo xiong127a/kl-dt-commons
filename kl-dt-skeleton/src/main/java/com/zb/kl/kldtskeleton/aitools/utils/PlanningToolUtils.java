@@ -349,10 +349,10 @@ public class PlanningToolUtils {
             }
 
             if (null != eventSink) eventSink.tryEmitComplete();
-            aiAgent.setAgentState(AgentState.IDLE);
+            aiAgent.setSessionState(reActEntity.getSessionId(), AgentState.IDLE);
         } catch (Exception e) {
             log.error("Error in PlanningFlow", e);
-            aiAgent.setAgentState(AgentState.IDLE);
+            aiAgent.setSessionState(reActEntity.getSessionId(), AgentState.IDLE);
 
             if (null != eventSink) {
                 eventSink.tryEmitNext(e.getMessage());
