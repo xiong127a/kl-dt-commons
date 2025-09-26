@@ -261,6 +261,7 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                             .post()
                             .uri(a2aUrl)
                             .headers(headers -> {
+                                headers.set("Content-Type", "application/json");
                                 headers.set("X-Trace-Id", MDC.get("traceId"));
                                 headers.set("Accept", "text/event-stream");
                                 Map<String, String> extension = Map.of("entityCode", localStoreInfo.getEntityCode(),
@@ -290,15 +291,17 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
 
                                         TaskStatus status = taskStatusUpdateEvent.getStatus();
                                         if (TaskState.INPUT_REQUIRED == status.state()) {
-                                            status.message().getParts().forEach(part -> {
-                                                if (part instanceof DataPart dataPart) {
-                                                    Map<String, Object> data = dataPart.getData();
-                                                    if (null != data) {
-                                                        Map<String, String> extension = Map.of("entityCode", localStoreInfo.getEntityCode());
-                                                        data.put("ExtraInfo", extension);
-                                                    }
-                                                }
-                                            });
+                                            TaskStatusUpdateEvent updateEvent = new TaskStatusUpdateEvent.Builder()
+                                                    .taskId(taskStatusUpdateEvent.getTaskId())
+                                                    .contextId(taskStatusUpdateEvent.getContextId())
+                                                    .isFinal(taskStatusUpdateEvent.isFinal())
+                                                    .status(status)
+                                                    .metadata(Map.of("entityCode", localStoreInfo.getEntityCode()))
+                                                    .build();
+
+                                            SendStreamingMessageResponse messageResponse = new SendStreamingMessageResponse(sendStreamingMessageResponse.getId(), updateEvent);
+                                            eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(messageResponse));
+                                            return;
                                         }
                                     }
 
