@@ -4,10 +4,12 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.github.houbb.sensitive.word.bs.SensitiveWordBs;
 import com.github.houbb.sensitive.word.core.SensitiveWordHelper;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
@@ -17,6 +19,7 @@ import com.zb.kl.kldtmetadata.types.CategoryType;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
+import com.zb.kl.kldtppp.manticoresearch.EmbeddingSearchService;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.entity.AgentState;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
@@ -24,6 +27,12 @@ import com.zb.kl.kldtskeleton.llm.Message;
 import com.zb.kl.kldtskeleton.llm.tool.Memory;
 import com.zb.kl.kldtskeleton.llm.tool.QASingle;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
+import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
+import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
+import com.zb.kl.kldtskeleton.skeleton.KnowledgeBase;
+import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
+import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.AccessLevel;
 import lombok.experimental.Accessors;
@@ -36,6 +45,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -48,6 +58,9 @@ import java.util.List;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @KLDigitalTwin(code = "RAGAgent", name = "知识问答", description = "知识问答")
 public class RAGAgent extends AIAgent{
+
+    private static final DigitalTwinEntityMapper entityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
+    private static final EmbeddingSearchService searchService = SpringContextUtil.getBean(EmbeddingSearchService.class);
 
     @KLServiceDefinition(code = "executeRAGTask", name = "流式RAG", description = "流式RAG", category = CategoryType.AGENT)
     @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STREAM")
@@ -93,9 +106,7 @@ public class RAGAgent extends AIAgent{
                     if(wordBs.contains( task)){
                         // 过滤出问题中的敏感词
                         List<String> sensitives = wordBs.findAll(task);
-                        eventSink.tryEmitNext("用户问题中包含敏感词 "+sensitives+" \\n");
-                        eventSink.tryEmitComplete();
-                        return eventSink.asFlux();
+                        return interruptExecutionReturn(sessionId, eventSink, "用户问题中包含敏感词 "+sensitives+" \\n");
                     }
                 }
             }
@@ -124,6 +135,80 @@ public class RAGAgent extends AIAgent{
                 // 携带上下文轮数
                 if(shortTermMemory.has("contextRoundsNum")){
                     historicalQuantity = shortTermMemory.getInt("contextRoundsNum");
+                }
+            }
+        }
+        // 知识库
+        if(settingInfo.has("knowledgeBase") && !settingInfo.getJSONArray("knowledgeBase").isEmpty()){
+            JSONObject knowledgeBase = settingInfo.getJSONArray("knowledgeBase").getJSONObject(0);
+            if(knowledgeBase.has("knowledgeBaseArray")){
+                String knowledgeBaseArray = knowledgeBase.getString("knowledgeBaseArray");
+                if(!knowledgeBaseArray.isEmpty()){
+                    // 使用逗号分割获取实体数组
+                    List<String> knowledgeBaseArrayList = StrUtil.split(knowledgeBaseArray, ",");
+                    // 根据实体code获取实体列表
+                    LambdaQueryWrapper<DigitalTwinEntity> qw = new LambdaQueryWrapper<>();
+                    qw.in(DigitalTwinEntity::getEntityCode, knowledgeBaseArrayList);
+                    List<DigitalTwinEntity> digitalTwinEntities = entityMapper.selectList(qw);
+                    if(digitalTwinEntities.isEmpty()){
+                        return interruptExecutionReturn(sessionId, eventSink, "知识库不存在");
+                    }
+                    // 获取知识库实例对象
+                    DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity("KnowledgeBase");
+                    if (null == digitalTwin) {
+                        log.error("知识库本体 KnowledgeBase 未初始化");
+                        return interruptExecutionReturn(sessionId, eventSink, "知识库本体 KnowledgeBase 未初始化");
+                    }
+                    KnowledgeBase knowledgeBaseTwin = (KnowledgeBase) digitalTwin;
+                    // 所有知识库召回结果
+                    List<String> dataSets = new ArrayList<>();
+                    // 遍历所有知识库
+                    for (DigitalTwinEntity entity : digitalTwinEntities) {
+                        LocalStoreInfo newStoreInfo = LocalStoreInfo.builder()
+                                .abilityCode(entity.getAbilityCode() != null ? entity.getAbilityCode() : ThreadLocalUtil.getAbilityCode())
+                                .twinCode("KnowledgeBase")
+                                .entityCode(entity.getEntityCode())
+                                /* TODO: 实体数据id 在新的产品设计中 将弃用  暂时使用twinCode代替*/
+                                .entityDataId(entity.getEntityCode())
+                                .build();
+                        try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
+                            // 知识召回
+                            DataSet dataSet = knowledgeBaseTwin.retrieve(task, false);
+                            if (null == dataSet.getFirstRow() || dataSet.getFirstRow().isEmpty()) {
+                                log.error("{} 知识召回 结果为null ", entity.getEntityCode());
+                                continue;
+                            }
+                            dataSet.getData().forEach(row -> {
+                                JSONObject rowJSON = new JSONObject();
+                                rowJSON.put("chunktext", row.getValue("chunktext"));
+                                rowJSON.put("fulltextentitycode", row.getValue("fulltextentitycode"));
+                                dataSets.add(rowJSON.toString());
+                            });
+                        }catch (Exception e){
+                            log.error("知识库添加失败", e);
+                        }
+                    }
+                    if(!dataSets.isEmpty()){
+                        // 重排序
+                        String result = searchService.getReranker(task, dataSets);
+                        System.out.println("重排序结果："+ result);
+                        JSONObject resJson = new JSONObject( result);
+                        if(resJson.has("results")){
+                            // 将JSONArray转换为List进行排序
+                            List<JSONObject> resultsList = new ArrayList<>();
+                            JSONArray array = resJson.getJSONArray("results");
+                            for (int i = 0; i < array.length(); i++) {
+                                JSONObject d = array.getJSONObject(i);
+                                resultsList.add(d);
+                            }
+
+                            // 使用Stream API排序，按relevance_score（评分）降序排列（最大的在第一个）
+                            resultsList = resultsList.stream()
+                                    .filter(j -> j.getDouble("relevance_score") > 0.5)
+                                    .sorted(Comparator.comparingDouble((JSONObject j) -> j.getDouble("relevance_score")).reversed())
+                                    .toList();
+                        }
+                    }
                 }
             }
         }
