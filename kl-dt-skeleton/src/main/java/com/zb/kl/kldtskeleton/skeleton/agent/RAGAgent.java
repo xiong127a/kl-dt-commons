@@ -1,7 +1,11 @@
 package com.zb.kl.kldtskeleton.skeleton.agent;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
+import com.github.houbb.sensitive.word.bs.SensitiveWordBs;
+import com.github.houbb.sensitive.word.core.SensitiveWordHelper;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
@@ -75,6 +79,28 @@ public class RAGAgent extends AIAgent{
             return interruptExecutionReturn(sessionId, eventSink, "当前智能体的配置为空，请编辑保存该智能体的配置信息。\\n");
         }
         JSONObject settingInfo = new JSONObject(configuration.getConfigInfo());
+
+        // 内容审核 敏感词处理
+        SensitiveWordBs wordBs = null;
+        if(settingInfo.has("contentReview") && !settingInfo.getJSONArray("contentReview").isEmpty()){
+            JSONObject contentReview = settingInfo.getJSONArray("contentReview").getJSONObject(0);
+            if(contentReview.has("contentReviewArray")){
+                String contentReviewArray = contentReview.getString("contentReviewArray");
+                List<String> sensitiveWords = StrUtil.split(contentReviewArray, ",");
+                if(!sensitiveWords.isEmpty()){
+                    wordBs = initSensitive(sensitiveWords);
+                    // 敏感词处理
+                    if(wordBs.contains( task)){
+                        // 过滤出问题中的敏感词
+                        List<String> sensitives = wordBs.findAll(task);
+                        eventSink.tryEmitNext("用户问题中包含敏感词 "+sensitives+" \\n");
+                        eventSink.tryEmitComplete();
+                        return eventSink.asFlux();
+                    }
+                }
+            }
+        }
+
         JSONArray datasource;
         // VLLM数据源
         if (!settingInfo.has("datasource") || (datasource = settingInfo.getJSONArray("datasource")).isEmpty()) {
@@ -87,6 +113,19 @@ public class RAGAgent extends AIAgent{
         DigitalSystem<?, ?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
         if (llmDigitalSystem == null) {
             return interruptExecutionReturn(sessionId, eventSink, String.format("数据源实例[id=%s]不存在，请检查数据源实例初始化逻辑", llmCode));
+        }
+        // 短期记忆
+        if(settingInfo.has("shortTermMemory") && !settingInfo.getJSONArray("shortTermMemory").isEmpty()){
+            JSONObject shortTermMemory = settingInfo.getJSONArray("shortTermMemory").getJSONObject(0);
+            if(shortTermMemory.has("switch") && shortTermMemory.getBoolean("switch")){
+                if(shortTermMemory.has("maxTokenNum")){
+                    Integer maxTokenNum = shortTermMemory.getInt("maxTokenNum");
+                }
+                // 携带上下文轮数
+                if(shortTermMemory.has("contextRoundsNum")){
+                    historicalQuantity = shortTermMemory.getInt("contextRoundsNum");
+                }
+            }
         }
 
         processRAGRequest(eventSink, userId, sessionId, task, settingInfo, historicalQuantity, llmCode, localStoreInfo);

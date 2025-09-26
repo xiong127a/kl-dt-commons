@@ -4,6 +4,7 @@ import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.github.houbb.sensitive.word.bs.SensitiveWordBs;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
@@ -743,4 +744,17 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
 
         return null;
     }
+
+    /**
+     * 初始化敏感词
+     * @param sensitiveWords 敏感词
+     */
+    public static SensitiveWordBs initSensitive(List<String> sensitiveWords){
+        return SensitiveWordBs.newInstance()
+                .wordDeny(() -> sensitiveWords) // 使用 Lambda 表达式提供敏感词列表
+                .ignoreCase(true)    // 忽略大小写
+                .ignoreWidth(true)   // 忽略全角半角
+                .init(); // 初始化
+    }
+
 }
