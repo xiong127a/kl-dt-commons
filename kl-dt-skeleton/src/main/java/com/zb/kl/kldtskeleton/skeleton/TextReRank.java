@@ -7,6 +7,7 @@ import java.nio.file.Paths;
 import java.util.*;
 import ai.djl.huggingface.tokenizers.Encoding;
 import ai.djl.huggingface.tokenizers.HuggingFaceTokenizer;
+import cn.hutool.core.util.StrUtil;
 import com.google.common.collect.Lists;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
@@ -53,13 +54,13 @@ public class TextReRank {
     private OrtSession session;
     private HuggingFaceTokenizer tokenizer;
 
-    @Value("${knowledge.rerank.modelPath}")
+    @Value("${knowledge.rerank.modelPath:}")
     private String modelPath;
 
-    @Value("${knowledge.rerank.tokenizerPath}")
+    @Value("${knowledge.rerank.tokenizerPath:}")
     private String tokenizerPath;
 
-    @Value("${knowledge.rerank.modelType}")
+    @Value("${knowledge.rerank.modelType:}")
     private String modelType; // "bge" or "qwen"
 //    private QwenTokenizer tokenizer;
 
@@ -69,7 +70,6 @@ public class TextReRank {
     public void initialize() throws Exception {
         // 创建ONNX环境
         env = OrtEnvironment.getEnvironment();
-        this.modelType = modelType;
 
         // 配置会话选项
         OrtSession.SessionOptions sessionOptions = new OrtSession.SessionOptions();
@@ -80,6 +80,10 @@ public class TextReRank {
         session = env.createSession(modelPath, sessionOptions);
 
         // 加载tokenizer
+        if (StrUtil.isEmpty(tokenizerPath) || StrUtil.isEmpty(modelPath) || StrUtil.isEmpty(modelType)) {
+            log.error("启动重排模型需要的文件不存在! 请检查配置...");
+            return;
+        }
         Path tokenizerJsonPath = Paths.get(tokenizerPath);
         tokenizer = HuggingFaceTokenizer.newInstance(tokenizerJsonPath);
 //        tokenizer=new Tokenizer(tokenizerJsonPath);
