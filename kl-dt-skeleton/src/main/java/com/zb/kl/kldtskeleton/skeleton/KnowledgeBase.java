@@ -128,6 +128,8 @@ import java.util.*;
 @KLDigitalTwin(code = "KnowledgeBase", name = "知识库", description = "知识库")
 public class KnowledgeBase extends OrganizationModel {
 
+    public static final String FILE_REPOSITORY_BUCKET_NAME = "knowledge-base-file-repository";
+
     private static EmbeddingSearchService embeddingSearchService = null;
 
     private static final IgniteCacheAble igniteCacheAble;
