@@ -138,6 +138,26 @@ public class RAGAgent extends AIAgent{
                 }
             }
         }
+        // 知识库召回
+        RecallResult recallResult = textRecall(settingInfo, sessionId, eventSink, task);
+        if(recallResult != null && recallResult.flux != null){
+            return recallResult.flux;
+        }
+        // 智能体执行
+        processRAGRequest(eventSink, userId, sessionId, task, settingInfo, historicalQuantity, llmCode, localStoreInfo, recallResult);
+
+        return eventSink.asFlux();
+
+    }
+
+    /**
+     * 文本召回
+     * @param settingInfo 配置信息
+     * @param sessionId 会话id
+     * @param eventSink  sink
+     * @param task 用户问题
+     */
+    private RecallResult textRecall(JSONObject settingInfo, String sessionId, Sinks.Many<String> eventSink, String task){
         // 知识库
         if(settingInfo.has("knowledgeBase") && !settingInfo.getJSONArray("knowledgeBase").isEmpty()){
             JSONObject knowledgeBase = settingInfo.getJSONArray("knowledgeBase").getJSONObject(0);
@@ -151,13 +171,13 @@ public class RAGAgent extends AIAgent{
                     qw.in(DigitalTwinEntity::getEntityCode, knowledgeBaseArrayList);
                     List<DigitalTwinEntity> digitalTwinEntities = entityMapper.selectList(qw);
                     if(digitalTwinEntities.isEmpty()){
-                        return interruptExecutionReturn(sessionId, eventSink, "知识库不存在");
+                        return new RecallResult(interruptExecutionReturn(sessionId, eventSink, knowledgeBaseArray+" 知识库不存在"), null);
                     }
                     // 获取知识库实例对象
                     DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity("KnowledgeBase");
                     if (null == digitalTwin) {
                         log.error("知识库本体 KnowledgeBase 未初始化");
-                        return interruptExecutionReturn(sessionId, eventSink, "知识库本体 KnowledgeBase 未初始化");
+                        return new RecallResult(interruptExecutionReturn(sessionId, eventSink, "知识库本体 KnowledgeBase 未初始化"), null);
                     }
                     KnowledgeBase knowledgeBaseTwin = (KnowledgeBase) digitalTwin;
                     // 所有知识库召回结果
@@ -172,7 +192,7 @@ public class RAGAgent extends AIAgent{
                                 .entityDataId(entity.getEntityCode())
                                 .build();
                         try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
-                            // 知识召回
+                            // 根据用户问题 知识召回
                             DataSet dataSet = knowledgeBaseTwin.retrieve(task, false);
                             if (null == dataSet.getFirstRow() || dataSet.getFirstRow().isEmpty()) {
                                 log.error("{} 知识召回 结果为null ", entity.getEntityCode());
@@ -181,7 +201,6 @@ public class RAGAgent extends AIAgent{
                             dataSet.getData().forEach(row -> {
                                 JSONObject rowJSON = new JSONObject();
                                 rowJSON.put("chunktext", row.getValue("chunktext"));
-                                rowJSON.put("fulltextentitycode", row.getValue("fulltextentitycode"));
                                 dataSets.add(rowJSON.toString());
                             });
                         }catch (Exception e){
@@ -207,20 +226,30 @@ public class RAGAgent extends AIAgent{
                                     .filter(j -> j.getDouble("relevance_score") > 0.5)
                                     .sorted(Comparator.comparingDouble((JSONObject j) -> j.getDouble("relevance_score")).reversed())
                                     .toList();
+                            new RecallResult(null, resultsList);
                         }
                     }
                 }
             }
         }
-
-        processRAGRequest(eventSink, userId, sessionId, task, settingInfo, historicalQuantity, llmCode, localStoreInfo);
-
-        return eventSink.asFlux();
-
+        return null;
     }
 
-    public void processRAGRequest(Sinks.Many<String> eventSink, String userId, String sessionId, String task,
-                                  JSONObject settingInfo, Integer historicalQuantity, String llmCode, LocalStoreInfo localStoreInfo){
+    private record RecallResult(Flux<String> flux, List<JSONObject> resultsList){}
+
+    /**
+     * 处理大模型请求
+     * @param eventSink 输出流
+     * @param userId 用户id
+     * @param sessionId 会话id
+     * @param task 用户问题
+     * @param settingInfo 配置信息
+     * @param historicalQuantity 请求大模型时，携带的会话历史记录数量
+     * @param llmCode 数据源code
+     * @param localStoreInfo 本地存储信息
+     */
+    private void processRAGRequest(Sinks.Many<String> eventSink, String userId, String sessionId, String task,
+                                  JSONObject settingInfo, Integer historicalQuantity, String llmCode, LocalStoreInfo localStoreInfo, RecallResult recallResult){
         eventSink.tryEmitNext("开始处理您的任务...\\n");
 //            setSessionThreadMap(sessionId);
 
@@ -239,7 +268,24 @@ public class RAGAgent extends AIAgent{
         // 获取系统提示词
         if (settingInfo.has("prompt") && settingInfo.getJSONArray("prompt").getJSONObject(0).has("systemPrompt")) {
             // 添加系统提示词到 requestLlmMessages
-            Message sysMessage = new Message().setRole("system").setContent(settingInfo.getJSONArray("prompt").getJSONObject(0).getString("systemPrompt"));
+            String systemPrompt = settingInfo.getJSONArray("prompt").getJSONObject(0).getString("systemPrompt");
+            // 系统提示词中添加知识库
+            if(recallResult != null && recallResult.resultsList != null && !recallResult.resultsList.isEmpty()){
+                StringBuilder sb = new StringBuilder(systemPrompt);
+                sb.append("\n\n以下是与用户问题相关的知识库内容，请在回答中优先参考和引用这些信息：\n");
+                for (int i = 0; i < recallResult.resultsList.size(); i++) {
+                    JSONObject j = recallResult.resultsList.get(i);
+                    if(j.has("document")){
+                        JSONObject document = j.getJSONObject("document");
+                        if(document.has("text")){
+                            sb.append("知识点").append((i + 1)).append(": ").append(document.getString("text")).append("\n");
+                        }
+                    }
+                }
+                sb.append("\n请基于以上知识库内容回答用户问题。\n");
+                systemPrompt = sb.toString();
+            }
+            Message sysMessage = new Message().setRole("system").setContent(systemPrompt);
             requestLlmMessages.add(BeanUtil.copyProperties(sysMessage, Message.class));
         }
 
