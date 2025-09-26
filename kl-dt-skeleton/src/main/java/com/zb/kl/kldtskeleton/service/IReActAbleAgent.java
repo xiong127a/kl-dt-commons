@@ -370,7 +370,7 @@ public interface IReActAbleAgent extends ICallToolAbleAgent {
         Map<String, Map<String, Object>> internalToolsDefineMap = AiToolsManager.aiToolDefinitions;
 
         //一个工具也没选时加上terminate终止任务工具
-        if (!settingInfo.has("toolList")) {
+        if (!settingInfo.has("toolList") || settingInfo.getJSONArray("toolList").isEmpty()) {
             Map<String, Object> copyTerminateMap = BeanUtil.copyProperties(internalToolsDefineMap.get("terminate"), Map.class);
             Map<String, Object> terFun = (Map<String, Object>) copyTerminateMap.get("function");
             terFun.put("name", ToolTypeEnum.INTERNAL + "#terminate");
