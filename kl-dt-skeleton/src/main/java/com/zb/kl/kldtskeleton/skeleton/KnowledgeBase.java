@@ -280,15 +280,16 @@ public class KnowledgeBase extends OrganizationModel {
 
         try {
             //5.文本预处理
-            content = TextPreprocessSet(content, replaceString, deleteString);
+//            content = TextPreprocessSet(content, replaceString, deleteString);
 
-            //6.分块完后，把数据赋值到知识全文条目，并发送此事件
+            //6.把数据赋值到知识全文条目，并发送此事件
             String fullTextEntityCode = createFullTextItem(content, filePath, chunkType, segmentationMaxTokens, segmentationSeparator, segmentationChunkOverlap, parentMode, subchunkSegmentationSeparator, subchunkSegmentationMaxTokens);
             if (StringUtils.isNoneBlank(docRecordID)) {
                 updateDocProcessRecord(docRecordID, chunkType, chunkConf, fullTextEntityCode, System.currentTimeMillis(), indexingTechnique);
             }
             //7.对抽取后的文本分块
             DataSet dataSet = segmentationText(content, chunkType, segmentationMaxTokens, segmentationSeparator, segmentationChunkOverlap, parentMode, subchunkSegmentationSeparator, subchunkSegmentationMaxTokens);
+
             if (log.isDebugEnabled()) {
 
                 log.debug("知识库[{}]按配置处理文档[{}]，解析后共产生[{}]个分块......", ThreadLocalUtil.getEntityCode(), filePath, dataSet.getLength());
@@ -446,7 +447,7 @@ public class KnowledgeBase extends OrganizationModel {
         String abilityCode = localStoreInfo.getAbilityCode();
         DigitalTwinEntity knowledgeBase = entityMapper.queryEntityByCode(localStoreInfo.getEntityCode());
         String knowledgeBaseId =knowledgeBase.getId();
-        String entityCode = String.format("full_item_%s", fileName);
+        String entityCode = String.format("full_item_%s", StrUtil.uuid().replaceAll("-", ""));
         String entityName = String.format("全文条目_%s", fileName);
 
         DigitalTwin fullTextItem = creatEntity(entityName, entityCode, "KnowledgeFullTextItem", knowledgeBaseId, abilityCode);
@@ -521,8 +522,8 @@ public class KnowledgeBase extends OrganizationModel {
 
         JSONObject values = new JSONObject();
 
-        String uniqueId = StrUtil.uuid();
-        values.put("name", new File(filePath).getName());
+        String uniqueId = StrUtil.uuid().replaceAll("-", "");
+        values.put("docName", new File(filePath).getName());
         values.put("size", length);
         values.put("path", filePath);
         values.put("createTime", new DateTime(startTime));
@@ -570,7 +571,7 @@ public class KnowledgeBase extends OrganizationModel {
         if (null != enableStatus) {
             values.put("enableStatus", enableStatus);
         }
-        values.put("updateTime", System.currentTimeMillis());
+        values.put("updateTime",new DateTime(System.currentTimeMillis()));
         List<JSONObject> dataJson = new ArrayList<>();
         dataJson.add(values);
 
@@ -768,8 +769,7 @@ public class KnowledgeBase extends OrganizationModel {
                     }
 //                  //给知识分段条目属性赋值
 
-//                    String randomUUID = UUID.randomUUID().toString();
-                    String sectionItemCode = String.format("section_item_%s", fileName);
+                    String sectionItemCode = String.format("section_item_%s", StrUtil.uuid().replaceAll("-", ""));
                     String sectionItemName = String.format("分段条目_%s", fileName);
 
                     //创建一个知识分段条目，并给属性赋值，然后发送事件
@@ -779,7 +779,7 @@ public class KnowledgeBase extends OrganizationModel {
                     }
                 } else {  //通用分块
 
-                    addNewChunkItem(fullTextEntityCode, segmentObj,  fileName, "", false);
+                    addNewChunkItem(fullTextEntityCode, segmentObj,  fileName, " ", false);
                 }
             }
 
@@ -793,7 +793,7 @@ public class KnowledgeBase extends OrganizationModel {
 
         /** 保存分块条目实体并发送事件 */
         List<ColumnValue> documentData = new ArrayList<>();
-        String chunkItemCode = String.format("chunk_item_%s", fileName);
+        String chunkItemCode = String.format("chunk_item_%s", StrUtil.uuid().replaceAll("-", ""));
         String chunkItemName = String.format("分块条目_%s", fileName);
         //把父子分块子块存到知识分块条目属性中
         saveChunkItemEntity(chunkItemObj, chunkItemName, chunkItemCode, sectionItemCode, fullTextEntityCode);
@@ -859,9 +859,9 @@ public class KnowledgeBase extends OrganizationModel {
 
             //TextReRank rerankModel = new TextReRank();
             TextReRank rerankModel = SpringContextUtil.getBean(TextReRank.class);
-            String modelPath = "D:/work/knowledge_base_system/rerank_models/"+reRankModel+"/onnx/model.onnx";
-            String tokenizerPath = "D:/work/knowledge_base_system/rerank_models/"+reRankModel+"/tokenizer.json";
-            rerankModel.initialize(modelPath,tokenizerPath,reRankModel);
+//            String modelPath = "D:/work/knowledge_base_system/rerank_models/"+reRankModel+"/onnx/model.onnx";
+//            String tokenizerPath = "D:/work/knowledge_base_system/rerank_models/"+reRankModel+"/tokenizer.json";
+//            rerankModel.initialize(modelPath,tokenizerPath,reRankModel);
             DataSet dataSet = rerankModel.rerank(query, topK, docs);
 //            textReRank.initialize(modelPath,tokenizerPath,reRankModel);
 //            DataSet dataSet = textReRank.rerank(query, topK, docs);
@@ -878,38 +878,25 @@ public class KnowledgeBase extends OrganizationModel {
             @KLServiceParameter(code = "query", name = "查询文本", description = "查询文本", dataType = "STRING") String query,
             @KLServiceParameter(code = "isRecursive", name = "是否递归", description = "是否递归", dataType = "BOOLEAN") Boolean isRecursive
     ) throws Exception {
-        JSONObject RetrievalSet;
+        JSONObject settingInfo = getConfiguration();
+        JSONObject indexSet = settingInfo.getJSONArray("indexRule").getJSONObject(0);
+        //String HighQualityEmbedding = indexSet.getString("embeddingModel");
+        String indexingTechnique = indexSet.getString("indexingTechnique");
+
         LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
         String abilityCode = localStoreInfo.getAbilityCode();
 //        DigitalTwinEntity entity = entityMapper.queryEntityByCode(localStoreInfo.getEntityCode());
 //        String organizationId = entity.getOrganizationId();
         long startTime = System.currentTimeMillis();
-        String indexingTechnique = "high_quality";//,索引方式 (high_quality:高质量<向量>; economy:经济<关键字>)
+//        String indexingTechnique = "high_quality";//,索引方式 (high_quality:高质量<向量>; economy:经济<关键字>)
         try (DigitalEntityReserver ignored = new DigitalEntityReserver(localStoreInfo)) {
             embeddingSearchService = SpringContextUtil.getBean(EmbeddingSearchService.class);
             Object obj = null;// embeddingSearchService.search(2,query,"vector","chunkvector");
             if (indexingTechnique.equals("high_quality")){
-                obj = embeddingSearchService.search(2,query,"vector","chunkvector");
+                obj = embeddingSearchService.search(2,query,"vector",VECTOR_TABLE_NAME);
             }else{
-                Map<String, Object> map = new HashMap<>();
-                map.put("chunkText", query);
-                obj = embeddingSearchService.preciseSearch(map, "chunktext", 0, 10);
+                obj = embeddingSearchService.fullSearch(2,query,"chunktext",VECTOR_TABLE_NAME);
             }
-
-//            Map<String,Object> map = new HashMap<>();
-//            map.put("chunktext","query");
-//            SearchQuery searchQuery = new SearchQuery();
-//            searchQuery.matchAll(map);
-//            System.out.println(searchQuery);
-//            SearchResponse resp = null;
-//            try{
-//                SearchRequest req = new SearchRequest()
-//                        .table("chunkvector").query(searchQuery);
-//                resp = searchApi.search(resp);
-//                System.out.println(resp);
-//            }catch (Exception e){
-//                throw new RuntimeException(e);
-//            }
 
             int j = 0;
             JSONObject object = new JSONObject( obj);
@@ -923,7 +910,7 @@ public class KnowledgeBase extends OrganizationModel {
                     JSONObject result = new JSONObject();
                     JSONObject source = hit.getJSONObject("source");
                     String sectionItemSectionentitycode = source.getString("sectionentitycode");
-                    if (sectionItemSectionentitycode == " " ||sectionItemSectionentitycode == ""|| sectionItemSectionentitycode.isEmpty()) {
+                    if (sectionItemSectionentitycode.equals(" ") ||sectionItemSectionentitycode.equals("")|| sectionItemSectionentitycode.isEmpty()) {
                         result.put("chunktext", source.getString("chunktext"));
                         result.put("startoffset", source.getInt("startoffset"));
                         result.put("endoffset", source.getInt("endoffset"));
@@ -958,7 +945,7 @@ public class KnowledgeBase extends OrganizationModel {
                             DataSet getAspectValues = (DataSet)knowledgeSectionItem.executeService("getAspectValues", kvCollection);
                             KVCollection kvCollection1 = new KVCollection();//"PROP_KnowledgeSectionItem"
                             kvCollection1.put("propertyName",new BasicString("PROP_KnowledgeItem"));
-                            kvCollection1.put("aspectPropertyNames", new BasicString("itemCode,content,startOffset,endOffset"));
+                            kvCollection1.put("aspectPropertyNames", new BasicString("content,startOffset,endOffset"));
                             DataSet getAspectValues1 = (DataSet)knowledgeSectionItem.executeService("getAspectValues", kvCollection1);
                             for (KVCollection ochunk : getAspectValues.getData()) {
                                 JSONObject chunk = (JSONObject) ochunk.getValue("data");
@@ -969,7 +956,7 @@ public class KnowledgeBase extends OrganizationModel {
                                 result.put("chunktext", chunk1.getString("content"));
                                 result.put("startoffset", chunk1.getInt("startoffset"));
                                 result.put("endoffset", chunk1.getInt("endoffset"));
-                                result.put("code", chunk1.getString("itemCode"));
+//                                result.put("code", chunk1.getString("itemCode"));
                             }
                             result_hits.put(j, result);
                             j = j+1;

@@ -20,12 +20,15 @@ import com.zb.kl.kldtmetadata.types.basictypes.BasicInteger;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
+import jakarta.annotation.PostConstruct;
 import lombok.AccessLevel;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 /**
  * .
@@ -35,24 +38,35 @@ import org.json.JSONObject;
  */
 @Slf4j
 
-@Accessors(chain = true)
+/*@Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @KLConfigurationTables(definitions = {
         @KLConfigurationTable(code = "rankModelSet", name = "rankModel配置", description = "rankModel配置", order = 1002, items = {
                 @KLFieldDefinition(code = "modelPath", name = "model路径", dataType = "STRING", description = "model路径", ordinal = 1, extraInfos = {"isRequired:true"})
         })
 })
-@KLDigitalTwin(code = "TextReRank", name = "块列表排序", description = "对块列表进行排序")//,disable = true)
-public class TextReRank extends ArithmeticModel{
-//public class TextReRank {
+@KLDigitalTwin(code = "TextReRank", name = "块列表排序", description = "对块列表进行排序")//,disable = true)*/
+//public class TextReRank extends ArithmeticModel{
+@Component
+public class TextReRank {
     private OrtEnvironment env;
     private OrtSession session;
     private HuggingFaceTokenizer tokenizer;
+
+    @Value("${knowledge.rerank.modelPath}")
+    private String modelPath;
+
+    @Value("${knowledge.rerank.tokenizerPath}")
+    private String tokenizerPath;
+
+    @Value("${knowledge.rerank.modelType}")
     private String modelType; // "bge" or "qwen"
 //    private QwenTokenizer tokenizer;
 
+
     // 初始化ONNX环境和模型
-    public void initialize(String modelPath, String tokenizerPath,String modelType) throws Exception {
+    @PostConstruct
+    public void initialize() throws Exception {
         // 创建ONNX环境
         env = OrtEnvironment.getEnvironment();
         this.modelType = modelType;

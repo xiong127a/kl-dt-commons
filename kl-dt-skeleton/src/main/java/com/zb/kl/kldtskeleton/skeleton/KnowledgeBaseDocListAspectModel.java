@@ -15,7 +15,7 @@ import com.zb.kl.kldtmetadata.types.AspectType;
 // 2.更新记录<数据模型>+时序字段:知识条目编码、操作类型(新增、修改、删除)、用户ID…:
 @KLPropertyDefinitions(properties = {
         @KLPropertyDefinition(code = "uniqueId", name = "唯一id", description = "唯一id", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
-        @KLPropertyDefinition(code = "name", name = "名称", description = "文档名称", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
+        @KLPropertyDefinition(code = "docName", name = "名称", description = "文档名称", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(code = "size", name = "数据量", description = "数据量", dataType = "INT", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(code = "mode", name = "分段模式", description = "分段模式", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
         @KLPropertyDefinition(code = "indexingTechnique", name = "索引方式", description = "索引方式", dataType = "STRING", extraInfos = {"propertyType:Constant", "isReadOnly:true", "isBuiltIn:true"}),
