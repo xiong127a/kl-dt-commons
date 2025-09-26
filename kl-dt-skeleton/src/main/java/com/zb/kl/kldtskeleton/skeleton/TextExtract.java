@@ -1,11 +1,8 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
-import cn.hutool.core.date.DateTime;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSON;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -13,12 +10,8 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
-import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
-import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlignment;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
-import com.zb.kl.kldtcommons.entity.dto.DataBaseTableInfo;
 import com.zb.kl.kldtmetadata.metadata.AspectDefinition;
-import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.PropertyDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
@@ -28,25 +21,14 @@ import com.zb.kl.kldtmetadata.types.*;
 import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
-import com.zb.kl.kldtppp.entity.dto.ColumnDefinition;
-import com.zb.kl.kldtppp.entity.dto.ColumnValue;
-import com.zb.kl.kldtppp.entity.dto.TableData;
-import com.zb.kl.kldtppp.manticoresearch.EmbeddingSearchService;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.llm.Message;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
-import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityAlignmentMapper;
-import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.skeleton.agent.AIAgent;
-import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
-import com.zb.kl.kldtskeleton.utils.JsonOptimizer;
-import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.Setter;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
@@ -57,7 +39,6 @@ import org.json.JSONObject;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -74,13 +55,7 @@ import java.util.stream.Collectors;
 @KLDigitalTwin(code = "TextExtract", name = "文本抽取", description = "文本抽取")
 public class TextExtract extends AIAgent {
 
-    private static final String vectorTableName = "digital_twin_entity";
-    private static final String queryField = "entityId,entityCode,entityName,twinCode";
-    private static final List<String> vectorFieldName = List.of("abilityCode","entityId","entityCode","entityName","twinId","twinCode","twinName","organizationId","organizationCode","attributes","entityAttributesVector-float_vector");
     private static final ObjectMapper objectMapper = new ObjectMapper();
-    private static final DigitalTwinEntityMapper entityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
-    private static final EmbeddingSearchService searchService = SpringContextUtil.getBean(EmbeddingSearchService.class);
-    private static final DigitalTwinEntityAlignmentMapper alignmentMapper = SpringContextUtil.getBean(DigitalTwinEntityAlignmentMapper.class);
 
     @KLServiceDefinition(code = "extractEntitiesAndRelations", name = "提取实体和关系", description = "从文本中提取实体和关系", category = CategoryType.AGENT)
     @KLServiceResult(code = "result", name = "执行结果", description = "向量结果", dataType = "Json_Array")

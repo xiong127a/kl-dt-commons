@@ -20,7 +20,6 @@ import com.zb.kl.kldtskeleton.llm.Message;
 import com.zb.kl.kldtskeleton.llm.tool.Memory;
 import com.zb.kl.kldtskeleton.llm.tool.QASingle;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
-import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.AccessLevel;
 import lombok.experimental.Accessors;
@@ -30,15 +29,10 @@ import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import reactor.core.publisher.Flux;
-import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
-import reactor.core.scheduler.Scheduler;
-import reactor.core.scheduler.Schedulers;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 
 /**
  * @Author: wyt
@@ -48,7 +42,7 @@ import java.util.concurrent.CompletableFuture;
 @Slf4j
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
-@KLDigitalTwin(code = "RAGAgent", name = "RAG智能体", description = "RAG智能体")
+@KLDigitalTwin(code = "RAGAgent", name = "知识问答", description = "知识问答")
 public class RAGAgent extends AIAgent{
 
     @KLServiceDefinition(code = "executeRAGTask", name = "流式RAG", description = "流式RAG", category = CategoryType.AGENT)
@@ -98,9 +92,7 @@ public class RAGAgent extends AIAgent{
         processRAGRequest(eventSink, userId, sessionId, task, settingInfo, historicalQuantity, llmCode, localStoreInfo);
 
         return eventSink.asFlux();
-//                .doOnSubscribe(sub -> {
-//
-//        });
+
     }
 
     public void processRAGRequest(Sinks.Many<String> eventSink, String userId, String sessionId, String task,
@@ -182,9 +174,6 @@ public class RAGAgent extends AIAgent{
             }
             eventSink.tryEmitNext("AIAgent 的思考:" + aiThink);
 
-//            aiThink = "AIAgent 的思考:" + aiThink;
-//            emitWithCheck(eventSink, aiThink);
-
             // 去掉```xml及其以后得内容
             String qaContent;
             if (!content.contains("```xml")) {
@@ -208,26 +197,4 @@ public class RAGAgent extends AIAgent{
         }
     }
 
-    // 安全发送方法：检查订阅者并处理发射结果
-    private void emitWithCheck(Sinks.Many<String> sink, String data) {
-        Sinks.EmitResult result = sink.tryEmitNext(data);
-        if (result.isFailure()) {
-            switch (result) {
-                case FAIL_NON_SERIALIZED:
-                    System.err.println("发射序列化失败");
-                    break;
-                case FAIL_OVERFLOW:
-                    System.err.println("缓冲区溢出");
-                    break;
-                case FAIL_TERMINATED:
-                    System.err.println("流已终止");
-                    break;
-                case FAIL_CANCELLED:
-                    System.err.println("流已被取消");
-                    break;
-                default:
-                    System.err.println("发射失败: " + result);
-            }
-        }
-    }
 }
