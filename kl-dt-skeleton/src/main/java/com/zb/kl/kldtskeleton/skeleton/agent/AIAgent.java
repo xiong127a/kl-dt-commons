@@ -80,7 +80,7 @@ import java.util.concurrent.atomic.AtomicReference;
                 @KLFieldDefinition(code = "description", name = "描述", dataType = "STRING", description = "MCP服务描述", ordinal = 4, extraInfos = {"isRequired:false"})
         }),
         @KLConfigurationTable(code = "knowledgeBase", name = "知识库", description = "知识库", hidden = false, multiRow = false, order = -1007, type = ConfType.KNOWLEDGE_BASE, items = {
-                @KLFieldDefinition(code = "knowledgeBaseArray", name = "知识库集合", dataType = "JSON", description = "知识库集合", ordinal = 1, extraInfos = {"confType:KNOWLEDGE_BASE_ARRAY", "isRequired:false"}),
+                @KLFieldDefinition(code = "knowledgeBaseArray", name = "知识库集合", dataType = "STRING", description = "知识库集合", ordinal = 1, extraInfos = {"confType:KNOWLEDGE_BASE_ARRAY", "isRequired:false"}),
                 @KLFieldDefinition(code = "knowledgeBaseConfig", name = "高级配置", dataType = "JSON", description = "高级配置", ordinal = 1, extraInfos = {"confType:CONFIG", "isRequired:false"})
         }),
         @KLConfigurationTable(code = "shortTermMemory", name = "短期记忆", description = "短期记忆", hidden = false, multiRow = false, order = -1006, type = ConfType.MEMORY_SHORT, items = {
