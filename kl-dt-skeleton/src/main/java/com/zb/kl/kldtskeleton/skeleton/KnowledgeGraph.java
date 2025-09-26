@@ -458,13 +458,12 @@ public class KnowledgeGraph extends OrganizationModel {
             Map<String, String> attrEntity = new HashMap<>();
             Set<String> idList = new HashSet<>();
             List<String> attributes = new ArrayList<>();
-            JSONObject properties = entityPropToVector(entity, digitalTwin, null);
-            String matchStr = properties.toString();
+//            JSONObject properties = entityPropToVector(entity, digitalTwin, null);
+            String matchStr = entity.getEntityName();
             Map<String, Object> filterCollection = new HashMap<>();
             filterCollection.put("abilityCode", entity.getAbilityCode());
             filterCollection.put("twinCode", entity.getTwinCode());
 //            filterCollection.put("organizationCode", entity.getOrganizationCode());
-            System.out.println("matchStr = "+matchStr);
             Object obj = searchService.compoundQuery(20, matchStr, "entityAttributesVector", vectorTableName, filterCollection);
             System.out.println("向量结果 = "+ obj);
 
@@ -510,6 +509,7 @@ public class KnowledgeGraph extends OrganizationModel {
             List<DigitalTwinEntityAlignment> alignmentList = alignmentMapper.selectList(alignmentQW);
             alignmentQW.clear();
             String result = searchService.getReranker(matchStr, attributes);
+            System.out.println("重排序结果："+ result);
             JSONObject resJson = new JSONObject( result);
             if(resJson.has("results")){
                 // 将JSONArray转换为List进行排序
@@ -522,10 +522,10 @@ public class KnowledgeGraph extends OrganizationModel {
 
                 // 使用Stream API排序，按relevance_score（评分）降序排列（最大的在第一个）
                 resultsList = resultsList.stream()
-                        .filter(j -> j.getDouble("relevance_score") > 0.5)
+//                        .filter(j -> j.getDouble("relevance_score") > 0.5)
                         .sorted(Comparator.comparingDouble((JSONObject j) -> j.getDouble("relevance_score")).reversed())
                         .toList();
-                System.out.println("过滤>0.5并且倒序 重排序结果："+ resultsList);
+//                System.out.println("过滤>0.5并且倒序 重排序结果："+ resultsList);
 
                 // 如果存在主实体，则直接更新数据
                 if(alignmentList != null && !alignmentList.isEmpty()){
