@@ -68,6 +68,10 @@ public class TextReRank {
     // 初始化ONNX环境和模型
     @PostConstruct
     public void initialize() throws Exception {
+        if (StrUtil.isEmpty(tokenizerPath) || StrUtil.isEmpty(modelPath) || StrUtil.isEmpty(modelType)) {
+            log.error("启动重排模型需要的文件不存在! 请检查配置...");
+            return;
+        }
         // 创建ONNX环境
         env = OrtEnvironment.getEnvironment();
 
@@ -80,10 +84,6 @@ public class TextReRank {
         session = env.createSession(modelPath, sessionOptions);
 
         // 加载tokenizer
-        if (StrUtil.isEmpty(tokenizerPath) || StrUtil.isEmpty(modelPath) || StrUtil.isEmpty(modelType)) {
-            log.error("启动重排模型需要的文件不存在! 请检查配置...");
-            return;
-        }
         Path tokenizerJsonPath = Paths.get(tokenizerPath);
         tokenizer = HuggingFaceTokenizer.newInstance(tokenizerJsonPath);
 //        tokenizer=new Tokenizer(tokenizerJsonPath);
