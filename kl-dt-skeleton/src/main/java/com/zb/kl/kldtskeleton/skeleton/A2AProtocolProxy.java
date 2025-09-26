@@ -181,6 +181,7 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
             Request request = new Request.Builder()
                     .url(objectMapper.readValue(agentCardStr, AgentCard.class).url())
                     .header("ExtraInfo", JSON.toJSONString(extension))
+                    .header("Content-Type", "application/json")
                     .post(RequestBody.create(objectMapper.writeValueAsString(changedMessageRequest), MediaType.parse("application/json")))
                     .build();
 
@@ -193,25 +194,25 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
 
                 if (null == response.body()) {
                     log.error("请求A2A实例未返回结果");
-                    throw new RuntimeException("请求A2A实例未返回结果");
+                    return Mono.empty();
                 }
 
                 Map<String, Object> resultMap = objectMapper.readValue(response.body().string(), new TypeReference<>() {
                 });
                 error = resultMap.get("error");
                 if (null != error) {
-                    log.error("填充信息报错[detailsMsg={}]", error);
+                    log.error("补充参数出错[detailsMsg={}]", error);
                     return Mono.just(objectMapper.writeValueAsString(error));
                 }
 
                 return Mono.empty();
             } catch (Exception e) {
-                log.error("填充信息报错", e);
+                log.error("补充参数出错", e);
                 return Mono.just(objectMapper.writeValueAsString(error));
             }
         } catch (Exception e) {
-            log.error("请求出错", e);
-            return Mono.just("填充信息报错，具体请查看后台日志");
+            log.error("补充参数请求出错", e);
+            return Mono.just("补充参数请求出错，具体请查看后台日志");
         } finally {
             removeSessionThreadMap(sessionId);
         }
@@ -255,7 +256,7 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                     ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
                     String a2aUrl = objectMapper.readValue(agentCardStr, AgentCard.class).url();
 
-                    log.info("发起外部A2A请求：[{}]", a2aUrl);
+                    log.info("发起外部A2A请求：[url={} requestBody={}]", a2aUrl, task);
 
                     WebClient.create()
                             .post()
@@ -311,13 +312,14 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                                 }
                             })
                             .doOnComplete(() -> {
-                                log.info("外部A2A任务执行完成");
+                                log.info("外部A2A智能体[{}]任务执行完成", localStoreInfo.getEntityCode());
                                 eventSink.tryEmitComplete();
                             })
                             .publish()
                             .connect();
                 } catch (Exception e) {
                     log.error("调用外部A2A智能体失败", e);
+                    eventSink.tryEmitError(e);
                 } finally {
                     ThreadLocalUtil.clear();
                 }
