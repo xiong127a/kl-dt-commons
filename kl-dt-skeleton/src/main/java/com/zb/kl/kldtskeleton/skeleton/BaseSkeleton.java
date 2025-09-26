@@ -96,7 +96,7 @@ public abstract class BaseSkeleton implements AttrOptionDynamic {
     /**
      * 初始化目标属性、服务
      */
-    public abstract void initializeEntity();
+    public abstract void initializeEntity() throws Exception;
 
     /**
      * 清理entity
@@ -164,7 +164,6 @@ public abstract class BaseSkeleton implements AttrOptionDynamic {
 
         serviceImpls.values().forEach(serviceImpl -> {
             String serviceImplCode = serviceImpl.getCode();
-
             // We should ignore subscription's implementations
             ServiceDefinition serviceDefinition = serviceProvider.getServiceDefinition(serviceImplCode);
 

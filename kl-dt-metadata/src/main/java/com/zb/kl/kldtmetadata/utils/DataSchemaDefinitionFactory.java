@@ -1,6 +1,5 @@
 package com.zb.kl.kldtmetadata.utils;
 
-
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;

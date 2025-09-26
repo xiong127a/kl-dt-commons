@@ -31,6 +31,15 @@ import java.util.regex.Pattern;
  * @since 2025-08-26
  */
 public class TextChuncks {
+    /**
+     *
+     * @param rawText
+     * @param MAX_CHUNK_SIZE
+     * @param GENERAL_IDENTIFIER
+     * @param OVERLAP_SIZE
+     * @return
+     * @throws Exception
+     */
     public DataSet generalchunks( String rawText, int MAX_CHUNK_SIZE, String GENERAL_IDENTIFIER, int OVERLAP_SIZE) throws Exception {
 //        int MAX_CHUNK_SIZE = chunkset.getInt("MAX_CHUNK_SIZE");
 //        String GENERAL_IDENTIFIER = chunkset.getString("GENERAL_IDENTIFIER");
@@ -63,15 +72,14 @@ public class TextChuncks {
         return finalParentChunks;
     }
 
-    public DataSet chooseMode(String rawText, String chunkType,String parentMode, int MAX_CHUNK_SIZE, String GENERAL_IDENTIFIER, int OVERLAP_SIZE,
-                              int C_MAX, int P_MAX, String PARENT_IDENTIFIER, String CHILD_IDENTIFIER, int P_OVERLAP_SIZE) throws Exception {
+    public DataSet chooseMode(String rawText, String chunkType, int segmentationMaxTokens, String segmentationSeparator, int segmentationChunkOverlap, String parentMode, String subchunkSegmentationSeparator, int subchunkSegmentationMaxTokens) throws Exception {
         DataSet resultChunk ;
-        if(chunkType.equals("generalChunk")) {
-            resultChunk = generalchunks(rawText, MAX_CHUNK_SIZE, GENERAL_IDENTIFIER, OVERLAP_SIZE);
-        }else if(parentMode.equals("全文")){
-            resultChunk = generalchunks(rawText, C_MAX, CHILD_IDENTIFIER, OVERLAP_SIZE);
+        if(chunkType.equals("custom")) {
+            resultChunk = generalchunks(rawText, segmentationMaxTokens, segmentationSeparator, segmentationChunkOverlap);
+        }else if(parentMode.equals("full-doc")){
+            resultChunk = generalchunks(rawText, subchunkSegmentationMaxTokens, subchunkSegmentationSeparator, 0);
         }else{
-            resultChunk=parentchildchunk(rawText, C_MAX, P_MAX, PARENT_IDENTIFIER, CHILD_IDENTIFIER, P_OVERLAP_SIZE);
+            resultChunk = parentchildchunk(rawText, subchunkSegmentationMaxTokens, segmentationMaxTokens, segmentationSeparator, subchunkSegmentationSeparator, segmentationChunkOverlap);
         }
 
         return resultChunk;
@@ -103,8 +111,8 @@ public class TextChuncks {
         }
         return chunks;
     }
-    public JSONObject chunkToJson(String para,int start,int end){
-        JSONObject chunk= cTextChunk(para,start,end);
+    public JSONObject chunkToJson(String para, int start, int end){
+        JSONObject chunk= cTextChunk(para, start, end);
         JSONObject o =new JSONObject();
         o.put("json",chunk);
         return o;

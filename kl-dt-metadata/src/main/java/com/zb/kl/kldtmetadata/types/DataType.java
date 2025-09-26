@@ -92,6 +92,7 @@ public enum DataType implements Serializable {
         typeMapping.put("DECIMAL", Types.DECIMAL);
         typeMapping.put("NUMERIC", Types.NUMERIC);
         typeMapping.put("BOOLEAN", Types.BOOLEAN);
+        typeMapping.put("BOOL", Types.BOOLEAN);
         typeMapping.put("BIT", Types.BIT);
         typeMapping.put("DATE", Types.DATE);
         typeMapping.put("TIME", Types.TIME);
@@ -161,8 +162,8 @@ public enum DataType implements Serializable {
             }
         }
 
-        return null;
-//        throw new IllegalArgumentException(String.format("No enum constant %s", name));
+//        return null;
+        throw new IllegalArgumentException(String.format("未找到数据类型(DataType): %s; 请检查内置定义!", name));
     }
 
     public static DataType fromCode(byte code) {

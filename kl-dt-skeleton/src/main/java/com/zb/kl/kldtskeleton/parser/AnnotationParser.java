@@ -144,6 +144,11 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             baseModelDefinition.setName(StrUtil.isNotEmpty(annotation.name()) ? annotation.name() : code);
             baseModelDefinition.setDescription(annotation.description());
             baseModelDefinition.setId(StrUtil.isNotEmpty(annotation.id()) ? annotation.id() : code);
+
+            KLAspectModel aspect = clazz.getAnnotation(KLAspectModel.class);
+            if (aspect != null) {
+                baseModelDefinition.setCategory(aspect.category().getName());
+            }
         }
     }
 
@@ -233,6 +238,7 @@ public abstract class AnnotationParser<T extends BaseSkeleton, D extends BaseMod
             serviceDocument.setCode(internalServiceDefinition.code());
             serviceDocument.setDescription(internalServiceDefinition.description());
             serviceDocument.setCategory(internalServiceDefinition.category());
+            serviceDocument.setIsAllowOverride(internalServiceDefinition.isAllowOverride());
             LocalDateTime installTime = InstallationUtil.getLastModified();
             serviceDocument.setCreateTime(installTime);
             serviceDocument.setUpdateTime(installTime);

@@ -507,9 +507,10 @@ public class AspectModel extends BaseAspectModel implements IPropertyProvider, I
         String key = getDigitalTwinPropertyName() + "#" + propertyName;
         AspectProperty aspectProperty = initAndGetPropertyCollection(key).get(ThreadLocalUtil.getEntityCode()).get(key);
 
-        if (!getPropertyDefinition(propertyName).getIsPersistent()) {
-            return aspectProperty;
-        }
+        // todo 是否持久化标识暂时不判断
+//        if (!getPropertyDefinition(propertyName).getIsPersistent()) {
+//            return aspectProperty;
+//        }
 
         Object propValJsonStr = getIgniteCacheAble().getHashValue(getEntityDataKey(), getDigitalTwinPropertyName() + "_" + propertyName);
 

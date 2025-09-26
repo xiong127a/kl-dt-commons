@@ -107,7 +107,8 @@ public class DataTableModel extends BaseAspectModel {
         try{
             createTable();
         }catch (Exception e){
-            log.error("createTable error", e);
+            log.error("create table  error ", e);
+            System.exit(77);
         }
     }
 
@@ -132,6 +133,7 @@ public class DataTableModel extends BaseAspectModel {
         Map<String, Object> map = KLJdbc.queryForMap(KLJdbc.currentUse(), tableSql, TABLE_SCHEMA, tableName);
         // 判断表是否存在，如果存在，判断列是否相同
         if(!map.isEmpty() && Integer.parseInt(map.get("COUNT(*)").toString()) > 0){
+
             // 获取表列名 obj -> string
             Map<String, DataBaseTableInfo> tableInfoMap = getTableColumns(tableName);
             // 属性定义集合
@@ -144,7 +146,7 @@ public class DataTableModel extends BaseAspectModel {
             discard.removeAll(propertySet);
             // 删除数据库多余列
             for(String columnName : discard){
-                String dropColumnSql = "ALTER TABLE " + tableName + " DROP COLUMN " + columnName;
+                String dropColumnSql = "ALTER TABLE " + TABLE_SCHEMA + "." + tableName + " DROP COLUMN " + columnName;
                 KLJdbc.update(dropColumnSql);
             }
             // 数据库中没有，但属性中有 ---> 添加
@@ -155,7 +157,7 @@ public class DataTableModel extends BaseAspectModel {
                 if("CODE".equals(columnName) || "NAME".equals(columnName) || "DESCRIPTION".equals(columnName)){
                     continue;
                 }
-                String addColumnSql = "ALTER TABLE " + tableName + " ADD COLUMN " + columnName; // " VARCHAR(255) DEFAULT '' NOT NULL
+                String addColumnSql = "ALTER TABLE " + TABLE_SCHEMA + "." + tableName + " ADD COLUMN " + columnName; // " VARCHAR(255) DEFAULT '' NOT NULL
                 PropertyDefinition proDef = propertyMap.get(columnName);
                 DataType dataType = DataType.lookup(proDef.getDataType());
                 if(dataType == null){
@@ -220,25 +222,25 @@ public class DataTableModel extends BaseAspectModel {
                     }
                 }
                 // 添加新列
-                String updateSql = "ALTER TABLE " + tableName + " ADD COLUMN "+ proDef.getCode().toUpperCase() +"_copy "+dbTableInfo.getColumnType();
+                String updateSql = "ALTER TABLE " + TABLE_SCHEMA + "." + tableName + " ADD COLUMN "+ proDef.getCode().toUpperCase() +"_copy "+dbTableInfo.getColumnType();
                 KLJdbc.update(updateSql);
                 // 把数据复制到新列  CAST(AGE AS BIGINT)
-                updateSql = "UPDATE " + tableName + " SET " + proDef.getCode().toUpperCase() + "_copy = " + proDef.getCode().toUpperCase();
+                updateSql = "UPDATE " + TABLE_SCHEMA + "." + tableName + " SET " + proDef.getCode().toUpperCase() + "_copy = " + proDef.getCode().toUpperCase();
                 KLJdbc.update(updateSql);
                 // 删除旧列
-                updateSql = "ALTER TABLE " + tableName + " DROP COLUMN " + proDef.getCode().toUpperCase();
+                updateSql = "ALTER TABLE " + TABLE_SCHEMA + "." + tableName + " DROP COLUMN " + proDef.getCode().toUpperCase();
                 KLJdbc.update(updateSql);
 
                 // 添加原来新列
-                updateSql = "ALTER TABLE " + tableName + " ADD COLUMN "+ proDef.getCode().toUpperCase()+" "+jdbcType;
+                updateSql = "ALTER TABLE " + TABLE_SCHEMA + "." + tableName + " ADD COLUMN "+ proDef.getCode().toUpperCase()+" "+jdbcType;
                 updateSql = dataTypeToJdbcType(defaultValue, maxLength, jdbcType, updateSql);
                 KLJdbc.update(updateSql);
 
                 // 把数据复制到新列
-                updateSql = "UPDATE " + tableName + " SET " + proDef.getCode().toUpperCase() + " = " + proDef.getCode().toUpperCase() + "_copy";
+                updateSql = "UPDATE " + TABLE_SCHEMA + "." + tableName + " SET " + proDef.getCode().toUpperCase() + " = " + proDef.getCode().toUpperCase() + "_copy";
                 KLJdbc.update(updateSql);
                 // 删除copy列
-                updateSql = "ALTER TABLE " + tableName + " DROP COLUMN " + proDef.getCode().toUpperCase() + "_copy";
+                updateSql = "ALTER TABLE " + TABLE_SCHEMA + "." + tableName + " DROP COLUMN " + proDef.getCode().toUpperCase() + "_copy";
                 KLJdbc.update(updateSql);
             }
             return;
@@ -471,6 +473,10 @@ public class DataTableModel extends BaseAspectModel {
     public IBasicType getPropertyValue(Map<String, PropertyDefinition> propertyMap, String code, Object value) throws Exception {
         // 属性定义
         PropertyDefinition aspectPropDef = propertyMap.get(code.toUpperCase());
+        if (null == aspectPropDef) {
+
+            return null;
+        }
         DataType dataType = DataType.lookup(aspectPropDef.getDataType());
         if(dataType == null){
             return null;
@@ -517,9 +523,9 @@ public class DataTableModel extends BaseAspectModel {
                     if(idValue == null || idValue.isEmpty()){
                         throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "idValue is null");
                     }
-                    columns.append("UPDATE ").append(tableName).append(" SET ");
+                    columns.append("UPDATE ").append(TABLE_SCHEMA).append(".").append(tableName).append(" SET ");
                 }else{
-                    columns.append("INSERT INTO ").append(tableName).append(" (ID, ABILITY_CODE, TWIN_CODE, ENTITY_CODE, CREATE_TIME, UPDATE_Time, ");
+                    columns.append("INSERT INTO ").append(TABLE_SCHEMA).append(".").append(tableName).append(" (ID, ABILITY_CODE, TWIN_CODE, ENTITY_CODE, CREATE_TIME, UPDATE_Time, ");
                     values = setDataValue(dateTime, storeInfo);
                 }
                 Iterator<String> propValues = jsonObject.keys();
@@ -574,7 +580,7 @@ public class DataTableModel extends BaseAspectModel {
         DateTime dateTime = new DateTime();
         for(KVCollection row : dataJson.getData()){
             List<Object> values = setDataValue(dateTime, storeInfo);
-            columns.append("INSERT INTO ").append(tableName).append(" (ID, ABILITY_CODE, TWIN_CODE, ENTITY_CODE, CREATE_TIME, UPDATE_Time, ");
+            columns.append("INSERT INTO ").append(TABLE_SCHEMA).append(".").append(tableName).append(" (ID, ABILITY_CODE, TWIN_CODE, ENTITY_CODE, CREATE_TIME, UPDATE_Time, ");
             // 列名
             for(Map.Entry<String, IBasicType> entry : row.entrySet()){
                 String code = entry.getKey().toUpperCase();
@@ -601,7 +607,7 @@ public class DataTableModel extends BaseAspectModel {
         // 表名
         String tableName = getTableName();
         // 构建查询语句
-        String sql = "delete from "+ tableName + " where "+field+" = ?";
+        String sql = "delete from " + TABLE_SCHEMA + "." +  tableName + " where "+field+" = ?";
         return KLJdbc.update(KLJdbc.currentUse(), sql, value) > 0;
     }
 
@@ -617,7 +623,7 @@ public class DataTableModel extends BaseAspectModel {
         // 表名
         String tableName = getTableName();
         // 构建查询语句
-        String sql = "delete from "+ tableName + " where ABILITY_CODE = ? and TWIN_CODE = ? and ENTITY_CODE = ? ";
+        String sql = "delete from " + TABLE_SCHEMA + "." + tableName + " where ABILITY_CODE = ? and TWIN_CODE = ? and ENTITY_CODE = ? ";
         String whereStr = QueryConverter.convertToSqlWhereClause(whereData.toString(), false);
         if(StrUtil.isNotEmpty(whereStr)){
             sql += " and "+ whereStr;
@@ -674,7 +680,7 @@ public class DataTableModel extends BaseAspectModel {
         String tableName = getTableName();
         List<Object> value = new ArrayList<>();
         // 更新数据
-        StringBuilder updateSql = new StringBuilder("update "+ tableName + " set ");
+        StringBuilder updateSql = new StringBuilder("update " + TABLE_SCHEMA + "." + tableName + " set ");
         for(String entry : updateData.keySet()){
             updateSql.append(entry).append(" = ?,");
             value.add(updateData.get(entry));
@@ -778,7 +784,7 @@ public class DataTableModel extends BaseAspectModel {
         // 构建查询语句
         String whereStr = null;
         List<Object> whereValue = null;
-        String sql = "select "+field+" from "+ tableName + " where ABILITY_CODE = ? and TWIN_CODE = ? and ENTITY_CODE = ? ";
+        String sql = "select "+field+" from " + TABLE_SCHEMA + "." +  tableName + " where ABILITY_CODE = ? and TWIN_CODE = ? and ENTITY_CODE = ? ";
         if(whereData != null){
             whereStr = QueryConverter.convertToSqlWhereClause(whereData.toString(), false);
             if(StrUtil.isNotEmpty(whereStr)){
@@ -809,7 +815,7 @@ public class DataTableModel extends BaseAspectModel {
         DataTable dataTable = new DataTable();
         dataTable.setResult(result);
 
-        String countSql = "select count(*) as count from "+ tableName + " where ABILITY_CODE = ? and TWIN_CODE = ? and ENTITY_CODE = ? ";
+        String countSql = "select count(*) as count from " + TABLE_SCHEMA + "." + tableName + " where ABILITY_CODE = ? and TWIN_CODE = ? and ENTITY_CODE = ? ";
         if(StrUtil.isNotEmpty(whereStr)){
             countSql += " and "+ whereStr;
         }
@@ -845,7 +851,7 @@ public class DataTableModel extends BaseAspectModel {
         // 表名
         String tableName = getTableName();
         // 构建查询语句
-        String sql = "select * from "+ tableName + " where id = ?";
+        String sql = "select * from " + TABLE_SCHEMA + "." + tableName + " where id = ?";
         List<Map<String, Object>> result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), id);
         if(result.isEmpty()){
             return null;
@@ -861,7 +867,7 @@ public class DataTableModel extends BaseAspectModel {
         // 表名
         String tableName = getTableName();
         // 构建查询语句
-        String sql = "select * from "+ tableName + " where "+field+" = ?";
+        String sql = "select * from " + TABLE_SCHEMA + "." + tableName + " where "+field+" = ?";
         List<Map<String, Object>> result = KLJdbc.query(sql, ResultSetHandler.mapListHandler(), value);
         if(result.isEmpty()){
             return null;

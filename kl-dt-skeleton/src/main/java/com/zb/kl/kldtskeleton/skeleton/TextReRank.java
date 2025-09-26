@@ -20,12 +20,15 @@ import com.zb.kl.kldtmetadata.types.basictypes.BasicInteger;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
+import jakarta.annotation.PostConstruct;
 import lombok.AccessLevel;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 /**
  * .
@@ -34,24 +37,36 @@ import org.json.JSONObject;
  * @since 2025-08-26
  */
 @Slf4j
-@KLDigitalTwin(code = "TextReRank", name = "块列表排序", description = "对块列表进行排序")//,disable = true)
-@Accessors(chain = true)
+
+/*@Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @KLConfigurationTables(definitions = {
         @KLConfigurationTable(code = "rankModelSet", name = "rankModel配置", description = "rankModel配置", order = 1002, items = {
                 @KLFieldDefinition(code = "modelPath", name = "model路径", dataType = "STRING", description = "model路径", ordinal = 1, extraInfos = {"isRequired:true"})
         })
 })
-public class TextReRank extends ArithmeticModel{
-//public class TextReRank {
+@KLDigitalTwin(code = "TextReRank", name = "块列表排序", description = "对块列表进行排序")//,disable = true)*/
+//public class TextReRank extends ArithmeticModel{
+@Component
+public class TextReRank {
     private OrtEnvironment env;
     private OrtSession session;
     private HuggingFaceTokenizer tokenizer;
+
+    @Value("${knowledge.rerank.modelPath}")
+    private String modelPath;
+
+    @Value("${knowledge.rerank.tokenizerPath}")
+    private String tokenizerPath;
+
+    @Value("${knowledge.rerank.modelType}")
     private String modelType; // "bge" or "qwen"
 //    private QwenTokenizer tokenizer;
 
+
     // 初始化ONNX环境和模型
-    public void initialize(String modelPath, String tokenizerPath,String modelType) throws Exception {
+    @PostConstruct
+    public void initialize() throws Exception {
         // 创建ONNX环境
         env = OrtEnvironment.getEnvironment();
         this.modelType = modelType;
@@ -77,7 +92,8 @@ public class TextReRank extends ArithmeticModel{
         // 组合查询和文档
         String combinedText = "[CLS] " + query + " [SEP] " + document + " [SEP]";
 
-        if ("qwen".equalsIgnoreCase(modelType)) {
+        if(modelType.contains("qwen")){
+//        if ("qwen".equalsIgnoreCase(modelType)) {
             // Qwen模型使用特定的特殊token格式
 //            combinedText = "<|im_start|>query\n" + query + "<|im_end|>\ndocument\n" + document + "<|im_end|>";
             combinedText = "<|im_start|>query\n" + query + "<|im_end|>document\n" + document + "<|im_end|>";
@@ -88,7 +104,7 @@ public class TextReRank extends ArithmeticModel{
 
         Encoding encoding = tokenizer.encode(combinedText);
         List<String> ts = Arrays.stream(encoding.getTokens()).toList();
-        System.out.println(ts);
+//        System.out.println(ts);
 
         // 获取token IDs和attention mask
         long[] tokenIds = encoding.getIds();
@@ -114,7 +130,8 @@ public class TextReRank extends ArithmeticModel{
         inputs.put("attention_mask", attentionMaskTensor);
 
         // 根据模型类型添加输入
-        if ("qwen".equalsIgnoreCase(modelType)) {
+        if(modelType.contains("qwen")){
+//        if ("qwen".equalsIgnoreCase(modelType)) {
             // 对于Qwen模型，添加position_ids输入。
             // 注意：输入名称需要根据模型实际情况调整，有时可能是"position_ids"或类似名称。
             // 如果模型输入名称不是"position_ids"，请替换为正确的名称。
@@ -163,8 +180,16 @@ public class TextReRank extends ArithmeticModel{
 //        fields.add(new FieldDefinition("json", DataType.JSON.name()));
 //        fields.add(new FieldDefinition("json",DataType.DATASET.name()));
         fields.add(new FieldDefinition("index", DataType.INT.name()));
-        fields.add(new FieldDefinition("doc",DataType.STRING.name()));
+        fields.add(new FieldDefinition("code",DataType.STRING.name()));
         fields.add(new FieldDefinition("score",DataType.FLOAT.name()));
+        fields.add(new FieldDefinition("chunktext",DataType.STRING.name()));
+        fields.add(new FieldDefinition("startoffset",DataType.INT.name()));
+        fields.add(new FieldDefinition("endoffset",DataType.INT.name()));
+//        fields.add(new FieldDefinition("isparent",DataType.INT.name()));
+        fields.add(new FieldDefinition("fulltextentitycode",DataType.STRING.name()));
+//        fields.add(new FieldDefinition("knnDist",DataType.FLOAT.name()));
+//        fields.add(new FieldDefinition("doc",DataType.STRING.name()));
+//        fields.add(new FieldDefinition("score",DataType.FLOAT.name()));
         DataSchemaDefinition D = new DataSchemaDefinition(fields);
 
         chunks.setSchema(D);
@@ -183,13 +208,23 @@ public class TextReRank extends ArithmeticModel{
     }
     //[{"score":-1.6230729,"index":0,"doc":"机器学习是人工智能的一个分支"},{},]
     // 对多个文档进行重排序
-    public DataSet rerank(String query, int topK, List<String> documents) throws Exception {
+    public DataSet rerank(String query, int topK, JSONArray documents) throws Exception {
         DataSet dataSet=cre_dataset();
+        for (int i = 0; i < documents.length(); i++) {
+            JSONObject hit = documents.getJSONObject(i);
+            JSONObject source = new JSONObject();
+//            JSONObject source = hit.getJSONObject("source");
+            source.put("index",i);
+            source.put("code",hit.getString("code"));
+            source.put("chunktext",hit.getString("chunktext"));
+            source.put("startoffset",hit.getInt("startoffset"));
+            source.put("endoffset",hit.getInt("endoffset"));
+            source.put("fulltextentitycode",hit.getString("fulltextentitycode"));
 
-        for (int i = 0; i < documents.size(); i++) {
-            String doc = documents.get(i);
-            float score = inference(query, doc);
-            dataSet.addRow(singleResult(i, doc, score));
+            float score = inference(query, source.getString("chunktext"));
+            source.put("score",score);
+//            source.put("knnDist",hit.getBigDecimal("knnDist"));
+            dataSet.addRow(source);
         }
         // 按分数降序排序
         JSONObject jsonObject=new JSONObject();
@@ -209,63 +244,4 @@ public class TextReRank extends ArithmeticModel{
             session.close();
         }
     }
-
-
-    // 主函数 - 使用示例
-    public static void main(String[] args) throws Exception {
-
-        //[{"score":-1.6230729,"index":0,"doc":"机器学习是人工智能的一个分支"},{},]
-
-        TextReRank reranker = new TextReRank();
-
-        try {
-            // 初始化模型和分词器
-//            String modelPath = "D:/work/knowledge_base_system/rerank_models/Qwen3-Reranker-0_6B/onnx/model.onnx";
-////            String tokenizerPath = "D:/work/knowledge_base_system/rerank_models/Qwen3-Reranker-0_6B/tokenizer.json";
-//            String tokenizerPath = "D:/work/knowledge_base_system/rerank_models/Qwen3-Reranker-0_6B/tokenizer2.json";
-//            reranker.initialize(modelPath, tokenizerPath,"qwen");
-            String modelPath = "D:/work/knowledge_base_system/rerank_models/bge-reranker-base/onnx/model.onnx";
-            String tokenizerPath = "D:/work/knowledge_base_system/rerank_models/bge-reranker-base/tokenizer.json";
-            reranker.initialize(modelPath, tokenizerPath, "bge");
-
-            // 示例查询和文档
-            String query = "人工智能是什么？";
-            List<String> documents = Arrays.asList(
-                    "机器学习是人工智能的一个分支",
-                    "人工智能是模拟人类智能的计算机系统",
-                    "Java是一种编程语言，广泛用于企业开发",
-                    "深度学习利用神经网络处理复杂模式识别"
-            );
-
-            System.out.println("查询: " + query);
-            System.out.println("原始文档:");
-            for (int i = 0; i < documents.size(); i++) {
-                System.out.println(i + ": " + documents.get(i));
-            }
-
-            // 执行重排序
-            DataSet rankedResults = reranker.rerank(query,2, documents);
-            for(KVCollection kk :rankedResults.getData()){
-//                JSONArray jsonObject= kk.get("doc");
-            }
-            // 输出结果
-//            System.out.println("重排序结果:");
-//            for (int i = 0; i < rankedResults.size(); i++) {
-//                RankedDocument doc = rankedResults.get(i);
-//                System.out.println((i + 1) + ": " + doc);
-//            }
-
-        } catch (Exception e) {
-            e.printStackTrace();
-        } finally {
-            try {
-                reranker.close();
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }
-
-
-    }
-
 }
