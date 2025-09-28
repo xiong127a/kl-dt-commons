@@ -265,7 +265,9 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                                 headers.set("Content-Type", "application/json");
                                 headers.set("X-Trace-Id", MDC.get("traceId"));
                                 headers.set("Accept", "text/event-stream");
-                                Map<String, String> extension = Map.of("entityCode", localStoreInfo.getEntityCode(),
+                                Map<String, String> extension = Map.of("entityCode",
+                                        // 兼容markdown_agent
+                                        localStoreInfo.getEntityCode().equals("ENTITY_markdown_agent") ? "ENTITY_filerepotest" : localStoreInfo.getEntityCode(),
                                         "userId", userId,
                                         "satoken", satoken);
                                 try {
