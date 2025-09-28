@@ -763,12 +763,15 @@ public class KnowledgeBase extends OrganizationModel {
 
     //5.索引存储//按照检索配置，将向量索引、全文检索保存至manticore search，并建立与条目关系
     //保存块信息到 manticore、知识分块条目属性、知识分段条目属性
-    @KLServiceDefinition(code = "saveChunk", name = "块存储", description = "存储向量化块", category = CategoryType.KNOWLEDGEBASE )
-    @KLServiceResult(code = "result", name = "向量化块", description = "向量化块", dataType = "NOTHING")
+//    @KLServiceDefinition(code = "saveChunk", name = "块存储", description = "存储向量化块", category = CategoryType.KNOWLEDGEBASE )
+//    @KLServiceResult(code = "result", name = "向量化块", description = "向量化块", dataType = "NOTHING")
     public void saveChunk(
-            @KLServiceParameter(code = "chunksDataSet", name = "文本块集合", description = "分段后的文本块集合", dataType = "DATASET" ) DataSet dataSet,
-            @KLServiceParameter(code = "fullTextEntityCode", name = "全文条目实体编码", description = "全文条目实体编码", dataType = "STRING") String fullTextEntityCode,
-            @KLServiceParameter(code = "filePath", name = "文档路径", description = "文档路径", dataType = "STRING") String filePath
+//            @KLServiceParameter(code = "chunksDataSet", name = "文本块集合", description = "分段后的文本块集合", dataType = "DATASET" )
+            DataSet dataSet,
+//            @KLServiceParameter(code = "fullTextEntityCode", name = "全文条目实体编码", description = "全文条目实体编码", dataType = "STRING")
+            String fullTextEntityCode,
+//            @KLServiceParameter(code = "filePath", name = "文档路径", description = "文档路径", dataType = "STRING")
+            String filePath
     ) throws Exception {
 
         LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
