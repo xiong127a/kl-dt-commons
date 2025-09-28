@@ -2,7 +2,6 @@ package com.zb.kl.kldtskeleton.skeleton.agent;
 
 import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
@@ -75,7 +74,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
               
 
               输出格式请按照<result><\\/result>标签中输出格式来输出。
-            
+                        
               <skill>%s</skill>
               <result>[{"step":"数据收集与研究","agentEntityCode":"ENTITY_Space_Based","param":"数据收集与研究"},{"step":"数据整理与分析","agentEntityCode":"ENTITY_Vacuous_Basis","param":"数据整理与分析"},{"step":"网页开发与设计","agentEntityCode":"ENTITY_Sea_Based","param":"网页开发与设计"},{"step":"网页部署与测试","agentEntityCode":"ENTITY_Planning","param":"网页部署与测试"},{"step":"微信公众号发布准备","agentEntityCode":"ENTITY_Publish","param":"微信公众号发布准备"}]<\\/result>
                   """;
@@ -104,8 +103,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
         // 创建一个 Sink，用于发布实时数据流
         Sinks.Many<String> eventSink = Sinks.many().multicast().onBackpressureBuffer();
         try {
-            SendStreamingMessageRequest sendStreamingMessageRequest = DigitalTwin.objectMapper.readValue(task, new TypeReference<>() {
-            });
+            SendStreamingMessageRequest sendStreamingMessageRequest = DigitalTwin.objectMapper.readValue(task, SendStreamingMessageRequest.class);
 
             String taskDetails = extractUserQuery(sendStreamingMessageRequest.getParams());
             eventSink.tryEmitNext(String.format("好的，我将处理%s这个任务。这需要一些时间来收集和处理数据，请耐心等待。\\n", taskDetails));
@@ -196,9 +194,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
                             .collect(Collectors.toList()));
 
                     StringBuilder stepBuilder = new StringBuilder("我将按照下列计划进行工作：\\n");
-                    for (Map<String, Object> resultMap : resultList) {
-                        stepBuilder.append(resultMap.get("step") + "\\n");
-                    }
+                    resultList.forEach(resultMap -> stepBuilder.append(resultMap.get("step") + "\\n"));
                     stepBuilder.append("在我的工作过程中，你可以随时打断我，告诉我新的信息或者调整计划。\\n");
 
                     eventSink.tryEmitNext(stepBuilder.toString());
@@ -333,8 +329,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
                     })
                     .subscribe(s -> {
                         try {
-                            SendStreamingMessageResponse sendStreamingMessageResponse = DigitalTwin.objectMapper.readValue(s, new TypeReference<>() {
-                            });
+                            SendStreamingMessageResponse sendStreamingMessageResponse = DigitalTwin.objectMapper.readValue(s, SendStreamingMessageResponse.class);
                             StreamingEventKind streamingEventKind = sendStreamingMessageResponse.getResult();
                             if (streamingEventKind instanceof TaskArtifactUpdateEvent taskArtifactUpdateEvent) {
                                 Map<String, Object> metadata = taskArtifactUpdateEvent.getMetadata();
@@ -392,8 +387,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
                         log.info("规划智能体：外部A2A [{}]返回结果：{}", agentEntityCode, s);
 
                         try {
-                            SendStreamingMessageResponse sendStreamingMessageResponse = DigitalTwin.objectMapper.readValue(s, new TypeReference<>() {
-                            });
+                            SendStreamingMessageResponse sendStreamingMessageResponse = DigitalTwin.objectMapper.readValue(s, SendStreamingMessageResponse.class);
                             StreamingEventKind streamingEventKind = sendStreamingMessageResponse.getResult();
                             if (streamingEventKind instanceof TaskStatusUpdateEvent taskStatusUpdateEvent) {
 

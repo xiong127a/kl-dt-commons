@@ -157,8 +157,7 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                 throw new RuntimeException("获取A2A实例信息AgentCard出错");
             }
 
-            SendMessageRequest sendMessageRequest = objectMapper.readValue(task, new TypeReference<>() {
-            });
+            SendMessageRequest sendMessageRequest = objectMapper.readValue(task, SendMessageRequest.class);
 
             MessageSendParams params = sendMessageRequest.getParams();
             Message message = params.message();
@@ -267,7 +266,7 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                                 headers.set("Accept", "text/event-stream");
                                 Map<String, String> extension = Map.of("entityCode",
                                         // 兼容markdown_agent
-                                        localStoreInfo.getEntityCode().equals("ENTITY_markdown_agent") ? "ENTITY_filerepotest" : localStoreInfo.getEntityCode(),
+                                        localStoreInfo.getEntityCode().equals("ENTITY_markdown_agent") ? "ENTITY_document_161316_16619861319" : localStoreInfo.getEntityCode(),
                                         "userId", userId,
                                         "satoken", satoken);
                                 try {
@@ -287,8 +286,7 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                                 log.info("外部A2A [{}]返回结果：{}", localStoreInfo.getEntityCode(), s);
 
                                 try {
-                                    SendStreamingMessageResponse sendStreamingMessageResponse = DigitalTwin.objectMapper.readValue(s, new TypeReference<>() {
-                                    });
+                                    SendStreamingMessageResponse sendStreamingMessageResponse = DigitalTwin.objectMapper.readValue(s, SendStreamingMessageResponse.class);
                                     StreamingEventKind streamingEventKind = sendStreamingMessageResponse.getResult();
                                     if (streamingEventKind instanceof TaskStatusUpdateEvent taskStatusUpdateEvent) {
 
@@ -310,6 +308,16 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
 
                                     eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(sendStreamingMessageResponse));
                                 } catch (JsonProcessingException e) {
+                                    // 兼容markdown_agent todo
+                                    try {
+                                        TaskStatusUpdateEvent taskStatusUpdateEvent = DigitalTwin.objectMapper.readValue(s, TaskStatusUpdateEvent.class);
+                                        SendStreamingMessageResponse messageResponse = new SendStreamingMessageResponse(UUID.randomUUID().toString(), taskStatusUpdateEvent);
+                                        eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(messageResponse));
+                                        return;
+                                    } catch (Exception agentException) {
+                                        log.error("外部A2A [{}]返回结果解析失败，非markdown_agent：{}", localStoreInfo.getEntityCode(), s);
+                                    }
+
                                     eventSink.tryEmitError(e);
                                 }
                             })
