@@ -21,6 +21,9 @@ public class AttributeVo {
     @Schema()
     private int latencyInUs;
 
+    @Schema(description = "总条数")
+    private int totalNum;
+
     @Schema()
     private ErrorsBean errors;
 
@@ -118,5 +121,13 @@ public class AttributeVo {
 
     public void setFieldMap(Map<String, List<String>> fieldMap) {
         this.fieldMap = fieldMap;
+    }
+
+    public int getTotalNum() {
+        return totalNum;
+    }
+
+    public void setTotalNum(int totalNum) {
+        this.totalNum = totalNum;
     }
 }
