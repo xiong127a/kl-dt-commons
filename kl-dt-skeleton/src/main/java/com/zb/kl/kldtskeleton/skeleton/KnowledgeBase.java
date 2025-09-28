@@ -163,7 +163,6 @@ public class KnowledgeBase extends OrganizationModel {
 
         embeddingSearchService = SpringContextUtil.getBean(EmbeddingSearchService.class);
 
-        //TODO: 判断knowledge_base_chunk_vector表是否存在，不存在时新创建该表
         List<ColumnDefinition> columns = new ArrayList<>();
         columns.add(creatColumn(VECTOR_TABLE_NAME,"code","String",false));
         columns.add(creatColumn(VECTOR_TABLE_NAME, "chunkText", "text", false));
@@ -559,7 +558,7 @@ public class KnowledgeBase extends OrganizationModel {
         values.put("idKey", "uniqueId");
         values.put("idValue", docRecordID);
         values.put("mode",mode);
-        values.put("config", JSON.toJSONString(config));
+        values.put("config", config.toString());
         values.put("fullItemCode", knowledgeItemEntityCode);
         values.put("updateTime", new DateTime(updateTime));
         values.put("indexingTechnique",indexingTechnique);
@@ -892,7 +891,7 @@ public class KnowledgeBase extends OrganizationModel {
         }
     }
 
-    //6.知识召回//含可选参数【是否递归】 TODO
+    //6.知识召回//含可选参数【是否递归】
     @KLServiceDefinition(code = "retrieve", name = "知识召回", description = "从知识库检索出相关文本块列表", category = CategoryType.KNOWLEDGEBASE)
     @KLServiceResult(code = "result", name = "文本块列表", description = "文本块列表", dataType = "STRING_ARRAY")
     public DataSet retrieve(
@@ -1008,7 +1007,7 @@ public class KnowledgeBase extends OrganizationModel {
     public DataSet getKnowledgeItem(
             @KLServiceParameter(code = "isRecursive", name = "是否递归", description = "是否递归", dataType = "BOOLEAN") Boolean isRecursive
     ) throws Exception {
-        DataSet dataSet = null;//todo
+        DataSet dataSet = null;//
         if (isRecursive) {
             dataSet = this.getRelationEntityCode("Knowledge_relation", "KnowledgeChunkItem", true, false);
         } else {
