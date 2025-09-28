@@ -71,7 +71,7 @@ import java.util.stream.Collectors;
 public class KnowledgeGraph extends OrganizationModel {
 
     private static final String vectorTableName = "digital_twin_entity";
-    private static final List<String> vectorFieldName = List.of("abilityCode","entityId","entityCode","entityName","twinId","twinCode","twinName","organizationId","organizationCode","attributes","entityAttributesVector-float_vector");
+    private static final List<String> vectorFieldName = List.of("ability_code","entity_id","entity_code","entity_name","twin_id","twin_code","twin_name","organization_id","organization_code","attributes","entity_attributes_vector-float_vector");
     private static final DigitalTwinEntityMapper entityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
     private static final EmbeddingSearchService searchService = SpringContextUtil.getBean(EmbeddingSearchService.class);
     private static final DigitalTwinEntityAlignmentMapper alignmentMapper = SpringContextUtil.getBean(DigitalTwinEntityAlignmentMapper.class);
@@ -458,13 +458,12 @@ public class KnowledgeGraph extends OrganizationModel {
             Map<String, String> attrEntity = new HashMap<>();
             Set<String> idList = new HashSet<>();
             List<String> attributes = new ArrayList<>();
-//            JSONObject properties = entityPropToVector(entity, digitalTwin, null);
             String matchStr = entity.getEntityName();
             Map<String, Object> filterCollection = new HashMap<>();
             filterCollection.put("abilityCode", entity.getAbilityCode());
             filterCollection.put("twinCode", entity.getTwinCode());
 //            filterCollection.put("organizationCode", entity.getOrganizationCode());
-            Object obj = searchService.compoundQuery(20, matchStr, "entityAttributesVector", vectorTableName, filterCollection);
+            Object obj = searchService.compoundQuery(20, matchStr, "entity_attributes_vector", vectorTableName, filterCollection);
             System.out.println("向量结果 = "+ obj);
 
             JSONObject object = new JSONObject( obj);
@@ -475,8 +474,8 @@ public class KnowledgeGraph extends OrganizationModel {
                     JSONObject hit = hits.getJSONObject(i);
                     JSONObject source = hit.getJSONObject("source");
                     attributes.add(source.getString("attributes"));
-                    idList.add(source.getString("entityid"));
-                    attrEntity.put(source.getString("attributes"), source.getString("entityid"));
+                    idList.add(source.getString("entity_id"));
+                    attrEntity.put(source.getString("attributes"), source.getString("entity_id"));
                 }
             }
 
@@ -666,7 +665,7 @@ public class KnowledgeGraph extends OrganizationModel {
                     if(object.getInt("total") == 0){
                         String entityAttributes = map.toString();
                         tableData.addColumnValue("attributes", entityAttributes, false);
-                        tableData.addColumnValue("entityAttributesVector", entityAttributes, true);
+                        tableData.addColumnValue("entity_attributes_vector", entityAttributes, true);
                         searchService.insert(tableData);
                     }
                 }
@@ -681,15 +680,15 @@ public class KnowledgeGraph extends OrganizationModel {
      * 添加列值
      */
     public void addColumnValue(TableData tableData, DigitalTwinEntity entity){
-        tableData.addColumnValue("abilityCode", entity.getAbilityCode(), false);
-        tableData.addColumnValue("entityId", entity.getId(), false);
-        tableData.addColumnValue("entityCode", entity.getEntityCode(), false);
-        tableData.addColumnValue("entityName", entity.getEntityName(), false);
-        tableData.addColumnValue("twinId", entity.getTwinId(), false);
-        tableData.addColumnValue("twinCode", entity.getTwinCode(), false);
-        tableData.addColumnValue("twinName", entity.getTwinName(), false);
-        tableData.addColumnValue("organizationId", entity.getOrganizationId(), false);
-        tableData.addColumnValue("organizationCode", entity.getOrganizationCode(), false);
+        tableData.addColumnValue("ability_code", entity.getAbilityCode(), false);
+        tableData.addColumnValue("entity_id", entity.getId(), false);
+        tableData.addColumnValue("entity_code", entity.getEntityCode(), false);
+        tableData.addColumnValue("entity_name", entity.getEntityName(), false);
+        tableData.addColumnValue("twin_id", entity.getTwinId(), false);
+        tableData.addColumnValue("twin_code", entity.getTwinCode(), false);
+        tableData.addColumnValue("twin_name", entity.getTwinName(), false);
+        tableData.addColumnValue("organization_id", entity.getOrganizationId(), false);
+        tableData.addColumnValue("organization_code", entity.getOrganizationCode(), false);
     }
 
     /**
