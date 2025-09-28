@@ -45,6 +45,8 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 @Slf4j
 @Accessors(chain = true)
@@ -140,8 +142,8 @@ public class KnowledgeBase extends OrganizationModel {
     private static final DigitalTwinEntityMapper entityMapper;
     private static final ObjectMapper objectMapper;
     private static final String VECTOR_TABLE_NAME = "knowledge_base_chunk_vector";
-    //private static TextReRank rerankModel;
 
+    private final static ExecutorService executor = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors() / 2);
     private static final  TextChuncks textChuncks;
 
     private static DigitalTwinEntityService entityService ;
@@ -224,7 +226,18 @@ public class KnowledgeBase extends OrganizationModel {
         //4.通过tika 提取数据，
         String text = extractContentFromRawData(rawData);
 
-        extractKnowledge(text, startTime, filePath, docRecordID);
+        final LocalStoreInfo contextInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
+        final String currentEntity = contextInfo.getEntityCode();
+        executor.submit(()-> {
+
+            try (DigitalEntityReserver ignored = new DigitalEntityReserver(contextInfo.clone())) {
+                extractKnowledge(text, startTime, filePath, docRecordID);
+            } catch (Exception e) {
+
+                log.error(String.format("知识库[%s]开始处理文档[%s]-[%s]出现异常.", currentEntity, docRecordID, filePath), e);
+                //throw new RuntimeException(e);
+            }
+        });
 
         if (log.isDebugEnabled()) {
 
@@ -304,6 +317,9 @@ public class KnowledgeBase extends OrganizationModel {
                 return;
             }
 
+            // 分完块之后，对每个块的文本内容进行处理 todo
+            //preprocessChunk(dataSet, replaceString, deleteString);
+
             //8.并将分块信息赋值到 知识分块条目属性和知识分段条目属性
             saveChunk(dataSet, fullTextEntityCode, filePath);
 
@@ -314,7 +330,7 @@ public class KnowledgeBase extends OrganizationModel {
             }
             fireKnowledgeBaseEvent(null, Constant.KNOWLEDGEBASE_GAIN_COMPLETED_EVENT, fullTextEntityCode, true, startTime, endTime, "分块结果保存到了知识条目和向量数据库中了");
         } catch (Exception e) {
-            log.error("          .......    ,", e);
+            log.error("知识入库过程中出现错误   ,", e);
             if (StringUtils.isNoneBlank(docRecordID)) {
                 updateDocProcessStatus(docRecordID, "错误", false);
             }
@@ -887,22 +903,7 @@ public class KnowledgeBase extends OrganizationModel {
             @KLServiceParameter(code = "topK", name = "前K个结果", description = "前K个结果", dataType = "INT") Integer topK,
             @KLServiceParameter(code = "docs", name = "待重排列表", description = "待重排的文本列表", dataType = "JSON_ARRAY") JSONArray docs
     ) throws Exception {
-//        LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
-//        String abilityCode = localStoreInfo.getAbilityCode();
-//        DigitalTwinEntity entity = entityMapper.queryEntityByCode(localStoreInfo.getEntityCode());
-//        String organizationId = entity.getOrganizationId();
-//        DigitalTwinEntityService entityService = (DigitalTwinEntityService) ResourceManager.getInstance().getEntity("DigitalTwinEntityService");
-//        entityService.addOrganizationEntity("重排模型", "reRankModel", "TextReRank" , "TextReRank",organizationId,null, abilityCode,2,null,null,null,null);
-//        DigitalTwin embeddingTwin = DigitalTwinManager.getInstance().getEntity("TextReRank");//"嵌入模型的编码"
-
-//        if (null == embeddingTwin) {
-//            log.error("无法获取高质量嵌入模型的数字孪生实体。模型编码: {}", reRankModel);
-//            throw new Exception("模型服务未正确配置或未启动");
-//        }
         try {
-//            TextReRank textReRank = (TextReRank) embeddingTwin;//new TextVectorizer();
-//            reRankModel = "bge-reranker-base";
-
             //TextReRank rerankModel = new TextReRank();
             TextReRank rerankModel = SpringContextUtil.getBean(TextReRank.class);
 //            String modelPath = "D:/work/knowledge_base_system/rerank_models/"+reRankModel+"/onnx/model.onnx";
@@ -957,7 +958,7 @@ public class KnowledgeBase extends OrganizationModel {
                     JSONObject result = new JSONObject();
                     JSONObject source = hit.getJSONObject("source");
                     String sectionItemSectionentitycode = source.getString("sectionentitycode");
-                    if (sectionItemSectionentitycode.equals(" ") ||sectionItemSectionentitycode.equals("")|| sectionItemSectionentitycode.isEmpty()) {
+                    if (StrUtil.isBlank(sectionItemSectionentitycode)) {
                         result.put("chunktext", source.getString("chunktext"));
                         result.put("startoffset", source.getInt("startoffset"));
                         result.put("endoffset", source.getInt("endoffset"));
@@ -971,14 +972,12 @@ public class KnowledgeBase extends OrganizationModel {
                     j = i;
                 }
 
-                if( sectionentitycodeSet != null){
+                if(!sectionentitycodeSet.isEmpty()){
                     DigitalTwin knowledgeSectionItem = DigitalTwinManager.getInstance().getEntity("KnowledgeSectionItem");
                     //KnowledgeSectionItem knowledgeSectionItem = (KnowledgeSectionItem) KnowledgeSectionItemTwin;
                     for(String sectionentitycode : sectionentitycodeSet){
-
                         JSONObject result = new JSONObject();
-                        DigitalTwinEntity sectionItemSectionentity = entityMapper.queryEntityByCode(sectionentitycode);
-
+//                        DigitalTwinEntity sectionItemSectionentity = entityMapper.queryEntityByCode(sectionentitycode);
                         LocalStoreInfo localStoreInfo1 = LocalStoreInfo.builder()
                                 .twinCode("KnowledgeSectionItem")
                                 .entityCode(sectionentitycode)
@@ -1003,19 +1002,12 @@ public class KnowledgeBase extends OrganizationModel {
                                 result.put("chunktext", chunk1.getString("content"));
                                 result.put("startoffset", chunk1.getInt("startoffset"));
                                 result.put("endoffset", chunk1.getInt("endoffset"));
-//                                result.put("code", chunk1.getString("itemCode"));
                             }
                             result_hits.put(j, result);
                             j = j+1;
-                            //itemCode,content,startOffset,endOffset,fullTextCode   KnowledgeSectionItemAspectModel,KnowledgeItemAspectModel
-//                            System.out.println("//" + JSON.toJSONString(getAspectValues1));
                         }
 
                     }
-//                    chunkJsons.add(source);
-//                    result.put("")
-//                    chunks.add(source.getString("chunktext"));
-
                 }
 //                embeddingSearchService.getReranker(query, dataSets);
                 DataSet rankResult= reRankerModel(query,"bge-reranker-base",result_hits.length(),result_hits);
@@ -1039,10 +1031,6 @@ public class KnowledgeBase extends OrganizationModel {
         } else {
             dataSet = this.getRelationEntityCode("Knowledge_relation", "KnowledgeChunkItem", false, false);
         }
-        DigitalTwinEntityService entityService = (DigitalTwinEntityService) ResourceManager.getInstance().getEntity("DigitalTwinEntityService");
-//        entityService.getEntityByTwinCode(,"chunk_item_1818c9b8-22fe-4ca5-b089-4718101783dd");
-//        DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
-        DigitalTwinEntity twinEntity = entityMapper.queryEntityByCode("chunk_item_1818c9b8-22fe-4ca5-b089-4718101783dd");
         return dataSet;
     }
 
@@ -1053,7 +1041,6 @@ public class KnowledgeBase extends OrganizationModel {
             @KLServiceParameter(code = "entityCodes", name = "entityCodes", description = "entityCodes", dataType = "STRING") String entityCodes
     ) throws Exception {
         //根据entityCodes 删除实体，然后发送删除事件   调用的这个方法是批量删除实体，entityCodes 中每个entityCode之间用逗号隔开。
-        DigitalTwinEntityService entityService = (DigitalTwinEntityService) ResourceManager.getInstance().getEntity("DigitalTwinEntityService");
         //先删除知识条目关系，
         removeEntityRelationFromGraph("Knowledge_relation","KnowledgeItem",entityCodes);
         entityService.deleteEntity(entityCodes);
