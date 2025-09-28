@@ -460,8 +460,8 @@ public class KnowledgeGraph extends OrganizationModel {
             List<String> attributes = new ArrayList<>();
             String matchStr = entity.getEntityName();
             Map<String, Object> filterCollection = new HashMap<>();
-            filterCollection.put("abilityCode", entity.getAbilityCode());
-            filterCollection.put("twinCode", entity.getTwinCode());
+            filterCollection.put("ability_code", entity.getAbilityCode());
+            filterCollection.put("twin_code", entity.getTwinCode());
 //            filterCollection.put("organizationCode", entity.getOrganizationCode());
             Object obj = searchService.compoundQuery(20, matchStr, "entity_attributes_vector", vectorTableName, filterCollection);
             System.out.println("向量结果 = "+ obj);
@@ -508,7 +508,7 @@ public class KnowledgeGraph extends OrganizationModel {
             List<DigitalTwinEntityAlignment> alignmentList = alignmentMapper.selectList(alignmentQW);
             alignmentQW.clear();
             String result = searchService.getReranker(matchStr, attributes);
-            System.out.println("重排序结果："+ result);
+//            System.out.println("重排序结果："+ result);
             JSONObject resJson = new JSONObject( result);
             if(resJson.has("results")){
                 // 将JSONArray转换为List进行排序
@@ -521,10 +521,10 @@ public class KnowledgeGraph extends OrganizationModel {
 
                 // 使用Stream API排序，按relevance_score（评分）降序排列（最大的在第一个）
                 resultsList = resultsList.stream()
-//                        .filter(j -> j.getDouble("relevance_score") > 0.5)
+                        .filter(j -> j.getDouble("relevance_score") > 0.1)
                         .sorted(Comparator.comparingDouble((JSONObject j) -> j.getDouble("relevance_score")).reversed())
                         .toList();
-//                System.out.println("过滤>0.5并且倒序 重排序结果："+ resultsList);
+                System.out.println("过滤>0.5并且倒序 重排序结果："+ resultsList);
 
                 // 如果存在主实体，则直接更新数据
                 if(alignmentList != null && !alignmentList.isEmpty()){
@@ -570,6 +570,7 @@ public class KnowledgeGraph extends OrganizationModel {
                             fObj.put("entityId", fEntity.getId());
                             fObj.put("entityCode", fEntity.getEntityCode());
                             fObj.put("entityName", fEntity.getEntityName());
+                            fObj.put("relevanceScore", d.getDouble("relevance_score"));
                             fArray.put(fObj);
                             entityIdSet.add(id);
                         }
@@ -603,6 +604,7 @@ public class KnowledgeGraph extends OrganizationModel {
                     fObj.put("entityId", fEntity.getId());
                     fObj.put("entityCode", fEntity.getEntityCode());
                     fObj.put("entityName", fEntity.getEntityName());
+                    fObj.put("relevanceScore", json.getDouble("relevance_score"));
                     fArray.put(fObj);
                     entityIdSet.add(id);
                 }
@@ -656,8 +658,8 @@ public class KnowledgeGraph extends OrganizationModel {
             }
             if(tableData != null){
                 Map<String, Object> queryConditions = new HashMap<>();
-                queryConditions.put("entityId", entity.getId());
-                queryConditions.put("entityCode", entity.getEntityCode());
+                queryConditions.put("entity_id", entity.getId());
+                queryConditions.put("entity_code", entity.getEntityCode());
                 Object result = searchService.preciseSearch(queryConditions, vectorTableName, 0,1);
                 JSONObject object = new JSONObject( result);
                 if(object.has("hits")){
