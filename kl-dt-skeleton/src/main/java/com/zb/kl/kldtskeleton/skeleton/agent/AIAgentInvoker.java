@@ -109,11 +109,23 @@ public class AIAgentInvoker implements AgentInvoker {
 
                         Artifact artifact;
                         // 处理大模型返回数据
+                        String flag = "AIAgent 的思考:<think>\\n";
                         if (text.contains("<think>\n") && text.contains("\n</think>\n\n")) {
+                            // 处理外部子智能体结果
                             Part<?> dataPart = new DataPart(Map.of("llm",
                                     Map.of("role", "assistant", "reasoning_content",
                                             text.substring(text.indexOf("<think>\n") + "<think>\n".length(), text.indexOf("\n</think>\n\n")),
                                             "content", text.substring(text.indexOf("\n</think>\n\n") + "\n</think>\n\n".length()))));
+
+                            artifact = new Artifact.Builder().artifactId(UUID.randomUUID().toString())
+                                    .parts(dataPart)
+                                    .build();
+                        } else if (text.contains(flag) && text.contains("\\n</think>\\n\\n")) {
+                            // 处理内部子智能体结果
+                            Part<?> dataPart = new DataPart(Map.of("llm",
+                                    Map.of("role", "assistant", "reasoning_content",
+                                            text.substring(text.indexOf(flag) + flag.length(), text.indexOf("\\n</think>\\n\\n")),
+                                            "content", "")));
 
                             artifact = new Artifact.Builder().artifactId(UUID.randomUUID().toString())
                                     .parts(dataPart)

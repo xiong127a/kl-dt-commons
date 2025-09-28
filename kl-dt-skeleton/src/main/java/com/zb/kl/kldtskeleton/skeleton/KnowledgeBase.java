@@ -14,6 +14,7 @@ import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.*;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicBoolean;
+import com.zb.kl.kldtmetadata.types.basictypes.BasicJSON;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicTimestamp;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
@@ -447,7 +448,7 @@ public class KnowledgeBase extends OrganizationModel {
         DigitalTwin twin = DigitalTwinManager.getInstance().getEntity(twinCode);
         assert null != twin : "指定的本体【" + twinCode + "】不存在！";
 
-        entityService.addOrganizationEntity(entityName, entityCode, twinCode , twin.getName(), organizationId,null, abilityCode,2,null,null,null,null);
+        entityService.addOrganizationEntity(entityName, entityCode, twinCode , twin.getName(), organizationId, null, abilityCode, 2, null, null,  null, null);
 
         return twin;
     }
@@ -470,17 +471,22 @@ public class KnowledgeBase extends OrganizationModel {
             throw new Exception("模型服务未正确配置或未启动");
         }
 
-        KnowledgeFullTextItem knowledgeFullTextItem = (KnowledgeFullTextItem) fullTextItem;
         localStoreInfo.setTwinCode("KnowledgeFullTextItem").setEntityCode(entityCode).setEntityDataId(entityCode);
         try (DigitalEntityReserver ignored = new DigitalEntityReserver(localStoreInfo)) {
 
-            String propertyName="PROP_KnowledgeFullTextItem";
-            JSONObject values= new JSONObject();
-            values.put("content",text);
-            values.put("startOffset",0);
-            values.put("endOffset",text.length()-1);
-            knowledgeFullTextItem.setPropertyValues("PROP_KnowledgeItem", values, entityCode);
+            KVCollection serviceArgs = new KVCollection();
+            serviceArgs.put("propertyName", new BasicString("PROP_KnowledgeItem"));
+            JSONObject baseItemValues= new JSONObject();
+            baseItemValues.put("content",text);
+            baseItemValues.put("startOffset",0);
+            baseItemValues.put("endOffset",text.length()-1);
+            serviceArgs.put("aspectPropValues", new BasicJSON(baseItemValues));
+            serviceArgs.put("entityCode", new BasicString(entityCode));
+            fullTextItem.executeService("setPropertyValues", serviceArgs);
 
+            serviceArgs.clear();
+            serviceArgs.put("propertyName", new BasicString("PROP_KnowledgeFullTextItem"));
+            JSONObject values= new JSONObject();
             values.put("sourcePath",sourcePath);
             values.put("mode",chunkType);
             values.put("segmentationMaxTokens",segmentationMaxTokens);
@@ -489,7 +495,9 @@ public class KnowledgeBase extends OrganizationModel {
             values.put("parentMode",parentMode);
             values.put("subchunkSegmentationMaxTokens", subchunkSegmentationMaxTokens);
             values.put("subchunkSegmentationSeparator",subchunkSegmentationSeparator);
-            knowledgeFullTextItem.setPropertyValues(propertyName, values, entityCode);
+            serviceArgs.put("aspectPropValues", new BasicJSON(values));
+            serviceArgs.put("entityCode", new BasicString(entityCode));
+            fullTextItem.executeService("setPropertyValues", serviceArgs);
         }
 
         setRelationEntityCode("Knowledge_relation", "KnowledgeFullTextItem", entityCode);
@@ -505,26 +513,35 @@ public class KnowledgeBase extends OrganizationModel {
         String abilityCode = localStoreInfo.getAbilityCode();
         DigitalTwinEntity entity = entityMapper.queryEntityByCode(localStoreInfo.getEntityCode());
         String knowledgeBaseId =entity.getId();
-        DigitalTwin KnowledgeSectionItemTwin = creatEntity(sectionItemName, sectionItemCode, "KnowledgeSectionItem", knowledgeBaseId, abilityCode);
-        if (null == KnowledgeSectionItemTwin) {
+        DigitalTwin sectionItem = creatEntity(sectionItemName, sectionItemCode, "KnowledgeSectionItem", knowledgeBaseId, abilityCode);
+        if (null == sectionItem) {
             log.error("无法获取高质量嵌入模型的数字孪生实体。模型编码: KnowledgeSectionItem");
             throw new Exception("模型服务未正确配置或未启动");
         }
 
-        KnowledgeSectionItem knowledgeSectionItem = (KnowledgeSectionItem) KnowledgeSectionItemTwin;
+        //KnowledgeSectionItem knowledgeSectionItem = (KnowledgeSectionItem) KnowledgeSectionItemTwin;
         localStoreInfo.setTwinCode("KnowledgeSectionItem").setEntityCode(sectionItemCode).setEntityDataId(sectionItemCode);
         try (DigitalEntityReserver ignored = new DigitalEntityReserver(localStoreInfo)) {
-            String propertyName = "PROP_KnowledgeSectionItem";
+
+            KVCollection serviceArgs = new KVCollection();
+            serviceArgs.put("propertyName", new BasicString("PROP_KnowledgeItem"));
+            JSONObject baseItemValues= new JSONObject();
+            baseItemValues.put("content", sectionItemObj.getString("text"));
+            baseItemValues.put("startOffset", sectionItemObj.getInt("start"));
+            baseItemValues.put("endOffset", sectionItemObj.getInt("end"));
+            serviceArgs.put("aspectPropValues", new BasicJSON(baseItemValues));
+            serviceArgs.put("entityCode", new BasicString(sectionItemCode));
+            sectionItem.executeService("setPropertyValues", serviceArgs);
+
+            serviceArgs.clear();
+            serviceArgs.put("propertyName", new BasicString("PROP_KnowledgeSectionItem"));
             JSONObject values = new JSONObject();
-            values.put("content", sectionItemObj.getString("text"));
-            values.put("startOffset", sectionItemObj.getInt("start"));
-            values.put("endOffset", sectionItemObj.getInt("end"));
-            knowledgeSectionItem.setPropertyValues(propertyName, values, sectionItemCode);
-
             values.put("fullTextCode", fullTextItemCode);
-            knowledgeSectionItem.setPropertyValues("PROP_KnowledgeItem",values,sectionItemCode);
+            serviceArgs.put("aspectPropValues", new BasicJSON(values));
+            serviceArgs.put("entityCode", new BasicString(sectionItemCode));
+            sectionItem.executeService("setPropertyValues", serviceArgs);
 
-            knowledgeSectionItem.setRelationEntityCode("REF_Section_Belong_FullText","KnowledgeFullTextItem", fullTextItemCode);
+            sectionItem.setRelationEntityCode("REF_Section_Belong_FullText","KnowledgeFullTextItem", fullTextItemCode);
         }
 
         setRelationEntityCode("Knowledge_relation", "KnowledgeSectionItem", sectionItemCode);
@@ -598,33 +615,42 @@ public class KnowledgeBase extends OrganizationModel {
         String abilityCode = newStoreInfo.getAbilityCode();
         DigitalTwinEntity entity = entityMapper.queryEntityByCode(newStoreInfo.getEntityCode());
         String knowledgeBaseID =entity.getId();
-        DigitalTwin KnowledgeChunkItemTwin = creatEntity(chunkItemName, chunkItemCode, "KnowledgeChunkItem", knowledgeBaseID, abilityCode);
-        if (null == KnowledgeChunkItemTwin) {
+        DigitalTwin chunkItem = creatEntity(chunkItemName, chunkItemCode, "KnowledgeChunkItem", knowledgeBaseID, abilityCode);
+        if (null == chunkItem) {
             log.error("无法获取高质量嵌入模型的数字孪生实体。模型编码: KnowledgeChunkItem");
             throw new Exception("模型服务未正确配置或未启动");
         }
 
-        KnowledgeChunkItem knowledgeChunkItem = (KnowledgeChunkItem) KnowledgeChunkItemTwin;
+        //KnowledgeChunkItem knowledgeChunkItem = (KnowledgeChunkItem) KnowledgeChunkItemTwin;
         newStoreInfo.setTwinCode("KnowledgeChunkItem").setEntityCode(chunkItemCode).setEntityDataId(chunkItemCode);
         try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
 
+            KVCollection serviceArgs = new KVCollection();
+            serviceArgs.put("propertyName", new BasicString("PROP_KnowledgeItem"));
+            JSONObject baseItemValues= new JSONObject();
+            baseItemValues.put("content", chunkItemObj.getString("text"));
+            baseItemValues.put("startOffset", chunkItemObj.getInt("start"));
+            baseItemValues.put("endOffset", chunkItemObj.getInt("end"));
+            serviceArgs.put("aspectPropValues", new BasicJSON(baseItemValues));
+            serviceArgs.put("entityCode", new BasicString(chunkItemCode));
+            chunkItem.executeService("setPropertyValues", serviceArgs);
+
+            serviceArgs.clear();
+            serviceArgs.put("propertyName", new BasicString("PROP_KnowledgeChunkItem"));
             JSONObject values = new JSONObject();
-            values.put("content", chunkItemObj.getString("text"));
-            values.put("startOffset", chunkItemObj.getInt("start"));
-            values.put("endOffset", chunkItemObj.getInt("end"));
-
-            knowledgeChunkItem.setPropertyValues("PROP_KnowledgeItem", values, chunkItemCode);
-
             values.put("fullTextCode", fullTextEntityCode);
             if (StringUtils.isNoneBlank(sectionItemCode)) {
+
                 values.put("sectionCode", sectionItemCode);
             }
-            knowledgeChunkItem.setPropertyValues("PROP_KnowledgeChunkItem", values, chunkItemCode);
+            serviceArgs.put("aspectPropValues", new BasicJSON(values));
+            serviceArgs.put("entityCode", new BasicString(chunkItemCode));
+            chunkItem.executeService("setPropertyValues", serviceArgs);
 
             if (StringUtils.isNoneBlank(sectionItemCode)) {
-                knowledgeChunkItem.setRelationEntityCode("REF_Chunk_Belong_Section", "KnowledgeSectionItem", sectionItemCode);
+                chunkItem.setRelationEntityCode("REF_Chunk_Belong_Section", "KnowledgeSectionItem", sectionItemCode);
             } else {
-                knowledgeChunkItem.setRelationEntityCode("REF_Chunk_Belong_FullText","KnowledgeFullTextItem",fullTextEntityCode);
+                chunkItem.setRelationEntityCode("REF_Chunk_Belong_FullText","KnowledgeFullTextItem", fullTextEntityCode);
             }
         }
 
@@ -946,8 +972,8 @@ public class KnowledgeBase extends OrganizationModel {
                 }
 
                 if( sectionentitycodeSet != null){
-                    DigitalTwin KnowledgeSectionItemTwin = DigitalTwinManager.getInstance().getEntity("KnowledgeSectionItem");
-                    KnowledgeSectionItem knowledgeSectionItem = (KnowledgeSectionItem) KnowledgeSectionItemTwin;
+                    DigitalTwin knowledgeSectionItem = DigitalTwinManager.getInstance().getEntity("KnowledgeSectionItem");
+                    //KnowledgeSectionItem knowledgeSectionItem = (KnowledgeSectionItem) KnowledgeSectionItemTwin;
                     for(String sectionentitycode : sectionentitycodeSet){
 
                         JSONObject result = new JSONObject();
