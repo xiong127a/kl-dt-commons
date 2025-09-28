@@ -163,7 +163,6 @@ public class KnowledgeBase extends OrganizationModel {
 
         embeddingSearchService = SpringContextUtil.getBean(EmbeddingSearchService.class);
 
-        //TODO: 判断knowledge_base_chunk_vector表是否存在，不存在时新创建该表
         List<ColumnDefinition> columns = new ArrayList<>();
         columns.add(creatColumn(VECTOR_TABLE_NAME,"code","String",false));
         columns.add(creatColumn(VECTOR_TABLE_NAME, "chunkText", "text", false));
@@ -172,6 +171,7 @@ public class KnowledgeBase extends OrganizationModel {
         columns.add(creatColumn(VECTOR_TABLE_NAME, "endOffset", "INT", false));
         columns.add(creatColumn(VECTOR_TABLE_NAME, "fullTextEntityCode", "STRING", false));
         columns.add(creatColumn(VECTOR_TABLE_NAME, "sectionEntityCode", "STRING", false));
+        columns.add(creatColumn(VECTOR_TABLE_NAME, "filepath", "STRING", false));
         embeddingSearchService.create(columns);
     }
 
@@ -304,7 +304,7 @@ public class KnowledgeBase extends OrganizationModel {
             }
 
             //8.并将分块信息赋值到 知识分块条目属性和知识分段条目属性
-            saveChunk(dataSet, fullTextEntityCode);
+            saveChunk(dataSet, fullTextEntityCode, filePath);
 
             //9.知识库保存完成 发送事件
             long endTime = System.currentTimeMillis();
@@ -321,6 +321,20 @@ public class KnowledgeBase extends OrganizationModel {
         }
     }
 
+    private DataSet preprocessChunk(DataSet dataSet, boolean replaceString, boolean deleteString){
+        for (KVCollection ochunk : dataSet.getData()) {
+            JSONObject segmentObj = (JSONObject) ochunk.getValue("json");
+            if (segmentObj.has("childChunks")) {
+                JSONArray childItemObjArry = segmentObj.getJSONArray("childChunks");
+                for (int i = 0; i <= childItemObjArry.length() - 1; i++) {
+                    JSONObject chunk = childItemObjArry.getJSONObject(i);
+                    String chunk_text = TextPreprocessSet(chunk.getString("text"), replaceString, deleteString);
+                    chunk.put("text", chunk_text);
+                }
+            }
+        }
+        return dataSet;
+    }
     //文本预处理
     // 1.替换掉连续的空格、换行符和制表符
     // 2.删除所有URL和电子邮件地址
@@ -544,7 +558,7 @@ public class KnowledgeBase extends OrganizationModel {
         values.put("idKey", "uniqueId");
         values.put("idValue", docRecordID);
         values.put("mode",mode);
-        values.put("config", JSON.toJSONString(config));
+        values.put("config", config.toString());
         values.put("fullItemCode", knowledgeItemEntityCode);
         values.put("updateTime", new DateTime(updateTime));
         values.put("indexingTechnique",indexingTechnique);
@@ -748,16 +762,20 @@ public class KnowledgeBase extends OrganizationModel {
 
     //5.索引存储//按照检索配置，将向量索引、全文检索保存至manticore search，并建立与条目关系
     //保存块信息到 manticore、知识分块条目属性、知识分段条目属性
-    @KLServiceDefinition(code = "saveChunk", name = "块存储", description = "存储向量化块", category = CategoryType.KNOWLEDGEBASE )
-    @KLServiceResult(code = "result", name = "向量化块", description = "向量化块", dataType = "NOTHING")
+//    @KLServiceDefinition(code = "saveChunk", name = "块存储", description = "存储向量化块", category = CategoryType.KNOWLEDGEBASE )
+//    @KLServiceResult(code = "result", name = "向量化块", description = "向量化块", dataType = "NOTHING")
     public void saveChunk(
-            @KLServiceParameter(code = "chunksDataSet", name = "文本块集合", description = "分段后的文本块集合", dataType = "DATASET" ) DataSet dataSet,
-            @KLServiceParameter(code = "fullTextEntityCode", name = "全文条目实体编码", description = "全文条目实体编码", dataType = "STRING") String fullTextEntityCode
+//            @KLServiceParameter(code = "chunksDataSet", name = "文本块集合", description = "分段后的文本块集合", dataType = "DATASET" )
+            DataSet dataSet,
+//            @KLServiceParameter(code = "fullTextEntityCode", name = "全文条目实体编码", description = "全文条目实体编码", dataType = "STRING")
+            String fullTextEntityCode,
+//            @KLServiceParameter(code = "filePath", name = "文档路径", description = "文档路径", dataType = "STRING")
+            String filePath
     ) throws Exception {
 
         LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
 
-        String fileName = List.of(fullTextEntityCode.split("_")).get(2);
+        String fileName = new File(filePath).getName();//List.of(fullTextEntityCode.split("_")).get(2);
         try (DigitalEntityReserver ignored = new DigitalEntityReserver(localStoreInfo)) {
 
             for (KVCollection ochunk : dataSet.getData()) {
@@ -779,7 +797,7 @@ public class KnowledgeBase extends OrganizationModel {
                     }
                 } else {  //通用分块
 
-                    addNewChunkItem(fullTextEntityCode, segmentObj,  fileName, " ", false);
+                    addNewChunkItem(fullTextEntityCode, segmentObj,  fileName, null, false);
                 }
             }
 
@@ -805,7 +823,9 @@ public class KnowledgeBase extends OrganizationModel {
         documentData.add(setColumnValue("startOffset", chunkItemObj.getInt("start"), false));
         documentData.add(setColumnValue("endOffset", chunkItemObj.getInt("end"), false));
         documentData.add(setColumnValue("fullTextEntityCode", fullTextEntityCode, false));
-        documentData.add(setColumnValue("sectionEntityCode", sectionItemCode, false));
+        if(isHierarchicalMode) {
+            documentData.add(setColumnValue("sectionEntityCode", sectionItemCode, false));
+        }
 
 
 
@@ -871,7 +891,7 @@ public class KnowledgeBase extends OrganizationModel {
         }
     }
 
-    //6.知识召回//含可选参数【是否递归】 TODO
+    //6.知识召回//含可选参数【是否递归】
     @KLServiceDefinition(code = "retrieve", name = "知识召回", description = "从知识库检索出相关文本块列表", category = CategoryType.KNOWLEDGEBASE)
     @KLServiceResult(code = "result", name = "文本块列表", description = "文本块列表", dataType = "STRING_ARRAY")
     public DataSet retrieve(
@@ -888,6 +908,7 @@ public class KnowledgeBase extends OrganizationModel {
 //        DigitalTwinEntity entity = entityMapper.queryEntityByCode(localStoreInfo.getEntityCode());
 //        String organizationId = entity.getOrganizationId();
         long startTime = System.currentTimeMillis();
+
 //        String indexingTechnique = "high_quality";//,索引方式 (high_quality:高质量<向量>; economy:经济<关键字>)
         try (DigitalEntityReserver ignored = new DigitalEntityReserver(localStoreInfo)) {
             embeddingSearchService = SpringContextUtil.getBean(EmbeddingSearchService.class);
@@ -970,6 +991,7 @@ public class KnowledgeBase extends OrganizationModel {
 //                    chunks.add(source.getString("chunktext"));
 
                 }
+//                embeddingSearchService.getReranker(query, dataSets);
                 DataSet rankResult= reRankerModel(query,"bge-reranker-base",result_hits.length(),result_hits);
                 System.out.println("aaa");
                 return rankResult;
@@ -985,7 +1007,7 @@ public class KnowledgeBase extends OrganizationModel {
     public DataSet getKnowledgeItem(
             @KLServiceParameter(code = "isRecursive", name = "是否递归", description = "是否递归", dataType = "BOOLEAN") Boolean isRecursive
     ) throws Exception {
-        DataSet dataSet = null;//todo
+        DataSet dataSet = null;//
         if (isRecursive) {
             dataSet = this.getRelationEntityCode("Knowledge_relation", "KnowledgeChunkItem", true, false);
         } else {
