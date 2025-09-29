@@ -35,11 +35,13 @@ import lombok.Setter;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.codec.StringEncoder;
 import org.apache.commons.lang3.StringUtils;
 
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.springframework.web.util.HtmlUtils;
 
 import java.io.File;
 import java.io.IOException;
@@ -494,7 +496,7 @@ public class KnowledgeBase extends OrganizationModel {
             KVCollection serviceArgs = new KVCollection();
             serviceArgs.put("propertyName", new BasicString("PROP_KnowledgeItem"));
             JSONObject baseItemValues= new JSONObject();
-            baseItemValues.put("content",text);
+            baseItemValues.put("content", HtmlUtils.htmlEscape(text));
             baseItemValues.put("startOffset",0);
             baseItemValues.put("endOffset",text.length()-1);
             serviceArgs.put("aspectPropValues", new BasicJSON(baseItemValues));
@@ -543,7 +545,7 @@ public class KnowledgeBase extends OrganizationModel {
             KVCollection serviceArgs = new KVCollection();
             serviceArgs.put("propertyName", new BasicString("PROP_KnowledgeItem"));
             JSONObject baseItemValues= new JSONObject();
-            baseItemValues.put("content", sectionItemObj.getString("text"));
+            baseItemValues.put("content", HtmlUtils.htmlEscape(sectionItemObj.getString("text")));
             baseItemValues.put("startOffset", sectionItemObj.getInt("start"));
             baseItemValues.put("endOffset", sectionItemObj.getInt("end"));
             serviceArgs.put("aspectPropValues", new BasicJSON(baseItemValues));
@@ -643,7 +645,7 @@ public class KnowledgeBase extends OrganizationModel {
             KVCollection serviceArgs = new KVCollection();
             serviceArgs.put("propertyName", new BasicString("PROP_KnowledgeItem"));
             JSONObject baseItemValues= new JSONObject();
-            baseItemValues.put("content", chunkItemObj.getString("text"));
+            baseItemValues.put("content", HtmlUtils.htmlEscape(chunkItemObj.getString("text")));
             baseItemValues.put("startOffset", chunkItemObj.getInt("start"));
             baseItemValues.put("endOffset", chunkItemObj.getInt("end"));
             serviceArgs.put("aspectPropValues", new BasicJSON(baseItemValues));
@@ -862,10 +864,16 @@ public class KnowledgeBase extends OrganizationModel {
 
         /** 分块建立向量所用 */
         documentData.add(setColumnValue("code",chunkItemCode,false));
-        documentData.add(setColumnValue("chunkText", chunkItemObj.getString("text"), false));
-        documentData.add(setColumnValue("vector", chunkItemObj.getString("text"), true));
-        documentData.add(setColumnValue("startOffset", chunkItemObj.getInt("start"), false));
-        documentData.add(setColumnValue("endOffset", chunkItemObj.getInt("end"), false));
+        if(chunkItemObj.has("text") && !chunkItemObj.getString("text").isEmpty()) {
+            documentData.add(setColumnValue("chunkText", chunkItemObj.getString("text"), false));
+            documentData.add(setColumnValue("vector", chunkItemObj.getString("text"), true));
+        }
+        if(chunkItemObj.has("start") && !chunkItemObj.getString("start").isEmpty()) {
+            documentData.add(setColumnValue("startOffset", chunkItemObj.getInt("start"), false));
+        }
+        if(chunkItemObj.has("endOffset") && !chunkItemObj.getString("endOffset").isEmpty()) {
+            documentData.add(setColumnValue("endOffset", chunkItemObj.getInt("end"), false));
+        }
         documentData.add(setColumnValue("fullTextEntityCode", fullTextEntityCode, false));
         if(isHierarchicalMode) {
             documentData.add(setColumnValue("sectionEntityCode", sectionItemCode, false));
@@ -943,11 +951,11 @@ public class KnowledgeBase extends OrganizationModel {
             if (indexingTechnique.equals("high_quality")){
                 obj = embeddingSearchService.search(2,query,"vector", VECTOR_TABLE_NAME);
 
-//                Map<String, Object> filterCollection = new HashMap<>();
-//                filterCollection.put("ability_code", abilityCode);
-//                filterCollection.put("twin_code", localStoreInfo.getTwinCode());
-////                filterCollection.put("filecode",)
-//                obj = embeddingSearchService.compoundQuery(20, query, "vector", VECTOR_TABLE_NAME, filterCollection);
+                Map<String, Object> filterCollection = new HashMap<>();
+                filterCollection.put("ability_code", abilityCode);
+                filterCollection.put("twin_code", localStoreInfo.getTwinCode());
+//                filterCollection.put("filecode",)
+                obj = embeddingSearchService.compoundQuery(20, query, "vector", VECTOR_TABLE_NAME, filterCollection);
 
             }else{
                 obj = embeddingSearchService.fullSearch(100,query,"chunktext",VECTOR_TABLE_NAME, fileCodeList);
