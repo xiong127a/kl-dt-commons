@@ -868,18 +868,16 @@ public class KnowledgeBase extends OrganizationModel {
             documentData.add(setColumnValue("chunkText", chunkItemObj.getString("text"), false));
             documentData.add(setColumnValue("vector", chunkItemObj.getString("text"), true));
         }
-        if(chunkItemObj.has("start") && !chunkItemObj.getString("start").isEmpty()) {
-            documentData.add(setColumnValue("startOffset", chunkItemObj.getInt("start"), false));
-        }
-        if(chunkItemObj.has("endOffset") && !chunkItemObj.getString("endOffset").isEmpty()) {
-            documentData.add(setColumnValue("endOffset", chunkItemObj.getInt("end"), false));
-        }
+        documentData.add(setColumnValue("startOffset", chunkItemObj.getInt("start"), false));
+        documentData.add(setColumnValue("endOffset", chunkItemObj.getInt("end"), false));
         documentData.add(setColumnValue("fullTextEntityCode", fullTextEntityCode, false));
         if(isHierarchicalMode) {
             documentData.add(setColumnValue("sectionEntityCode", sectionItemCode, false));
         }
         documentData.add(setColumnValue("filepath", fileName, false));
-        documentData.add(setColumnValue("fileCode", docRecordID, false));
+        if(!docRecordID.isEmpty()) {
+            documentData.add(setColumnValue("fileCode", docRecordID, false));
+        }
 
         TableData tableData = new TableData();
         tableData.setTableName(VECTOR_TABLE_NAME);
@@ -951,11 +949,11 @@ public class KnowledgeBase extends OrganizationModel {
             if (indexingTechnique.equals("high_quality")){
                 obj = embeddingSearchService.search(2,query,"vector", VECTOR_TABLE_NAME);
 
-                Map<String, Object> filterCollection = new HashMap<>();
-                filterCollection.put("ability_code", abilityCode);
-                filterCollection.put("twin_code", localStoreInfo.getTwinCode());
-//                filterCollection.put("filecode",)
-                obj = embeddingSearchService.compoundQuery(20, query, "vector", VECTOR_TABLE_NAME, filterCollection);
+//                Map<String, Object> filterCollection = new HashMap<>();
+//                filterCollection.put("ability_code", abilityCode);
+//                filterCollection.put("twin_code", localStoreInfo.getTwinCode());
+////                filterCollection.put("filecode",)
+//                obj = embeddingSearchService.compoundQuery(20, query, "vector", VECTOR_TABLE_NAME, filterCollection);
 
             }else{
                 obj = embeddingSearchService.fullSearch(100,query,"chunktext",VECTOR_TABLE_NAME, fileCodeList);
