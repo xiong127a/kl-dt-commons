@@ -95,7 +95,7 @@ public interface EmbeddingSearchService {
      */
     Object compoundQuery(int limit, String queryParam, String vectorField, String tableName, Map<String, Object> queryConditions);
 
-    Object fullSearch(int limit, String queryParam, String vectorField, String tableName);
+    Object fullSearch(int limit, String queryParam, String vectorField, String tableName, ArrayList fileCodeList);
     /**
      * 获取向量参数
      * @return 向量参数

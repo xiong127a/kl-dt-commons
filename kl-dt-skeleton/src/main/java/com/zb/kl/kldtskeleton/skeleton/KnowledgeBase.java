@@ -175,6 +175,7 @@ public class KnowledgeBase extends OrganizationModel {
         columns.add(creatColumn(VECTOR_TABLE_NAME, "fullTextEntityCode", "STRING", false));
         columns.add(creatColumn(VECTOR_TABLE_NAME, "sectionEntityCode", "STRING", false));
         columns.add(creatColumn(VECTOR_TABLE_NAME, "filepath", "STRING", false));
+        columns.add(creatColumn(VECTOR_TABLE_NAME, "fileCode", "STRING", false));
         embeddingSearchService.create(columns);
     }
 
@@ -321,7 +322,7 @@ public class KnowledgeBase extends OrganizationModel {
             //preprocessChunk(dataSet, replaceString, deleteString);
 
             //8.并将分块信息赋值到 知识分块条目属性和知识分段条目属性
-            saveChunk(dataSet, fullTextEntityCode, filePath);
+            saveChunk(dataSet, fullTextEntityCode, filePath, docRecordID);
 
             //9.知识库保存完成 发送事件
             long endTime = System.currentTimeMillis();
@@ -626,11 +627,9 @@ public class KnowledgeBase extends OrganizationModel {
     }
 
     //创建一个知识分块条目实体，并给属性赋值，然后发送事件
-    public void saveChunkItemEntity(JSONObject chunkItemObj, String chunkItemName, String chunkItemCode, String sectionItemCode, String fullTextEntityCode) throws Exception {
+    public void saveChunkItemEntity(JSONObject chunkItemObj, String chunkItemName, String chunkItemCode, String sectionItemCode, String fullTextEntityCode, String knowledgeBaseID, String abilityCode) throws Exception {
         LocalStoreInfo newStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
-        String abilityCode = newStoreInfo.getAbilityCode();
-        DigitalTwinEntity entity = entityMapper.queryEntityByCode(newStoreInfo.getEntityCode());
-        String knowledgeBaseID =entity.getId();
+
         DigitalTwin chunkItem = creatEntity(chunkItemName, chunkItemCode, "KnowledgeChunkItem", knowledgeBaseID, abilityCode);
         if (null == chunkItem) {
             log.error("无法获取高质量嵌入模型的数字孪生实体。模型编码: KnowledgeChunkItem");
@@ -812,11 +811,14 @@ public class KnowledgeBase extends OrganizationModel {
 //            @KLServiceParameter(code = "fullTextEntityCode", name = "全文条目实体编码", description = "全文条目实体编码", dataType = "STRING")
             String fullTextEntityCode,
 //            @KLServiceParameter(code = "filePath", name = "文档路径", description = "文档路径", dataType = "STRING")
-            String filePath
+            String filePath,
+            String docRecordID
     ) throws Exception {
 
         LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
-
+        String abilityCode = localStoreInfo.getAbilityCode();
+        DigitalTwinEntity entity = entityMapper.queryEntityByCode(localStoreInfo.getEntityCode());
+        String knowledgeBaseID =entity.getId();
         String fileName = new File(filePath).getName();//List.of(fullTextEntityCode.split("_")).get(2);
         try (DigitalEntityReserver ignored = new DigitalEntityReserver(localStoreInfo)) {
 
@@ -835,11 +837,11 @@ public class KnowledgeBase extends OrganizationModel {
                     //创建一个知识分段条目，并给属性赋值，然后发送事件
                     addNewSectionItem(segmentObj, sectionItemCode, sectionItemName, fullTextEntityCode);
                     for (int i = 0; i <= childItemObjArry.length() - 1; i++) {
-                        addNewChunkItem(fullTextEntityCode, childItemObjArry.getJSONObject(i), fileName, sectionItemCode, true);
+                        addNewChunkItem(fullTextEntityCode, childItemObjArry.getJSONObject(i), fileName, sectionItemCode, true, docRecordID, knowledgeBaseID, abilityCode);
                     }
                 } else {  //通用分块
 
-                    addNewChunkItem(fullTextEntityCode, segmentObj,  fileName, null, false);
+                    addNewChunkItem(fullTextEntityCode, segmentObj,  fileName, null, false, docRecordID, knowledgeBaseID, abilityCode);
                 }
             }
 
@@ -849,14 +851,14 @@ public class KnowledgeBase extends OrganizationModel {
 
     }
 
-    private void addNewChunkItem(String fullTextEntityCode, JSONObject chunkItemObj, String fileName, String sectionItemCode, boolean isHierarchicalMode) throws Exception {
+    private void addNewChunkItem(String fullTextEntityCode, JSONObject chunkItemObj, String fileName, String sectionItemCode, boolean isHierarchicalMode, String docRecordID, String knowledgeBaseID, String abilityCode) throws Exception {
 
         /** 保存分块条目实体并发送事件 */
         List<ColumnValue> documentData = new ArrayList<>();
         String chunkItemCode = String.format("chunk_item_%s", StrUtil.uuid().replaceAll("-", ""));
         String chunkItemName = String.format("分块条目_%s", fileName);
         //把父子分块子块存到知识分块条目属性中
-        saveChunkItemEntity(chunkItemObj, chunkItemName, chunkItemCode, sectionItemCode, fullTextEntityCode);
+        saveChunkItemEntity(chunkItemObj, chunkItemName, chunkItemCode, sectionItemCode, fullTextEntityCode, knowledgeBaseID, abilityCode);
 
         /** 分块建立向量所用 */
         documentData.add(setColumnValue("code",chunkItemCode,false));
@@ -868,8 +870,8 @@ public class KnowledgeBase extends OrganizationModel {
         if(isHierarchicalMode) {
             documentData.add(setColumnValue("sectionEntityCode", sectionItemCode, false));
         }
-
-
+        documentData.add(setColumnValue("filepath", fileName, false));
+        documentData.add(setColumnValue("fileCode", docRecordID, false));
 
         TableData tableData = new TableData();
         tableData.setTableName(VECTOR_TABLE_NAME);
@@ -932,18 +934,23 @@ public class KnowledgeBase extends OrganizationModel {
 
         LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
         String abilityCode = localStoreInfo.getAbilityCode();
-//        DigitalTwinEntity entity = entityMapper.queryEntityByCode(localStoreInfo.getEntityCode());
-//        String organizationId = entity.getOrganizationId();
         long startTime = System.currentTimeMillis();
-
 //        String indexingTechnique = "high_quality";//,索引方式 (high_quality:高质量<向量>; economy:经济<关键字>)
         try (DigitalEntityReserver ignored = new DigitalEntityReserver(localStoreInfo)) {
             embeddingSearchService = SpringContextUtil.getBean(EmbeddingSearchService.class);
             Object obj = null;// embeddingSearchService.search(2,query,"vector","chunkvector");
+            ArrayList fileCodeList = new ArrayList<>();
             if (indexingTechnique.equals("high_quality")){
-                obj = embeddingSearchService.search(2,query,"vector",VECTOR_TABLE_NAME);
+                obj = embeddingSearchService.search(2,query,"vector", VECTOR_TABLE_NAME);
+
+//                Map<String, Object> filterCollection = new HashMap<>();
+//                filterCollection.put("ability_code", abilityCode);
+//                filterCollection.put("twin_code", localStoreInfo.getTwinCode());
+////                filterCollection.put("filecode",)
+//                obj = embeddingSearchService.compoundQuery(20, query, "vector", VECTOR_TABLE_NAME, filterCollection);
+
             }else{
-                obj = embeddingSearchService.fullSearch(2,query,"chunktext",VECTOR_TABLE_NAME);
+                obj = embeddingSearchService.fullSearch(100,query,"chunktext",VECTOR_TABLE_NAME, fileCodeList);
             }
 
             int j = 0;
