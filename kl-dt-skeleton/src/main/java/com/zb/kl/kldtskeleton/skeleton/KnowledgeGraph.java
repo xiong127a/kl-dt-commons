@@ -71,7 +71,6 @@ import java.util.stream.Collectors;
 public class KnowledgeGraph extends OrganizationModel {
 
     private static final String vectorTableName = "digital_twin_entity";
-    private static final List<String> vectorFieldName = List.of("ability_code","entity_id","entity_code","entity_name","twin_id","twin_code","twin_name","organization_id","organization_code","attributes","entity_attributes_vector-float_vector");
     private static final DigitalTwinEntityMapper entityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
     private static final EmbeddingSearchService searchService = SpringContextUtil.getBean(EmbeddingSearchService.class);
     private static final DigitalTwinEntityAlignmentMapper alignmentMapper = SpringContextUtil.getBean(DigitalTwinEntityAlignmentMapper.class);
@@ -414,32 +413,8 @@ public class KnowledgeGraph extends OrganizationModel {
         if(entitieList == null || entitieList.isEmpty()){
             return;
         }
-        // 创建向量表
-        createVectorizerTable();
 
-        Map<String, DigitalTwinEntity> entityMap = new HashMap<>();
-        // 添加向量数据
-        for(DigitalTwinEntity entity : entitieList){
-            TableData tableData = new TableData();
-            List<ColumnValue> documentData = new ArrayList<>();
-            tableData.setDocumentData(documentData);
-            tableData.setTableName(vectorTableName);
-            // 添加列数据
-            addColumnValue(tableData, entity);
-            // 获取孪生体实例对象
-            DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(entity.getTwinCode());
-            if (null == digitalTwin) {
-                log.error("实体相似性检测1 没有当前孪生体 {}", entity.getTwinCode());
-                continue;
-            }
-            if(digitalTwin.getProperties() == null){
-                log.error("实体相似性检测 孪生体 {} 属性为空", entity.getTwinCode());
-                continue;
-            }
-            // 实体属性添加向量库
-            entityPropToVector(entity, digitalTwin, tableData);
-            entityMap.put(entity.getId(), entity);
-        }
+        Map<String, DigitalTwinEntity> entityMap = entitieList.stream().collect(Collectors.toMap(DigitalTwinEntity::getId, v -> v));
         // 库里已有的主实体id
         Set<String> entityIdSet = new HashSet<>();
         LambdaQueryWrapper<DigitalTwinEntityAlignment> alignmentQW = new LambdaQueryWrapper<>();
@@ -599,6 +574,9 @@ public class KnowledgeGraph extends OrganizationModel {
                     String  t = json.getJSONObject("document").getString("text");
                     JSONObject txtJson = new JSONObject(t);
                     String id = attrEntity.get(txtJson.toString());
+                    if(pId.equals(id)){
+                        continue;
+                    }
                     DigitalTwinEntity fEntity = entityMap.get(id);
                     JSONObject fObj = new JSONObject();
                     fObj.put("entityId", fEntity.getId());
@@ -614,121 +592,5 @@ public class KnowledgeGraph extends OrganizationModel {
                 alignmentMapper.insert(alignment);
             }
         }
-    }
-
-    /**
-     * 实体属性添加向量库
-     */
-    public JSONObject entityPropToVector(DigitalTwinEntity entity, DigitalTwin digitalTwin, TableData tableData){
-        //设置上级组织与新建实体的包含关系
-        LocalStoreInfo newStoreInfo = LocalStoreInfo.builder()
-                .abilityCode(entity.getAbilityCode())
-                .twinCode(entity.getTwinCode())
-                .entityCode(entity.getEntityCode())
-                .entityDataId(entity.getEntityCode())
-                .build();
-        JSONObject map = new JSONObject();
-        map.put("entityName", entity.getEntityName());
-        JSONArray array = new JSONArray();
-        map.put("propertyList", array);
-        try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
-            for(Map.Entry<String, DigitalTwinProperty> entry : digitalTwin.getProperties().entrySet()){
-                String propertyCode = entry.getKey();
-                if(isInnerProperty(propertyCode)){
-                    continue;
-                }
-                DataSet dataSet = digitalTwin.getAspectValues(propertyCode, null);
-                if(dataSet.isEmpty()){
-                    log.error("当前孪生体 = {},没有此属性 = {}", entity.getTwinCode(), propertyCode);
-                    return null;
-                }
-                JSONObject property = new JSONObject();
-                JSONObject attributes = new JSONObject();
-                KVCollection kv = dataSet.getFirstRow();
-                List<FieldDefinition> list = dataSet.getSchema().getFields();
-                for (FieldDefinition fieldDefinition : list) {
-                    Object value = kv.getValue(fieldDefinition.getCode());
-                    if(value != null){
-                        attributes.put(fieldDefinition.getCode(), value);
-                    }
-                }
-                property.put("attributes", attributes);
-                property.put("propertyCode", entry.getValue().getPropertyDefinition().getName());
-                array.put( property);
-            }
-            if(tableData != null){
-                Map<String, Object> queryConditions = new HashMap<>();
-                queryConditions.put("entity_id", entity.getId());
-                queryConditions.put("entity_code", entity.getEntityCode());
-                Object result = searchService.preciseSearch(queryConditions, vectorTableName, 0,1);
-                JSONObject object = new JSONObject( result);
-                if(object.has("hits")){
-                    object = object.getJSONObject("hits");
-                    if(object.getInt("total") == 0){
-                        String entityAttributes = map.toString();
-                        tableData.addColumnValue("attributes", entityAttributes, false);
-                        tableData.addColumnValue("entity_attributes_vector", entityAttributes, true);
-                        searchService.insert(tableData);
-                    }
-                }
-            }
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-        return map;
-    }
-
-    /**
-     * 添加列值
-     */
-    public void addColumnValue(TableData tableData, DigitalTwinEntity entity){
-        tableData.addColumnValue("ability_code", entity.getAbilityCode(), false);
-        tableData.addColumnValue("entity_id", entity.getId(), false);
-        tableData.addColumnValue("entity_code", entity.getEntityCode(), false);
-        tableData.addColumnValue("entity_name", entity.getEntityName(), false);
-        tableData.addColumnValue("twin_id", entity.getTwinId(), false);
-        tableData.addColumnValue("twin_code", entity.getTwinCode(), false);
-        tableData.addColumnValue("twin_name", entity.getTwinName(), false);
-        tableData.addColumnValue("organization_id", entity.getOrganizationId(), false);
-        tableData.addColumnValue("organization_code", entity.getOrganizationCode(), false);
-    }
-
-    /**
-     * 创建向量表
-     */
-    public void createVectorizerTable(){
-        String sql = "SHOW TABLES LIKE '"+vectorTableName+"'";
-        Object result = searchService.exeSql(sql, true);
-        if(result == null){
-            return;
-        }
-        cn.hutool.json.JSONArray array =  JSONUtil.parseArray(result);
-        cn.hutool.json.JSONObject object = array.getJSONObject(0);
-        if(object.getInt("total") > 0){
-            array = object.getJSONArray("data");
-            for(int i = 0; i < array.size(); i++){
-                cn.hutool.json.JSONObject item = array.getJSONObject(i);
-                // 判断表是否存在
-                if(vectorTableName.equals(item.getStr("Table"))){
-                    return;
-                }
-            }
-        }
-        List<ColumnDefinition> columns = new ArrayList<>();
-        for(String fieldName : vectorFieldName){
-            ColumnDefinition column = new ColumnDefinition();
-            column.setTableName(vectorTableName);
-            String[] fieldNameArr = fieldName.split("-");
-            if(fieldNameArr.length == 1){
-                column.setColumnName(fieldName);
-                column.setColumnType("string");
-            }else{
-                column.setColumnName(fieldNameArr[0]);
-                column.setColumnType(fieldNameArr[1]);
-                column.setIsVector(true);
-            }
-            columns.add(column);
-        }
-        searchService.create(columns);
     }
 }
