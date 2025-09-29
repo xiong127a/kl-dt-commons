@@ -177,15 +177,18 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                     "userId", userId,
                     "satoken", satoken);
 
+            String requestBodyStr = objectMapper.writeValueAsString(changedMessageRequest);
             Request request = new Request.Builder()
                     .url(objectMapper.readValue(agentCardStr, AgentCard.class).url())
                     .header("ExtraInfo", JSON.toJSONString(extension))
                     .header("Content-Type", "application/json")
-                    .post(RequestBody.create(objectMapper.writeValueAsString(changedMessageRequest), MediaType.parse("application/json")))
+                    .post(RequestBody.create(requestBodyStr, MediaType.parse("application/json")))
                     .build();
 
+            log.info("发起A2A补充参数请求：[url={} requestBody={}]", request.url(), requestBodyStr);
             Object error = "";
             try (Response response = okHttpClient.newCall(request).execute()) {
+                log.info("A2A补充参数请求结果：[{}]", response);
                 if (!response.isSuccessful()) {
                     log.error("请求出错{}", response);
                     throw new RuntimeException("请求出错");

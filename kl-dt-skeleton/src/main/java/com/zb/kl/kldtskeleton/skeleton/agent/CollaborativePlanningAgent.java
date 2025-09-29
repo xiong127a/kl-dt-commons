@@ -8,6 +8,7 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
 import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
+import com.zb.kl.kldtmetadata.a2a.core.SubTaskRecordAble;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.ConfType;
 import com.zb.kl.kldtmetadata.types.DataSet;
@@ -21,6 +22,7 @@ import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
+import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import io.a2a.spec.*;
 import lombok.AccessLevel;
@@ -39,7 +41,6 @@ import reactor.core.publisher.Sinks;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 /**
@@ -62,6 +63,7 @@ import java.util.stream.Collectors;
 public class CollaborativePlanningAgent extends ToolAgent {
     // {taskId, [{subTask, taskState}], [{subTask, taskState}]}
     private final Map<String, List<Map<String, Object>>> taskStates = new ConcurrentHashMap<>();
+    private final SubTaskRecordAble subTaskRecordAble = SpringContextUtil.getBean(SubTaskRecordAble.class);
 
     final String PLAN_PROMPT = """
             #角色定义
@@ -85,10 +87,6 @@ public class CollaborativePlanningAgent extends ToolAgent {
               1、接受整体任务、已规划子任务及子任务执行结果，汇总结果，形成最终报告给用户。
             """;
 
-    public List<Map<String, Object>> getTaskStates(String taskId) {
-        return taskStates.get(taskId);
-    }
-
     @Override
     public Flux<String> executeTask(
             @KLServiceParameter(code = "task", name = "页面A2A请求JSON字符串", description = "页面A2A请求JSON字符串", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
@@ -107,7 +105,6 @@ public class CollaborativePlanningAgent extends ToolAgent {
 
             String taskDetails = extractUserQuery(sendStreamingMessageRequest.getParams());
             eventSink.tryEmitNext(String.format("好的，我将处理%s这个任务。这需要一些时间来收集和处理数据，请耐心等待。\\n", taskDetails));
-            AtomicReference<String> taskIdReference = new AtomicReference<>();
             DigitalTwin a2AProtocolProxy = DigitalTwinManager.getInstance().getEntity("A2AProtocolProxy");
             if (null == a2AProtocolProxy) {
                 log.error("A2AProtocolProxy智能体未初始化成功，请在管理平台重新编辑并保存一下。");
@@ -137,6 +134,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
 
             final LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo();
             executorService.execute(() -> {
+                String taskId = sendStreamingMessageRequest.getParams().message().getTaskId();
                 try {
                     ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
 
@@ -179,10 +177,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
                     }
 
                     log.info("规划出来的结果为: [{}]", JSON.toJSONString(resultList));
-
-                    String taskId = sendStreamingMessageRequest.getParams().message().getTaskId();
-                    taskIdReference.set(taskId);
-                    taskStates.put(taskId, resultList.stream()
+                    List<Map<String, Object>> subTaskStates = resultList.stream()
                             .map(subTask ->
                                     {
                                         Map<String, Object> map = new HashMap<>();
@@ -191,10 +186,13 @@ public class CollaborativePlanningAgent extends ToolAgent {
                                         return map;
                                     }
                             )
-                            .collect(Collectors.toList()));
+                            .toList();
+                    taskStates.put(taskId, subTaskStates);
+
+                    saveSubTaskStates(taskId, false);
 
                     StringBuilder stepBuilder = new StringBuilder("我将按照下列计划进行工作：\\n");
-                    resultList.forEach(resultMap -> stepBuilder.append(resultMap.get("step") + "\\n"));
+                    resultList.forEach(resultMap -> stepBuilder.append("  " + resultMap.get("step") + "\\n"));
                     stepBuilder.append("在我的工作过程中，你可以随时打断我，告诉我新的信息或者调整计划。\\n");
 
                     eventSink.tryEmitNext(stepBuilder.toString());
@@ -203,6 +201,13 @@ public class CollaborativePlanningAgent extends ToolAgent {
                     parts.add(new TextPart("完整任务：【" + taskDetails + "】"));
                     for (Map<String, Object> resultMap : resultList) {
                         String step = (String) resultMap.get("step");
+
+                        for (Map<String, Object> subTask : taskStates.get(taskId)) {
+                            if (step.equals(subTask.get("name"))) {
+                                subTask.put("taskState", TaskState.WORKING.asString());
+                            }
+                        }
+                        saveSubTaskStates(taskId, true);
 
                         parts.add(new TextPart("子任务：【" + step + "】"));
                         // 前端展示标题
@@ -249,6 +254,8 @@ public class CollaborativePlanningAgent extends ToolAgent {
                                 subTask.put("taskState", TaskState.COMPLETED.asString());
                             }
                         }
+
+                        saveSubTaskStates(taskId, true);
                     }
 
                     eventSink.tryEmitNext("协同规划智能体任务处理结束。");
@@ -259,14 +266,27 @@ public class CollaborativePlanningAgent extends ToolAgent {
                     eventSink.tryEmitComplete();
                 } finally {
                     ThreadLocalUtil.clear();
+                    taskStates.remove(taskId);
                 }
             });
-
 
             return eventSink.asFlux();
         } catch (Exception e) {
             return interruptExecutionReturn(sessionId, eventSink, e.getMessage());
         }
+    }
+
+    private void saveSubTaskStates(String taskId, boolean update) {
+        JSONObject jsonObject = new JSONObject();
+        jsonObject.put("Attr_TaskId", taskId);
+        jsonObject.put("Attr_SubTaskStates", JSON.toJSONString(taskStates.get(taskId)));
+        if (update) {
+            jsonObject.put("idKey", "Attr_TaskId");
+            jsonObject.put("idValue", taskId);
+        }
+        JSONArray jsonArray = new JSONArray();
+        jsonArray.put(jsonObject);
+        subTaskRecordAble.save(taskId, jsonArray, ThreadLocalUtil.getAbilityCode(), ThreadLocalUtil.getEntityCode());
     }
 
     private static void obtainAgentCard(String userId, String satoken, DigitalTwin a2AProtocolProxy, List<Map<String, Object>> list, Map<String, String> agentEntityCodeMap) throws Exception {
@@ -307,7 +327,6 @@ public class CollaborativePlanningAgent extends ToolAgent {
 
     private static void a2aProtocolProxyAgentExecute(KVCollection kvCollection, Object agentEntityCode, List<Part<?>> parts, DigitalTwin a2AProtocolProxy,
                                                      Sinks.Many<String> eventSink, String step) throws Exception {
-        StringBuilder subResult = new StringBuilder();
         try (DigitalEntityReserver ignore = new DigitalEntityReserver(LocalStoreInfo.builder()
                 .twinCode("A2AProtocolProxy")
                 .entityCode(agentEntityCode.toString())
@@ -336,7 +355,6 @@ public class CollaborativePlanningAgent extends ToolAgent {
                                 // 上个子智能体执行结果收集起来，作为下个子智能体的输入
                                 if (null == metadata || metadata.isEmpty() || !metadata.containsKey("isresult") || !(boolean) metadata.get("isresult")) {
                                     eventSink.tryEmitNext(s);
-                                    subResult.append(s);
                                     return;
                                 }
 
@@ -349,7 +367,6 @@ public class CollaborativePlanningAgent extends ToolAgent {
                         }
 
                         eventSink.tryEmitNext(s);
-                        subResult.append(s);
                     });
 
             subAgentFlux.blockLast();

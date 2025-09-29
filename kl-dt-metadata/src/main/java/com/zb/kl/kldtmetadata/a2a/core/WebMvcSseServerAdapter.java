@@ -1,5 +1,7 @@
 package com.zb.kl.kldtmetadata.a2a.core;
 
+import cn.hutool.core.date.DateUtil;
+import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.core.JacksonException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -186,6 +188,7 @@ public class WebMvcSseServerAdapter implements ServerAdapter {
                 return;
             }
 
+            log.info("通过A2A协议往外推送SSE事件消息[taskId={}] [dateTime={}] [message={}]", sessionId, DateUtil.now(), JSON.toJSONString(message));
             sseBuilder.id(sessionId).event(EVENT_MESSAGE).data(message);
         } catch (Exception e) {
             log.error("Failed to send message to session {}: {}", sessionId, e.getMessage());

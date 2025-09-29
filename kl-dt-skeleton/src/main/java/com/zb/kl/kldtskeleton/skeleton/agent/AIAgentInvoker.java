@@ -49,8 +49,11 @@ public class AIAgentInvoker implements AgentInvoker {
         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
 
         try {
+            String task = objectMapper.writeValueAsString(request);
+            log.info("智平台收到Agent补充参数处理请求[task={} entityCode={} userId={} satoken={}]", task, entityCode, userId, satoken);
+
             KVCollection kvCollection = new KVCollection();
-            kvCollection.put("task", new BasicString(objectMapper.writeValueAsString(request)));
+            kvCollection.put("task", new BasicString(task));
             kvCollection.put("userId", new BasicString(userId));
             kvCollection.put("sessionId", new BasicString(request.getParams().message().getContextId()));
             kvCollection.put("satoken", new BasicString(satoken));
@@ -83,8 +86,11 @@ public class AIAgentInvoker implements AgentInvoker {
         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
 
         try {
+            String task = objectMapper.writeValueAsString(request);
+            log.info("智平台收到Agent处理请求[task={} entityCode={} userId={} satoken={}]", task, entityCode, userId, satoken);
+
             KVCollection kvCollection = new KVCollection();
-            kvCollection.put("task", new BasicString(objectMapper.writeValueAsString(request)));
+            kvCollection.put("task", new BasicString(task));
             kvCollection.put("userId", new BasicString(userId));
             String contextId = request.getParams().message().getContextId();
             kvCollection.put("sessionId", new BasicString(contextId));
