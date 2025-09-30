@@ -217,18 +217,17 @@ public class TextReRank {
         for (int i = 0; i < documents.length(); i++) {
             JSONObject hit = documents.getJSONObject(i);
             JSONObject source = new JSONObject();
-//            JSONObject source = hit.getJSONObject("source");
-            source.put("index",i);
-            source.put("code",hit.getString("code"));
-            source.put("chunktext",hit.getString("chunktext"));
-            source.put("startoffset",hit.getInt("startoffset"));
-            source.put("endoffset",hit.getInt("endoffset"));
-            source.put("fulltextentitycode",hit.getString("fulltextentitycode"));
-
             float score = inference(query, source.getString("chunktext"));
-            source.put("score",score);
-//            source.put("knnDist",hit.getBigDecimal("knnDist"));
-            dataSet.addRow(source);
+            if(score>0) {
+                source.put("index", i);
+                source.put("code", hit.getString("code"));
+                source.put("chunktext", hit.getString("chunktext"));
+                source.put("startoffset", hit.getInt("startoffset"));
+                source.put("endoffset", hit.getInt("endoffset"));
+                source.put("fulltextentitycode", hit.getString("fulltextentitycode"));
+                source.put("score", score);
+                dataSet.addRow(source);
+            }
         }
         // 按分数降序排序
         JSONObject jsonObject=new JSONObject();

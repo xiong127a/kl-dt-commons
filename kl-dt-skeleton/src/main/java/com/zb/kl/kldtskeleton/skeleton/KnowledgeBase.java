@@ -628,6 +628,10 @@ public class KnowledgeBase extends OrganizationModel {
         addDataTable("PROP_KnowledgeBaseDocList", dataJson);
     }
 
+    private JSONArray getDocList() throws Exception {
+        JSONArray docList = dataQueryList(1, 10000, null, "PROP_KnowledgeBaseDocList");
+        return docList;
+    }
     //创建一个知识分块条目实体，并给属性赋值，然后发送事件
     public void saveChunkItemEntity(JSONObject chunkItemObj, String chunkItemName, String chunkItemCode, String sectionItemCode, String fullTextEntityCode, String knowledgeBaseID, String abilityCode) throws Exception {
         LocalStoreInfo newStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
@@ -651,6 +655,7 @@ public class KnowledgeBase extends OrganizationModel {
             serviceArgs.put("aspectPropValues", new BasicJSON(baseItemValues));
             serviceArgs.put("entityCode", new BasicString(chunkItemCode));
             chunkItem.executeService("setPropertyValues", serviceArgs);
+
 
             serviceArgs.clear();
             serviceArgs.put("propertyName", new BasicString("PROP_KnowledgeChunkItem"));
@@ -875,7 +880,7 @@ public class KnowledgeBase extends OrganizationModel {
             documentData.add(setColumnValue("sectionEntityCode", sectionItemCode, false));
         }
         documentData.add(setColumnValue("filepath", fileName, false));
-        if(!docRecordID.isEmpty()) {
+        if(StringUtils.isNoneBlank(docRecordID)) {
             documentData.add(setColumnValue("fileCode", docRecordID, false));
         }
 
@@ -934,31 +939,45 @@ public class KnowledgeBase extends OrganizationModel {
             @KLServiceParameter(code = "isRecursive", name = "是否递归", description = "是否递归", dataType = "BOOLEAN") Boolean isRecursive
     ) throws Exception {
         JSONObject settingInfo = getConfiguration();
-        JSONObject indexSet = settingInfo.getJSONArray("indexRule").getJSONObject(0);
+        JSONObject indexSet = settingInfo.getJSONArray("retrievalModel").getJSONObject(0);
         //String HighQualityEmbedding = indexSet.getString("embeddingModel");
-        String indexingTechnique = indexSet.getString("indexingTechnique");
-
+        String searchMethod = indexSet.getString("searchMethod");
+        int topK = indexSet.getInt("topK");
+        String rerankingModel = indexSet.getString("rerankingModel");
+        //scoreThresholdEnabled  scoreThreshold
+        Boolean scoreThresholdEnabled = indexSet.getBoolean("scoreThresholdEnabled");
+        float scoreThreshold =indexSet.getFloat("scoreThreshold");
         LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
         String abilityCode = localStoreInfo.getAbilityCode();
         long startTime = System.currentTimeMillis();
+        JSONArray docList= getDocList();
+        JSONArray resultDoclist = docList.getJSONObject(0).getJSONArray("result");
+        ArrayList<String> resDoclist = new ArrayList<>();
+        for(int k=0;k<=resultDoclist.length();k++){
+            JSONObject res = resultDoclist.getJSONObject(k);
+            if(res.has("STATUS") && res.getString("STATUS").equals("可用")){
+                resDoclist.add(res.getString("UNIQUEID"));
+            }
+        }
 //        String indexingTechnique = "high_quality";//,索引方式 (high_quality:高质量<向量>; economy:经济<关键字>)
         try (DigitalEntityReserver ignored = new DigitalEntityReserver(localStoreInfo)) {
             embeddingSearchService = SpringContextUtil.getBean(EmbeddingSearchService.class);
             Object obj = null;// embeddingSearchService.search(2,query,"vector","chunkvector");
-            ArrayList fileCodeList = new ArrayList<>();
-            if (indexingTechnique.equals("high_quality")){
-                obj = embeddingSearchService.search(2,query,"vector", VECTOR_TABLE_NAME);
+//            ArrayList fileCodeList = new ArrayList<>();
+            if (searchMethod.equals("semantic_search")){
+//                obj = embeddingSearchService.search(2,query,"vector", VECTOR_TABLE_NAME);
 
-//                Map<String, Object> filterCollection = new HashMap<>();
-//                filterCollection.put("ability_code", abilityCode);
-//                filterCollection.put("twin_code", localStoreInfo.getTwinCode());
-////                filterCollection.put("filecode",)
-//                obj = embeddingSearchService.compoundQuery(20, query, "vector", VECTOR_TABLE_NAME, filterCollection);
+                Map<String, Object> filterCollection = new HashMap<>();
+                filterCollection.put("ability_code", abilityCode);
+                filterCollection.put("twin_code", localStoreInfo.getTwinCode());
+                filterCollection.put("filecode",resDoclist);
+                obj = embeddingSearchService.compoundQuery(10000, query, "vector", VECTOR_TABLE_NAME, filterCollection);
 
-            }else{
-                obj = embeddingSearchService.fullSearch(100,query,"chunktext",VECTOR_TABLE_NAME, fileCodeList);
+            } else if (searchMethod.equals("full_text_search")) {
+                obj = embeddingSearchService.fullSearch(10000,query,"chunktext",VECTOR_TABLE_NAME, resDoclist);
+            }else if(searchMethod.equals("hybrid_search")){
+
             }
-
             int j = 0;
             JSONObject object = new JSONObject( obj);
             if(object.has("hits")){
@@ -1023,8 +1042,7 @@ public class KnowledgeBase extends OrganizationModel {
                     }
                 }
 //                embeddingSearchService.getReranker(query, dataSets);
-                DataSet rankResult= reRankerModel(query,"bge-reranker-base",result_hits.length(),result_hits);
-                System.out.println("aaa");
+                DataSet rankResult= reRankerModel(query,rerankingModel,topK,result_hits);
                 return rankResult;
             }
 
