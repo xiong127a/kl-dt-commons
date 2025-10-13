@@ -106,7 +106,9 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
     protected final Map<String, String> sessionThreadMap = new ConcurrentHashMap<>();
     // 线程id -> 任务取消状态
     protected final Map<String, Boolean> threadCancelMap = new ConcurrentHashMap<>();
-    protected final ExecutorService executorService = Executors.newFixedThreadPool(10);
+    protected final ExecutorService executorService = new ThreadPoolExecutor(10, 20,
+            5L, TimeUnit.MINUTES, new LinkedBlockingQueue<>(), new ThreadPoolExecutor.DiscardPolicy());
+
     // 会话
     private static final LLMChatMapper llmChatMapper = SpringContextUtil.getBean(LLMChatMapper.class);
     // openTSDB
@@ -749,7 +751,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
      * 初始化敏感词
      * @param sensitiveWords 敏感词
      */
-    public static SensitiveWordBs initSensitive(List<String> sensitiveWords){
+    public static SensitiveWordBs initSensitive(List<String> sensitiveWords) {
         return SensitiveWordBs.newInstance()
                 .wordDeny(() -> sensitiveWords) // 使用 Lambda 表达式提供敏感词列表
                 .ignoreCase(true)    // 忽略大小写

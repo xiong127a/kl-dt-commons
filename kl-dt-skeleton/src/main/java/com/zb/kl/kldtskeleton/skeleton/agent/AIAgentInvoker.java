@@ -110,7 +110,7 @@ public class AIAgentInvoker implements AgentInvoker {
                             return objectMapper.<SendStreamingMessageResponse>readValue(text, new TypeReference<>() {
                             });
                         } catch (Exception e) {
-                            log.info("非子智能体数据，处理成A2A协议格式返回");
+                            log.info("非子智能体数据[{}]，处理成A2A协议格式返回",text);
                         }
 
                         Artifact artifact;
