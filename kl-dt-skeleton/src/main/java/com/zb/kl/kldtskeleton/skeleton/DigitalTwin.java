@@ -6,7 +6,6 @@ import cn.hutool.core.convert.Convert;
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.text.CharSequenceUtil;
-import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSON;
@@ -3137,6 +3136,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             if (StrUtil.isNotEmpty(userName)) {
                 digitalTwinEntity.setUserName(userName);
             }
+            beforeCreateEntity(digitalTwinEntity);
             digitalTwinEntityMapper.save(digitalTwinEntity);
 
             // 融合实体入库
@@ -3172,6 +3172,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
             // 实体创建事件
             twinEntityLifeCycleEvent(getCode(), entityCode, "CREATE");
+            afterCreateEntity(digitalTwinEntity);
             //入图数据库
             if (ymlPropConfig.getNebulaEnabled()) {
                 List<TwinEntityPropertyDto> propertyList = Lists.newArrayList();
@@ -3200,7 +3201,15 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             log.info("Add twin entity completed [DigitalTwinEntity = {}].", objectMapper.writeValueAsString(digitalTwinEntity));
         }
 
+
+
         return Boolean.TRUE;
+    }
+
+    public void afterCreateEntity(DigitalTwinEntity entity) {
+    }
+
+    public void beforeCreateEntity(DigitalTwinEntity entity) {
     }
 
     /**
