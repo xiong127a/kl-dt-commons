@@ -71,7 +71,6 @@ import java.util.stream.Collectors;
 public class KnowledgeGraph extends OrganizationModel {
 
     private static final String vectorTableName = "digital_twin_entity";
-    private static final DigitalTwinEntityMapper entityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
     private static final EmbeddingSearchService searchService = SpringContextUtil.getBean(EmbeddingSearchService.class);
     private static final DigitalTwinEntityAlignmentMapper alignmentMapper = SpringContextUtil.getBean(DigitalTwinEntityAlignmentMapper.class);
 
@@ -218,6 +217,23 @@ public class KnowledgeGraph extends OrganizationModel {
         return APIResponse.success();
     }
 
+    /**
+     * 实体创建后的动作
+     * @param entity
+     */
+    public void afterCreateEntity(DigitalTwinEntity entity) {
+        log.info("=================进入KnowledgeGraph afterCreateEntity");
+    }
+
+    /**
+     * 实体创建前的动作
+     * @param entity
+     */
+    public void beforeCreateEntity(DigitalTwinEntity entity) {
+        log.info("=================进入KnowledgeGraph beforeCreateEntity");
+    }
+
+
     @KLServiceDefinition(code = "executeNgql", name = "在Nebula图数据库中执行ngql", description = "在Nebula图数据库中执行ngql", category = CategoryType.KNOWLEDGEGRAPH)
     @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
     public APIResponse<Object> executeNgql(
@@ -229,7 +245,11 @@ public class KnowledgeGraph extends OrganizationModel {
                 .nGQL(ngql)
                 .build();
         Response response = graphDBOperations.executeNGQL(request);
-        return APIResponse.success(response.getData());
+        if (response.getCode() != response.COMMON_SUCCESS){
+            return APIResponse.failure(-1, response.getMessage());
+        }else{
+            return APIResponse.success(response.getData());
+        }
     }
 
     @KLServiceDefinition(code = "queryKnowledgeGraph", name = "查询全量知识图谱", description = "查询全量知识图谱", category = CategoryType.KNOWLEDGEGRAPH)
@@ -239,15 +259,19 @@ public class KnowledgeGraph extends OrganizationModel {
             @KLServiceParameter(code = "endTime", name = "结束时间", description = "结束时间,格式:2025-09-03 12:00:00", dataType = "STRING", extraInfos = {"isRequired: false"}) String endTime,
             @KLServiceParameter(code = "queryType", name = "查询方式", description = "查询方式:1-精确查询;2-模糊查询", dataType = "STRING", extraInfos = {"isRequired: false"}) String queryType,
             @KLServiceParameter(code = "queryContent", name = "查询内容,实体名或关系名", description = "查询内容,实体名或关系名", dataType = "STRING", extraInfos = {"isRequired: false"}) String queryContent,
+            //@KLServiceParameter(code = "degreeControl", name = "度数查询控制", description = "度数查询控制", dataType = "JSON_ARRAY", extraInfos = {"isRequired: false"}) List<JSONObject> degreeControl,
             @KLServiceParameter(code = "twinCodeAndProperties", name = "本体属性过滤条件", description = "本体属性过滤条件", dataType = "JSON_ARRAY", extraInfos = {"isRequired:false"}) List<JSONObject> twinCodeAndProperties
     ) throws Exception {
-        return knowledgeGraphService.queryKnowledgeGraph(startTime, endTime, queryType, queryContent, twinCodeAndProperties);
+        //return knowledgeGraphService.queryKnowledgeGraph(startTime, endTime, queryType, queryContent, degreeControl, twinCodeAndProperties);
+        return knowledgeGraphService.queryKnowledgeGraph(startTime, endTime, queryType, queryContent,null, twinCodeAndProperties);
     }
 
-    @KLServiceDefinition(code = "createSubKnowledgeGraph", name = "创建知识图谱子图", description = "创建知识图谱子图", category = CategoryType.KNOWLEDGEGRAPH)
+    @KLServiceDefinition(code = "createSubKnowledgeGraph", name = "创建知识图谱子图-引用实体", description = "创建知识图谱子图-引用实体", category = CategoryType.KNOWLEDGEGRAPH)
     @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
     public APIResponse<Object> createSubKnowledgeGraph(
+            //todo 去掉
             @KLServiceParameter(code = "abilityCode", name = "能力中心code", description = "能力中心code", dataType = "STRING", extraInfos = {"isRequired:true"}) String abilityCode,
+            //TODO 通过实体code查一下organizationId
             @KLServiceParameter(code = "organizationId", name = "全量图谱id", description = "全量图谱id", dataType = "STRING", extraInfos = {"isRequired:true"}) String organizationId,
             @KLServiceParameter(code = "subGraphCode", name = "子图编码", description = "子图编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String subGraphCode,
             @KLServiceParameter(code = "subGraphName", name = "子图名称", description = "子图名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String subGraphName,
@@ -257,6 +281,19 @@ public class KnowledgeGraph extends OrganizationModel {
     ) throws Exception {
         log.info("createSubKnowledgeGraph 入参abilityCode={},organizationId={}, subGraphCode={}, subGraphName={}, subGraphDesc={}, notifyURL={} queryParams={}", abilityCode, organizationId, subGraphCode, subGraphName, subGraphDesc, notifyURL, queryParams);
         return knowledgeGraphService.createSubKnowledgeGraph(abilityCode, organizationId, subGraphCode, subGraphName, subGraphDesc, notifyURL, queryParams);
+    }
+
+    @KLServiceDefinition(code = "createSubKnowledgeGraphByCopyEntities", name = "创建知识图谱子图-复制实体(物化子图)", description = "创建知识图谱子图-复制实体", category = CategoryType.KNOWLEDGEGRAPH)
+    @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
+    public APIResponse<Object> createSubKnowledgeGraphByCopyEntities(
+            @KLServiceParameter(code = "subGraphCode", name = "子图编码", description = "子图编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String subGraphCode,
+            @KLServiceParameter(code = "subGraphName", name = "子图名称", description = "子图名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String subGraphName,
+            @KLServiceParameter(code = "subGraphDesc", name = "子图描述", description = "子图描述", dataType = "STRING", extraInfos = {"isRequired:false"}) String subGraphDesc,
+            @KLServiceParameter(code = "notifyURL", name = "抽取结果回调通知接口地址", description = "抽取结果是异步的,抽取完后通知到这个接口", dataType = "STRING", extraInfos = {"isRequired:false"}) String notifyURL,
+            @KLServiceParameter(code = "queryParams", name = "查询条件", description = "查询条件,必填", dataType = "JSON", extraInfos = {"isRequired:true"}) JSONObject queryParams
+    ) throws Exception {
+        log.info("createSubKnowledgeGraph 入参 subGraphCode={}, subGraphName={}, subGraphDesc={}, notifyURL={} queryParams={}", subGraphCode, subGraphName, subGraphDesc, notifyURL, queryParams);
+        return knowledgeGraphService.createSubKnowledgeGraphByCopyEntities(subGraphCode, subGraphName, subGraphDesc, notifyURL, queryParams);
     }
 
     @KLServiceDefinition(code = "querySubKnowledgeGraph", name = "查询子图数据", description = "查询子图数据", category = CategoryType.KNOWLEDGEGRAPH)
@@ -409,7 +446,7 @@ public class KnowledgeGraph extends OrganizationModel {
     public void similarityDetection(){
         LambdaQueryWrapper<DigitalTwinEntity> qw = new LambdaQueryWrapper<>();
         qw.eq(DigitalTwinEntity::getAudit, 1);
-        List<DigitalTwinEntity> entitieList = entityMapper.selectList(qw);
+        List<DigitalTwinEntity> entitieList = digitalTwinEntityMapper.selectList(qw);
         if(entitieList == null || entitieList.isEmpty()){
             return;
         }

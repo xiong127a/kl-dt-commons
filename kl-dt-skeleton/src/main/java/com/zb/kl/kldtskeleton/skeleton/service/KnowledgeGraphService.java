@@ -13,7 +13,7 @@ import java.util.List;
  */
 public interface KnowledgeGraphService{
 
-    APIResponse<Object> queryKnowledgeGraph(String startTime, String endTime, String queryType, String queryContent, List<JSONObject> twinCodeAndProperties);
+    APIResponse<Object> queryKnowledgeGraph(String startTime, String endTime, String queryType, String queryContent, List<JSONObject> degreeControl, List<JSONObject> twinCodeAndProperties);
 
     /**
      * 创建子图
@@ -29,6 +29,18 @@ public interface KnowledgeGraphService{
     public APIResponse<Object> createSubKnowledgeGraph(String abilityCode, String organizationId, String subGraphCode,
                                                        String subGraphName, String subGraphDesc, String notifyURL, JSONObject queryParams
     );
+
+    /**
+     * 创建知识图谱子图-复制实体
+     * @param subGraphCode
+     * @param subGraphName
+     * @param subGraphDesc
+     * @param notifyURL
+     * @param queryParams
+     * @return
+     */
+    APIResponse<Object> createSubKnowledgeGraphByCopyEntities(String subGraphCode, String subGraphName, String subGraphDesc,
+                                                              String notifyURL, JSONObject queryParams);
 
     /**
      * 查询子图

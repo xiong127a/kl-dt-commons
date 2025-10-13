@@ -101,6 +101,13 @@ public abstract class GraphDBOperations {
     public abstract Response createKnowledgeGraphEdge(KnowledgeGraphEdgeCreateDto request);
 
     /**
+     * 查询EDGE数据量
+     * @param request
+     * @return
+     */
+    public abstract int getEdgeCount(String graphCode);
+
+    /**
      * 【知识图谱】-查询EDGE表的字段,包含定义
      * @param request
      * @return
@@ -113,6 +120,13 @@ public abstract class GraphDBOperations {
      * @return
      */
     public abstract List<String> getKnowledgeGraphEdgeColumnCodes(KnowledgeGraphEdgeCreateDto request);
+
+    /**
+     * 【知识图谱】-查询TAG表字段
+     * @param request
+     * @return
+     */
+    public abstract List<String> getTagColumns(String spaceName, String tagName);
 
     /**
      * 给【知识图谱】的EDGE TYPE添加字段
@@ -169,5 +183,8 @@ public abstract class GraphDBOperations {
 
     public abstract Response getEntityDataByTwinCode(String twinCode, String sortBy, String sortOrder, int pageNum, int pageSize);
 
+    public abstract void copyTagDefinition(String nebulaAbilityCenterCode, String sourceTagName, String targetTagName);
+
+    public abstract void copyTagDataByVid(String spaceName, String sourceTagName, String targetTagName, String vid);
 }
 
