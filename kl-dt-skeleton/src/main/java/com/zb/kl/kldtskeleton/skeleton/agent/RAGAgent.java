@@ -125,8 +125,13 @@ public class RAGAgent extends AIAgent{
         if(recallResult != null && recallResult.flux != null){
             return recallResult.flux;
         }
-        // 智能体执行
-        processRAGRequest(eventSink, userId, sessionId, task, settingInfo, historicalQuantity, llmCode, localStoreInfo, recallResult);
+
+        Integer finalHistoricalQuantity = historicalQuantity;
+        executorService.execute(() -> {
+            // 智能体执行
+            processRAGRequest(eventSink, userId, sessionId, task, settingInfo, finalHistoricalQuantity, llmCode, localStoreInfo, recallResult);
+        });
+
 
         return eventSink.asFlux();
 
