@@ -47,6 +47,7 @@ import reactor.core.publisher.Sinks;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * @Author: wyt
@@ -92,25 +93,6 @@ public class RAGAgent extends AIAgent{
             return interruptExecutionReturn(sessionId, eventSink, "当前智能体的配置为空，请编辑保存该智能体的配置信息。\\n");
         }
         JSONObject settingInfo = new JSONObject(configuration.getConfigInfo());
-
-        // 内容审核 敏感词处理
-        SensitiveWordBs wordBs = null;
-        if(settingInfo.has("contentReview") && !settingInfo.getJSONArray("contentReview").isEmpty()){
-            JSONObject contentReview = settingInfo.getJSONArray("contentReview").getJSONObject(0);
-            if(contentReview.has("contentReviewArray")){
-                String contentReviewArray = contentReview.getString("contentReviewArray");
-                List<String> sensitiveWords = StrUtil.split(contentReviewArray, ",");
-                if(!sensitiveWords.isEmpty()){
-                    wordBs = initSensitive(sensitiveWords);
-                    // 敏感词处理
-                    if(wordBs.contains( task)){
-                        // 过滤出问题中的敏感词
-                        List<String> sensitives = wordBs.findAll(task);
-                        return interruptExecutionReturn(sessionId, eventSink, "用户问题中包含敏感词 "+sensitives+" \\n");
-                    }
-                }
-            }
-        }
 
         JSONArray datasource;
         // VLLM数据源
@@ -285,6 +267,19 @@ public class RAGAgent extends AIAgent{
                 sb.append("\n请基于以上知识库内容回答用户问题。\n");
                 systemPrompt = sb.toString();
             }
+
+            // 系统提示词上加上 禁止输出内容中出现敏感词
+            if(settingInfo.has("contentReview") && !settingInfo.getJSONArray("contentReview").isEmpty()){
+                JSONObject contentReview = settingInfo.getJSONArray("contentReview").getJSONObject(0);
+                if(contentReview.has("contentReviewArray")){
+                    String contentReviewArray = contentReview.getString("contentReviewArray");
+                    List<String> sensitiveWords = StrUtil.split(contentReviewArray, ",");
+                    if(!sensitiveWords.isEmpty()){
+                        systemPrompt = systemPrompt + "\n\n" + "请勿输出内容中出现以下敏感词：" + sensitiveWords.stream().map(s -> "\"" + s + "\"").collect(Collectors.joining(","));
+                    }
+                }
+            }
+
             Message sysMessage = new Message().setRole("system").setContent(systemPrompt);
             requestLlmMessages.add(BeanUtil.copyProperties(sysMessage, Message.class));
         }
@@ -298,60 +293,31 @@ public class RAGAgent extends AIAgent{
         // 添加当前用户问题
         requestLlmMessages.addAll(qaSingle.getMessages());
 
+        // 使用 doOnNext 处理每个元素
+        StringBuilder sb = new StringBuilder();
         try {
             ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
             // rag任务 大模型异步执行
             KVCollection params = new KVCollection();
             params.setStringValue("content", JSON.toJSONString(requestLlmMessages));
 
-            DataSet dataSet = (DataSet) DigitalSystemManager.getInstance().getEntity(llmCode).executeService("chatNoStreamOrigin", params);
-            if (dataSet == null) {
-                throw new IllegalStateException("大模型返回数据集为空");
-            }
+            Flux<String> fluxResult = (Flux<String>) DigitalSystemManager.getInstance().getEntity(llmCode).executeService("chatStream", params);
 
-            if (null == dataSet.getFirstRow() || dataSet.getFirstRow().isEmpty()) {
-                log.error("AIAgent思考出错，大模型返回数据为空\\n");
-                throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "AIAgent思考出错，大模型返回数据为空");
+            // 桥接：将 fluxResult 输出转发到 eventSink
+            fluxResult
+                    .doOnNext(data -> {
+                        // 每当 fluxResult 发出一个数据，就通过 eventSink 发出
+                        sb.append( data);
+                        Sinks.EmitResult result = eventSink.tryEmitNext(data);
+                        log.info("eventSink emit: {}, data: {}", result, data);
+                    })
+                    .doOnError(eventSink::tryEmitError)
+                    .doOnComplete(eventSink::tryEmitComplete)
+                    .subscribe();
+            if (!sb.isEmpty()) {
+                String qaContent = sb.toString();
+                qaSingle.addMessage(new Message().setRole("assistant").setContent(qaContent));
             }
-            Object value = dataSet.getFirstRow().getValue("result");
-            if (value == null) {
-                throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "大模型返回结果字段为空");
-            }
-            JSONObject llmResponseJSON = JSONUtilities.readJSON(value.toString());
-            log.info("大模型返回数据{}", llmResponseJSON.toString());
-
-            JSONObject choice = llmResponseJSON.optJSONArray("choices")
-                    .optJSONObject(0);
-            if (choice == null) { // 新增choice校验
-                throw StatusCodeException.error(StatusCode.E_INTERNAL_ERROR, "大模型返回choice格式异常");
-            }
-
-            JSONObject messageJSONObject = choice.optJSONObject("message");
-            ThreadLocalUtil.setExtraInfo("finish_reason", choice.optString("finish_reason"));
-            String content = messageJSONObject.optString("content");
-
-            if (content == null || content.isEmpty()) {
-                log.warn("大模型返回内容为空");
-                return;
-            }
-            // think下去掉一个换行符
-            String aiThink = content.substring(0, content.indexOf(THINK_END) + THINK_END.length())
-                    // 返回前端数据换行符转译
-                    .replace("\n", "\\n");
-            // 去掉```xml及其以后得内容
-            if (aiThink.contains("```xml")) {
-                aiThink = aiThink.substring(0, aiThink.indexOf("```xml"));
-            }
-            eventSink.tryEmitNext("AIAgent 的思考:" + aiThink);
-
-            // 去掉```xml及其以后得内容
-            String qaContent;
-            if (!content.contains("```xml")) {
-                qaContent = content;
-            } else {
-                qaContent = content.substring(0, content.indexOf("```xml"));
-            }
-            qaSingle.addMessage(new Message().setRole("assistant").setContent(qaContent));
             this.setSessionState(sessionId, AgentState.FINISHED);
         } catch (Exception e) {
             throw new RuntimeException(e);
