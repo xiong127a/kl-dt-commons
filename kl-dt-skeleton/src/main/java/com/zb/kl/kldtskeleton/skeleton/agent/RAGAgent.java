@@ -181,13 +181,14 @@ public class RAGAgent extends AIAgent{
                         try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
                             // 根据用户问题 知识召回
                             DataSet dataSet = knowledgeBaseTwin.retrieve(task, false);
+                            System.out.println("知识召回结果："+ dataSet);
                             if (null == dataSet.getFirstRow() || dataSet.getFirstRow().isEmpty()) {
                                 log.error("{} 知识召回 结果为null ", entity.getEntityCode());
                                 continue;
                             }
                             dataSet.getData().forEach(row -> {
                                 JSONObject rowJSON = new JSONObject();
-                                rowJSON.put("chunktext", row.getValue("chunktext"));
+                                rowJSON.put("chunk_text", row.getValue("chunk_text"));
                                 dataSets.add(rowJSON.toString());
                             });
                         }catch (Exception e){
