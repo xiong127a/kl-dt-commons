@@ -33,6 +33,7 @@ public class ReActEntity {
     private Boolean withPlan;
     private String sessionId;
     private Integer historicalQuantity;
+    private String agentEntityCode;
 
     QASingle qaSingle;
     List<QASingle> historyMemory;

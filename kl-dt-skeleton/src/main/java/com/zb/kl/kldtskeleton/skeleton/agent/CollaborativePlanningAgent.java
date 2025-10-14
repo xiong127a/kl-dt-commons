@@ -89,7 +89,8 @@ public class CollaborativePlanningAgent extends ToolAgent {
             @KLServiceParameter(code = "satoken", name = "satoken", description = "satoken", dataType = "STRING", extraInfos = {"isRequired:false"}) String satoken,
             @KLServiceParameter(code = "withPlan", name = "是否使用规划功能", description = "是否使用规划功能：是-true，否-false", dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) Boolean withPlan,
             @KLServiceParameter(code = "historicalQuantity", name = "请求大模型时，携带的会话历史记录数量", description = "请求大模型时，携带的会话历史记录数量（每次prompt提问属于一次历史记录）",
-                    dataType = "INT", extraInfos = {"isRequired:false"}) Integer historicalQuantity) {
+                    dataType = "INT", extraInfos = {"isRequired:false"}) Integer historicalQuantity,
+            @KLServiceParameter(code = "agentEntityCode", name = "agentEntityCode", description = "智能体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String agentEntityCode) {
         log.info("执行任务:task={} userId={} sessionId={} withPlan={} satoken={}", task, userId, sessionId, withPlan, satoken);
 
         // 创建一个 Sink，用于发布实时数据流
@@ -193,11 +194,11 @@ public class CollaborativePlanningAgent extends ToolAgent {
                         // 前端展示标题
                         eventSink.tryEmitNext("#PARAGRAPH#" + step + "\\n");
 
-                        Object agentEntityCode = resultMap.get("agentEntityCode");
+                        Object subAgentEntityCode = resultMap.get("agentEntityCode");
 
                         String contextId = sendStreamingMessageRequest.getParams().message().getContextId();
                         // 内部智能体执行逻辑
-                        List<String> lineage = igniteCacheAble.getHashValue(Constant.ENTITY_BASE_INFO_PRE + agentEntityCode, "lineage");
+                        List<String> lineage = igniteCacheAble.getHashValue(Constant.ENTITY_BASE_INFO_PRE + subAgentEntityCode, "lineage");
                         if (!lineage.contains("A2AProtocolProxy")) {
                             SendStreamingMessageRequest request = new SendStreamingMessageRequest.Builder()
                                     .params(new MessageSendParams.Builder()
@@ -208,7 +209,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
                                                     .contextId(contextId)
                                                     .build()).build()).build();
 
-                            internalAgentExecute(request, userId, satoken, agentEntityCode, internalAgentMap, localStoreInfo, eventSink);
+                            internalAgentExecute(request, userId, satoken, subAgentEntityCode, internalAgentMap, localStoreInfo, eventSink);
                         } else {
                             KVCollection kvCollection = new KVCollection();
 
@@ -225,6 +226,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
                             kvCollection.put("userId", new BasicString(userId));
                             kvCollection.put("sessionId", new BasicString(sessionId));
                             kvCollection.put("satoken", new BasicString(satoken));
+                            kvCollection.put("agentEntityCode", new BasicString(agentEntityCode));
 
                             a2aProtocolProxyAgentExecute(kvCollection, agentEntityCode, parts, a2AProtocolProxy, eventSink, step);
                         }

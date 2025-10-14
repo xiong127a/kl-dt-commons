@@ -1,6 +1,5 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
-import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
@@ -66,6 +65,7 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
     protected final Map<String, Boolean> threadCancelMap = new ConcurrentHashMap<>();
     protected final ThreadPoolExecutor executorService = ThreadPoolUtil.createThreadPool("agentExecutePoll");
 
+    // [taskId,sink]
     private final Map<String, Sinks.Many<String>> sinkMap = new ConcurrentHashMap<>();
 
     @Override
@@ -147,7 +147,8 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
             @KLServiceParameter(code = "satoken", name = "satoken", description = "satoken", dataType = "STRING", extraInfos = {"isRequired:false"}) String satoken,
             @KLServiceParameter(code = "withPlan", name = "是否使用规划功能", description = "是否使用规划功能：是-true，否-false", dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) Boolean withPlan,
             @KLServiceParameter(code = "historicalQuantity", name = "请求大模型时，携带的会话历史记录数量", description = "请求大模型时，携带的会话历史记录数量（每次prompt提问属于一次历史记录）",
-                    dataType = "INT", extraInfos = {"isRequired:false"}) Integer historicalQuantity) {
+                    dataType = "INT", extraInfos = {"isRequired:false"}) Integer historicalQuantity,
+            @KLServiceParameter(code = "agentEntityCode", name = "agentEntityCode", description = "智能体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String agentEntityCode) {
         try {
             log.info("执行任务:{}", task);
 
@@ -174,7 +175,8 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                                     .parts(message.getParts())
                                     .contextId("SUPPLEMENT_" + message.getContextId()).build()).build()).build();
 
-            String documentEntityCode = "ENTITY_document_" + ThreadLocalUtil.getEntityCode().replace("ENTITY_agent_", "");
+            String documentEntityCode = "ENTITY_document_" + agentEntityCode.replace("ENTITY_agent_", "");
+
             Map<String, String> extension = Map.of("entityCode", documentEntityCode,
                     "userId", userId,
                     "satoken", satoken);
@@ -182,7 +184,7 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
             String requestBodyStr = objectMapper.writeValueAsString(changedMessageRequest);
             Request request = new Request.Builder()
                     .url(objectMapper.readValue(agentCardStr, AgentCard.class).url())
-                    .header("ExtraInfo", JSON.toJSONString(extension))
+                    .header("ExtraInfo", objectMapper.writeValueAsString(extension))
                     .header("Content-Type", "application/json")
                     .post(RequestBody.create(requestBodyStr, MediaType.parse("application/json")))
                     .build();
@@ -197,12 +199,7 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                     .metadata(Map.of("isSupplement", true))
                     .contextId(message.getContextId()).build();
             SendStreamingMessageResponse sendStreamingMessageResponse = new SendStreamingMessageResponse(sendMessageRequest.getId(), updateEvent);
-            Sinks.Many<String> sinksMany = sinkMap.get(message.getTaskId());
-            if (null != sinksMany) {
-                sinksMany.tryEmitNext(objectMapper.writeValueAsString(sendStreamingMessageResponse));
-            } else {
-                log.warn("任务[{}]对应的sinksMany对象不存在", message.getTaskId());
-            }
+            sinkMap.get(message.getTaskId()).tryEmitNext(objectMapper.writeValueAsString(sendStreamingMessageResponse));
 
             Object error = "";
             try (Response response = okHttpClient.newCall(request).execute()) {
@@ -255,16 +252,13 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
             @KLServiceParameter(code = "satoken", name = "satoken", description = "satoken", dataType = "STRING", extraInfos = {"isRequired:false"}) String satoken,
             @KLServiceParameter(code = "withPlan", name = "是否使用规划功能", description = "是否使用规划功能：是-true，否-false", dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) Boolean withPlan,
             @KLServiceParameter(code = "historicalQuantity", name = "请求大模型时，携带的会话历史记录数量", description = "请求大模型时，携带的会话历史记录数量（每次prompt提问属于一次历史记录）",
-                    dataType = "INT", extraInfos = {"isRequired:false"}) Integer historicalQuantity) {
+                    dataType = "INT", extraInfos = {"isRequired:false"}) Integer historicalQuantity,
+            @KLServiceParameter(code = "agentEntityCode", name = "agentEntityCode", description = "智能体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String agentEntityCode) {
         log.info("执行任务:task={} userId={} sessionId={} withPlan={}", task, userId, sessionId, withPlan);
 
         // 创建一个 Sink，用于发布实时数据流
         Sinks.Many<String> eventSink = Sinks.many().multicast().onBackpressureBuffer();
         try {
-            SendStreamingMessageRequest sendStreamingMessageRequest = DigitalTwin.objectMapper.readValue(task, SendStreamingMessageRequest.class);
-            final String taskId = sendStreamingMessageRequest.getParams().message().getTaskId();
-            sinkMap.put(taskId, eventSink);
-
             String agentCardStr = agentCard();
             if (null == agentCardStr) {
                 log.error("获取A2A实例信息AgentCard出错");
@@ -281,7 +275,12 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
 
                     log.info("发起外部A2A请求：[url={} requestBody={}]", a2aUrl, task);
 
-                    String documentEntityCode = "ENTITY_document_" + localStoreInfo.getEntityCode().replace("ENTITY_agent_", "");
+                    String documentEntityCode = "ENTITY_document_" + agentEntityCode.replace("ENTITY_agent_", "");
+
+                    SendStreamingMessageRequest sendStreamingMessageRequest = DigitalTwin.objectMapper.readValue(task, SendStreamingMessageRequest.class);
+                    final String taskId = sendStreamingMessageRequest.getParams().message().getTaskId();
+                    sinkMap.put(taskId, eventSink);
+
                     WebClient.create()
                             .post()
                             .uri(a2aUrl)

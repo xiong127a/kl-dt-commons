@@ -1,10 +1,10 @@
 package com.zb.kl.kldtmetadata.a2a.core;
 
 import cn.hutool.core.date.DateUtil;
-import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.core.JacksonException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.zb.kl.kldtmetadata.a2a.domain.Method;
 import com.zb.kl.kldtmetadata.a2a.server.A2AServer;
 import com.zb.kl.kldtmetadata.a2a.util.Util;
@@ -50,6 +50,7 @@ public class WebMvcSseServerAdapter implements ServerAdapter {
                                   String agentCardEndpoint, TaskManager taskManager,
                                   Validator validator, String jwksEndpoint) {
         om = objectMapper;
+        om.registerModule(new JavaTimeModule());
         if (messageEndpoint != null) {
             this.messageEndpoint = messageEndpoint;
         }
@@ -186,7 +187,7 @@ public class WebMvcSseServerAdapter implements ServerAdapter {
 
                     SendStreamingMessageResponse messageResponse = new SendStreamingMessageResponse(streamingMessageResponse.getId(), streamingEventKind);
                     // 内部子智能体返回数据到SSE通道中
-                    log.info("通过A2A协议往外推送SSE事件消息[taskId={}] [dateTime={}] [message={}]", sessionId, DateUtil.now(), JSON.toJSONString(message));
+                    log.info("通过A2A协议往外推送SSE事件消息[taskId={}] [dateTime={}] [message={}]", sessionId, DateUtil.now(), om.writeValueAsString(message));
                     sseBuilder.id(newSessionId).event(EVENT_MESSAGE).data(messageResponse);
                     return;
                 } else if (result instanceof TaskArtifactUpdateEvent taskArtifactUpdateEvent
@@ -197,7 +198,7 @@ public class WebMvcSseServerAdapter implements ServerAdapter {
                 }
             }
 
-            log.info("通过A2A协议往外推送SSE事件消息[taskId={}] [dateTime={}] [message={}]", sessionId, DateUtil.now(), JSON.toJSONString(message));
+            log.info("通过A2A协议往外推送SSE事件消息[taskId={}] [dateTime={}] [message={}]", sessionId, DateUtil.now(), om.writeValueAsString(message));
             sseBuilder.id(sessionId).event(EVENT_MESSAGE).data(message);
         } catch (Exception e) {
             log.error("Failed to send message to session {}: {}", sessionId, e.getMessage());
