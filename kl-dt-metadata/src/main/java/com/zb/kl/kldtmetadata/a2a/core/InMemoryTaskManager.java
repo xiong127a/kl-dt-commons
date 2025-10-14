@@ -1,6 +1,8 @@
 package com.zb.kl.kldtmetadata.a2a.core;
 
 import com.alibaba.fastjson.JSON;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.a2a.server.tasks.TaskStore;
 import io.a2a.spec.*;
 import lombok.extern.slf4j.Slf4j;
@@ -19,8 +21,8 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 public class InMemoryTaskManager extends AbstractTaskManager {
-    public InMemoryTaskManager(TaskStore taskStore, AgentInvoker agentInvoker, A2AChatRecordAble a2AChatRecordAble) {
-        super(taskStore, agentInvoker, a2AChatRecordAble);
+    public InMemoryTaskManager(TaskStore taskStore, AgentInvoker agentInvoker, A2AChatRecordAble a2AChatRecordAble, ObjectMapper objectMapper) {
+        super(taskStore, agentInvoker, a2AChatRecordAble, objectMapper);
     }
 
     @Override
@@ -39,7 +41,11 @@ public class InMemoryTaskManager extends AbstractTaskManager {
         this.updateStore(taskId, new TaskStatus(TaskState.WORKING), null);
 
         // 保存历史会话（A2A格式补充参数）
-        saveHistorySession(JSON.toJSONString(params), params.message().getContextId(), abilityCode, entityCode, userId, "", 1);
+        try {
+            saveHistorySession(objectMapper.writeValueAsString(params), params.message().getContextId(), abilityCode, entityCode, userId, "", 1);
+        } catch (JsonProcessingException e) {
+            log.error("保存历史记录时，序列化失败", e);
+        }
 
         // 4. agent invoke
         return agentInvoker.invoke(request, abilityCode, entityCode, userId, satoken)
@@ -98,70 +104,74 @@ public class InMemoryTaskManager extends AbstractTaskManager {
                         .filter(Objects::nonNull)
                         .subscribeOn(Schedulers.boundedElastic())
                         .subscribe(data -> {
-                            // 子智能体状态及产物更新事件
-                            if (data instanceof SendStreamingMessageResponse streamingMessageResponse) {
-                                StreamingEventKind streamingEventKind = streamingMessageResponse.getResult();
-                                if (null == streamingEventKind) {
-                                    log.error("返回值报错", streamingMessageResponse.getError());
-                                    return;
-                                }
+                            try {
+                                // 子智能体状态及产物更新事件
+                                if (data instanceof SendStreamingMessageResponse streamingMessageResponse) {
+                                    StreamingEventKind streamingEventKind = streamingMessageResponse.getResult();
+                                    if (null == streamingEventKind) {
+                                        log.error("返回值报错", streamingMessageResponse.getError());
+                                        return;
+                                    }
 
-                                // 改变子智能体 状态更新的final状态
-                                if (streamingEventKind instanceof TaskStatusUpdateEvent taskStatusUpdateEvent && taskStatusUpdateEvent.isFinal()) {
-                                    TaskStatusUpdateEvent newTaskStatusUpdateEvent = new TaskStatusUpdateEvent.Builder()
-                                            .taskId(taskStatusUpdateEvent.getTaskId())
-                                            .contextId(taskStatusUpdateEvent.getContextId())
-                                            .metadata(taskStatusUpdateEvent.getMetadata())
-                                            .status(new TaskStatus(TaskState.WORKING, taskStatusUpdateEvent.getStatus().message(), taskStatusUpdateEvent.getStatus().timestamp()))
-                                            .isFinal(false)
-                                            .build();
+                                    // 改变子智能体 状态更新的final状态
+                                    if (streamingEventKind instanceof TaskStatusUpdateEvent taskStatusUpdateEvent && taskStatusUpdateEvent.isFinal()) {
+                                        TaskStatusUpdateEvent newTaskStatusUpdateEvent = new TaskStatusUpdateEvent.Builder()
+                                                .taskId(taskStatusUpdateEvent.getTaskId())
+                                                .contextId(taskStatusUpdateEvent.getContextId())
+                                                .metadata(taskStatusUpdateEvent.getMetadata())
+                                                .status(new TaskStatus(TaskState.WORKING, taskStatusUpdateEvent.getStatus().message(), taskStatusUpdateEvent.getStatus().timestamp()))
+                                                .isFinal(false)
+                                                .build();
 
-                                    this.enqueueEvent(taskId, newTaskStatusUpdateEvent);
+                                        this.enqueueEvent(taskId, newTaskStatusUpdateEvent);
+
+                                        // 保存历史会话（A2A格式会话状态更新响应）
+                                        saveHistorySession(objectMapper.writeValueAsString(newTaskStatusUpdateEvent), contextId, abilityCode, entityCode, userId, "", 0);
+
+                                        return;
+                                    }
+
+                                    this.enqueueEvent(taskId, streamingEventKind);
 
                                     // 保存历史会话（A2A格式会话状态更新响应）
-                                    saveHistorySession(JSON.toJSONString(newTaskStatusUpdateEvent), contextId, abilityCode, entityCode, userId, "", 0);
+                                    saveHistorySession(objectMapper.writeValueAsString(streamingEventKind), contextId, abilityCode, entityCode, userId, "", 0);
 
                                     return;
                                 }
 
-                                this.enqueueEvent(taskId, streamingEventKind);
+                                StreamData streamData = (StreamData) data;
+                                Artifact artifact = streamData.getArtifact();
 
-                                // 保存历史会话（A2A格式会话状态更新响应）
-                                saveHistorySession(JSON.toJSONString(streamingEventKind), contextId, abilityCode, entityCode, userId, "", 0);
+                                this.updateStore(taskId, new TaskStatus(TaskState.WORKING), Collections.singletonList(artifact));
 
-                                return;
-                            }
+                                // 7. artifact event 规划智能体产物更新事件
+                                if (artifact != null) {
+                                    TaskArtifactUpdateEvent taskArtifactUpdateEvent = new TaskArtifactUpdateEvent.Builder()
+                                            .taskId(taskId)
+                                            .contextId(contextId)
+                                            .artifact(artifact)
+                                            .append(false)
+                                            .lastChunk(streamData.isEndStream())
+                                            .build();
+                                    this.enqueueEvent(taskId, taskArtifactUpdateEvent);
+                                    // 保存历史会话（A2A格式会话产物响应）
+                                    saveHistorySession(objectMapper.writeValueAsString(taskArtifactUpdateEvent), contextId, abilityCode, entityCode, userId, "", 0);
+                                    return;
+                                }
 
-                            StreamData streamData = (StreamData) data;
-                            Artifact artifact = streamData.getArtifact();
-
-                            this.updateStore(taskId, new TaskStatus(TaskState.WORKING), Collections.singletonList(artifact));
-
-                            // 7. artifact event 规划智能体产物更新事件
-                            if (artifact != null) {
-                                TaskArtifactUpdateEvent taskArtifactUpdateEvent = new TaskArtifactUpdateEvent.Builder()
+                                // 6. status event
+                                TaskStatusUpdateEvent taskStatusUpdateEvent = new TaskStatusUpdateEvent.Builder()
                                         .taskId(taskId)
                                         .contextId(contextId)
-                                        .artifact(artifact)
-                                        .append(false)
-                                        .lastChunk(streamData.isEndStream())
+                                        .status(new TaskStatus(TaskState.COMPLETED))
+                                        .isFinal(true)
                                         .build();
-                                this.enqueueEvent(taskId, taskArtifactUpdateEvent);
-                                // 保存历史会话（A2A格式会话产物响应）
-                                saveHistorySession(JSON.toJSONString(taskArtifactUpdateEvent), contextId, abilityCode, entityCode, userId, "", 0);
-                                return;
+                                this.enqueueEvent(taskId, taskStatusUpdateEvent);
+                                // 保存历史会话（A2A格式会话状态完成响应）
+                                saveHistorySession(objectMapper.writeValueAsString(taskStatusUpdateEvent), contextId, abilityCode, entityCode, userId, "", 0);
+                            } catch (JsonProcessingException jsonProcessingException) {
+                                log.error("保存历史记录时，序列化失败", jsonProcessingException);
                             }
-
-                            // 6. status event
-                            TaskStatusUpdateEvent taskStatusUpdateEvent = new TaskStatusUpdateEvent.Builder()
-                                    .taskId(taskId)
-                                    .contextId(contextId)
-                                    .status(new TaskStatus(TaskState.COMPLETED))
-                                    .isFinal(true)
-                                    .build();
-                            this.enqueueEvent(taskId, taskStatusUpdateEvent);
-                            // 保存历史会话（A2A格式会话状态完成响应）
-                            saveHistorySession(JSON.toJSONString(taskStatusUpdateEvent), contextId, abilityCode, entityCode, userId, "", 0);
                         });
             } catch (Exception e) {
                 log.error("Error in SSE stream, requestId: {}, error: {}", request.getId(), e.getMessage(), e);
