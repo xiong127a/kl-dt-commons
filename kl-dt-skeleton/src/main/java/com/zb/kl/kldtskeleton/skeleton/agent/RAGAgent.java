@@ -181,7 +181,6 @@ public class RAGAgent extends AIAgent{
                         try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
                             // 根据用户问题 知识召回
                             DataSet dataSet = knowledgeBaseTwin.retrieve(task, false);
-                            System.out.println("知识召回结果："+ dataSet);
                             if (null == dataSet.getFirstRow() || dataSet.getFirstRow().isEmpty()) {
                                 log.error("{} 知识召回 结果为null ", entity.getEntityCode());
                                 continue;
@@ -198,7 +197,7 @@ public class RAGAgent extends AIAgent{
                     if(!dataSets.isEmpty()){
                         // 重排序
                         String result = searchService.getReranker(task, dataSets);
-                        System.out.println("重排序结果："+ result);
+                        log.info("知识库 重排序结果：{}", result);
                         JSONObject resJson = new JSONObject( result);
                         if(resJson.has("results")){
                             // 将JSONArray转换为List进行排序
@@ -214,7 +213,7 @@ public class RAGAgent extends AIAgent{
                                     .filter(j -> j.getDouble("relevance_score") > 0.5)
                                     .sorted(Comparator.comparingDouble((JSONObject j) -> j.getDouble("relevance_score")).reversed())
                                     .toList();
-                            new RecallResult(null, resultsList);
+                            return new RecallResult(null, resultsList);
                         }
                     }
                 }
@@ -266,7 +265,9 @@ public class RAGAgent extends AIAgent{
                     if(j.has("document")){
                         JSONObject document = j.getJSONObject("document");
                         if(document.has("text")){
-                            sb.append("知识点").append((i + 1)).append(": ").append(document.getString("text")).append("\n");
+                            String strText = document.getString("text");
+                            JSONObject documentText = new JSONObject(strText);
+                            sb.append("知识点").append((i + 1)).append(": ").append(documentText.getString("chunk_text")).append("\n");
                         }
                     }
                 }
