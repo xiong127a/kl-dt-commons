@@ -30,6 +30,7 @@ import com.zb.kl.kldtskeleton.service.IReActAbleAgent;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
+import com.zb.kl.kldtskeleton.utils.ThreadPoolUtil;
 import io.a2a.spec.PushNotificationConfig;
 import io.a2a.spec.Task;
 import io.modelcontextprotocol.client.McpClient;
@@ -42,7 +43,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
 import org.json.JSONObject;
-import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -107,7 +107,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
     protected final Map<String, String> sessionThreadMap = new ConcurrentHashMap<>();
     // 线程id -> 任务取消状态
     protected final Map<String, Boolean> threadCancelMap = new ConcurrentHashMap<>();
-    protected final ThreadPoolTaskExecutor executorService = SpringContextUtil.getBean("agentExecutePoll", ThreadPoolTaskExecutor.class);
+    protected final ThreadPoolExecutor executorService = ThreadPoolUtil.createThreadPool("agentExecutePoll");
 
     // 会话
     private static final LLMChatMapper llmChatMapper = SpringContextUtil.getBean(LLMChatMapper.class);
@@ -177,7 +177,8 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
             @KLServiceParameter(code = "satoken", name = "satoken", description = "satoken", dataType = "STRING", extraInfos = {"isRequired:false"}) String satoken,
             @KLServiceParameter(code = "withPlan", name = "是否使用规划功能", description = "是否使用规划功能：是-true，否-false", dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) Boolean withPlan,
             @KLServiceParameter(code = "historicalQuantity", name = "请求大模型时，携带的会话历史记录数量", description = "请求大模型时，携带的会话历史记录数量（每次prompt提问属于一次历史记录）",
-                    dataType = "INT", extraInfos = {"isRequired:false"}) Integer historicalQuantity) {
+                    dataType = "INT", extraInfos = {"isRequired:false"}) Integer historicalQuantity,
+            @KLServiceParameter(code = "agentEntityCode", name = "agentEntityCode", description = "智能体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String agentEntityCode) {
         try {
             log.info("执行任务:{}", task);
 
@@ -447,7 +448,8 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
             @KLServiceParameter(code = "withPlan", name = "是否使用规划功能", description = "是否使用规划功能：是-true，否-false",
                     dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) Boolean withPlan,
             @KLServiceParameter(code = "historicalQuantity", name = "请求大模型时，携带的会话历史记录数量", description = "请求大模型时，携带的会话历史记录数量（每次prompt提问属于一次历史记录）",
-                    dataType = "INT", extraInfos = {"isRequired:false"}) Integer historicalQuantity) {
+                    dataType = "INT", extraInfos = {"isRequired:false"}) Integer historicalQuantity,
+            @KLServiceParameter(code = "agentEntityCode", name = "agentEntityCode", description = "智能体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String agentEntityCode) {
         log.info("执行任务:task={} userId={} sessionId={} withPlan={}", task, userId, sessionId, withPlan);
 
         // 创建一个 Sink，用于发布实时数据流
@@ -500,6 +502,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
                                         .aiAgent(this)
                                         .sessionId(sessionId)
                                         .historicalQuantity(historicalQuantity)
+                                        .agentEntityCode(agentEntityCode)
                                         .build());
                     } else {
                         reAct(ReActEntity.builder().task(task)
@@ -509,6 +512,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
                                 .withPlan(false)
                                 .sessionId(sessionId)
                                 .historicalQuantity(historicalQuantity)
+                                .agentEntityCode(agentEntityCode)
                                 .build());
                     }
                 } finally {
@@ -551,8 +555,8 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
         }
     }
 
-    public Flux<String> executeTaskWithPlan(String task, String userId, String sessionId, String satoken) {
-        return executeTask(task, userId, sessionId, satoken, true, null);
+    public Flux<String> executeTaskWithPlan(String task, String userId, String sessionId, String satoken, String agentEntityCode) {
+        return executeTask(task, userId, sessionId, satoken, true, null, agentEntityCode);
     }
 
     public boolean getCurrentThreadCancelState() {

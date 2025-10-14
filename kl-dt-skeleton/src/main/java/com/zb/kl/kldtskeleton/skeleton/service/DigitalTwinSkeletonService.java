@@ -10,10 +10,22 @@ import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 public interface DigitalTwinSkeletonService {
 
     /**
-     * 实体入向量库
+     * 向量库-保存实体
      * @param digitalTwinEntity
      * @return
      */
     APIResponse<Object> saveEntityToVectorDB(DigitalTwinEntity digitalTwinEntity);
 
+    /**
+     * 向量库-更新实体
+     * @param entityCode
+     * @return
+     */
+    APIResponse<Object> updateEntityToVectorDB(String entityCode);
+
+    /**
+     * 向量库-删除实体
+     * @param entityCode
+     */
+    //APIResponse<Object> deleteVectorDBEntity(String entityCode);
 }
