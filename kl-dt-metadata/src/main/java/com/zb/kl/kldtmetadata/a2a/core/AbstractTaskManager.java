@@ -1,6 +1,7 @@
 package com.zb.kl.kldtmetadata.a2a.core;
 
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zb.kl.kldtmetadata.a2a.domain.ValueError;
 import com.zb.kl.kldtmetadata.a2a.util.Util;
 import io.a2a.server.tasks.TaskStore;
@@ -28,11 +29,13 @@ public abstract class AbstractTaskManager implements TaskManager {
     protected boolean isClosing;
     protected AgentInvoker agentInvoker;
     protected A2AChatRecordAble a2AChatRecordAble;
+    protected ObjectMapper objectMapper;
 
-    public AbstractTaskManager(TaskStore taskStore, AgentInvoker agentInvoker, A2AChatRecordAble a2AChatRecordAble) {
+    public AbstractTaskManager(TaskStore taskStore, AgentInvoker agentInvoker, A2AChatRecordAble a2AChatRecordAble, ObjectMapper objectMapper) {
         this.taskStore = taskStore;
         this.agentInvoker = agentInvoker;
         this.a2AChatRecordAble = a2AChatRecordAble;
+        this.objectMapper = objectMapper;
     }
 
     protected LinkedBlockingQueue<StreamingEventKind> initEventQueue(String taskId, boolean resubscribe) {
