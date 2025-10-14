@@ -1,6 +1,7 @@
 package com.zb.kl.kldtskeleton.skeleton;
 
 import cn.hutool.core.date.DateTime;
+import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.digest.MD5;
 import com.alibaba.fastjson.JSON;
@@ -35,7 +36,6 @@ import lombok.Setter;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.codec.StringEncoder;
 import org.apache.commons.lang3.StringUtils;
 
 import org.json.JSONArray;
@@ -55,32 +55,32 @@ import java.util.concurrent.Executors;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 //内置配置项
 @KLConfigurationTables(definitions = {
-        @KLConfigurationTable(code = "processRule", name = "分段设置", description = "分段设置", multiRow = false, order = 1000, items = {
-                @KLFieldDefinition(code = "mode", name = "分段方式", dataType = "STRING", description = "分段方式 (custom:通用; hierarchical:父子分段;)", ordinal = 1, extraInfos = {"isRequired:true", "defaultValue:custom"}),
-                @KLFieldDefinition(code = "segmentationMaxTokens", name = "分段最大长度", dataType = "INT", description = "分段最大长度", ordinal = 2, extraInfos = {"isRequired:true", "defaultValue:500"}),
-                @KLFieldDefinition(code = "segmentationSeparator", name = "分段标识符", dataType = "STRING", description = "分段标识符", ordinal = 3, extraInfos = {"isRequired:true", "defaultValue:\\n\\n"}),
-                @KLFieldDefinition(code = "segmentationChunkOverlap", name = "分段重叠大小", dataType = "INT", description = "分段重叠大小", ordinal = 4, extraInfos = {"isRequired:true", "defaultValue:50"}),
-                @KLFieldDefinition(code = "parentMode", name = "父块模式", dataType = "STRING", description = "父块作用上下文 (paragraph:段落; full-doc:全文;)", ordinal = 5, extraInfos = {"isRequired:true", "defaultValue:paragraph"}),
-                @KLFieldDefinition(code = "subchunkSegmentationSeparator", name = "子块分段标识符", dataType = "STRING", description = "子块分段标识符", ordinal = 10, extraInfos = {"isRequired:true", "defaultValue:\\n"}),
-                @KLFieldDefinition(code = "subchunkSegmentationMaxTokens", name = "子块分段最大长度", dataType = "INT", description = "子块分段最大长度", ordinal = 7, extraInfos = {"isRequired:true", "defaultValue:200"})
+        @KLConfigurationTable(code = KnowledgeBase.Config._PROCESS_RULE, name = "分段设置", description = "分段设置", multiRow = false, order = 1000, items = {
+                @KLFieldDefinition(code = KnowledgeBase.Config.ProcessRule._MODE, name = "分段方式", dataType = "STRING", description = "分段方式 (custom:通用; hierarchical:父子分段;)", ordinal = 1, extraInfos = {"isRequired:true", "defaultValue:custom"}),
+                @KLFieldDefinition(code = KnowledgeBase.Config.ProcessRule._SEGMENTATION_MAX_TOKENS, name = "分段最大长度", dataType = "INT", description = "分段最大长度", ordinal = 2, extraInfos = {"isRequired:true", "defaultValue:500"}),
+                @KLFieldDefinition(code = KnowledgeBase.Config.ProcessRule._SEGMENTATION_SEPARATOR, name = "分段标识符", dataType = "STRING", description = "分段标识符", ordinal = 3, extraInfos = {"isRequired:true", "defaultValue:\\n\\n"}),
+                @KLFieldDefinition(code = KnowledgeBase.Config.ProcessRule._SEGMENTATION_CHUNK_OVERLAP, name = "分段重叠大小", dataType = "INT", description = "分段重叠大小", ordinal = 4, extraInfos = {"isRequired:true", "defaultValue:50"}),
+                @KLFieldDefinition(code = KnowledgeBase.Config.ProcessRule._PARENT_MODE, name = "父块模式", dataType = "STRING", description = "父块作用上下文 (paragraph:段落; full-doc:全文;)", ordinal = 5, extraInfos = {"isRequired:true", "defaultValue:paragraph"}),
+                @KLFieldDefinition(code = KnowledgeBase.Config.ProcessRule._SUBCHUNK_SEGMENTATION_SEPARATOR, name = "子块分段标识符", dataType = "STRING", description = "子块分段标识符", ordinal = 10, extraInfos = {"isRequired:true", "defaultValue:\\n"}),
+                @KLFieldDefinition(code = KnowledgeBase.Config.ProcessRule._SUBCHUNK_SEGMENTATION_MAX_TOKENS, name = "子块分段最大长度", dataType = "INT", description = "子块分段最大长度", ordinal = 7, extraInfos = {"isRequired:true", "defaultValue:200"})
         }),
-        @KLConfigurationTable(code = "preProcessingRules", name = "文本预处理规则", description = "文本预处理规则", hidden = false, multiRow = false, order = 1001, items = {
-                @KLFieldDefinition(code = "removeExtraSpaces", name = "替换掉连续的空格、换行符和制表符", dataType = "BOOLEAN", description = "替换掉连续的空格、换行符和制表符", ordinal = 1, extraInfos = {"isRequired:true", "defaultValue:true"}),
-                @KLFieldDefinition(code = "removeUrlsEmails", name = "删除所有URL和电子邮件地址", dataType = "BOOLEAN", description = "删除所有URL和电子邮件地址", ordinal = 2, extraInfos = {"isRequired:true", "defaultValue:false"})
+        @KLConfigurationTable(code = KnowledgeBase.Config._PRE_PROCESSING_RULES, name = "文本预处理规则", description = "文本预处理规则", hidden = false, multiRow = false, order = 1001, items = {
+                @KLFieldDefinition(code = KnowledgeBase.Config.PreProcessingRules._REMOVE_EXTRA_SPACES, name = "替换掉连续的空格、换行符和制表符", dataType = "BOOLEAN", description = "替换掉连续的空格、换行符和制表符", ordinal = 1, extraInfos = {"isRequired:true", "defaultValue:true"}),
+                @KLFieldDefinition(code = KnowledgeBase.Config.PreProcessingRules._REMOVE_URLS_EMAILS, name = "删除所有URL和电子邮件地址", dataType = "BOOLEAN", description = "删除所有URL和电子邮件地址", ordinal = 2, extraInfos = {"isRequired:true", "defaultValue:false"})
         }),
-        @KLConfigurationTable(code = "indexRule", name = "索引方式", description = "索引方式", hidden = false, multiRow = false, order = 1002, items = {
-                @KLFieldDefinition(code = "indexingTechnique", name = "索引方式", dataType = "STRING", description = "索引方式 (high_quality:高质量<向量>; economy:经济<关键字>); 索引方式为\"经济\"时检索方式是\"倒排索引\", 实际用的也是\"全文检索\";", ordinal = 1, extraInfos = {"isRequired:true", "defaultValue:high_quality"}),
-                @KLFieldDefinition(code = "embeddingModel", name = "高质量Embedding模型", dataType = "STRING", description = "高质量Embedding模型", ordinal = 2, extraInfos = {"isRequired:true", "defaultValue:bce-embedding-base_v1"})
+        @KLConfigurationTable(code = KnowledgeBase.Config._INDEX_RULE, name = "索引方式", description = "索引方式", hidden = false, multiRow = false, order = 1002, items = {
+                @KLFieldDefinition(code = KnowledgeBase.Config.IndexRule._INDEXING_TECHNIQUE, name = "索引方式", dataType = "STRING", description = "索引方式 (high_quality:高质量<向量>; economy:经济<关键字>); 索引方式为\"经济\"时检索方式是\"倒排索引\", 实际用的也是\"全文检索\";", ordinal = 1, extraInfos = {"isRequired:true", "defaultValue:high_quality"}),
+                @KLFieldDefinition(code = KnowledgeBase.Config.IndexRule._EMBEDDING_MODEL, name = "高质量Embedding模型", dataType = "STRING", description = "高质量Embedding模型", ordinal = 2, extraInfos = {"isRequired:true", "defaultValue:bce-embedding-base_v1"})
         }),
-        @KLConfigurationTable(code = "retrievalModel", name = "检索设置", description = "检索设置", hidden = false, multiRow = false, order = 1003, items = {
-                @KLFieldDefinition(code = "searchMethod", name = "检索方式", dataType = "STRING", description = "检索方式 (semantic_search:向量; full_text_search:全文; hybrid_search:混合;)", ordinal = 1, extraInfos = {"isRequired:true", "defalutValue:semantic_search"}),
-                @KLFieldDefinition(code = "rerankingEnable", name = "Rerank模型开关", dataType = "BOOLEAN", description = "重排序模型开关; 当检索方式(searchMethod)为\"混合\"且此属性值为false时代表当前是\"权重设置\"; 重排序模型将根据候选文档列表与用户问题语义匹配度进行重新排序，从而改进语义排序的结果", ordinal = 2, extraInfos = {"isRequired:true", "defaultValue:true"}),
-                @KLFieldDefinition(code = "topK", name = "topK", dataType = "INT", description = "top K; 范围:[1, 10]", ordinal = 3, extraInfos = {"isRequired:true", "defaultValue:3"}),
-                @KLFieldDefinition(code = "scoreThresholdEnabled", name = "Score阈值开关", dataType = "BOOLEAN", description = "Score 阈值开关", ordinal = 4, extraInfos = {"isRequired:true", "defaultValue:false"}),
-                @KLFieldDefinition(code = "scoreThreshold", name = "Score阈值", dataType = "FLOAT", description = "Score 阈值; 取值范围[0, 1]", ordinal = 5, extraInfos = {"isRequired:true", "defaultValue:0.5"}),
-                @KLFieldDefinition(code = "vectorWeight", name = "语义", dataType = "FLOAT", description = "权重设置-语义; 取值范围[0, 1]; 仅混合检索模式有效，且与reRank模型互斥", ordinal = 6, extraInfos = {"isRequired:true", "defaultValue:0.7"}),
-                @KLFieldDefinition(code = "keywordWeight", name = "关键词", dataType = "FLOAT", description = "权重设置-关键词; 取值范围[0, 1]; 仅混合检索模式有效，且与reRank模型互斥", ordinal = 7, extraInfos = {"isRequired:true", "defaultValue:0.3"}),
-                @KLFieldDefinition(code = "rerankingModel", name = "Rerank模型", dataType = "STRING", description = "Rerank模型名称; 当前检索是Rerank模型时生效;", ordinal = 8, extraInfos = {"isRequired:true", "defaultValue:bge-reranker-base"})
+        @KLConfigurationTable(code = KnowledgeBase.Config._RETRIEVAL_MODEL, name = "检索设置", description = "检索设置", hidden = false, multiRow = false, order = 1003, items = {
+                @KLFieldDefinition(code = KnowledgeBase.Config.RetrievalModel._SEARCH_METHOD, name = "检索方式", dataType = "STRING", description = "检索方式 (semantic_search:向量; full_text_search:全文; hybrid_search:混合;)", ordinal = 1, extraInfos = {"isRequired:true", "defalutValue:semantic_search"}),
+                @KLFieldDefinition(code = KnowledgeBase.Config.RetrievalModel._RERANKING_ENABLE, name = "Rerank模型开关", dataType = "BOOLEAN", description = "重排序模型开关; 当检索方式(searchMethod)为\"混合\"且此属性值为false时代表当前是\"权重设置\"; 重排序模型将根据候选文档列表与用户问题语义匹配度进行重新排序，从而改进语义排序的结果", ordinal = 2, extraInfos = {"isRequired:true", "defaultValue:true"}),
+                @KLFieldDefinition(code = KnowledgeBase.Config.RetrievalModel._TOP_K, name = "topK", dataType = "INT", description = "top K; 范围:[1, 10]", ordinal = 3, extraInfos = {"isRequired:true", "defaultValue:3"}),
+                @KLFieldDefinition(code = KnowledgeBase.Config.RetrievalModel._SCORE_THRESHOLD_ENABLED, name = "Score阈值开关", dataType = "BOOLEAN", description = "Score 阈值开关", ordinal = 4, extraInfos = {"isRequired:true", "defaultValue:false"}),
+                @KLFieldDefinition(code = KnowledgeBase.Config.RetrievalModel._SCORE_THRESHOLD, name = "Score阈值", dataType = "FLOAT", description = "Score 阈值; 取值范围[0, 1]", ordinal = 5, extraInfos = {"isRequired:true", "defaultValue:0.5"}),
+                @KLFieldDefinition(code = KnowledgeBase.Config.RetrievalModel._VECTOR_WEIGHT, name = "语义", dataType = "FLOAT", description = "权重设置-语义; 取值范围[0, 1]; 仅混合检索模式有效，且与reRank模型互斥", ordinal = 6, extraInfos = {"isRequired:true", "defaultValue:0.7"}),
+                @KLFieldDefinition(code = KnowledgeBase.Config.RetrievalModel._KEYWORD_WEIGHT, name = "关键词", dataType = "FLOAT", description = "权重设置-关键词; 取值范围[0, 1]; 仅混合检索模式有效，且与reRank模型互斥", ordinal = 7, extraInfos = {"isRequired:true", "defaultValue:0.3"}),
+                @KLFieldDefinition(code = KnowledgeBase.Config.RetrievalModel._RERANKING_MODEL, name = "Rerank模型", dataType = "STRING", description = "Rerank模型名称; 当前检索是Rerank模型时生效;", ordinal = 8, extraInfos = {"isRequired:true", "defaultValue:bge-reranker-base"})
         })
 })
 //内置属性
@@ -143,7 +143,7 @@ public class KnowledgeBase extends OrganizationModel {
     private static EmbeddingSearchService embeddingSearchService = null;
     private static final DigitalTwinEntityMapper entityMapper;
     private static final ObjectMapper objectMapper;
-    private static final String VECTOR_TABLE_NAME = "knowledge_base_chunk_vector";
+    private static final String VECTOR_TABLE_NAME_PREFIX = "knowledge_base_chunk_vector_";
 
     private final static ExecutorService executor = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors() / 2);
     private static final  TextChuncks textChuncks;
@@ -168,17 +168,24 @@ public class KnowledgeBase extends OrganizationModel {
 
         embeddingSearchService = SpringContextUtil.getBean(EmbeddingSearchService.class);
 
+    }
+
+    @Override
+    public void afterCreateEntity(DigitalTwinEntity entity) {
+        super.afterCreateEntity(entity);
         List<ColumnDefinition> columns = new ArrayList<>();
-        columns.add(creatColumn(VECTOR_TABLE_NAME,"code","String",false));
-        columns.add(creatColumn(VECTOR_TABLE_NAME, "chunkText", "text", false));
-        columns.add(creatColumn(VECTOR_TABLE_NAME, "vector", "float_vector", true));
-        columns.add(creatColumn(VECTOR_TABLE_NAME, "startOffset", "INT", false));
-        columns.add(creatColumn(VECTOR_TABLE_NAME, "endOffset", "INT", false));
-        columns.add(creatColumn(VECTOR_TABLE_NAME, "fullTextEntityCode", "STRING", false));
-        columns.add(creatColumn(VECTOR_TABLE_NAME, "sectionEntityCode", "STRING", false));
-        columns.add(creatColumn(VECTOR_TABLE_NAME, "filepath", "STRING", false));
-        columns.add(creatColumn(VECTOR_TABLE_NAME, "fileCode", "STRING", false));
+        String tableName = VECTOR_TABLE_NAME_PREFIX + entity.getEntityCode().toLowerCase();
+        columns.add(creatColumn(tableName,"code","String",false));
+        columns.add(creatColumn(tableName, "chunk_text", "text", false));
+        columns.add(creatColumn(tableName, "vector", "float_vector", true));
+        columns.add(creatColumn(tableName, "start_offset", "INT", false));
+        columns.add(creatColumn(tableName, "end_offset", "INT", false));
+        columns.add(creatColumn(tableName, "full_text_entity_code", "STRING", false));
+        columns.add(creatColumn(tableName, "section_entity_code", "STRING", false));
+        columns.add(creatColumn(tableName, "filepath", "STRING", false));
+        columns.add(creatColumn(tableName, "file_code", "STRING", false));
         embeddingSearchService.create(columns);
+        log.info("[Manticore] 创建表（{}）成功！", tableName);
     }
 
     //=========================内置服务===========================
@@ -192,9 +199,9 @@ public class KnowledgeBase extends OrganizationModel {
         try (InputStream inputStream = minioComponent.getObject(FILE_REPOSITORY_BUCKET_NAME, getFile(filename))){
 
             return inputStream.readAllBytes();
-        } catch (IOException e) {
-
-            throw new RuntimeException(e);
+        } catch (Exception e) {
+            log.error("获取文件异常！{}", e.getMessage());
+            throw StatusCodeException.error(StatusCode.E_INVALID_PARAM, "当前知识库不存在该文档.");
         }
     }
 
@@ -238,7 +245,7 @@ public class KnowledgeBase extends OrganizationModel {
             } catch (Exception e) {
 
                 log.error(String.format("知识库[%s]开始处理文档[%s]-[%s]出现异常.", currentEntity, docRecordID, filePath), e);
-                //throw new RuntimeException(e);
+//                throw new RuntimeException(e);
             }
         });
 
@@ -265,30 +272,28 @@ public class KnowledgeBase extends OrganizationModel {
         }
 
         // 1、先获取配置信息
-        JSONObject settingInfo = getConfiguration();
+//        JSONObject settingInfo = getConfiguration();
+        Config knowledgeBaseConfig = getKnowledgeBaseConfig();
 
         //2.获取文本预分段配置信息
-        JSONObject chunkConf = settingInfo.getJSONArray("processRule").getJSONObject(0);
-        String chunkType = chunkConf.getString("mode");
-
-        int segmentationMaxTokens = chunkConf.getInt("segmentationMaxTokens");
-        String segmentationSeparator = chunkConf.getString("segmentationSeparator");
-
-        int segmentationChunkOverlap = chunkConf.getInt("segmentationChunkOverlap");
-        String parentMode = chunkConf.getString("parentMode");
-
-        int subchunkSegmentationMaxTokens = chunkConf.getInt("subchunkSegmentationMaxTokens");
-        String subchunkSegmentationSeparator = chunkConf.getString("subchunkSegmentationSeparator");
+        Config.ProcessRule chunkConf = knowledgeBaseConfig.getProcessRule();
+        String chunkType = chunkConf.getMode();
+        int segmentationMaxTokens = chunkConf.getSegmentationMaxTokens();
+        String segmentationSeparator = chunkConf.getSegmentationSeparator();
+        int segmentationChunkOverlap = chunkConf.getSegmentationChunkOverlap();
+        String parentMode = chunkConf.getParentMode();
+        int subchunkSegmentationMaxTokens = chunkConf.getSubchunkSegmentationMaxTokens();
+        String subchunkSegmentationSeparator = chunkConf.getSubchunkSegmentationSeparator();
 
         //3.获取文本预处理配置信息
-        JSONObject textPreprocessSet = settingInfo.getJSONArray("preProcessingRules").getJSONObject(0);
-        boolean replaceString = textPreprocessSet.getBoolean("removeExtraSpaces");
-        boolean deleteString = textPreprocessSet.getBoolean("removeUrlsEmails");
+        Config.PreProcessingRules textPreprocessSet = knowledgeBaseConfig.getPreProcessingRules();
+        boolean replaceString = textPreprocessSet.getRemoveExtraSpaces();
+        boolean deleteString = textPreprocessSet.getRemoveUrlsEmails();
 
         //4.获取知识库索引配置信息
-        JSONObject indexSet = settingInfo.getJSONArray("indexRule").getJSONObject(0);
+        Config.IndexRule indexSet = knowledgeBaseConfig.getIndexRule();
         //String HighQualityEmbedding = indexSet.getString("embeddingModel");
-        String indexingTechnique = indexSet.getString("indexingTechnique");
+        String indexingTechnique = indexSet.getIndexingTechnique();
         /*if (!settingInfo.has("retrievalModel") || settingInfo.getJSONObject("retrievalModel").isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, String.format("请先配置检索设置参数", ThreadLocalUtil.getEntityCode()));
         }
@@ -423,6 +428,23 @@ public class KnowledgeBase extends OrganizationModel {
         return resultText;
     }
 
+    public Config getKnowledgeBaseConfig() {
+        JSONObject configObj = getConfiguration();
+        log.info("当前知识库实体配置（转换前、org.json）：" + configObj.toString());
+        Config config = new Config();
+        String processRuleStr = configObj.getJSONArray(Config._PROCESS_RULE).getJSONObject(0).toString();
+        Config.ProcessRule processRule = JSON.parseObject(processRuleStr, Config.ProcessRule.class);
+        config.setProcessRule(processRule);
+        String preProcessingRulesStr = configObj.getJSONArray(Config._PRE_PROCESSING_RULES).getJSONObject(0).toString();
+        Config.PreProcessingRules preProcessingRules = JSON.parseObject(preProcessingRulesStr, Config.PreProcessingRules.class);
+        config.setPreProcessingRules(preProcessingRules);
+        String indexRuleStr = configObj.getJSONArray(Config._INDEX_RULE).getJSONObject(0).toString();
+        Config.IndexRule indexRule = JSON.parseObject(indexRuleStr, Config.IndexRule.class);
+        config.setIndexRule(indexRule);
+        log.info("当前知识库实体配置（转换后、对象）：" + JSON.toJSONString(config));
+        return config;
+    }
+
     public JSONObject getConfiguration() {
 
         LocalStoreInfo storeInfo = ThreadLocalUtil.getLocalStoreInfo();
@@ -440,16 +462,16 @@ public class KnowledgeBase extends OrganizationModel {
             throw new StatusCodeException(StatusCode.E_SERVICE_UNAVAILABLE, String.format("知识库实体【%s】初始化配置为空.", storeInfo.getEntityCode()));
         }
 
-        if (!settingInfo.has("processRule") || settingInfo.getJSONArray("processRule").isEmpty()) {
+        if (!settingInfo.has(Config._PROCESS_RULE) || settingInfo.getJSONArray(Config._PROCESS_RULE).isEmpty()) {
 
             throw StatusCodeException.error(StatusCode.E_SERVICE_UNAVAILABLE, "请先配置分块所需参数.");
         }
 
-        if (!settingInfo.has("preProcessingRules") || settingInfo.getJSONArray("preProcessingRules").isEmpty()) {
+        if (!settingInfo.has(Config._PRE_PROCESSING_RULES) || settingInfo.getJSONArray(Config._PRE_PROCESSING_RULES).isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, "请先配置文本预处理设置参数");
         }
 
-        if (!settingInfo.has("indexRule") || settingInfo.getJSONArray("indexRule").isEmpty()) {
+        if (!settingInfo.has(Config._INDEX_RULE) || settingInfo.getJSONArray(Config._INDEX_RULE).isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, "请先配置索引设置参数");
         }
 
@@ -588,13 +610,13 @@ public class KnowledgeBase extends OrganizationModel {
         return uniqueId;
     }
 
-    public void updateDocProcessRecord(String docRecordID, String mode, JSONObject config, String knowledgeItemEntityCode, long updateTime, String indexingTechnique) throws Exception {
+    public void updateDocProcessRecord(String docRecordID, String mode, Config.ProcessRule config, String knowledgeItemEntityCode, long updateTime, String indexingTechnique) throws Exception {
 
         JSONObject values = new JSONObject();
         values.put("idKey", "uniqueId");
         values.put("idValue", docRecordID);
         values.put("mode",mode);
-        values.put("config", config.toString());
+        values.put("config", JSON.toJSONString(config));
         values.put("fullItemCode", knowledgeItemEntityCode);
         values.put("updateTime", new DateTime(updateTime));
         values.put("indexingTechnique",indexingTechnique);
@@ -824,7 +846,8 @@ public class KnowledgeBase extends OrganizationModel {
 
         LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
         String abilityCode = localStoreInfo.getAbilityCode();
-        DigitalTwinEntity entity = entityMapper.queryEntityByCode(localStoreInfo.getEntityCode());
+        String entityCode = localStoreInfo.getEntityCode();
+        DigitalTwinEntity entity = entityMapper.queryEntityByCode(entityCode);
         String knowledgeBaseID =entity.getId();
         String fileName = new File(filePath).getName();//List.of(fullTextEntityCode.split("_")).get(2);
         try (DigitalEntityReserver ignored = new DigitalEntityReserver(localStoreInfo)) {
@@ -838,17 +861,17 @@ public class KnowledgeBase extends OrganizationModel {
                     }
 //                  //给知识分段条目属性赋值
 
-                    String sectionItemCode = String.format("section_item_%s", StrUtil.uuid().replaceAll("-", ""));
+                    String sectionItemCode = String.format("section_item_%s", IdUtil.fastSimpleUUID());
                     String sectionItemName = String.format("分段条目_%s", fileName);
 
                     //创建一个知识分段条目，并给属性赋值，然后发送事件
                     addNewSectionItem(segmentObj, sectionItemCode, sectionItemName, fullTextEntityCode);
                     for (int i = 0; i <= childItemObjArry.length() - 1; i++) {
-                        addNewChunkItem(fullTextEntityCode, childItemObjArry.getJSONObject(i), fileName, sectionItemCode, true, docRecordID, knowledgeBaseID, abilityCode);
+                        addNewChunkItem(entityCode, fullTextEntityCode, childItemObjArry.getJSONObject(i), fileName, sectionItemCode, true, docRecordID, knowledgeBaseID, abilityCode);
                     }
                 } else {  //通用分块
 
-                    addNewChunkItem(fullTextEntityCode, segmentObj,  fileName, null, false, docRecordID, knowledgeBaseID, abilityCode);
+                    addNewChunkItem(entityCode, fullTextEntityCode, segmentObj,  fileName, null, false, docRecordID, knowledgeBaseID, abilityCode);
                 }
             }
 
@@ -858,7 +881,7 @@ public class KnowledgeBase extends OrganizationModel {
 
     }
 
-    private void addNewChunkItem(String fullTextEntityCode, JSONObject chunkItemObj, String fileName, String sectionItemCode, boolean isHierarchicalMode, String docRecordID, String knowledgeBaseID, String abilityCode) throws Exception {
+    private void addNewChunkItem(String entityCode, String fullTextEntityCode, JSONObject chunkItemObj, String fileName, String sectionItemCode, boolean isHierarchicalMode, String docRecordID, String knowledgeBaseID, String abilityCode) throws Exception {
 
         /** 保存分块条目实体并发送事件 */
         List<ColumnValue> documentData = new ArrayList<>();
@@ -870,22 +893,22 @@ public class KnowledgeBase extends OrganizationModel {
         /** 分块建立向量所用 */
         documentData.add(setColumnValue("code",chunkItemCode,false));
         if(chunkItemObj.has("text") && !chunkItemObj.getString("text").isEmpty()) {
-            documentData.add(setColumnValue("chunkText", chunkItemObj.getString("text"), false));
+            documentData.add(setColumnValue("chunk_text", chunkItemObj.getString("text"), false));
             documentData.add(setColumnValue("vector", chunkItemObj.getString("text"), true));
         }
-        documentData.add(setColumnValue("startOffset", chunkItemObj.getInt("start"), false));
-        documentData.add(setColumnValue("endOffset", chunkItemObj.getInt("end"), false));
-        documentData.add(setColumnValue("fullTextEntityCode", fullTextEntityCode, false));
+        documentData.add(setColumnValue("start_offset", chunkItemObj.getInt("start"), false));
+        documentData.add(setColumnValue("end_offset", chunkItemObj.getInt("end"), false));
+        documentData.add(setColumnValue("full_text_entity_code", fullTextEntityCode, false));
         if(isHierarchicalMode) {
-            documentData.add(setColumnValue("sectionEntityCode", sectionItemCode, false));
+            documentData.add(setColumnValue("section_entity_code", sectionItemCode, false));
         }
         documentData.add(setColumnValue("filepath", fileName, false));
         if(StringUtils.isNoneBlank(docRecordID)) {
-            documentData.add(setColumnValue("fileCode", docRecordID, false));
+            documentData.add(setColumnValue("file_code", docRecordID, false));
         }
 
         TableData tableData = new TableData();
-        tableData.setTableName(VECTOR_TABLE_NAME);
+        tableData.setTableName(VECTOR_TABLE_NAME_PREFIX + entityCode.toLowerCase());
         tableData.setDocumentData(documentData);
         embeddingSearchService.insert(tableData);
     }
@@ -949,12 +972,13 @@ public class KnowledgeBase extends OrganizationModel {
         float scoreThreshold =indexSet.getFloat("scoreThreshold");
         LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
         String abilityCode = localStoreInfo.getAbilityCode();
+        String entityCode = localStoreInfo.getEntityCode();
         long startTime = System.currentTimeMillis();
         JSONArray docList= getDocList();
-        JSONArray resultDoclist = docList.getJSONObject(0).getJSONArray("result");
+        JSONArray resultDocList = docList.getJSONObject(0).getJSONArray("result");
         ArrayList<String> resDoclist = new ArrayList<>();
-        for(int k=0;k<=resultDoclist.length();k++){
-            JSONObject res = resultDoclist.getJSONObject(k);
+        for(int k = 0; k < resultDocList.length(); k++){
+            JSONObject res = resultDocList.getJSONObject(k);
             if(res.has("STATUS") && res.getString("STATUS").equals("可用")){
                 resDoclist.add(res.getString("UNIQUEID"));
             }
@@ -968,13 +992,13 @@ public class KnowledgeBase extends OrganizationModel {
 //                obj = embeddingSearchService.search(2,query,"vector", VECTOR_TABLE_NAME);
 
                 Map<String, Object> filterCollection = new HashMap<>();
-                filterCollection.put("ability_code", abilityCode);
-                filterCollection.put("twin_code", localStoreInfo.getTwinCode());
-                filterCollection.put("filecode",resDoclist);
-                obj = embeddingSearchService.compoundQuery(10000, query, "vector", VECTOR_TABLE_NAME, filterCollection);
+//                filterCollection.put("ability_code", abilityCode);
+//                filterCollection.put("entityCode", entityCode);
+                filterCollection.put("file_code",resDoclist);
+                obj = embeddingSearchService.compoundQuery(10000, query, "vector", VECTOR_TABLE_NAME_PREFIX + entityCode.toLowerCase(), filterCollection);
 
             } else if (searchMethod.equals("full_text_search")) {
-                obj = embeddingSearchService.fullSearch(10000,query,"chunktext",VECTOR_TABLE_NAME, resDoclist);
+                obj = embeddingSearchService.fullSearch(10000,query,"chunk_text", VECTOR_TABLE_NAME_PREFIX + entityCode.toLowerCase(), resDoclist);
             }else if(searchMethod.equals("hybrid_search")){
 
             }
@@ -989,17 +1013,17 @@ public class KnowledgeBase extends OrganizationModel {
                     JSONObject hit = hits.getJSONObject(i);
                     JSONObject result = new JSONObject();
                     JSONObject source = hit.getJSONObject("source");
-                    String sectionItemSectionentitycode = source.getString("sectionentitycode");
-                    if (StrUtil.isBlank(sectionItemSectionentitycode)) {
-                        result.put("chunktext", source.getString("chunktext"));
-                        result.put("startoffset", source.getInt("startoffset"));
-                        result.put("endoffset", source.getInt("endoffset"));
+                    String sectionItemSectionEntityCode = source.getString("section_entity_code");
+                    if (StrUtil.isBlank(sectionItemSectionEntityCode)) {
+                        result.put("chunk_text", source.getString("chunk_text"));
+                        result.put("start_offset", source.getInt("start_offset"));
+                        result.put("end_offset", source.getInt("end_offset"));
                         result.put("code", source.getString("code"));
-                        result.put("fulltextentitycode", source.getString("fulltextentitycode"));
+                        result.put("full_text_entity_code", source.getString("full_text_entity_code"));
                         result_hits.put(i, result);
                     }
                     else{
-                        sectionentitycodeSet.add(sectionItemSectionentitycode);
+                        sectionentitycodeSet.add(sectionItemSectionEntityCode);
                     }
                     j = i;
                 }
@@ -1027,13 +1051,13 @@ public class KnowledgeBase extends OrganizationModel {
                             DataSet getAspectValues1 = (DataSet)knowledgeSectionItem.executeService("getAspectValues", kvCollection1);
                             for (KVCollection ochunk : getAspectValues.getData()) {
                                 JSONObject chunk = (JSONObject) ochunk.getValue("data");
-                                result.put("fulltextentitycode", chunk.getString("fulltextentitycode"));
+                                result.put("full_text_entity_code", chunk.getString("fullTextCode"));
                             }
                             for (KVCollection ochunk : getAspectValues1.getData()) {
                                 JSONObject chunk1 = (JSONObject) ochunk.getValue("data");
-                                result.put("chunktext", chunk1.getString("content"));
-                                result.put("startoffset", chunk1.getInt("startoffset"));
-                                result.put("endoffset", chunk1.getInt("endoffset"));
+                                result.put("chunk_text", chunk1.getString("content"));
+                                result.put("start_offset", chunk1.getInt("startOffset"));
+                                result.put("end_offset", chunk1.getInt("endOffset"));
                             }
                             result_hits.put(j, result);
                             j = j+1;
@@ -1140,7 +1164,13 @@ public class KnowledgeBase extends OrganizationModel {
      */
     @Setter
     @Getter
-    static class Config {
+    public static class Config {
+        public static final String _PROCESS_RULE = "processRule";
+        public static final String _PRE_PROCESSING_RULES = "preProcessingRules";
+        public static final String _INDEX_RULE = "indexRule";
+        public static final String _RETRIEVAL_MODEL = "RetrievalModel";
+
+
         private ProcessRule processRule;
         private PreProcessingRules preProcessingRules;
         private IndexRule indexRule;
@@ -1151,7 +1181,22 @@ public class KnowledgeBase extends OrganizationModel {
          */
         @Setter
         @Getter
-        static class ProcessRule {
+        public static class ProcessRule {
+            public static final String _MODE = "mode";
+            public static final String _SEGMENTATION_MAX_TOKENS = "segmentationMaxTokens";
+            public static final String _SEGMENTATION_SEPARATOR = "segmentationSeparator";
+            public static final String _SEGMENTATION_CHUNK_OVERLAP = "segmentationChunkOverlap";
+            public static final String _PARENT_MODE = "parentMode";
+            public static final String _SUBCHUNK_SEGMENTATION_SEPARATOR = "subchunkSegmentationSeparator";
+            public static final String _SUBCHUNK_SEGMENTATION_MAX_TOKENS = "subchunkSegmentationMaxTokens";
+
+            // custom:通用; hierarchical:父子分段
+            public static final String __MODE_CUSTOM = "custom";
+            public static final String __MODE_HIERARCHICAL = "hierarchical";
+            // 父块作用上下文 (paragraph:段落; full-doc:全文;)
+            public static final String __PARENT_MODE_PARAGRAPH = "paragraph";
+            public static final String __PARENT_MODE_FULL_DOC = "full-doc";
+
             private String mode;
             private Integer segmentationMaxTokens;
             private String segmentationSeparator;
@@ -1166,7 +1211,10 @@ public class KnowledgeBase extends OrganizationModel {
          */
         @Setter
         @Getter
-        static class PreProcessingRules {
+        public static class PreProcessingRules {
+            public static final String _REMOVE_EXTRA_SPACES = "removeExtraSpaces";
+            public static final String _REMOVE_URLS_EMAILS = "removeUrlsEmails";
+
             private Boolean removeExtraSpaces;
             private Boolean removeUrlsEmails;
         }
@@ -1176,7 +1224,14 @@ public class KnowledgeBase extends OrganizationModel {
          */
         @Setter
         @Getter
-        static class IndexRule {
+        public static class IndexRule {
+            public static final String _INDEXING_TECHNIQUE = "indexingTechnique";
+            public static final String _EMBEDDING_MODEL = "embeddingModel";
+
+            // 索引方式 (high_quality:高质量<向量>; economy:经济<关键字>)
+            public static final String __INDEXING_TECHNIQUE_HIGH_QUALITY = "high_quality";
+            public static final String __INDEXING_TECHNIQUE_ECONOMY = "economy";
+
             private String indexingTechnique;
             private String embeddingModel;
         }
@@ -1186,7 +1241,21 @@ public class KnowledgeBase extends OrganizationModel {
          */
         @Setter
         @Getter
-        static class RetrievalModel {
+        public static class RetrievalModel {
+            public static final String _SEARCH_METHOD = "searchMethod";
+            public static final String _RERANKING_ENABLE = "rerankingEnable";
+            public static final String _TOP_K = "topK";
+            public static final String _SCORE_THRESHOLD_ENABLED = "scoreThresholdEnabled";
+            public static final String _SCORE_THRESHOLD = "scoreThreshold";
+            public static final String _VECTOR_WEIGHT = "vectorWeight";
+            public static final String _KEYWORD_WEIGHT = "keywordWeight";
+            public static final String _RERANKING_MODEL = "rerankingModel";
+
+            // 检索方式 (semantic_search:向量; full_text_search:全文; hybrid_search:混合;)
+            public static final String __SEARCH_METHOD_SEMANTIC_SEARCH = "semantic_search";
+            public static final String __SEARCH_METHOD_FULL_TEXT_SEARCH = "full_text_search";
+            public static final String __SEARCH_METHOD_HYBRID_SEARCH = "hybrid_search";
+
             private String searchMethod;
             private String rerankingEnable;
             private Integer topK;

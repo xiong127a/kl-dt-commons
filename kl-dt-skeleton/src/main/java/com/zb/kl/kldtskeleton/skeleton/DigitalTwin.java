@@ -3224,9 +3224,11 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     }
 
     public void afterCreateEntity(DigitalTwinEntity entity) {
+        log.info("[后] 实体创建后的动作执行！ twinCode: {}, entityCode: {} ", entity.getTwinCode(), entity.getEntityCode());
     }
 
     public void beforeCreateEntity(DigitalTwinEntity entity) {
+        log.info("[前] 实体创建前的动作执行！ twinCode: {}, entityCode: {} ", entity.getTwinCode(), entity.getEntityCode());
     }
 
     /**
