@@ -54,12 +54,12 @@ import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.eventrouting.EventRouter;
 import com.zb.kl.kldtskeleton.handlers.IServiceHandler;
 import com.zb.kl.kldtskeleton.managers.BaseManager;
-import com.zb.kl.kldtskeleton.managers.DigitalEntitiesManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.*;
 import com.zb.kl.kldtskeleton.parser.managers.InternalAiToolsManager;
 import com.zb.kl.kldtskeleton.service.*;
 import com.zb.kl.kldtskeleton.skeleton.option.DigitalTwinOption;
+import com.zb.kl.kldtskeleton.skeleton.service.DigitalTwinSkeletonService;
 import com.zb.kl.kldtskeleton.utils.*;
 import io.modelcontextprotocol.spec.McpSchema;
 import jakarta.validation.constraints.NotNull;
@@ -245,6 +245,8 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool("DigitalTwin");
     private final TSDBPersistence tsdbPersistence = SpringContextUtil.getBean(TSDBPersistence.class);
     private final DigitalTwinEntityConfigMapper configMapper = SpringContextUtil.getBean(DigitalTwinEntityConfigMapper.class);
+    //DigitalTwin的业务处理类,把DigitalTwin中一些方法提取到DigitalTwinService中,DigitalTwin只是方法声明,DigitalTwinServiceImpl在engine
+    private final DigitalTwinSkeletonService digitalTwinService = SpringContextUtil.getBean(DigitalTwinSkeletonService.class);
 
     public DigitalTwin() {
     }
@@ -3173,37 +3175,52 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             // 实体创建事件
             twinEntityLifeCycleEvent(getCode(), entityCode, "CREATE");
             afterCreateEntity(digitalTwinEntity);
-            //入图数据库
-            if (ymlPropConfig.getNebulaEnabled()) {
-                List<TwinEntityPropertyDto> propertyList = Lists.newArrayList();
-                for (String innerProperty : innerProperties) {
-                    propertyList.add(TwinEntityPropertyDto.builder()
-                            .propertyCode(innerProperty)
-                            .propertyValue(getPropertyValue(innerProperty).getStringValue())
-                            .build());
-                }
-                //各Nebula中保存智平台的实体数据
-                saveOrUpdateTwinEntityIntoGraph(ThreadLocalUtil.getEntityCode(), propertyList);
+            /**
+             * 实体入图数据库
+             */
+            saveEntityToGraphDB(abilityCode, entityCode, entityType);
 
-                /**
-                 * 创建知识图谱组织实体时,创建edge表,表名knowledge_【组织实体code】
-                 *
-                 * 知识图谱的EDGE表智平台的关系表不一样，单独维护了一套,故此处加了判断
-                 */
-                if(StringUtils.equals(getCode(), "KnowledgeGraph") && entityType == 1){
-                    //添加知识图谱组织实体
-                    this.addKnowledgeGraphOrgEntity(abilityCode, entityCode);
-                }
-            }
-
-            DigitalEntitiesManager.getInstance().createEntity(digitalTwinEntity);
+            /**
+             * 实体入向量库
+             */
+            digitalTwinService.saveEntityToVectorDB(digitalTwinEntity);
 
             log.info("Add twin entity completed [DigitalTwinEntity = {}].", objectMapper.writeValueAsString(digitalTwinEntity));
         }
 
-
-
         return Boolean.TRUE;
+    }
+
+    /**
+     * 实体入图数据库
+     *
+     * @param abilityCode
+     * @param entityCode
+     * @param entityType
+     * @throws Exception
+     */
+    private void saveEntityToGraphDB(String abilityCode, String entityCode, Integer entityType) throws Exception {
+        if (ymlPropConfig.getNebulaEnabled()) {
+            List<TwinEntityPropertyDto> propertyList = Lists.newArrayList();
+            for (String innerProperty : innerProperties) {
+                propertyList.add(TwinEntityPropertyDto.builder()
+                        .propertyCode(innerProperty)
+                        .propertyValue(getPropertyValue(innerProperty).getStringValue())
+                        .build());
+            }
+            //各Nebula中保存智平台的实体数据
+            saveOrUpdateTwinEntityIntoGraph(ThreadLocalUtil.getEntityCode(), propertyList);
+
+            /**
+             * 创建知识图谱组织实体时,创建edge表,表名knowledge_【组织实体code】
+             *
+             * 知识图谱的EDGE表智平台的关系表不一样，单独维护了一套,故此处加了判断
+             */
+            if(StringUtils.equals(getCode(), "KnowledgeGraph") && entityType == 1){
+                //添加知识图谱组织实体
+                this.addKnowledgeGraphOrgEntity(abilityCode, entityCode);
+            }
+        }
     }
 
     public void afterCreateEntity(DigitalTwinEntity entity) {
