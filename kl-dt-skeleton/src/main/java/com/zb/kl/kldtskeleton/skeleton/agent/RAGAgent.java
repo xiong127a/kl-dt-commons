@@ -11,6 +11,7 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
+import com.zb.kl.kldtcommons.entity.LLMKnowledgeTraceability;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceParameter;
@@ -29,6 +30,7 @@ import com.zb.kl.kldtskeleton.llm.tool.QASingle;
 import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
+import com.zb.kl.kldtskeleton.mapper.LLMKnowledgeTraceabilityMapper;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.skeleton.KnowledgeBase;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
@@ -62,16 +64,18 @@ public class RAGAgent extends AIAgent{
 
     private static final DigitalTwinEntityMapper entityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
     private static final EmbeddingSearchService searchService = SpringContextUtil.getBean(EmbeddingSearchService.class);
+    private static final LLMKnowledgeTraceabilityMapper traceabilityMapper = SpringContextUtil.getBean(LLMKnowledgeTraceabilityMapper.class);
 
     @KLServiceDefinition(code = "executeRAGTask", name = "流式RAG", description = "流式RAG", category = CategoryType.AGENT)
     @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STREAM")
     public Flux<String> executeRAGTask(
             @KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
+            @KLServiceParameter(code = "taskId", name = "任务id", description = "任务id", dataType = "STRING", extraInfos = {"isRequired:false"}) String taskId,
             @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
             @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId,
             @KLServiceParameter(code = "historicalQuantity", name = "请求大模型时，携带的会话历史记录数量", description = "请求大模型时，携带的会话历史记录数量（每次prompt提问属于一次历史记录）",
                     dataType = "INT", extraInfos = {"isRequired:false"}) Integer historicalQuantity) {
-        log.info("执行任务:task={} userId={} sessionId={} historicalQuantity={}", task, userId, sessionId, historicalQuantity);
+        log.info("执行任务:task={} taskId={} userId={} sessionId={} historicalQuantity={}", task, taskId, userId, sessionId, historicalQuantity);
 
         // 创建支持多播和背压缓冲的 Sink
         Sinks.Many<String> eventSink = Sinks.many()
@@ -129,7 +133,7 @@ public class RAGAgent extends AIAgent{
         Integer finalHistoricalQuantity = historicalQuantity;
         executorService.execute(() -> {
             // 智能体执行
-            processRAGRequest(eventSink, userId, sessionId, task, settingInfo, finalHistoricalQuantity, llmCode, localStoreInfo, recallResult);
+            processRAGRequest(eventSink, userId, sessionId, task, taskId, settingInfo, finalHistoricalQuantity, llmCode, localStoreInfo, recallResult);
         });
 
 
@@ -187,7 +191,9 @@ public class RAGAgent extends AIAgent{
                             }
                             dataSet.getData().forEach(row -> {
                                 JSONObject rowJSON = new JSONObject();
+                                rowJSON.put("code", row.getValue("code"));
                                 rowJSON.put("chunk_text", row.getValue("chunk_text"));
+                                rowJSON.put("full_text_entity_code", row.getValue("full_text_entity_code"));
                                 dataSets.add(rowJSON.toString());
                             });
                         }catch (Exception e){
@@ -235,7 +241,7 @@ public class RAGAgent extends AIAgent{
      * @param llmCode 数据源code
      * @param localStoreInfo 本地存储信息
      */
-    private void processRAGRequest(Sinks.Many<String> eventSink, String userId, String sessionId, String task,
+    private void processRAGRequest(Sinks.Many<String> eventSink, String userId, String sessionId, String task, String taskId,
                                   JSONObject settingInfo, Integer historicalQuantity, String llmCode, LocalStoreInfo localStoreInfo, RecallResult recallResult){
         eventSink.tryEmitNext("开始处理您的任务...\\n");
 //            setSessionThreadMap(sessionId);
@@ -286,7 +292,7 @@ public class RAGAgent extends AIAgent{
                     }
                 }
             }
-
+            systemPrompt += "\n\n请在回答中保持适当的段落分隔和格式，使用换行符来组织内容。";
             Message sysMessage = new Message().setRole("system").setContent(systemPrompt);
             requestLlmMessages.add(BeanUtil.copyProperties(sysMessage, Message.class));
         }
@@ -329,6 +335,23 @@ public class RAGAgent extends AIAgent{
         } catch (Exception e) {
             throw new RuntimeException(e);
         }finally {
+            LambdaQueryWrapper<LLMKnowledgeTraceability> query = new LambdaQueryWrapper<>();
+            query.eq(LLMKnowledgeTraceability::getTaskId, taskId);
+            Long count = traceabilityMapper.selectCount( query);
+            if(count <= 0L){
+                LLMKnowledgeTraceability traceability = new LLMKnowledgeTraceability();
+                traceability.setId(String.valueOf(idWorker.nextId()))
+                        .setEntityCode(ThreadLocalUtil.getEntityCode())
+                        .setTwinCode(ThreadLocalUtil.getTwinCode())
+                        .setUserId(userId)
+                        .setSessionId(sessionId)
+                        .setTaskId(taskId)
+                        .setUserQuestion(task);
+                if(recallResult != null && recallResult.resultsList != null && !recallResult.resultsList.isEmpty()){
+                    traceability.setTraceability(JSON.toJSONString(recallResult.resultsList));
+                }
+                traceabilityMapper.insert(traceability);
+            }
             agentStateMap.put(sessionId, AgentState.IDLE);
             saveLlmChatMapper(task, userId, sessionId, qaSingle);
             saveLlmChatTsdb(sessionId, qaSingle);
