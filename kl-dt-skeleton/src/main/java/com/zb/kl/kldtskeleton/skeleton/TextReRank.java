@@ -8,23 +8,11 @@ import java.util.*;
 import ai.djl.huggingface.tokenizers.Encoding;
 import ai.djl.huggingface.tokenizers.HuggingFaceTokenizer;
 import cn.hutool.core.util.StrUtil;
-import com.google.common.collect.Lists;
 import com.zb.kl.kldtmetadata.metadata.DataSchemaDefinition;
 import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLConfigurationTable;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLConfigurationTables;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLDigitalTwin;
-import com.zb.kl.kldtmetadata.metadata.annotations.KLFieldDefinition;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.DataType;
-import com.zb.kl.kldtmetadata.types.basictypes.BasicInteger;
-import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
-import com.zb.kl.kldtmetadata.types.collections.KVCollection;
-import com.zb.kl.kldtmetadata.types.collections.KVCollectionList;
 import jakarta.annotation.PostConstruct;
-import lombok.AccessLevel;
-import lombok.experimental.Accessors;
-import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -178,7 +166,7 @@ public class TextReRank {
         }
     }
 
-    public DataSet cre_dataset(){
+    public DataSet createDataset(){
         DataSet chunks = new DataSet();
         List<FieldDefinition> fields = new ArrayList<>();
 //        fields.add(new FieldDefinition("json", DataType.JSON.name()));
@@ -186,11 +174,11 @@ public class TextReRank {
         fields.add(new FieldDefinition("index", DataType.INT.name()));
         fields.add(new FieldDefinition("code",DataType.STRING.name()));
         fields.add(new FieldDefinition("score",DataType.FLOAT.name()));
-        fields.add(new FieldDefinition("chunktext",DataType.STRING.name()));
-        fields.add(new FieldDefinition("startoffset",DataType.INT.name()));
-        fields.add(new FieldDefinition("endoffset",DataType.INT.name()));
+        fields.add(new FieldDefinition("chunk_text",DataType.STRING.name()));
+        fields.add(new FieldDefinition("start_offset",DataType.INT.name()));
+        fields.add(new FieldDefinition("end_offset",DataType.INT.name()));
 //        fields.add(new FieldDefinition("isparent",DataType.INT.name()));
-        fields.add(new FieldDefinition("fulltextentitycode",DataType.STRING.name()));
+        fields.add(new FieldDefinition("full_text_entity_code",DataType.STRING.name()));
 //        fields.add(new FieldDefinition("knnDist",DataType.FLOAT.name()));
 //        fields.add(new FieldDefinition("doc",DataType.STRING.name()));
 //        fields.add(new FieldDefinition("score",DataType.FLOAT.name()));
@@ -213,18 +201,18 @@ public class TextReRank {
     //[{"score":-1.6230729,"index":0,"doc":"机器学习是人工智能的一个分支"},{},]
     // 对多个文档进行重排序
     public DataSet rerank(String query, int topK, JSONArray documents) throws Exception {
-        DataSet dataSet=cre_dataset();
+        DataSet dataSet = createDataset();
         for (int i = 0; i < documents.length(); i++) {
             JSONObject hit = documents.getJSONObject(i);
             JSONObject source = new JSONObject();
-            float score = inference(query, source.getString("chunktext"));
+            float score = inference(query, hit.getString("chunk_text"));
             if(score>0) {
                 source.put("index", i);
                 source.put("code", hit.getString("code"));
-                source.put("chunktext", hit.getString("chunktext"));
-                source.put("startoffset", hit.getInt("startoffset"));
-                source.put("endoffset", hit.getInt("endoffset"));
-                source.put("fulltextentitycode", hit.getString("fulltextentitycode"));
+                source.put("chunk_text", hit.getString("chunk_text"));
+                source.put("start_offset", hit.getInt("start_offset"));
+                source.put("end_offset", hit.getInt("end_offset"));
+                source.put("full_text_entity_code", hit.getString("full_text_entity_code"));
                 source.put("score", score);
                 dataSet.addRow(source);
             }

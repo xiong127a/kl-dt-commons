@@ -42,6 +42,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -106,8 +107,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
     protected final Map<String, String> sessionThreadMap = new ConcurrentHashMap<>();
     // 线程id -> 任务取消状态
     protected final Map<String, Boolean> threadCancelMap = new ConcurrentHashMap<>();
-    protected final ExecutorService executorService = new ThreadPoolExecutor(10, 20,
-            5L, TimeUnit.MINUTES, new LinkedBlockingQueue<>(), new ThreadPoolExecutor.DiscardPolicy());
+    protected final ThreadPoolTaskExecutor executorService = SpringContextUtil.getBean("agentExecutePoll", ThreadPoolTaskExecutor.class);
 
     // 会话
     private static final LLMChatMapper llmChatMapper = SpringContextUtil.getBean(LLMChatMapper.class);

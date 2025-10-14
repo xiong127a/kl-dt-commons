@@ -72,4 +72,23 @@ public class ThreadPoolUtil {
 
         return executor;
     }
+
+    @Bean("agentExecutePoll")
+    public ThreadPoolTaskExecutor agentExecutePoll() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+
+        executor.setCorePoolSize(CORE_POOL_SIZE);
+        //核心线程数
+        executor.setMaxPoolSize(MAXIMUM_POOL_SIZE);
+        //缓存队列
+        executor.setQueueCapacity(20);
+        //允许的空闲时间
+        executor.setKeepAliveSeconds(KEEP_ALIVE_SECONDS);
+        executor.setRejectedExecutionHandler(new ThreadPoolExecutor.DiscardOldestPolicy());
+        executor.setThreadNamePrefix("agentExecutePoll-");
+
+        executor.initialize();
+
+        return executor;
+    }
 }
