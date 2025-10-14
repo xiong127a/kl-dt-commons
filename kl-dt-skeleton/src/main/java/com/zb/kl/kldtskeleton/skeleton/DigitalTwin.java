@@ -246,7 +246,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     private final TSDBPersistence tsdbPersistence = SpringContextUtil.getBean(TSDBPersistence.class);
     private final DigitalTwinEntityConfigMapper configMapper = SpringContextUtil.getBean(DigitalTwinEntityConfigMapper.class);
     //DigitalTwin的业务处理类,把DigitalTwin中一些方法提取到DigitalTwinService中,DigitalTwin只是方法声明,DigitalTwinServiceImpl在engine
-    private final DigitalTwinSkeletonService digitalTwinService = SpringContextUtil.getBean(DigitalTwinSkeletonService.class);
+    private final DigitalTwinSkeletonService digitalTwinSkeletonService = SpringContextUtil.getBean(DigitalTwinSkeletonService.class);
 
     public DigitalTwin() {
     }
@@ -1321,7 +1321,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         /**
          * 更新向量库中实体
          */
-        digitalTwinService.updateEntityToVectorDB(ThreadLocalUtil.getEntityCode());
+        digitalTwinSkeletonService.updateEntityToVectorDB(ThreadLocalUtil.getEntityCode());
 
     }
 
@@ -3189,7 +3189,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             /**
              * 实体入向量库
              */
-            digitalTwinService.saveEntityToVectorDB(digitalTwinEntity);
+            digitalTwinSkeletonService.saveEntityToVectorDB(digitalTwinEntity);
 
             log.info("Add twin entity completed [DigitalTwinEntity = {}].", objectMapper.writeValueAsString(digitalTwinEntity));
         }

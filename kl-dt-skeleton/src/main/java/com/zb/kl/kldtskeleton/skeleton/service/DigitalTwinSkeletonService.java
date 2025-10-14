@@ -23,4 +23,9 @@ public interface DigitalTwinSkeletonService {
      */
     APIResponse<Object> updateEntityToVectorDB(String entityCode);
 
+    /**
+     * 向量库-删除实体
+     * @param entityCode
+     */
+    //APIResponse<Object> deleteVectorDBEntity(String entityCode);
 }
