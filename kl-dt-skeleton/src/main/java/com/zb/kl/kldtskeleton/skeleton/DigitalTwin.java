@@ -1302,9 +1302,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         propertyChangeEvent(oldValue, propertyValue, eventCode, memberCode, null);
         //字段类型
         String dataType = propertyValue.getDataType().name();
-        //TODO: The type of json string handle error.
+        /**
+         * 更新图数据库实体
+         */
         if (!DataType.JSON.name().equals(dataType)) {
-            //更新Nebula中VERTEX字段
             if (ymlPropConfig.getNebulaEnabled()) {
                 List<TwinEntityPropertyDto> propertyList = Lists.newArrayList(
                         TwinEntityPropertyDto.builder()
@@ -1313,10 +1314,15 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                                 .propertyValue(propertyValue.getStringValue())
                                 .build()
                 );
-                // 更新Nebula中VERTEX
                 updateTwinEntityIntoGraph(ThreadLocalUtil.getEntityCode(), propertyList);
             }
         }
+
+        /**
+         * 更新向量库中实体
+         */
+        digitalTwinService.updateEntityToVectorDB(ThreadLocalUtil.getEntityCode());
+
     }
 
     /**
@@ -3208,7 +3214,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                         .propertyValue(getPropertyValue(innerProperty).getStringValue())
                         .build());
             }
-            //各Nebula中保存智平台的实体数据
+            //保存实体到图数据库
             saveOrUpdateTwinEntityIntoGraph(ThreadLocalUtil.getEntityCode(), propertyList);
 
             /**
