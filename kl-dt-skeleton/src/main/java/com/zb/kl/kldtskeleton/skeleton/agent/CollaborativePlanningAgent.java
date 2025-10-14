@@ -228,7 +228,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
                             kvCollection.put("satoken", new BasicString(satoken));
                             kvCollection.put("agentEntityCode", new BasicString(agentEntityCode));
 
-                            a2aProtocolProxyAgentExecute(kvCollection, agentEntityCode, parts, a2AProtocolProxy, eventSink, step);
+                            a2aProtocolProxyAgentExecute(kvCollection, subAgentEntityCode, parts, a2AProtocolProxy, eventSink, step);
                         }
 
                         for (Map<String, Object> subTask : taskStates.get(taskId)) {
