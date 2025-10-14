@@ -14,6 +14,7 @@ import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.service.IA2AServiceProvider;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
+import com.zb.kl.kldtskeleton.utils.ThreadPoolUtil;
 import io.a2a.spec.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -24,7 +25,6 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.slf4j.MDC;
 import org.springframework.http.HttpStatusCode;
-import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -33,6 +33,7 @@ import reactor.core.publisher.Sinks;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadPoolExecutor;
 
 /**
  * @date 2025/9/3 10:15
@@ -63,7 +64,7 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
     protected final Map<String, String> sessionThreadMap = new ConcurrentHashMap<>();
     // 线程id -> 任务取消状态
     protected final Map<String, Boolean> threadCancelMap = new ConcurrentHashMap<>();
-    protected final ThreadPoolTaskExecutor executorService = SpringContextUtil.getBean("myThreadPoll", ThreadPoolTaskExecutor.class);
+    protected final ThreadPoolExecutor executorService = ThreadPoolUtil.createThreadPool("agentExecutePoll");
 
     private final Map<String, Sinks.Many<String>> sinkMap = new ConcurrentHashMap<>();
 
@@ -173,7 +174,8 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                                     .parts(message.getParts())
                                     .contextId("SUPPLEMENT_" + message.getContextId()).build()).build()).build();
 
-            Map<String, String> extension = Map.of("entityCode", ThreadLocalUtil.getEntityCode(),
+            String documentEntityCode = "ENTITY_document_" + ThreadLocalUtil.getEntityCode().replace("ENTITY_agent_", "");
+            Map<String, String> extension = Map.of("entityCode", documentEntityCode,
                     "userId", userId,
                     "satoken", satoken);
 
@@ -279,6 +281,7 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
 
                     log.info("发起外部A2A请求：[url={} requestBody={}]", a2aUrl, task);
 
+                    String documentEntityCode = "ENTITY_document_" + localStoreInfo.getEntityCode().replace("ENTITY_agent_", "");
                     WebClient.create()
                             .post()
                             .uri(a2aUrl)
@@ -286,9 +289,8 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                                 headers.set("Content-Type", "application/json");
                                 headers.set("X-Trace-Id", MDC.get("traceId"));
                                 headers.set("Accept", "text/event-stream");
-                                Map<String, String> extension = Map.of("entityCode",
-                                        // 兼容markdown_agent
-                                        localStoreInfo.getEntityCode().equals("ENTITY_markdown_agent") ? "ENTITY_document_161316_16619861319" : localStoreInfo.getEntityCode(),
+
+                                Map<String, String> extension = Map.of("entityCode", documentEntityCode,
                                         "userId", userId,
                                         "satoken", satoken);
                                 try {

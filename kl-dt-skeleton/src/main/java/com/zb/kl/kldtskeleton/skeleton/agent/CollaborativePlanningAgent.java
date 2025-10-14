@@ -6,7 +6,6 @@ import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
-import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
 import com.zb.kl.kldtcommons.entity.TwinEntityQuery;
 import com.zb.kl.kldtmetadata.a2a.core.SubTaskRecordAble;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
@@ -15,6 +14,7 @@ import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.JSONUtilities;
+import com.zb.kl.kldtskeleton.config.YmlPropConfig;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.llm.Message;
@@ -29,7 +29,6 @@ import lombok.AccessLevel;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -64,6 +63,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
     // {taskId, [{subTask, taskState}], [{subTask, taskState}]}
     private final Map<String, List<Map<String, Object>>> taskStates = new ConcurrentHashMap<>();
     private final SubTaskRecordAble subTaskRecordAble = SpringContextUtil.getBean(SubTaskRecordAble.class);
+    private final YmlPropConfig ymlPropConfig = SpringContextUtil.getBean(YmlPropConfig.class);
 
     final String PLAN_PROMPT = """
             #角色定义
@@ -107,23 +107,9 @@ public class CollaborativePlanningAgent extends ToolAgent {
                 return eventSink.asFlux();
             }
 
-            DigitalTwinEntityConfig configuration = entityConfigMapper.getByEntityCode(ThreadLocalUtil.getEntityCode());
-            if (configuration == null || StringUtils.isBlank(configuration.getConfigInfo())) {
-                return interruptExecutionReturn(sessionId, eventSink, "当前智能体的配置为空，请编辑保存该智能体的配置信息。\\n");
-            }
-            JSONObject settingInfo = new JSONObject(configuration.getConfigInfo());
-            JSONArray datasource;
-            // VLLM数据源
-            if (!settingInfo.has("datasource") || (datasource = settingInfo.getJSONArray("datasource")).isEmpty()) {
-                return interruptExecutionReturn(sessionId, eventSink, "请选择大模型并保存当前配置");
-            }
-            if (!datasource.getJSONObject(0).has("vllmDatasource")) {
-                return interruptExecutionReturn(sessionId, eventSink, "请选择大模型并保存当前配置");
-            }
-            String llmCode = datasource.getJSONObject(0).getString("vllmDatasource");
-            DigitalSystem<?, ?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(llmCode);
+            DigitalSystem<?, ?> llmDigitalSystem = DigitalSystemManager.getInstance().getEntity(ymlPropConfig.getDatasourceId());
             if (llmDigitalSystem == null) {
-                return interruptExecutionReturn(sessionId, eventSink, String.format("数据源实例[id=%s]不存在，请检查数据源实例初始化逻辑", llmCode));
+                return interruptExecutionReturn(sessionId, eventSink, String.format("数据源实例[id=%s]不存在，请检查数据源实例初始化逻辑", ymlPropConfig.getDatasourceId()));
             }
 
             final LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo();

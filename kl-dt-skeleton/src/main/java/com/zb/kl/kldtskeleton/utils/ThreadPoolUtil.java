@@ -51,6 +51,18 @@ public class ThreadPoolUtil {
                     return thread;
                 },
                 new ThreadPoolExecutor.CallerRunsPolicy());
+
+        /*return new ThreadPoolExecutor(1,
+                1,
+                KEEP_ALIVE_SECONDS,
+                TimeUnit.SECONDS,
+                new ArrayBlockingQueue<>(1),
+                runnable -> {
+                    Thread thread = new Thread(runnable);
+                    thread.setName(threadNamePrefix + "-" + thread.getId());
+                    return thread;
+                },
+                new ThreadPoolExecutor.CallerRunsPolicy());*/
     }
 
 
@@ -67,25 +79,6 @@ public class ThreadPoolUtil {
         executor.setKeepAliveSeconds(KEEP_ALIVE_SECONDS);
         executor.setRejectedExecutionHandler(new ThreadPoolExecutor.CallerRunsPolicy());
         executor.setThreadNamePrefix("zb-kl-engine-");
-
-        executor.initialize();
-
-        return executor;
-    }
-
-    @Bean("agentExecutePoll")
-    public ThreadPoolTaskExecutor agentExecutePoll() {
-        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
-
-        executor.setCorePoolSize(CORE_POOL_SIZE);
-        //核心线程数
-        executor.setMaxPoolSize(MAXIMUM_POOL_SIZE);
-        //缓存队列
-        executor.setQueueCapacity(20);
-        //允许的空闲时间
-        executor.setKeepAliveSeconds(KEEP_ALIVE_SECONDS);
-        executor.setRejectedExecutionHandler(new ThreadPoolExecutor.DiscardOldestPolicy());
-        executor.setThreadNamePrefix("agentExecutePoll-");
 
         executor.initialize();
 

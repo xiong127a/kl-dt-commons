@@ -31,4 +31,7 @@ public class YmlPropConfig {
 
     @Value("${ignite.edge.knnDist:0.5}")
     private Double knnDist;
+
+    @Value("${super.ai.datasourceId:146}")
+    private String datasourceId;
 }
