@@ -81,12 +81,6 @@ public class CollaborativePlanningAgent extends ToolAgent {
               <result>[{"step":"数据收集与研究","agentEntityCode":"ENTITY_Space_Based","param":"数据收集与研究"},{"step":"数据整理与分析","agentEntityCode":"ENTITY_Vacuous_Basis","param":"数据整理与分析"},{"step":"网页开发与设计","agentEntityCode":"ENTITY_Sea_Based","param":"网页开发与设计"},{"step":"网页部署与测试","agentEntityCode":"ENTITY_Planning","param":"网页部署与测试"},{"step":"微信公众号发布准备","agentEntityCode":"ENTITY_Publish","param":"微信公众号发布准备"}]<\\/result>
                   """;
 
-    final String SUMMARY_PROMPT = """
-            #角色定义
-              你是协同规划智能体，你的工作包括：
-              1、接受整体任务、已规划子任务及子任务执行结果，汇总结果，形成最终报告给用户。
-            """;
-
     @Override
     public Flux<String> executeTask(
             @KLServiceParameter(code = "task", name = "页面A2A请求JSON字符串", description = "页面A2A请求JSON字符串", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,

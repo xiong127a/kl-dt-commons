@@ -4,7 +4,6 @@ import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
-import com.zb.kl.kldtcommons.utils.SnowflakeIdWorker;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.CategoryType;
 import com.zb.kl.kldtmetadata.types.ConfType;
@@ -25,6 +24,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.slf4j.MDC;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -33,8 +33,6 @@ import reactor.core.publisher.Sinks;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /**
  * @date 2025/9/3 10:15
@@ -65,8 +63,9 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
     protected final Map<String, String> sessionThreadMap = new ConcurrentHashMap<>();
     // 线程id -> 任务取消状态
     protected final Map<String, Boolean> threadCancelMap = new ConcurrentHashMap<>();
-    protected final SnowflakeIdWorker idWorker = new SnowflakeIdWorker(1, 1);
-    protected final ExecutorService executorService = Executors.newFixedThreadPool(10);
+    protected final ThreadPoolTaskExecutor executorService = SpringContextUtil.getBean("myThreadPoll", ThreadPoolTaskExecutor.class);
+
+    private final Map<String, Sinks.Many<String>> sinkMap = new ConcurrentHashMap<>();
 
     @Override
     public void init(DigitalSystemConnParam connParam) {
@@ -171,6 +170,7 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                                     .role(Message.Role.USER)
                                     .messageId(UUID.randomUUID().toString())
                                     .taskId("SUPPLEMENT_" + message.getTaskId())
+                                    .parts(message.getParts())
                                     .contextId("SUPPLEMENT_" + message.getContextId()).build()).build()).build();
 
             Map<String, String> extension = Map.of("entityCode", ThreadLocalUtil.getEntityCode(),
@@ -186,6 +186,22 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                     .build();
 
             log.info("发起A2A补充参数请求：[url={} requestBody={}]", request.url(), requestBodyStr);
+
+            // 将补充参数信息填充到会话记录中
+            TaskArtifactUpdateEvent updateEvent = new TaskArtifactUpdateEvent.Builder()
+                    .taskId(message.getTaskId())
+                    .artifact(new Artifact.Builder().artifactId(UUID.randomUUID().toString())
+                            .parts(message.getParts()).build())
+                    .metadata(Map.of("isSupplement", true))
+                    .contextId(message.getContextId()).build();
+            SendStreamingMessageResponse sendStreamingMessageResponse = new SendStreamingMessageResponse(sendMessageRequest.getId(), updateEvent);
+            Sinks.Many<String> sinksMany = sinkMap.get(message.getTaskId());
+            if (null != sinksMany) {
+                sinksMany.tryEmitNext(objectMapper.writeValueAsString(sendStreamingMessageResponse));
+            } else {
+                log.warn("任务[{}]对应的sinksMany对象不存在", message.getTaskId());
+            }
+
             Object error = "";
             try (Response response = okHttpClient.newCall(request).execute()) {
                 log.info("A2A补充参数请求结果：[{}]", response);
@@ -231,7 +247,7 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
     @KLServiceDefinition(code = "executeTask", name = "流式回复用户提问", description = "流式回复用户提问", category = CategoryType.AGENT)
     @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "STREAM")
     public Flux<String> executeTask(
-            @KLServiceParameter(code = "task", name = "用户问题", description = "用户问题", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
+            @KLServiceParameter(code = "task", name = "页面A2A请求JSON字符串", description = "页面A2A请求JSON字符串", dataType = "STRING", extraInfos = {"isRequired:true"}) String task,
             @KLServiceParameter(code = "userId", name = "用户id", description = "用户id", dataType = "STRING", extraInfos = {"isRequired:true"}) String userId,
             @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId,
             @KLServiceParameter(code = "satoken", name = "satoken", description = "satoken", dataType = "STRING", extraInfos = {"isRequired:false"}) String satoken,
@@ -242,8 +258,11 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
 
         // 创建一个 Sink，用于发布实时数据流
         Sinks.Many<String> eventSink = Sinks.many().multicast().onBackpressureBuffer();
-
         try {
+            SendStreamingMessageRequest sendStreamingMessageRequest = DigitalTwin.objectMapper.readValue(task, SendStreamingMessageRequest.class);
+            final String taskId = sendStreamingMessageRequest.getParams().message().getTaskId();
+            sinkMap.put(taskId, eventSink);
+
             String agentCardStr = agentCard();
             if (null == agentCardStr) {
                 log.error("获取A2A实例信息AgentCard出错");
@@ -327,6 +346,9 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                             .doOnComplete(() -> {
                                 log.info("外部A2A智能体[{}]任务执行完成", localStoreInfo.getEntityCode());
                                 eventSink.tryEmitComplete();
+                                if (null != taskId) {
+                                    sinkMap.remove(taskId);
+                                }
                             })
                             .publish()
                             .connect();
