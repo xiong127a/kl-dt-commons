@@ -48,7 +48,7 @@ public class Software extends DigitalTwin implements IMagicDeskServiceProvider {
     private static final IMagicAgentUserToolsService magicAgentUserToolsService = SpringContextUtil.getBean(IMagicAgentUserToolsService.class);
     private static final IMagicAgentTaskToolsService magicAgentTaskToolsService = SpringContextUtil.getBean(IMagicAgentTaskToolsService.class);
     // 在类中定义一个线程池
-    private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool();
+    private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool("Software");
     private final Map<String, Future<?>> taskMap = new HashMap<>();
 
     @KLServiceDefinition(code = "findTasksPageByEntiyCodeAndUserId", name = "通过实体code和用户id查询任务列表，分页", description = "通过实体code和用户id查询任务列表，分页")

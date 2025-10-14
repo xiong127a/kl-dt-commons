@@ -39,14 +39,20 @@ public class ThreadPoolUtil {
      */
     private static final BlockingQueue<Runnable> POOL_WORK_QUEUE = new LinkedBlockingQueue<>(128);
 
-    public static ThreadPoolExecutor createThreadPool() {
+    public static ThreadPoolExecutor createThreadPool(String threadNamePrefix) {
         return new ThreadPoolExecutor(CORE_POOL_SIZE,
                 MAXIMUM_POOL_SIZE,
                 KEEP_ALIVE_SECONDS,
                 TimeUnit.SECONDS,
                 new ArrayBlockingQueue<>(128),
+                runnable -> {
+                    Thread thread = new Thread(runnable);
+                    thread.setName(threadNamePrefix + "-" + thread.getId());
+                    return thread;
+                },
                 new ThreadPoolExecutor.CallerRunsPolicy());
     }
+
 
     @Bean("myThreadPoll")
     public ThreadPoolTaskExecutor myThreadPoll() {

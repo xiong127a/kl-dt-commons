@@ -242,7 +242,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     protected static final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
     protected static final YmlPropConfig ymlPropConfig = SpringContextUtil.getBean(YmlPropConfig.class);
     private final BaseManager<DigitalTwin, TwinningDefinition> digitalTwinManager = DigitalTwinManager.getInstance();
-    private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool();
+    private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool("DigitalTwin");
     private final TSDBPersistence tsdbPersistence = SpringContextUtil.getBean(TSDBPersistence.class);
     private final DigitalTwinEntityConfigMapper configMapper = SpringContextUtil.getBean(DigitalTwinEntityConfigMapper.class);
 

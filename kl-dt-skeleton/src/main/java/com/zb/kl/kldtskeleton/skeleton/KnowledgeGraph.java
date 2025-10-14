@@ -80,8 +80,6 @@ public class KnowledgeGraph extends OrganizationModel {
 
     private static final String STATUS = "status";
     private static final String MESSAGE = "message";
-    private final ThreadPoolExecutor poolExecutor = ThreadPoolUtil.createThreadPool();
-
 
     //{"entities":[{"entityName":"歼20","twinName":"歼击机"}],"entityRelas":[{"headEntityName":"歼20","relationName":"属于","tailEntityName":"歼击机",relationProperties:[{"relaPropCode":"code1","relaProValue":"关联1"},{"relaPropCode":"code2","relaProValue":"关联2"}]}]}
     @KLServiceDefinition(code = "createOrUpdateEntityAndRela", name = "批量创建实体和关系", description = "批量创建实体和关系", category = CategoryType.KNOWLEDGEGRAPH)
