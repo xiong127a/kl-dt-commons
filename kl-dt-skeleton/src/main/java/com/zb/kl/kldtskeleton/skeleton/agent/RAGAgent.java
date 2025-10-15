@@ -332,7 +332,7 @@ public class RAGAgent extends AIAgent{
         } catch (Exception e) {
             throw new RuntimeException(e);
         }finally {
-            if(StrUtil.isNotEmpty(taskId)){
+            if(StrUtil.isNotEmpty(taskId) && recallResult != null && recallResult.resultsList != null && !recallResult.resultsList.isEmpty()){
                 DateTime dateTime = DateUtil.date();
                 LambdaQueryWrapper<LLMKnowledgeTraceability> query = new LambdaQueryWrapper<>();
                 query.eq(LLMKnowledgeTraceability::getTaskId, taskId);
@@ -347,10 +347,8 @@ public class RAGAgent extends AIAgent{
                             .setTaskId(taskId)
                             .setUserQuestion(task)
                             .setCreateTime(dateTime)
-                            .setUpdateTime(dateTime);
-                    if(recallResult != null && recallResult.resultsList != null && !recallResult.resultsList.isEmpty()){
-                        traceability.setTraceability(JSON.toJSONString(recallResult.resultsList));
-                    }
+                            .setUpdateTime(dateTime)
+                            .setTraceability(JSON.toJSONString(recallResult.resultsList));
                     traceabilityMapper.insert(traceability);
                 }
             }
