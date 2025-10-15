@@ -31,6 +31,7 @@ import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.RunningOnlyTimeoutThreadPool;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
+import com.zb.kl.kldtskeleton.utils.ThreadPoolUtil;
 import io.a2a.spec.PushNotificationConfig;
 import io.a2a.spec.Task;
 import io.modelcontextprotocol.client.McpClient;
@@ -112,6 +113,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
     private static final LLMChatMapper llmChatMapper = SpringContextUtil.getBean(LLMChatMapper.class);
     // openTSDB
     protected static final TSDBPersistence tsdbPersistence = SpringContextUtil.getBean(TSDBPersistence.class);
+    protected final ThreadPoolExecutor executorService = ThreadPoolUtil.createThreadPool("agent");
 
     static final String NAME = "AIAgent";
     private static final String STEP_FORMAT = "执行步骤 %d/%d\\n";
