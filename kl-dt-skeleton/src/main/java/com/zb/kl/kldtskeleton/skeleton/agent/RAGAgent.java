@@ -2,6 +2,8 @@ package com.zb.kl.kldtskeleton.skeleton.agent;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.date.DateTime;
+import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -319,8 +321,9 @@ public class RAGAgent extends AIAgent{
             // 桥接：将 fluxResult 输出转发到 eventSink
             fluxResult
                     .doOnNext(data -> {
-                        // 每当 fluxResult 发出一个数据，就通过 eventSink 发出
                         sb.append( data);
+                        data = data.replace("\r\n", "\\n").replace("\n", "\\n");
+                        // 每当 fluxResult 发出一个数据，就通过 eventSink 发出
                         Sinks.EmitResult result = eventSink.tryEmitNext(data);
                         log.info("eventSink emit: {}, data: {}", result, data);
                     })
@@ -329,28 +332,34 @@ public class RAGAgent extends AIAgent{
                     .subscribe();
             if (!sb.isEmpty()) {
                 String qaContent = sb.toString();
+                System.out.println(qaContent);
                 qaSingle.addMessage(new Message().setRole("assistant").setContent(qaContent));
             }
             this.setSessionState(sessionId, AgentState.FINISHED);
         } catch (Exception e) {
             throw new RuntimeException(e);
         }finally {
-            LambdaQueryWrapper<LLMKnowledgeTraceability> query = new LambdaQueryWrapper<>();
-            query.eq(LLMKnowledgeTraceability::getTaskId, taskId);
-            Long count = traceabilityMapper.selectCount( query);
-            if(count <= 0L){
-                LLMKnowledgeTraceability traceability = new LLMKnowledgeTraceability();
-                traceability.setId(String.valueOf(idWorker.nextId()))
-                        .setEntityCode(ThreadLocalUtil.getEntityCode())
-                        .setTwinCode(ThreadLocalUtil.getTwinCode())
-                        .setUserId(userId)
-                        .setSessionId(sessionId)
-                        .setTaskId(taskId)
-                        .setUserQuestion(task);
-                if(recallResult != null && recallResult.resultsList != null && !recallResult.resultsList.isEmpty()){
-                    traceability.setTraceability(JSON.toJSONString(recallResult.resultsList));
+            if(StrUtil.isNotEmpty(taskId)){
+                DateTime dateTime = DateUtil.date();
+                LambdaQueryWrapper<LLMKnowledgeTraceability> query = new LambdaQueryWrapper<>();
+                query.eq(LLMKnowledgeTraceability::getTaskId, taskId);
+                Long count = traceabilityMapper.selectCount( query);
+                if(count <= 0L){
+                    LLMKnowledgeTraceability traceability = new LLMKnowledgeTraceability();
+                    traceability.setId(String.valueOf(idWorker.nextId()))
+                            .setEntityCode(ThreadLocalUtil.getEntityCode())
+                            .setTwinCode(ThreadLocalUtil.getTwinCode())
+                            .setUserId(userId)
+                            .setSessionId(sessionId)
+                            .setTaskId(taskId)
+                            .setUserQuestion(task)
+                            .setCreateTime(dateTime)
+                            .setUpdateTime(dateTime);
+                    if(recallResult != null && recallResult.resultsList != null && !recallResult.resultsList.isEmpty()){
+                        traceability.setTraceability(JSON.toJSONString(recallResult.resultsList));
+                    }
+                    traceabilityMapper.insert(traceability);
                 }
-                traceabilityMapper.insert(traceability);
             }
             agentStateMap.put(sessionId, AgentState.IDLE);
             saveLlmChatMapper(task, userId, sessionId, qaSingle);
