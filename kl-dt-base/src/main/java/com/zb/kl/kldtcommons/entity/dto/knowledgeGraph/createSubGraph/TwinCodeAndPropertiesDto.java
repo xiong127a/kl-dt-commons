@@ -13,6 +13,9 @@ public class TwinCodeAndPropertiesDto implements Serializable {
     @Schema(description = "本体code")
     private String twinCode;
 
+    @Schema(description = "逻辑操作符:AND、OR,本体间默认为AND")
+    private String logicOperator = "AND";
+
     @Schema(description = "属性值")
     private List<EntityPropertyDto> properties;
 

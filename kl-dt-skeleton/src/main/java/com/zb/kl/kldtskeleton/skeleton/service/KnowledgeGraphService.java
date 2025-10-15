@@ -16,6 +16,18 @@ public interface KnowledgeGraphService{
     APIResponse<Object> queryKnowledgeGraph(String startTime, String endTime, String queryType, String queryContent, List<JSONObject> degreeControl, List<JSONObject> twinCodeAndProperties);
 
     /**
+     * 查询全量知识图谱V2-查询增强版
+     *
+     * @param degreeControl
+     * @param twinCodeAndProperties
+     * @param graphCode
+     * @param queryType
+     * @param queryContent
+     * @return
+     */
+    APIResponse<Object> queryKnowledgeGraphV2(String graphCode, String queryType, String queryContent, JSONObject queryParams);
+
+    /**
      * 创建子图
      *
      * @param organizationId
