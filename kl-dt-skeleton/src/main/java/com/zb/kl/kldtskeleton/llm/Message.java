@@ -27,7 +27,7 @@ public class Message {
     // 函数调用  {"role": "function", "name": "get_current_weather", "content": "{\"temperature\": "22", \"unit\": \"celsius\", \"description\": \"Sunny\"}"}
     String name;
 
-
+    String taskId;
 
     @Override
     public String toString() {
