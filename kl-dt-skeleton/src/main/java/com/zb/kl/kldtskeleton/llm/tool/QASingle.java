@@ -25,6 +25,7 @@ import java.util.List;
 @Accessors(chain = true)
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class QASingle {
+    String taskId;
     List<Message> messages = new ArrayList<>();
 
     public QASingle addMessage(Message message) {

@@ -243,6 +243,9 @@ public class RAGAgent extends AIAgent{
 //            setSessionThreadMap(sessionId);
 
         QASingle qaSingle = new QASingle();
+        if(StrUtil.isNotEmpty(taskId)){
+            qaSingle.setTaskId(taskId);
+        }
         Memory memory = memoryMap.computeIfAbsent(userId, k -> new Memory());
         // 获取历史会话记录
         List<QASingle> historyMemory = memory.getQASingles(sessionId, tsdbPersistence);
