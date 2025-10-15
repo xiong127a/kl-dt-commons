@@ -28,9 +28,9 @@ import com.zb.kl.kldtskeleton.service.IA2AServiceProvider;
 import com.zb.kl.kldtskeleton.service.IPlanAbleAgent;
 import com.zb.kl.kldtskeleton.service.IReActAbleAgent;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
+import com.zb.kl.kldtskeleton.utils.RunningOnlyTimeoutThreadPool;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
-import com.zb.kl.kldtskeleton.utils.ThreadPoolUtil;
 import io.a2a.spec.PushNotificationConfig;
 import io.a2a.spec.Task;
 import io.modelcontextprotocol.client.McpClient;
@@ -107,7 +107,6 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
     protected final Map<String, String> sessionThreadMap = new ConcurrentHashMap<>();
     // 线程id -> 任务取消状态
     protected final Map<String, Boolean> threadCancelMap = new ConcurrentHashMap<>();
-    protected final ThreadPoolExecutor executorService = ThreadPoolUtil.createThreadPool("agentExecutePoll");
 
     // 会话
     private static final LLMChatMapper llmChatMapper = SpringContextUtil.getBean(LLMChatMapper.class);
@@ -487,7 +486,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
                 return interruptExecutionReturn(sessionId, eventSink, String.format("数据源实例[id=%s]不存在，请检查数据源实例初始化逻辑", llmCode));
             }
 
-            executorService.execute(() -> {
+            RunningOnlyTimeoutThreadPool.submit(() -> {
                 try {
                     ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
                     setSessionThreadMap(sessionId);

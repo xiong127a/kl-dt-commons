@@ -34,4 +34,7 @@ public class YmlPropConfig {
 
     @Value("${super.ai.datasourceId:146}")
     private String datasourceId;
+
+    @Value("${super.ai.timeOut:10}")
+    private Integer timeOut;
 }

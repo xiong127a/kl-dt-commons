@@ -17,5 +17,5 @@ public interface A2AChatRecordAble {
 
     boolean delete(String sessionId, String abilityCode, String entityCode);
 
-    List<Map<String, Object>> list(String entityCode, String abilityCode, String userId);
+    List<Map<String, Object>> list(String entityCode, String abilityCode, String userId,String sessionId);
 }

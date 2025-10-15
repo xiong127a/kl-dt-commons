@@ -1,6 +1,5 @@
 package com.zb.kl.kldtmetadata.a2a.core;
 
-import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.a2a.server.tasks.TaskStore;
@@ -86,12 +85,12 @@ public class InMemoryTaskManager extends AbstractTaskManager {
                 this.saveTask(ps);
 
                 // 保存历史会话（A2A格式会话请求）
-                if (a2AChatRecordAble.list(entityCode, abilityCode, userId).isEmpty()) {
+                if (a2AChatRecordAble.list(entityCode, abilityCode, userId, contextId).isEmpty()) {
                     // 当前会话中首个问题
-                    saveHistorySession(JSON.toJSONString(ps), contextId, abilityCode, entityCode, userId, extractUserQuery(ps), 0);
+                    saveHistorySession(objectMapper.writeValueAsString(ps), contextId, abilityCode, entityCode, userId, extractUserQuery(ps), 0);
                 } else {
                     // 当前会话中非首个问题
-                    saveHistorySession(JSON.toJSONString(ps), contextId, abilityCode, entityCode, userId, "", 0);
+                    saveHistorySession(objectMapper.writeValueAsString(ps), contextId, abilityCode, entityCode, userId, "", 0);
                 }
 
                 this.updateStore(taskId, new TaskStatus(TaskState.WORKING), null);
