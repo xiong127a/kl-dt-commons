@@ -1,16 +1,11 @@
 package com.zb.kl.kldtskeleton.skeleton.agent;
 
 import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.github.houbb.sensitive.word.bs.SensitiveWordBs;
-import com.github.houbb.sensitive.word.core.SensitiveWordHelper;
-import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
-import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityConfig;
 import com.zb.kl.kldtcommons.entity.LLMKnowledgeTraceability;
@@ -21,7 +16,6 @@ import com.zb.kl.kldtmetadata.metadata.annotations.KLServiceResult;
 import com.zb.kl.kldtmetadata.types.CategoryType;
 import com.zb.kl.kldtmetadata.types.DataSet;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
-import com.zb.kl.kldtmetadata.utils.JSONUtilities;
 import com.zb.kl.kldtppp.manticoresearch.EmbeddingSearchService;
 import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystem;
 import com.zb.kl.kldtskeleton.entity.AgentState;
@@ -332,7 +326,6 @@ public class RAGAgent extends AIAgent{
                     .subscribe();
             if (!sb.isEmpty()) {
                 String qaContent = sb.toString();
-                System.out.println(qaContent);
                 qaSingle.addMessage(new Message().setRole("assistant").setContent(qaContent));
             }
             this.setSessionState(sessionId, AgentState.FINISHED);
