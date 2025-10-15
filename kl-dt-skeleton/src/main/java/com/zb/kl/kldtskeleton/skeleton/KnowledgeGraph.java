@@ -5,7 +5,6 @@ import cn.hutool.core.date.DateTime;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.pinyin.PinyinUtil;
-import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
@@ -14,7 +13,6 @@ import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlignment;
 import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.*;
 import com.zb.kl.kldtcommons.utils.response.Response;
-import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
 import com.zb.kl.kldtmetadata.types.CategoryType;
 import com.zb.kl.kldtmetadata.types.ConfType;
@@ -25,10 +23,7 @@ import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.DataSchemaDefinitionFactory;
 import com.zb.kl.kldtmetadata.utils.DataSetInstanceFactory;
-import com.zb.kl.kldtppp.entity.dto.ColumnDefinition;
-import com.zb.kl.kldtppp.entity.dto.ColumnValue;
 import com.zb.kl.kldtppp.entity.dto.NGQLQueryDto;
-import com.zb.kl.kldtppp.entity.dto.TableData;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
 import com.zb.kl.kldtppp.manticoresearch.EmbeddingSearchService;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
@@ -38,7 +33,6 @@ import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.skeleton.service.KnowledgeGraphService;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
-import com.zb.kl.kldtskeleton.utils.ThreadPoolUtil;
 import lombok.AccessLevel;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
@@ -48,7 +42,6 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.*;
-import java.util.concurrent.ThreadPoolExecutor;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -262,6 +255,17 @@ public class KnowledgeGraph extends OrganizationModel {
     ) throws Exception {
         //return knowledgeGraphService.queryKnowledgeGraph(startTime, endTime, queryType, queryContent, degreeControl, twinCodeAndProperties);
         return knowledgeGraphService.queryKnowledgeGraph(startTime, endTime, queryType, queryContent,null, twinCodeAndProperties);
+    }
+
+    @KLServiceDefinition(code = "queryKnowledgeGraphV2", name = "查询全量知识图谱V2-查询增强版", description = "查询全量知识图谱V2-查询增强版", category = CategoryType.KNOWLEDGEGRAPH)
+    @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
+    public APIResponse<Object> queryKnowledgeGraphV2(
+            @KLServiceParameter(code = "graphCode", name = "图谱编码", description = "图谱编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String graphCode,
+            @KLServiceParameter(code = "queryType", name = "查询方式", description = "查询方式:1-精确查询;2-模糊查询", dataType = "STRING", extraInfos = {"isRequired: false"}) String queryType,
+            @KLServiceParameter(code = "queryContent", name = "查询内容,实体名或关系名", description = "查询内容,实体名或关系名", dataType = "STRING", extraInfos = {"isRequired: false"}) String queryContent,
+            @KLServiceParameter(code = "queryParams", name = "其它查询条件", description = "其它查询条件", dataType = "JSON", extraInfos = {"isRequired:false"}) JSONObject queryParams //KGQueryParamsDto
+    ) throws Exception {
+        return knowledgeGraphService.queryKnowledgeGraphV2(graphCode, queryType, queryContent, queryParams);
     }
 
     @KLServiceDefinition(code = "createSubKnowledgeGraph", name = "创建知识图谱子图-引用实体", description = "创建知识图谱子图-引用实体", category = CategoryType.KNOWLEDGEGRAPH)

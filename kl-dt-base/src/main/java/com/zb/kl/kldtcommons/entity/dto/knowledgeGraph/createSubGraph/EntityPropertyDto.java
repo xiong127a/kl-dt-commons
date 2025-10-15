@@ -10,6 +10,9 @@ import java.util.List;
 @Data
 public class EntityPropertyDto implements Serializable {
 
+    @Schema(description = "逻辑操作符:AND、OR,属性间默认为OR")
+    private String logicOperator = "OR";
+
     @Schema(description = "属性名,如:PROP_shijian_Info·Attr_shijianlingyu")
     private String propertyCode;
 
