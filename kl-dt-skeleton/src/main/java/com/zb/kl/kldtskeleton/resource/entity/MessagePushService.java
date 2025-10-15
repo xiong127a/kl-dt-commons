@@ -80,13 +80,13 @@ public class MessagePushService extends ResourceModel {
         return true;
     }
 
-    @KLServiceDefinition(code = "getCurrentRequestSessionId ", name = "获取当前请求的sessionId")
-    @KLServiceResult(code = "result", name = "结果true为发送成功", dataType = "STRING")
+    @KLServiceDefinition(code = "getCurrentRequestSessionId", name = "获取当前请求的sessionId")
+    @KLServiceResult(code = "result", name = "返回结果", dataType = "STRING")
     public String getCurrentRequestSessionId(){
         return ThreadLocalUtil.getSessionId();
     }
 
-    @KLServiceDefinition(code = "hasSessionIdInRequest ", name = "当前请求是否有sessionId")
+    @KLServiceDefinition(code = "hasSessionIdInRequest", name = "当前请求是否有sessionId")
     @KLServiceResult(code = "result", name = "结果true为发送成功", dataType = "Boolean")
     public Boolean hasSessionIdInRequest(){
         String sessionId = ThreadLocalUtil.getSessionId();
