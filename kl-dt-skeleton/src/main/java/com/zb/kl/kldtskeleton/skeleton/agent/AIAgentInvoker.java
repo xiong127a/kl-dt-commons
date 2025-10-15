@@ -57,6 +57,7 @@ public class AIAgentInvoker implements AgentInvoker {
             kvCollection.put("userId", new BasicString(userId));
             kvCollection.put("sessionId", new BasicString(request.getParams().message().getContextId()));
             kvCollection.put("satoken", new BasicString(satoken));
+            kvCollection.put("agentEntityCode", new BasicString(entityCode));
 
             String executeTaskBlock = "executeTaskBlock";
             ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()
@@ -95,6 +96,7 @@ public class AIAgentInvoker implements AgentInvoker {
             String contextId = request.getParams().message().getContextId();
             kvCollection.put("sessionId", new BasicString(contextId));
             kvCollection.put("satoken", new BasicString(satoken));
+            kvCollection.put("agentEntityCode", new BasicString(entityCode));
 
             String executeTask = "executeTask";
             ThreadLocalUtil.setLocalStoreInfo(LocalStoreInfo.builder()

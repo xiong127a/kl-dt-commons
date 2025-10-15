@@ -175,9 +175,7 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                                     .parts(message.getParts())
                                     .contextId("SUPPLEMENT_" + message.getContextId()).build()).build()).build();
 
-            String documentEntityCode = "ENTITY_document_" + agentEntityCode.replace("ENTITY_agent_", "");
-
-            Map<String, String> extension = Map.of("entityCode", documentEntityCode,
+            Map<String, String> extension = Map.of("entityCode", agentEntityCode.replace("agent", "document"),
                     "userId", userId,
                     "satoken", satoken);
 
@@ -275,8 +273,6 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
 
                     log.info("发起外部A2A请求：[url={} requestBody={}]", a2aUrl, task);
 
-                    String documentEntityCode = "ENTITY_document_" + agentEntityCode.replace("ENTITY_agent_", "");
-
                     SendStreamingMessageRequest sendStreamingMessageRequest = DigitalTwin.objectMapper.readValue(task, SendStreamingMessageRequest.class);
                     final String taskId = sendStreamingMessageRequest.getParams().message().getTaskId();
                     sinkMap.put(taskId, eventSink);
@@ -289,7 +285,7 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                                 headers.set("X-Trace-Id", MDC.get("traceId"));
                                 headers.set("Accept", "text/event-stream");
 
-                                Map<String, String> extension = Map.of("entityCode", documentEntityCode,
+                                Map<String, String> extension = Map.of("entityCode", agentEntityCode.replace("agent", "document"),
                                         "userId", userId,
                                         "satoken", satoken);
                                 try {
