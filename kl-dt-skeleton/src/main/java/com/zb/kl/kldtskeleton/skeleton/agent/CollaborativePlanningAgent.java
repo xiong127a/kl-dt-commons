@@ -116,10 +116,6 @@ public class CollaborativePlanningAgent extends ToolAgent {
             }
 
             final LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo();
-            /*executorService.execute(() -> {
-                planExecute(userId, sessionId, satoken, agentEntityCode, sendStreamingMessageRequest, localStoreInfo, a2AProtocolProxy, eventSink, taskDetails, llmDigitalSystem);
-            });*/
-
             try {
                 RunningOnlyTimeoutThreadPool.submit(() -> {
                     try {
