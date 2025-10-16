@@ -38,6 +38,7 @@ public class WebMvcSseServerAdapter implements ServerAdapter {
     private final RouterFunction<ServerResponse> routerFunction;
     private TaskManager taskManager;
     private Validator validator;
+    private final String subAgent = "#SUB_TASK#";
 
     private volatile boolean isClosing = true;
     private final A2AServer server;
@@ -156,28 +157,37 @@ public class WebMvcSseServerAdapter implements ServerAdapter {
                 .block();
     }
 
-    public void sendMessage(ServerResponse.SseBuilder sseBuilder, String sessionId, JSONRPCMessage message) {
+    public void sendMessage(ServerResponse.SseBuilder sseBuilder, String taskId, JSONRPCMessage message) {
         try {
             if (message instanceof SendStreamingMessageResponse streamingMessageResponse) {
                 StreamingEventKind result = streamingMessageResponse.getResult();
 
                 // 接收到内部子智能体的消息后，将子智能体的任务id前缀切除，通过协同智能体的sseBuilder对象返回到SSE通道中
-                if (sessionId.startsWith("#SUB_TASK#")) {
-                    String newSessionId = sessionId.replace("#SUB_TASK#", "");
+                if (taskId.startsWith(subAgent)) {
 
+                    // 子智能体处理完后往规划智能体发送消息
+                    boolean isSubAgentSendReq = false;
                     StreamingEventKind streamingEventKind = null;
                     if (result instanceof TaskArtifactUpdateEvent taskArtifactUpdateEvent) {
+                        // 子智能体处理将数据返回给规划智能体前，任务id前缀没有切除
+                        if (taskArtifactUpdateEvent.getTaskId().startsWith(subAgent)) {
+                            isSubAgentSendReq = true;
+                        }
                         streamingEventKind = new TaskArtifactUpdateEvent.Builder()
-                                .taskId(newSessionId)
+                                .taskId(taskId.replace(subAgent, ""))
                                 .artifact(taskArtifactUpdateEvent.getArtifact())
                                 .contextId(taskArtifactUpdateEvent.getContextId())
                                 .append(taskArtifactUpdateEvent.isAppend())
                                 .lastChunk(taskArtifactUpdateEvent.isLastChunk())
                                 .metadata(taskArtifactUpdateEvent.getMetadata())
                                 .build();
+
                     } else if (result instanceof TaskStatusUpdateEvent taskStatusUpdateEvent) {
+                        if (taskStatusUpdateEvent.getTaskId().startsWith(subAgent)) {
+                            isSubAgentSendReq = true;
+                        }
                         streamingEventKind = new TaskStatusUpdateEvent.Builder()
-                                .taskId(taskStatusUpdateEvent.getTaskId())
+                                .taskId(taskId.replace(subAgent, ""))
                                 .isFinal(taskStatusUpdateEvent.isFinal())
                                 .status(taskStatusUpdateEvent.getStatus())
                                 .metadata(taskStatusUpdateEvent.getMetadata())
@@ -185,23 +195,25 @@ public class WebMvcSseServerAdapter implements ServerAdapter {
                                 .build();
                     }
 
-                    SendStreamingMessageResponse messageResponse = new SendStreamingMessageResponse(streamingMessageResponse.getId(), streamingEventKind);
-                    // 内部子智能体返回数据到SSE通道中
-                    log.info("通过A2A协议往外推送SSE事件消息[taskId={}] [dateTime={}] [message={}]", sessionId, DateUtil.now(), om.writeValueAsString(message));
-                    sseBuilder.id(newSessionId).event(EVENT_MESSAGE).data(messageResponse);
-                    return;
+                    if (isSubAgentSendReq) {
+                        SendStreamingMessageResponse messageResponse = new SendStreamingMessageResponse(streamingMessageResponse.getId(), streamingEventKind);
+                        log.info("通过A2A协议往协同规划智能体推送SSE事件消息[taskId={}] [dateTime={}] [message={}]", taskId, DateUtil.now(), om.writeValueAsString(messageResponse));
+                        // 内部子智能体返回数据到子智能体的SSE通道中
+                        sseBuilder.id(taskId).event(EVENT_MESSAGE).data(messageResponse);
+                        return;
+                    }
                 } else if (result instanceof TaskArtifactUpdateEvent taskArtifactUpdateEvent
                         && taskArtifactUpdateEvent.getMetadata() != null
                         && taskArtifactUpdateEvent.getMetadata().containsKey("isSupplement")) {
                     // 如果是补充参数填充会话记录，则不往前端发送
-                    return;
+                    log.info("补充信息不往前端推送[{}]", result);
                 }
+                // 接收到内部子智能体的消息后，通过规划智能体的通道推送给前端
+                log.info("通过A2A协议往外推送SSE事件消息[taskId={}] [dateTime={}] [message={}]", taskId, DateUtil.now(), om.writeValueAsString(message));
+                sseBuilder.id(taskId.replace(subAgent, "")).event(EVENT_MESSAGE).data(message);
             }
-
-            log.info("通过A2A协议往外推送SSE事件消息[taskId={}] [dateTime={}] [message={}]", sessionId, DateUtil.now(), om.writeValueAsString(message));
-            sseBuilder.id(sessionId).event(EVENT_MESSAGE).data(message);
         } catch (Exception e) {
-            log.error("Failed to send message to session {}: {}", sessionId, e.getMessage());
+            log.error("Failed to send message to session {}: {}", taskId, e.getMessage());
             sseBuilder.error(e);
         }
     }

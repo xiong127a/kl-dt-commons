@@ -397,7 +397,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
             subAgentFlux.doOnComplete(() -> log.info("规划智能体：内部A2A请求[{}]doOnComplete处理完毕", a2aUrl))
                     .doOnTerminate(() -> log.info("规划智能体：内部A2A请求[{}]doOnTerminate处理完毕", a2aUrl))
                     .subscribe(s -> {
-                        log.info("规划智能体：外部A2A [{}]返回结果：{}", agentEntityCode, s);
+                        log.info("规划智能体：内部A2A [{}]返回结果：{}", agentEntityCode, s);
 
                         try {
                             SendStreamingMessageResponse sendStreamingMessageResponse = DigitalTwin.objectMapper.readValue(s, SendStreamingMessageResponse.class);
@@ -421,9 +421,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
                             }
                             // 发起A2A流式接口->WebMvcSseServerAdapter.handleMessage->InMemoryTaskManager.onSendTaskSubscribe->onSendTaskSubscribe.enqueueEvent->WebMvcSseServerAdapter.sendMessage
                             // 接收到内部子智能体产物->再继续后续逻辑
-
                             eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(sendStreamingMessageResponse));
-                            log.info("订阅子智能体产物[{}]", DigitalTwin.objectMapper.writeValueAsString(sendStreamingMessageResponse));
                         } catch (JsonProcessingException e) {
                             eventSink.tryEmitError(e);
                         }
