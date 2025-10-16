@@ -125,7 +125,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
                     }
                 });
             } catch (RejectedExecutionException e) {
-                log.info("任务 {} 被拒绝（队列满）", task, e);
+                log.warn("任务 {} 被拒绝（队列满）", task, e);
             }
 
             return eventSink.asFlux();

@@ -10,6 +10,7 @@ import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
+import com.zb.kl.kldtskeleton.skeleton.A2AProtocolProxy;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
@@ -91,7 +92,12 @@ public class AIAgentInvoker implements AgentInvoker {
             log.info("智平台收到Agent处理请求[task={} entityCode={} userId={} satoken={}]", task, entityCode, userId, satoken);
 
             KVCollection kvCollection = new KVCollection();
-            kvCollection.put("task", new BasicString(task));
+            // 如果是 CollaborativePlanningAgent 跟 A2AProtocolProxy 时，则直接传task
+            if (digitalTwin instanceof CollaborativePlanningAgent || digitalTwin instanceof A2AProtocolProxy<?, ?>) {
+                kvCollection.put("task", new BasicString(task));
+            } else {
+                kvCollection.put("task", new BasicString(extractUserQuery(request.getParams())));
+            }
             kvCollection.put("userId", new BasicString(userId));
             String contextId = request.getParams().message().getContextId();
             kvCollection.put("sessionId", new BasicString(contextId));
@@ -112,7 +118,7 @@ public class AIAgentInvoker implements AgentInvoker {
                             return objectMapper.<SendStreamingMessageResponse>readValue(text, new TypeReference<>() {
                             });
                         } catch (Exception e) {
-                            log.info("非子智能体数据[{}]，处理成A2A协议格式返回",text);
+                            log.info("非子智能体数据[{}]，处理成A2A协议格式返回", text);
                         }
 
                         Artifact artifact;
