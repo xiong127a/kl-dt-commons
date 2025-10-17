@@ -11,6 +11,7 @@ import com.zb.kl.kldtskeleton.digital_system.definition.DigitalSystemConnParam;
 import com.zb.kl.kldtskeleton.entity.AgentState;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.service.IA2AServiceProvider;
+import com.zb.kl.kldtskeleton.utils.RunningOnlyTimeoutThreadPool;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadPoolUtil;
@@ -32,6 +33,7 @@ import reactor.core.publisher.Sinks;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 
 /**
@@ -266,96 +268,17 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
             }
 
             LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo();
-            executorService.execute(() -> {
-                try {
-                    ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
-                    String a2aUrl = objectMapper.readValue(agentCardStr, AgentCard.class).url();
-
-                    log.info("发起外部A2A请求：[url={} requestBody={}]", a2aUrl, task);
-
-                    SendStreamingMessageRequest sendStreamingMessageRequest = DigitalTwin.objectMapper.readValue(task, SendStreamingMessageRequest.class);
-                    final String taskId = sendStreamingMessageRequest.getParams().message().getTaskId();
-                    sinkMap.put(taskId, eventSink);
-
-                    WebClient.create()
-                            .post()
-                            .uri(a2aUrl)
-                            .headers(headers -> {
-                                headers.set("Content-Type", "application/json");
-                                headers.set("X-Trace-Id", MDC.get("traceId"));
-                                headers.set("Accept", "text/event-stream");
-
-                                Map<String, String> extension = Map.of("entityCode", agentEntityCode.replace("agent", "document"),
-                                        "userId", userId,
-                                        "satoken", satoken);
-                                try {
-                                    headers.set("ExtraInfo", objectMapper.writeValueAsString(extension));
-                                } catch (JsonProcessingException e) {
-                                    throw new RuntimeException(e);
-                                }
-                            })
-                            .bodyValue(task)
-                            .retrieve()
-                            .onStatus(HttpStatusCode::is4xxClientError, r ->
-                                    r.bodyToMono(String.class).map(body ->
-                                            new RuntimeException("Client error: " + body))
-                            )
-                            .bodyToFlux(String.class)
-                            .<String>handle((s, sink) -> {
-                                log.info("外部A2A [{}]返回结果：{}", localStoreInfo.getEntityCode(), s);
-
-                                try {
-                                    SendStreamingMessageResponse sendStreamingMessageResponse = DigitalTwin.objectMapper.readValue(s, SendStreamingMessageResponse.class);
-                                    StreamingEventKind streamingEventKind = sendStreamingMessageResponse.getResult();
-                                    if (streamingEventKind instanceof TaskStatusUpdateEvent taskStatusUpdateEvent) {
-
-                                        TaskStatus status = taskStatusUpdateEvent.getStatus();
-                                        if (TaskState.INPUT_REQUIRED == status.state()) {
-                                            TaskStatusUpdateEvent updateEvent = new TaskStatusUpdateEvent.Builder()
-                                                    .taskId(taskStatusUpdateEvent.getTaskId())
-                                                    .contextId(taskStatusUpdateEvent.getContextId())
-                                                    .isFinal(taskStatusUpdateEvent.isFinal())
-                                                    .status(status)
-                                                    .metadata(Map.of("entityCode", localStoreInfo.getEntityCode()))
-                                                    .build();
-
-                                            SendStreamingMessageResponse messageResponse = new SendStreamingMessageResponse(sendStreamingMessageResponse.getId(), updateEvent);
-                                            eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(messageResponse));
-                                            return;
-                                        }
-                                    }
-
-                                    eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(sendStreamingMessageResponse));
-                                } catch (JsonProcessingException e) {
-                                    // 兼容markdown_agent todo
-                                    try {
-                                        TaskStatusUpdateEvent taskStatusUpdateEvent = DigitalTwin.objectMapper.readValue(s, TaskStatusUpdateEvent.class);
-                                        SendStreamingMessageResponse messageResponse = new SendStreamingMessageResponse(UUID.randomUUID().toString(), taskStatusUpdateEvent);
-                                        eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(messageResponse));
-                                        return;
-                                    } catch (Exception agentException) {
-                                        log.error("外部A2A [{}]返回结果解析失败，非markdown_agent：{}", localStoreInfo.getEntityCode(), s);
-                                    }
-
-                                    eventSink.tryEmitError(e);
-                                }
-                            })
-                            .doOnComplete(() -> {
-                                log.info("外部A2A智能体[{}]任务执行完成", localStoreInfo.getEntityCode());
-                                eventSink.tryEmitComplete();
-                                if (null != taskId) {
-                                    sinkMap.remove(taskId);
-                                }
-                            })
-                            .publish()
-                            .connect();
-                } catch (Exception e) {
-                    log.error("调用外部A2A智能体失败", e);
-                    eventSink.tryEmitError(e);
-                } finally {
-                    ThreadLocalUtil.clear();
-                }
-            });
+            try {
+                RunningOnlyTimeoutThreadPool.submit(() -> {
+                    try {
+                        execute(task, userId, satoken, agentEntityCode, localStoreInfo, agentCardStr, eventSink);
+                    } catch (Exception e) {
+                        log.error("任务执行失败[{}]", task, e);
+                    }
+                });
+            } catch (RejectedExecutionException e) {
+                log.warn("任务 {} 被拒绝（队列满）", task, e);
+            }
 
             return eventSink.asFlux();
         } catch (Exception e) {
@@ -363,6 +286,97 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
             eventSink.tryEmitNext(String.format("调用外部A2A智能体失败[%s]", e.getMessage()));
             eventSink.tryEmitComplete();
             return eventSink.asFlux();
+        }
+    }
+
+    private void execute(String task, String userId, String satoken, String agentEntityCode, LocalStoreInfo localStoreInfo, String agentCardStr, Sinks.Many<String> eventSink) {
+        try {
+            ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
+            String a2aUrl = objectMapper.readValue(agentCardStr, AgentCard.class).url();
+
+            log.info("发起外部A2A请求：[url={} requestBody={}]", a2aUrl, task);
+
+            SendStreamingMessageRequest sendStreamingMessageRequest = DigitalTwin.objectMapper.readValue(task, SendStreamingMessageRequest.class);
+            final String taskId = sendStreamingMessageRequest.getParams().message().getTaskId();
+            sinkMap.put(taskId, eventSink);
+
+            WebClient.create()
+                    .post()
+                    .uri(a2aUrl)
+                    .headers(headers -> {
+                        headers.set("Content-Type", "application/json");
+                        headers.set("X-Trace-Id", MDC.get("traceId"));
+                        headers.set("Accept", "text/event-stream");
+
+                        Map<String, String> extension = Map.of("entityCode", agentEntityCode.replace("agent", "document"),
+                                "userId", userId,
+                                "satoken", satoken);
+                        try {
+                            headers.set("ExtraInfo", objectMapper.writeValueAsString(extension));
+                        } catch (JsonProcessingException e) {
+                            throw new RuntimeException(e);
+                        }
+                    })
+                    .bodyValue(task)
+                    .retrieve()
+                    .onStatus(HttpStatusCode::is4xxClientError, r ->
+                            r.bodyToMono(String.class).map(body ->
+                                    new RuntimeException("Client error: " + body))
+                    )
+                    .bodyToFlux(String.class)
+                    .<String>handle((s, sink) -> {
+                        log.info("外部A2A [{}]返回结果：{}", localStoreInfo.getEntityCode(), s);
+
+                        try {
+                            SendStreamingMessageResponse sendStreamingMessageResponse = DigitalTwin.objectMapper.readValue(s, SendStreamingMessageResponse.class);
+                            StreamingEventKind streamingEventKind = sendStreamingMessageResponse.getResult();
+                            if (streamingEventKind instanceof TaskStatusUpdateEvent taskStatusUpdateEvent) {
+
+                                TaskStatus status = taskStatusUpdateEvent.getStatus();
+                                if (TaskState.INPUT_REQUIRED == status.state()) {
+                                    TaskStatusUpdateEvent updateEvent = new TaskStatusUpdateEvent.Builder()
+                                            .taskId(taskStatusUpdateEvent.getTaskId())
+                                            .contextId(taskStatusUpdateEvent.getContextId())
+                                            .isFinal(taskStatusUpdateEvent.isFinal())
+                                            .status(status)
+                                            .metadata(Map.of("entityCode", localStoreInfo.getEntityCode()))
+                                            .build();
+
+                                    SendStreamingMessageResponse messageResponse = new SendStreamingMessageResponse(sendStreamingMessageResponse.getId(), updateEvent);
+                                    eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(messageResponse));
+                                    return;
+                                }
+                            }
+
+                            eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(sendStreamingMessageResponse));
+                        } catch (JsonProcessingException e) {
+                            // 兼容markdown_agent todo
+                            try {
+                                TaskStatusUpdateEvent taskStatusUpdateEvent = DigitalTwin.objectMapper.readValue(s, TaskStatusUpdateEvent.class);
+                                SendStreamingMessageResponse messageResponse = new SendStreamingMessageResponse(UUID.randomUUID().toString(), taskStatusUpdateEvent);
+                                eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(messageResponse));
+                                return;
+                            } catch (Exception agentException) {
+                                log.error("外部A2A [{}]返回结果解析失败，非markdown_agent：{}", localStoreInfo.getEntityCode(), s);
+                            }
+
+                            eventSink.tryEmitError(e);
+                        }
+                    })
+                    .doOnComplete(() -> {
+                        log.info("外部A2A智能体[{}]任务执行完成", localStoreInfo.getEntityCode());
+                        eventSink.tryEmitComplete();
+                        if (null != taskId) {
+                            sinkMap.remove(taskId);
+                        }
+                    })
+                    .publish()
+                    .connect();
+        } catch (Exception e) {
+            log.error("调用外部A2A智能体失败", e);
+            eventSink.tryEmitError(e);
+        } finally {
+            ThreadLocalUtil.clear();
         }
     }
 

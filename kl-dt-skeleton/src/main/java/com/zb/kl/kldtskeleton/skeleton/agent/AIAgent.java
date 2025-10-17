@@ -592,7 +592,8 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
             while (currentStep < steps && !AgentState.FINISHED.equals(agentStateMap.get(sessionId)) && !getCurrentThreadCancelState()) {
                 try {
                     if (currentStep == 0) {
-                        qaSingle.addMessage(new Message().setRole("user").setContent(task));
+                        // 将用户id信息带上
+                        qaSingle.addMessage(new Message().setRole("user").setContent(task + "，用户id为" + userId));
                     }
                     if (null != eventSink && !withPlan && reActEntity.getAiAgent() instanceof ToolAgent) {
                         eventSink.tryEmitNext(String.format(STEP_FORMAT, currentStep + 1, steps));
