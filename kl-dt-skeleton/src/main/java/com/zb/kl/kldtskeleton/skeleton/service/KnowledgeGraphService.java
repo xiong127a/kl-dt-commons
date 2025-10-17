@@ -81,6 +81,16 @@ public interface KnowledgeGraphService{
     APIResponse<Object> getRelaEntitiesByEntityCodeAndRelation(String graphCode, String entityCode, List<JSONObject> relations);
 
     /**
+     * 通过实体code查询直接关联实体详情和关系属性
+     *
+     * @param graphCode
+     * @param entityCode
+     * @param relations
+     * @return
+     */
+    APIResponse<Object> getRelaEntitiesAndRelationsByEntityCode(String graphCode, String entityCode);
+
+    /**
      * 查询图谱字段定义
      * @param graphCode
      * @return
