@@ -125,8 +125,24 @@ public class DigitalTwinEntityService extends ResourceModel {
 
         try {
             // 初始化实体属性值，并持久化实体对象
-            digitalTwin.addTwinEntity(entityCode, description, null, entityName, organizationId, abilityCode, entityType, null, null, id, twinName, 2,
-                    primaryEntityCode, secondaryEntityCode, userId, userName);
+            // 注意： 多节点时一个实例只会在一个节点上执行添加实体操作，其他节点上执行时需调整为能远程执行实例的方式，特此变更
+//            digitalTwin.addTwinEntity(entityCode, description, null, entityName, organizationId, abilityCode, entityType, null, null, id, twinName, 2,
+//                    primaryEntityCode, secondaryEntityCode, userId, userName);
+            KVCollection params = new KVCollection();
+            params.setStringValue("entityCode", entityCode);
+            params.setStringValue("description", description);
+            params.setStringValue("entityName", entityName);
+            params.setStringValue("organizationId", organizationId);
+            params.setStringValue("abilityCode", abilityCode);
+            params.setIntegerValue("entityType", entityType);
+            params.setStringValue("entityId", id);
+            params.setStringValue("twinName", twinName);
+            params.setIntegerValue("generateType", 2);
+            params.setStringValue("primaryEntityCode", primaryEntityCode);
+            params.setStringValue("secondaryEntityCode", secondaryEntityCode);
+            params.setStringValue("userId", userId);
+            params.setStringValue("userName", userName);
+            digitalTwin.executeService("addTwinEntity", params);
             // 设置实体与组织双向关系
             setEntityRelation(parentOrgEntityList, digitalTwin, abilityCode, twinCode, entityCode);
         } catch (Exception e) {
