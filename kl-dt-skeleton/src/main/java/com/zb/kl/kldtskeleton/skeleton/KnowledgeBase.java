@@ -509,15 +509,14 @@ public class KnowledgeBase extends OrganizationModel {
         String entityCode = String.format("full_item_%s", StrUtil.uuid().replaceAll("-", ""));
         String entityName = String.format("全文条目_%s", fileName);
 
-
+        DigitalTwin fullTextItem = creatEntity(entityName, entityCode, "KnowledgeFullTextItem", knowledgeBaseId, abilityCode);
+        if (null == fullTextItem) {
+            log.error("无法获取高质量嵌入模型的数字孪生实体。模型编码: KnowledgeFullTextItem");
+            throw new Exception("模型服务未正确配置或未启动");
+        }
 
         localStoreInfo.setTwinCode("KnowledgeFullTextItem").setEntityCode(entityCode).setEntityDataId(entityCode);
         try (DigitalEntityReserver ignored = new DigitalEntityReserver(localStoreInfo)) {
-            DigitalTwin fullTextItem = creatEntity(entityName, entityCode, "KnowledgeFullTextItem", knowledgeBaseId, abilityCode);
-            if (null == fullTextItem) {
-                log.error("无法获取高质量嵌入模型的数字孪生实体。模型编码: KnowledgeFullTextItem");
-                throw new Exception("模型服务未正确配置或未启动");
-            }
 
             KVCollection serviceArgs = new KVCollection();
             serviceArgs.put("propertyName", new BasicString("PROP_KnowledgeItem"));
@@ -559,14 +558,15 @@ public class KnowledgeBase extends OrganizationModel {
         DigitalTwinEntity entity = entityMapper.queryEntityByCode(localStoreInfo.getEntityCode());
         String knowledgeBaseId =entity.getId();
 
+        DigitalTwin sectionItem = creatEntity(sectionItemName, sectionItemCode, "KnowledgeSectionItem", knowledgeBaseId, abilityCode);
+        if (null == sectionItem) {
+            log.error("无法获取高质量嵌入模型的数字孪生实体。模型编码: KnowledgeSectionItem");
+            throw new Exception("模型服务未正确配置或未启动");
+        }
+
         //KnowledgeSectionItem knowledgeSectionItem = (KnowledgeSectionItem) KnowledgeSectionItemTwin;
         localStoreInfo.setTwinCode("KnowledgeSectionItem").setEntityCode(sectionItemCode).setEntityDataId(sectionItemCode);
         try (DigitalEntityReserver ignored = new DigitalEntityReserver(localStoreInfo)) {
-            DigitalTwin sectionItem = creatEntity(sectionItemName, sectionItemCode, "KnowledgeSectionItem", knowledgeBaseId, abilityCode);
-            if (null == sectionItem) {
-                log.error("无法获取高质量嵌入模型的数字孪生实体。模型编码: KnowledgeSectionItem");
-                throw new Exception("模型服务未正确配置或未启动");
-            }
 
             KVCollection serviceArgs = new KVCollection();
             serviceArgs.put("propertyName", new BasicString("PROP_KnowledgeItem"));
@@ -662,14 +662,15 @@ public class KnowledgeBase extends OrganizationModel {
     public void saveChunkItemEntity(JSONObject chunkItemObj, String chunkItemName, String chunkItemCode, String sectionItemCode, String fullTextEntityCode, String knowledgeBaseID, String abilityCode) throws Exception {
         LocalStoreInfo newStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
 
+        DigitalTwin chunkItem = creatEntity(chunkItemName, chunkItemCode, "KnowledgeChunkItem", knowledgeBaseID, abilityCode);
+        if (null == chunkItem) {
+            log.error("无法获取高质量嵌入模型的数字孪生实体。模型编码: KnowledgeChunkItem");
+            throw new Exception("模型服务未正确配置或未启动");
+        }
+
         //KnowledgeChunkItem knowledgeChunkItem = (KnowledgeChunkItem) KnowledgeChunkItemTwin;
         newStoreInfo.setTwinCode("KnowledgeChunkItem").setEntityCode(chunkItemCode).setEntityDataId(chunkItemCode);
         try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
-            DigitalTwin chunkItem = creatEntity(chunkItemName, chunkItemCode, "KnowledgeChunkItem", knowledgeBaseID, abilityCode);
-            if (null == chunkItem) {
-                log.error("无法获取高质量嵌入模型的数字孪生实体。模型编码: KnowledgeChunkItem");
-                throw new Exception("模型服务未正确配置或未启动");
-            }
 
             KVCollection serviceArgs = new KVCollection();
             serviceArgs.put("propertyName", new BasicString("PROP_KnowledgeItem"));
@@ -964,15 +965,17 @@ public class KnowledgeBase extends OrganizationModel {
             @KLServiceParameter(code = "query", name = "查询文本", description = "查询文本", dataType = "STRING") String query,
             @KLServiceParameter(code = "isRecursive", name = "是否递归", description = "是否递归", dataType = "BOOLEAN") Boolean isRecursive
     ) throws Exception {
-        JSONObject settingInfo = getConfiguration();
-        JSONObject indexSet = settingInfo.getJSONArray("retrievalModel").getJSONObject(0);
+//        JSONObject settingInfo = getConfiguration();
+//        JSONObject indexSet = settingInfo.getJSONArray("retrievalModel").getJSONObject(0);
+        Config knowledgeBaseConfig = getKnowledgeBaseConfig();
+        Config.RetrievalModel retrievalModel = knowledgeBaseConfig.getRetrievalModel();
         //String HighQualityEmbedding = indexSet.getString("embeddingModel");
-        String searchMethod = indexSet.getString("searchMethod");
-        int topK = indexSet.getInt("topK");
-        String rerankingModel = indexSet.getString("rerankingModel");
+        String searchMethod = retrievalModel.getSearchMethod(); //indexSet.getString("searchMethod");
+        int topK = retrievalModel.getTopK(); //indexSet.getInt("topK");
+        String rerankingModel = retrievalModel.getRerankingModel(); //indexSet.getString("rerankingModel");
         //scoreThresholdEnabled  scoreThreshold
-        Boolean scoreThresholdEnabled = indexSet.getBoolean("scoreThresholdEnabled");
-        float scoreThreshold =indexSet.getFloat("scoreThreshold");
+        Boolean scoreThresholdEnabled = retrievalModel.getScoreThresholdEnabled(); //indexSet.getBoolean("scoreThresholdEnabled");
+        float scoreThreshold = retrievalModel.getScoreThreshold(); //indexSet.getFloat("scoreThreshold");
         LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
         String abilityCode = localStoreInfo.getAbilityCode();
         String entityCode = localStoreInfo.getEntityCode();

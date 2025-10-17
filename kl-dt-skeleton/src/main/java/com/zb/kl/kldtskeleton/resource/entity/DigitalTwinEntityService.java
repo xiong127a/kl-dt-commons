@@ -142,7 +142,16 @@ public class DigitalTwinEntityService extends ResourceModel {
             params.setStringValue("secondaryEntityCode", secondaryEntityCode);
             params.setStringValue("userId", userId);
             params.setStringValue("userName", userName);
-            digitalTwin.executeService("addTwinEntity", params);
+            LocalStoreInfo storeInfoBuilder = LocalStoreInfo.builder()
+                    .twinCode(twinCode)
+                    .abilityCode(abilityCode)
+                    .serviceCode("addTwinEntity")
+                    .entityCode(entityCode)
+                    .build();
+            try (DigitalEntityReserver ignored = new DigitalEntityReserver(storeInfoBuilder)) {
+                digitalTwin.executeService("addTwinEntity", params);
+            }
+
             // 设置实体与组织双向关系
             setEntityRelation(parentOrgEntityList, digitalTwin, abilityCode, twinCode, entityCode);
         } catch (Exception e) {
