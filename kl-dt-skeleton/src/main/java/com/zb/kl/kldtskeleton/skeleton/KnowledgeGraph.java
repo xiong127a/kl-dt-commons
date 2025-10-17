@@ -331,12 +331,22 @@ public class KnowledgeGraph extends OrganizationModel {
     @KLServiceDefinition(code = "getRelaEntitiesByEntityCodeAndRelation", name = "通过实体code、关系属性值查关联实体详情", description = "通过实体code查实体详情", category = CategoryType.KNOWLEDGEGRAPH)
     @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
     public APIResponse<Object> getRelaEntitiesByEntityCodeAndRelation(
-            @KLServiceParameter(code = "graphCode", name = "子图编码", description = "子图编码", dataType = "STRING", extraInfos = {"isRequired: true"}) String graphCode,
-            @KLServiceParameter(code = "kGEntityCode", name = "图谱实体code", description = "图谱实体code", dataType = "STRING", extraInfos = {"isRequired: true"}) String kGEntityCode,
+            @KLServiceParameter(code = "graphCode", name = "图谱编码", description = "图谱编码", dataType = "STRING", extraInfos = {"isRequired: true"}) String graphCode,
+            @KLServiceParameter(code = "kGEntityCode", name = "实体code", description = "实体code", dataType = "STRING", extraInfos = {"isRequired: true"}) String kGEntityCode,
             @KLServiceParameter(code = "relations", name = "关系属性", description = "关系属性", dataType = "JSON_ARRAY", extraInfos = {"isRequired:false"}) List<JSONObject> relations
     ) throws Exception {
         log.info("getRelaEntitiesByEntityCodeAndRelation入参graphCode={}, kGEntityCode= {}, relations={}", graphCode, kGEntityCode, relations);
-       return knowledgeGraphService.getRelaEntitiesByEntityCodeAndRelation(graphCode, kGEntityCode, relations);
+        return knowledgeGraphService.getRelaEntitiesByEntityCodeAndRelation(graphCode, kGEntityCode, relations);
+    }
+
+    @KLServiceDefinition(code = "getRelaEntitiesAndRelationsByEntityCode", name = "通过实体code查询直接关联实体详情和关系属性", description = "通过实体code查询直接关联实体详情和关系属性", category = CategoryType.KNOWLEDGEGRAPH)
+    @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
+    public APIResponse<Object> getRelaEntitiesAndRelationsByEntityCode(
+            @KLServiceParameter(code = "graphCode", name = "图谱编码", description = "图谱编码", dataType = "STRING", extraInfos = {"isRequired: true"}) String graphCode,
+            @KLServiceParameter(code = "kGEntityCode", name = "实体code", description = "实体code", dataType = "STRING", extraInfos = {"isRequired: true"}) String kGEntityCode
+    ) throws Exception {
+        log.info("getRelaEntitiesAndRelationsByEntityCode入参graphCode={}, kGEntityCode= {}", graphCode, kGEntityCode);
+        return knowledgeGraphService.getRelaEntitiesAndRelationsByEntityCode(graphCode, kGEntityCode);
     }
 
     @KLServiceDefinition(code = "getEntityDataByTwinCode", name = "通过本体code查询当前本体下所有实体，支持传排序条件", description = "通过本体code查询当前本体下所有实体，支持传排序条件", category = CategoryType.KNOWLEDGEGRAPH)

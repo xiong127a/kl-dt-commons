@@ -22,6 +22,7 @@ import com.zb.kl.kldtskeleton.managers.DigitalSystemManager;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
+import com.zb.kl.kldtskeleton.utils.RunningOnlyTimeoutThreadPool;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import io.a2a.spec.*;
@@ -40,6 +41,7 @@ import reactor.core.publisher.Sinks;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.stream.Collectors;
 
 /**
@@ -114,147 +116,159 @@ public class CollaborativePlanningAgent extends ToolAgent {
             }
 
             final LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo();
-            executorService.execute(() -> {
-                String taskId = sendStreamingMessageRequest.getParams().message().getTaskId();
-                try {
-                    ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
-
-                    List<Map<String, Object>> list = new ArrayList<>();
-                    Map<String, String> internalAgentMap = new HashMap<>();
-
-                    obtainAgentCard(userId, satoken, a2AProtocolProxy, list, internalAgentMap);
-
-                    if (list.isEmpty()) {
-                        log.warn("未找到A2A协议代理子智能体");
-                        eventSink.tryEmitNext("未找到A2A协议代理子智能体\\n");
-                        eventSink.tryEmitComplete();
-                        return;
-                    }
-
-                    List<Message> requestLlmMessages = new ArrayList<>();
-                    requestLlmMessages.add(new Message().setRole("system").setContent(String.format(PLAN_PROMPT, JSON.toJSONString(list))));
-                    requestLlmMessages.add(new Message().setRole("user").setContent(taskDetails));
-
-                    String content = getContent(JSON.toJSONString(requestLlmMessages), llmDigitalSystem);
-                    String[] split = content.split("</think>");
-                    String result = split[1];
-                    if (!result.contains("<result>") || !result.contains("</result>")) {
-                        log.info("大模型未进行任务规划，返回数据为[{}]", content);
-                        eventSink.tryEmitNext(content);
-                        eventSink.tryEmitNext("协同规划智能体任务处理结束。");
-                        eventSink.tryEmitComplete();
-                        return;
-                    }
-
-                    List<Map> resultList;
+            try {
+                RunningOnlyTimeoutThreadPool.submit(() -> {
                     try {
-                        String resultLabel = result.substring(result.lastIndexOf("<result>") + 8, result.indexOf("</result>"));
-                        resultList = JSON.parseArray(resultLabel, Map.class);
+                        planExecute(userId, sessionId, satoken, agentEntityCode, sendStreamingMessageRequest, localStoreInfo, a2AProtocolProxy, eventSink, taskDetails, llmDigitalSystem);
                     } catch (Exception e) {
-                        log.info("大模型未进行任务规划，返回数据为[{}]", content);
-                        eventSink.tryEmitNext(content);
-                        eventSink.tryEmitComplete();
-                        return;
+                        log.error("任务执行失败[{}]", task, e);
                     }
-
-                    log.info("规划出来的结果为: [{}]", JSON.toJSONString(resultList));
-                    List<Map<String, Object>> subTaskStates = resultList.stream()
-                            .map(subTask ->
-                                    {
-                                        Map<String, Object> map = new HashMap<>();
-                                        map.put("name", subTask.get("step"));
-                                        map.put("taskState", TaskState.SUBMITTED.asString());
-                                        return map;
-                                    }
-                            )
-                            .toList();
-                    taskStates.put(taskId, subTaskStates);
-
-                    saveSubTaskStates(taskId, false);
-
-                    StringBuilder stepBuilder = new StringBuilder("我将按照下列计划进行工作：\\n");
-                    resultList.forEach(resultMap -> stepBuilder.append("  " + resultMap.get("step") + "\\n"));
-                    stepBuilder.append("在我的工作过程中，你可以随时打断我，告诉我新的信息或者调整计划。\\n");
-
-                    eventSink.tryEmitNext(stepBuilder.toString());
-
-                    List<Part<?>> parts = new ArrayList<>();
-                    parts.add(new TextPart("完整任务：【" + taskDetails + "】"));
-                    for (Map<String, Object> resultMap : resultList) {
-                        String step = (String) resultMap.get("step");
-
-                        for (Map<String, Object> subTask : taskStates.get(taskId)) {
-                            if (step.equals(subTask.get("name"))) {
-                                subTask.put("taskState", TaskState.WORKING.asString());
-                            }
-                        }
-                        saveSubTaskStates(taskId, true);
-
-                        parts.add(new TextPart("子任务：【" + step + "】"));
-                        // 前端展示标题
-                        eventSink.tryEmitNext("#PARAGRAPH#" + step + "\\n");
-
-                        Object subAgentEntityCode = resultMap.get("agentEntityCode");
-
-                        String contextId = sendStreamingMessageRequest.getParams().message().getContextId();
-                        // 内部智能体执行逻辑
-                        List<String> lineage = igniteCacheAble.getHashValue(Constant.ENTITY_BASE_INFO_PRE + subAgentEntityCode, "lineage");
-                        if (!lineage.contains("A2AProtocolProxy")) {
-                            SendStreamingMessageRequest request = new SendStreamingMessageRequest.Builder()
-                                    .params(new MessageSendParams.Builder()
-                                            .message(new io.a2a.spec.Message.Builder()
-                                                    .role(io.a2a.spec.Message.Role.USER)
-                                                    .taskId("#SUB_TASK#" + taskId)
-                                                    .parts(Collections.unmodifiableList(parts))
-                                                    .contextId(contextId)
-                                                    .build()).build()).build();
-
-                            internalAgentExecute(request, userId, satoken, subAgentEntityCode, internalAgentMap, localStoreInfo, eventSink);
-                        } else {
-                            KVCollection kvCollection = new KVCollection();
-
-                            SendStreamingMessageRequest request = new SendStreamingMessageRequest.Builder()
-                                    .params(new MessageSendParams.Builder()
-                                            .message(new io.a2a.spec.Message.Builder()
-                                                    .role(io.a2a.spec.Message.Role.USER)
-                                                    .taskId(taskId)
-                                                    .parts(Collections.unmodifiableList(parts))
-                                                    .contextId(contextId)
-                                                    .build()).build()).build();
-
-                            kvCollection.put("task", new BasicString(DigitalTwin.objectMapper.writeValueAsString(request)));
-                            kvCollection.put("userId", new BasicString(userId));
-                            kvCollection.put("sessionId", new BasicString(sessionId));
-                            kvCollection.put("satoken", new BasicString(satoken));
-                            kvCollection.put("agentEntityCode", new BasicString(agentEntityCode));
-
-                            a2aProtocolProxyAgentExecute(kvCollection, subAgentEntityCode, parts, a2AProtocolProxy, eventSink, step);
-                        }
-
-                        for (Map<String, Object> subTask : taskStates.get(taskId)) {
-                            if (step.equals(subTask.get("name"))) {
-                                subTask.put("taskState", TaskState.COMPLETED.asString());
-                            }
-                        }
-
-                        saveSubTaskStates(taskId, true);
-                    }
-
-                    eventSink.tryEmitNext("协同规划智能体任务处理结束。");
-                    eventSink.tryEmitComplete();
-                } catch (Exception e) {
-                    log.error("协同规划智能体执行异常", e);
-                    eventSink.tryEmitNext("协同规划智能体执行异常：" + e.getMessage());
-                    eventSink.tryEmitComplete();
-                } finally {
-                    ThreadLocalUtil.clear();
-                    taskStates.remove(taskId);
-                }
-            });
+                });
+            } catch (RejectedExecutionException e) {
+                log.warn("任务 {} 被拒绝（队列满）", task, e);
+            }
 
             return eventSink.asFlux();
         } catch (Exception e) {
             return interruptExecutionReturn(sessionId, eventSink, e.getMessage());
+        }
+    }
+
+    private void planExecute(String userId, String sessionId, String satoken, String agentEntityCode, SendStreamingMessageRequest sendStreamingMessageRequest, LocalStoreInfo localStoreInfo, DigitalTwin a2AProtocolProxy, Sinks.Many<String> eventSink, String taskDetails, DigitalSystem<?, ?> llmDigitalSystem) {
+        String taskId = sendStreamingMessageRequest.getParams().message().getTaskId();
+        try {
+            ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
+
+            List<Map<String, Object>> list = new ArrayList<>();
+            Map<String, String> internalAgentMap = new HashMap<>();
+
+            obtainAgentCard(userId, satoken, a2AProtocolProxy, list, internalAgentMap);
+
+            if (list.isEmpty()) {
+                log.warn("未找到A2A协议代理子智能体");
+                eventSink.tryEmitNext("未找到A2A协议代理子智能体\\n");
+                eventSink.tryEmitComplete();
+                return;
+            }
+
+            List<Message> requestLlmMessages = new ArrayList<>();
+            requestLlmMessages.add(new Message().setRole("system").setContent(String.format(PLAN_PROMPT, JSON.toJSONString(list))));
+            requestLlmMessages.add(new Message().setRole("user").setContent(taskDetails));
+
+            String content = getContent(JSON.toJSONString(requestLlmMessages), llmDigitalSystem);
+            String[] split = content.split("</think>");
+            String result = split[1];
+            if (!result.contains("<result>") || !result.contains("</result>")) {
+                log.info("大模型未进行任务规划，返回数据为[{}]", content);
+                eventSink.tryEmitNext(content);
+                eventSink.tryEmitNext("协同规划智能体任务处理结束。");
+                eventSink.tryEmitComplete();
+                return;
+            }
+
+            List<Map> resultList;
+            try {
+                String resultLabel = result.substring(result.lastIndexOf("<result>") + 8, result.indexOf("</result>"));
+                resultList = JSON.parseArray(resultLabel, Map.class);
+            } catch (Exception e) {
+                log.info("大模型未进行任务规划，返回数据为[{}]", content);
+                eventSink.tryEmitNext(content);
+                eventSink.tryEmitComplete();
+                return;
+            }
+
+            log.info("规划出来的结果为: [{}]", JSON.toJSONString(resultList));
+            List<Map<String, Object>> subTaskStates = resultList.stream()
+                    .map(subTask ->
+                            {
+                                Map<String, Object> map = new HashMap<>();
+                                map.put("name", subTask.get("step"));
+                                map.put("taskState", TaskState.SUBMITTED.asString());
+                                return map;
+                            }
+                    )
+                    .toList();
+            taskStates.put(taskId, subTaskStates);
+
+            saveSubTaskStates(taskId, false);
+
+            StringBuilder stepBuilder = new StringBuilder("我将按照下列计划进行工作：\\n");
+            resultList.forEach(resultMap -> stepBuilder.append("  " + resultMap.get("step") + "\\n"));
+            stepBuilder.append("在我的工作过程中，你可以随时打断我，告诉我新的信息或者调整计划。\\n");
+
+            eventSink.tryEmitNext(stepBuilder.toString());
+
+            List<Part<?>> parts = new ArrayList<>();
+            parts.add(new TextPart("完整任务：【" + taskDetails + "】"));
+            for (Map<String, Object> resultMap : resultList) {
+                String step = (String) resultMap.get("step");
+
+                for (Map<String, Object> subTask : taskStates.get(taskId)) {
+                    if (step.equals(subTask.get("name"))) {
+                        subTask.put("taskState", TaskState.WORKING.asString());
+                    }
+                }
+                saveSubTaskStates(taskId, true);
+
+                parts.add(new TextPart("子任务：【" + step + "】"));
+                // 前端展示标题
+                eventSink.tryEmitNext("#PARAGRAPH#" + step + "\\n");
+
+                Object subAgentEntityCode = resultMap.get("agentEntityCode");
+
+                String contextId = sendStreamingMessageRequest.getParams().message().getContextId();
+                // 内部智能体执行逻辑
+                List<String> lineage = igniteCacheAble.getHashValue(Constant.ENTITY_BASE_INFO_PRE + subAgentEntityCode, "lineage");
+                if (!lineage.contains("A2AProtocolProxy")) {
+                    SendStreamingMessageRequest request = new SendStreamingMessageRequest.Builder()
+                            .params(new MessageSendParams.Builder()
+                                    .message(new io.a2a.spec.Message.Builder()
+                                            .role(io.a2a.spec.Message.Role.USER)
+                                            .taskId("#SUB_TASK#" + taskId)
+                                            .parts(Collections.unmodifiableList(parts))
+                                            .contextId(contextId)
+                                            .build()).build()).build();
+
+                    internalAgentExecute(request, userId, satoken, subAgentEntityCode, internalAgentMap, localStoreInfo, eventSink);
+                } else {
+                    KVCollection kvCollection = new KVCollection();
+
+                    SendStreamingMessageRequest request = new SendStreamingMessageRequest.Builder()
+                            .params(new MessageSendParams.Builder()
+                                    .message(new io.a2a.spec.Message.Builder()
+                                            .role(io.a2a.spec.Message.Role.USER)
+                                            .taskId(taskId)
+                                            .parts(Collections.unmodifiableList(parts))
+                                            .contextId(contextId)
+                                            .build()).build()).build();
+
+                    kvCollection.put("task", new BasicString(DigitalTwin.objectMapper.writeValueAsString(request)));
+                    kvCollection.put("userId", new BasicString(userId));
+                    kvCollection.put("sessionId", new BasicString(sessionId));
+                    kvCollection.put("satoken", new BasicString(satoken));
+                    kvCollection.put("agentEntityCode", new BasicString(agentEntityCode));
+
+                    a2aProtocolProxyAgentExecute(kvCollection, subAgentEntityCode, parts, a2AProtocolProxy, eventSink, step);
+                }
+
+                for (Map<String, Object> subTask : taskStates.get(taskId)) {
+                    if (step.equals(subTask.get("name"))) {
+                        subTask.put("taskState", TaskState.COMPLETED.asString());
+                    }
+                }
+
+                saveSubTaskStates(taskId, true);
+            }
+
+            eventSink.tryEmitNext("协同规划智能体任务处理结束。");
+            eventSink.tryEmitComplete();
+        } catch (Exception e) {
+            log.error("协同规划智能体执行异常", e);
+            eventSink.tryEmitNext("协同规划智能体执行异常：" + e.getMessage());
+            eventSink.tryEmitComplete();
+        } finally {
+            ThreadLocalUtil.clear();
+            taskStates.remove(taskId);
         }
     }
 
@@ -383,7 +397,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
             subAgentFlux.doOnComplete(() -> log.info("规划智能体：内部A2A请求[{}]doOnComplete处理完毕", a2aUrl))
                     .doOnTerminate(() -> log.info("规划智能体：内部A2A请求[{}]doOnTerminate处理完毕", a2aUrl))
                     .subscribe(s -> {
-                        log.info("规划智能体：外部A2A [{}]返回结果：{}", agentEntityCode, s);
+                        log.info("规划智能体：内部A2A [{}]返回结果：{}", agentEntityCode, s);
 
                         try {
                             SendStreamingMessageResponse sendStreamingMessageResponse = DigitalTwin.objectMapper.readValue(s, SendStreamingMessageResponse.class);
@@ -407,9 +421,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
                             }
                             // 发起A2A流式接口->WebMvcSseServerAdapter.handleMessage->InMemoryTaskManager.onSendTaskSubscribe->onSendTaskSubscribe.enqueueEvent->WebMvcSseServerAdapter.sendMessage
                             // 接收到内部子智能体产物->再继续后续逻辑
-
                             eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(sendStreamingMessageResponse));
-                            log.info("订阅子智能体产物[{}]", DigitalTwin.objectMapper.writeValueAsString(sendStreamingMessageResponse));
                         } catch (JsonProcessingException e) {
                             eventSink.tryEmitError(e);
                         }

@@ -1,6 +1,5 @@
 package com.zb.kl.kldtmetadata.a2a.core;
 
-import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.a2a.server.tasks.TaskStore;
@@ -11,6 +10,7 @@ import reactor.core.scheduler.Schedulers;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -30,6 +30,11 @@ public class InMemoryTaskManager extends AbstractTaskManager {
         log.info("onSendTask request: {}", request);
         MessageSendParams params = request.getParams();
         // 1. check
+        try {
+            log.info("智平台收到Agent补充参数处理请求[task={} entityCode={} userId={} satoken={}]", objectMapper.writeValueAsString(request), entityCode, userId, satoken);
+        } catch (JsonProcessingException e) {
+            log.error("task任务序列化异常", e);
+        }
         JSONRPCErrorResponse error = this.validRequest(request);
         if (error != null) {
             return Mono.just(new SendMessageResponse(request.getId(), error.getError()));
@@ -76,6 +81,8 @@ public class InMemoryTaskManager extends AbstractTaskManager {
             String contextId = ps.message().getContextId();
 
             try {
+                log.info("智平台收到Agent处理请求[task={} entityCode={} userId={} satoken={}]", objectMapper.writeValueAsString(request), entityCode, userId, satoken);
+
                 // 1. check
                 JSONRPCErrorResponse error = this.validRequest(request);
                 if (error != null) {
@@ -86,12 +93,12 @@ public class InMemoryTaskManager extends AbstractTaskManager {
                 this.saveTask(ps);
 
                 // 保存历史会话（A2A格式会话请求）
-                if (a2AChatRecordAble.list(entityCode, abilityCode, userId).isEmpty()) {
+                if (a2AChatRecordAble.list(entityCode, abilityCode, userId, contextId).isEmpty()) {
                     // 当前会话中首个问题
-                    saveHistorySession(JSON.toJSONString(ps), contextId, abilityCode, entityCode, userId, extractUserQuery(ps), 0);
+                    saveHistorySession(objectMapper.writeValueAsString(ps), contextId, abilityCode, entityCode, userId, extractUserQuery(ps), 0);
                 } else {
                     // 当前会话中非首个问题
-                    saveHistorySession(JSON.toJSONString(ps), contextId, abilityCode, entityCode, userId, "", 0);
+                    saveHistorySession(objectMapper.writeValueAsString(ps), contextId, abilityCode, entityCode, userId, "", 0);
                 }
 
                 this.updateStore(taskId, new TaskStatus(TaskState.WORKING), null);
@@ -105,6 +112,11 @@ public class InMemoryTaskManager extends AbstractTaskManager {
                         .subscribeOn(Schedulers.boundedElastic())
                         .subscribe(data -> {
                             try {
+                                if (data.equals("FILTERED")) {
+                                    // 过滤掉调用内部子智能体AIAgent时，执行结果中的部分中间步骤输出，只留思考及结果
+                                    return;
+                                }
+
                                 // 子智能体状态及产物更新事件
                                 if (data instanceof SendStreamingMessageResponse streamingMessageResponse) {
                                     StreamingEventKind streamingEventKind = streamingMessageResponse.getResult();
@@ -146,12 +158,19 @@ public class InMemoryTaskManager extends AbstractTaskManager {
 
                                 // 7. artifact event 规划智能体产物更新事件
                                 if (artifact != null) {
-                                    TaskArtifactUpdateEvent taskArtifactUpdateEvent = new TaskArtifactUpdateEvent.Builder()
+                                    // 兼容文生图、思维导图的产物格式
+                                    TaskArtifactUpdateEvent.Builder taskArtifactUpdateEventBuilder = new TaskArtifactUpdateEvent.Builder()
                                             .taskId(taskId)
                                             .contextId(contextId)
                                             .artifact(artifact)
                                             .append(false)
-                                            .lastChunk(streamData.isEndStream())
+                                            .lastChunk(streamData.isEndStream());
+
+                                    if (artifact.parts().get(0) instanceof FilePart) {
+                                        taskArtifactUpdateEventBuilder.metadata(Map.of("isresult", true));
+                                    }
+
+                                    TaskArtifactUpdateEvent taskArtifactUpdateEvent = taskArtifactUpdateEventBuilder
                                             .build();
                                     this.enqueueEvent(taskId, taskArtifactUpdateEvent);
                                     // 保存历史会话（A2A格式会话产物响应）

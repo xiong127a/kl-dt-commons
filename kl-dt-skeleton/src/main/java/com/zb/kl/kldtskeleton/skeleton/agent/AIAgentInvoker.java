@@ -1,5 +1,6 @@
 package com.zb.kl.kldtskeleton.skeleton.agent;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -10,11 +11,13 @@ import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
+import com.zb.kl.kldtskeleton.skeleton.A2AProtocolProxy;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import io.a2a.spec.*;
 import jakarta.annotation.Resource;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -49,11 +52,8 @@ public class AIAgentInvoker implements AgentInvoker {
         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
 
         try {
-            String task = objectMapper.writeValueAsString(request);
-            log.info("智平台收到Agent补充参数处理请求[task={} entityCode={} userId={} satoken={}]", task, entityCode, userId, satoken);
-
             KVCollection kvCollection = new KVCollection();
-            kvCollection.put("task", new BasicString(task));
+            kvCollection.put("task", new BasicString(objectMapper.writeValueAsString(request)));
             kvCollection.put("userId", new BasicString(userId));
             kvCollection.put("sessionId", new BasicString(request.getParams().message().getContextId()));
             kvCollection.put("satoken", new BasicString(satoken));
@@ -87,11 +87,13 @@ public class AIAgentInvoker implements AgentInvoker {
         DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity(twinCode);
 
         try {
-            String task = objectMapper.writeValueAsString(request);
-            log.info("智平台收到Agent处理请求[task={} entityCode={} userId={} satoken={}]", task, entityCode, userId, satoken);
-
             KVCollection kvCollection = new KVCollection();
-            kvCollection.put("task", new BasicString(task));
+            // 如果是 CollaborativePlanningAgent 跟 A2AProtocolProxy 时，则直接传task
+            if (digitalTwin instanceof CollaborativePlanningAgent || digitalTwin instanceof A2AProtocolProxy<?, ?>) {
+                kvCollection.put("task", new BasicString(objectMapper.writeValueAsString(request)));
+            } else {
+                kvCollection.put("task", new BasicString(extractUserQuery(request.getParams())));
+            }
             kvCollection.put("userId", new BasicString(userId));
             String contextId = request.getParams().message().getContextId();
             kvCollection.put("sessionId", new BasicString(contextId));
@@ -109,17 +111,22 @@ public class AIAgentInvoker implements AgentInvoker {
             Flux<String> executeResult = (Flux<String>) digitalTwin.executeService(executeTask, kvCollection);
             return executeResult.map(text -> {
                         try {
+                            // 过滤掉调用内部子智能体AIAgent时，执行结果中的部分中间步骤输出，只留思考及结果
+                            if (ignore(text)) {
+                                return "FILTERED";
+                            }
+
                             return objectMapper.<SendStreamingMessageResponse>readValue(text, new TypeReference<>() {
                             });
                         } catch (Exception e) {
-                            log.info("非子智能体数据[{}]，处理成A2A协议格式返回",text);
+                            log.info("非子智能体数据[{}]，处理成A2A协议格式返回", text);
                         }
 
                         Artifact artifact;
                         // 处理大模型返回数据
                         String flag = "AIAgent 的思考:<think>\\n";
                         if (text.contains("<think>\n") && text.contains("\n</think>\n\n")) {
-                            // 处理外部子智能体结果
+                            // 处理外部子智能体非流式思考结果
                             Part<?> dataPart = new DataPart(Map.of("llm",
                                     Map.of("role", "assistant", "reasoning_content",
                                             text.substring(text.indexOf("<think>\n") + "<think>\n".length(), text.indexOf("\n</think>\n\n")),
@@ -145,9 +152,21 @@ public class AIAgentInvoker implements AgentInvoker {
                                         .metadata(Map.of("paragraph", "title"))
                                         .build();
                             } else {
-                                artifact = new Artifact.Builder().artifactId(UUID.randomUUID().toString())
-                                        .parts(new TextPart(text))
-                                        .build();
+                                try {
+                                    // 兼容文生图、思维导图的产物格式
+                                    Map<String, String> map = objectMapper.readValue(text, new TypeReference<>() {
+                                    });
+                                    artifact = new Artifact.Builder().artifactId(UUID.randomUUID().toString())
+                                            .parts(new FilePart(new FileWithUri(MediaType.IMAGE_PNG_VALUE, map.get("name"), map.get("url"))))
+                                            .build();
+                                } catch (JsonProcessingException e) {
+                                    log.warn("非文生图、思维导图数据[{}]，处理成A2A协议中filePart格式返回", text);
+
+                                    // 非文生图、思维导图的产物格式
+                                    artifact = new Artifact.Builder().artifactId(UUID.randomUUID().toString())
+                                            .parts(new TextPart(text))
+                                            .build();
+                                }
                             }
                         }
 
@@ -168,6 +187,15 @@ public class AIAgentInvoker implements AgentInvoker {
         } finally {
             ThreadLocalUtil.clear();
         }
+    }
+
+    private boolean ignore(String text) {
+        if (text.startsWith("开始处理您的任务") || text.startsWith("AIAgent选择了1个工具，工具准备中：")
+                || text.startsWith("* `") || text.startsWith("* 激活本体工具 `") || text.startsWith("任务处理结束。")) {
+            log.warn("忽略无用的输出[{}]", text);
+            return true;
+        }
+        return false;
     }
 
     @Override

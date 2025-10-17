@@ -487,7 +487,10 @@ public class KnowledgeBase extends OrganizationModel {
     private DigitalTwin creatEntity(String entityName, String entityCode, String twinCode, String organizationId, String abilityCode) throws Exception {
 
         DigitalTwin twin = DigitalTwinManager.getInstance().getEntity(twinCode);
-        assert null != twin : "指定的本体【" + twinCode + "】不存在！";
+        if (null == twin) {
+            log.error("指定的本体【{}】不存在！", twinCode);
+            return null;
+        }
 
         entityService.addOrganizationEntity(entityName, entityCode, twinCode , twin.getName(), organizationId, null, abilityCode, 2, null, null,  null, null);
 
@@ -554,6 +557,7 @@ public class KnowledgeBase extends OrganizationModel {
         String abilityCode = localStoreInfo.getAbilityCode();
         DigitalTwinEntity entity = entityMapper.queryEntityByCode(localStoreInfo.getEntityCode());
         String knowledgeBaseId =entity.getId();
+
         DigitalTwin sectionItem = creatEntity(sectionItemName, sectionItemCode, "KnowledgeSectionItem", knowledgeBaseId, abilityCode);
         if (null == sectionItem) {
             log.error("无法获取高质量嵌入模型的数字孪生实体。模型编码: KnowledgeSectionItem");
@@ -961,15 +965,17 @@ public class KnowledgeBase extends OrganizationModel {
             @KLServiceParameter(code = "query", name = "查询文本", description = "查询文本", dataType = "STRING") String query,
             @KLServiceParameter(code = "isRecursive", name = "是否递归", description = "是否递归", dataType = "BOOLEAN") Boolean isRecursive
     ) throws Exception {
-        JSONObject settingInfo = getConfiguration();
-        JSONObject indexSet = settingInfo.getJSONArray("retrievalModel").getJSONObject(0);
+//        JSONObject settingInfo = getConfiguration();
+//        JSONObject indexSet = settingInfo.getJSONArray("retrievalModel").getJSONObject(0);
+        Config knowledgeBaseConfig = getKnowledgeBaseConfig();
+        Config.RetrievalModel retrievalModel = knowledgeBaseConfig.getRetrievalModel();
         //String HighQualityEmbedding = indexSet.getString("embeddingModel");
-        String searchMethod = indexSet.getString("searchMethod");
-        int topK = indexSet.getInt("topK");
-        String rerankingModel = indexSet.getString("rerankingModel");
+        String searchMethod = retrievalModel.getSearchMethod(); //indexSet.getString("searchMethod");
+        int topK = retrievalModel.getTopK(); //indexSet.getInt("topK");
+        String rerankingModel = retrievalModel.getRerankingModel(); //indexSet.getString("rerankingModel");
         //scoreThresholdEnabled  scoreThreshold
-        Boolean scoreThresholdEnabled = indexSet.getBoolean("scoreThresholdEnabled");
-        float scoreThreshold =indexSet.getFloat("scoreThreshold");
+        Boolean scoreThresholdEnabled = retrievalModel.getScoreThresholdEnabled(); //indexSet.getBoolean("scoreThresholdEnabled");
+        float scoreThreshold = retrievalModel.getScoreThreshold(); //indexSet.getFloat("scoreThreshold");
         LocalStoreInfo localStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
         String abilityCode = localStoreInfo.getAbilityCode();
         String entityCode = localStoreInfo.getEntityCode();
@@ -995,10 +1001,10 @@ public class KnowledgeBase extends OrganizationModel {
 //                filterCollection.put("ability_code", abilityCode);
 //                filterCollection.put("entityCode", entityCode);
                 filterCollection.put("file_code",resDoclist);
-                obj = embeddingSearchService.compoundQuery(10000, query, "vector", VECTOR_TABLE_NAME_PREFIX + entityCode.toLowerCase(), filterCollection);
+                obj = embeddingSearchService.compoundQuery(topK, query, "vector", VECTOR_TABLE_NAME_PREFIX + entityCode.toLowerCase(), filterCollection);
 
             } else if (searchMethod.equals("full_text_search")) {
-                obj = embeddingSearchService.fullSearch(10000,query,"chunk_text", VECTOR_TABLE_NAME_PREFIX + entityCode.toLowerCase(), resDoclist);
+                obj = embeddingSearchService.fullSearch(topK,query,"chunk_text", VECTOR_TABLE_NAME_PREFIX + entityCode.toLowerCase(), resDoclist);
             }else if(searchMethod.equals("hybrid_search")){
 
             }

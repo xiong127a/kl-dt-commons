@@ -28,6 +28,7 @@ import com.zb.kl.kldtskeleton.service.IA2AServiceProvider;
 import com.zb.kl.kldtskeleton.service.IPlanAbleAgent;
 import com.zb.kl.kldtskeleton.service.IReActAbleAgent;
 import com.zb.kl.kldtskeleton.skeleton.DigitalTwin;
+import com.zb.kl.kldtskeleton.utils.RunningOnlyTimeoutThreadPool;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import com.zb.kl.kldtskeleton.utils.ThreadPoolUtil;
@@ -107,12 +108,12 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
     protected final Map<String, String> sessionThreadMap = new ConcurrentHashMap<>();
     // 线程id -> 任务取消状态
     protected final Map<String, Boolean> threadCancelMap = new ConcurrentHashMap<>();
-    protected final ThreadPoolExecutor executorService = ThreadPoolUtil.createThreadPool("agentExecutePoll");
 
     // 会话
     private static final LLMChatMapper llmChatMapper = SpringContextUtil.getBean(LLMChatMapper.class);
     // openTSDB
     protected static final TSDBPersistence tsdbPersistence = SpringContextUtil.getBean(TSDBPersistence.class);
+    protected final ThreadPoolExecutor executorService = ThreadPoolUtil.createThreadPool("agent");
 
     static final String NAME = "AIAgent";
     private static final String STEP_FORMAT = "执行步骤 %d/%d\\n";
@@ -178,7 +179,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
             @KLServiceParameter(code = "withPlan", name = "是否使用规划功能", description = "是否使用规划功能：是-true，否-false", dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) Boolean withPlan,
             @KLServiceParameter(code = "historicalQuantity", name = "请求大模型时，携带的会话历史记录数量", description = "请求大模型时，携带的会话历史记录数量（每次prompt提问属于一次历史记录）",
                     dataType = "INT", extraInfos = {"isRequired:false"}) Integer historicalQuantity,
-            @KLServiceParameter(code = "agentEntityCode", name = "agentEntityCode", description = "智能体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String agentEntityCode) {
+            @KLServiceParameter(code = "agentEntityCode", name = "agentEntityCode", description = "智能体编码", dataType = "STRING", extraInfos = {"isRequired:false"}) String agentEntityCode) {
         try {
             log.info("执行任务:{}", task);
 
@@ -449,7 +450,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
                     dataType = "BOOLEAN", extraInfos = {"isRequired:false"}) Boolean withPlan,
             @KLServiceParameter(code = "historicalQuantity", name = "请求大模型时，携带的会话历史记录数量", description = "请求大模型时，携带的会话历史记录数量（每次prompt提问属于一次历史记录）",
                     dataType = "INT", extraInfos = {"isRequired:false"}) Integer historicalQuantity,
-            @KLServiceParameter(code = "agentEntityCode", name = "agentEntityCode", description = "智能体编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String agentEntityCode) {
+            @KLServiceParameter(code = "agentEntityCode", name = "agentEntityCode", description = "智能体编码", dataType = "STRING", extraInfos = {"isRequired:false"}) String agentEntityCode) {
         log.info("执行任务:task={} userId={} sessionId={} withPlan={}", task, userId, sessionId, withPlan);
 
         // 创建一个 Sink，用于发布实时数据流
@@ -487,7 +488,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
                 return interruptExecutionReturn(sessionId, eventSink, String.format("数据源实例[id=%s]不存在，请检查数据源实例初始化逻辑", llmCode));
             }
 
-            executorService.execute(() -> {
+            RunningOnlyTimeoutThreadPool.submit(() -> {
                 try {
                     ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
                     setSessionThreadMap(sessionId);
@@ -591,7 +592,8 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
             while (currentStep < steps && !AgentState.FINISHED.equals(agentStateMap.get(sessionId)) && !getCurrentThreadCancelState()) {
                 try {
                     if (currentStep == 0) {
-                        qaSingle.addMessage(new Message().setRole("user").setContent(task));
+                        // 将用户id信息带上
+                        qaSingle.addMessage(new Message().setRole("user").setContent(task + "，用户id为" + userId));
                     }
                     if (null != eventSink && !withPlan && reActEntity.getAiAgent() instanceof ToolAgent) {
                         eventSink.tryEmitNext(String.format(STEP_FORMAT, currentStep + 1, steps));

@@ -17,7 +17,7 @@ public class KGDegreeControlDto implements Serializable {
     private Integer maxDataCount;
 
     @Schema(description = "最小度数")
-    private Integer minDegree;
+    private Integer minDegree = 1;
 
 }
 
