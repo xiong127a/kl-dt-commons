@@ -522,6 +522,9 @@ public class KnowledgeGraph extends OrganizationModel {
                     alignment.setStatusFlag(1);
                     alignment.setCreateTime( now).setUpdateTime( now);
                     alignmentMapper.insert(alignment);
+
+                    entity.setAudit(2);
+                    digitalTwinEntityMapper.updateById(entity);
                 }
                 alignmentQW.clear();
                 continue;
@@ -619,6 +622,7 @@ public class KnowledgeGraph extends OrganizationModel {
                 alignment.setAbilityCode(entity.getAbilityCode());
 
                 JSONArray fArray = new JSONArray();
+                List<DigitalTwinEntity> updateList = new ArrayList<>();
                 for(JSONObject json : resultsList){
                     String  t = json.getJSONObject("document").getString("text");
                     JSONObject txtJson = new JSONObject(t);
@@ -626,7 +630,11 @@ public class KnowledgeGraph extends OrganizationModel {
                     if(pId.equals(id)){
                         continue;
                     }
+                    // 修改状态
                     DigitalTwinEntity fEntity = entityMap.get(id);
+                    fEntity.setAudit(3);
+                    updateList.add(fEntity);
+
                     JSONObject fObj = new JSONObject();
                     fObj.put("entityId", fEntity.getId());
                     fObj.put("entityCode", fEntity.getEntityCode());
@@ -639,6 +647,27 @@ public class KnowledgeGraph extends OrganizationModel {
                 alignment.setStatusFlag(1);
                 alignment.setCreateTime( now).setUpdateTime( now);
                 alignmentMapper.insert(alignment);
+
+                // 修改实体状态
+                pEntity.setAudit(2);
+                updateList.add(pEntity);
+                if(CollUtil.isNotEmpty(updateList)){
+                    digitalTwinEntityMapper.updateById(updateList);
+                }
+
+                try {
+                    if(!pEntity.getTwinCode().equals(entity.getTwinCode())){
+                        digitalTwin = DigitalTwinManager.getInstance().getEntity(pEntity.getTwinCode());
+                    }
+                    if (null == digitalTwin) {
+                        log.error("实体相似性检测3 没有当前孪生体 {}", pEntity.getTwinCode());
+                        continue;
+                    }
+                    // 找出主实体后，添加图数据库
+                    digitalTwin.saveEntityToGraphDB(entity.getAbilityCode(), pEntity.getEntityCode(), 2);
+                }catch (Exception e){
+                    log.error("添加图数据库 实体={}", pEntity);
+                }
             }
         }
     }

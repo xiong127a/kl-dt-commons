@@ -3161,18 +3161,18 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             }
 
             if (entityType != 3) {
-                entityType = entityType == 5 ? 2 : entityType;
+                Integer eType = entityType == 5 ? 2 : entityType;
                 if (StrUtil.isNotEmpty(organizationId)) {
                     String[] organizationIds = organizationId.split(",");
                     for (String id : organizationIds) {
                         if (id == null || id.trim().isEmpty()) {
                             continue;
                         }
-                        saveEntityRelation(entityId, entityCode, entityName, entityType, id, abilityCode, dateTime, relationCode, relationName, userId);
+                        saveEntityRelation(entityId, entityCode, entityName, eType, id, abilityCode, dateTime, relationCode, relationName, userId);
                     }
                 } else {
                     // organizationId为null 说明该实体为根节点组织实体
-                    saveEntityRelation(entityId, entityCode, entityName, entityType, organizationId, abilityCode, dateTime, relationCode, relationName, userId);
+                    saveEntityRelation(entityId, entityCode, entityName, eType, organizationId, abilityCode, dateTime, relationCode, relationName, userId);
                 }
                 // 实体code：实体基本信息（编码、名称、描述、组织树、血缘链）
                 Map<String, Object> baseInfo = getBaseInfo(entityCode, lineages);
@@ -3184,7 +3184,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             /**
              * 实体入图数据库
              */
-            saveEntityToGraphDB(abilityCode, entityCode, entityType);
+            if(entityType != 5){
+                saveEntityToGraphDB(abilityCode, entityCode, entityType);
+            }
 
             /**
              * 实体入向量库
@@ -3205,7 +3207,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
      * @param entityType
      * @throws Exception
      */
-    private void saveEntityToGraphDB(String abilityCode, String entityCode, Integer entityType) throws Exception {
+    public void saveEntityToGraphDB(String abilityCode, String entityCode, Integer entityType) throws Exception {
         if (ymlPropConfig.getNebulaEnabled()) {
             List<TwinEntityPropertyDto> propertyList = Lists.newArrayList();
             for (String innerProperty : innerProperties) {

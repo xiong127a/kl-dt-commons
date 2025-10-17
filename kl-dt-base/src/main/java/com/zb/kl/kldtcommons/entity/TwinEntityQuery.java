@@ -63,4 +63,9 @@ public class TwinEntityQuery implements Serializable {
     private Long pageSize;
 
     private String propertyCode;
+
+    /**
+     * 审核状态  1-未审核; 2-已审核; 3-已废弃;
+     */
+    private String audit;
 }

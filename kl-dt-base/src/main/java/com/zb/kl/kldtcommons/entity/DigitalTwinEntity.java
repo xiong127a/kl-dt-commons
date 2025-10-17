@@ -161,7 +161,7 @@ public class DigitalTwinEntity {
     private Integer deleteFlag;
 
     /**
-     * 审核状态  1-未审核; 2-已审核;
+     * 审核状态  1-未审核; 2-已审核; 3-已废弃;
      */
     @TableField("audit")
     private Integer audit;
