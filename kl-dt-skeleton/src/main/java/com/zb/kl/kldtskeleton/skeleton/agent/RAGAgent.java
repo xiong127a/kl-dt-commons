@@ -189,6 +189,7 @@ public class RAGAgent extends AIAgent{
                                 JSONObject rowJSON = new JSONObject();
                                 rowJSON.put("code", row.getValue("code"));
                                 rowJSON.put("chunk_text", row.getValue("chunk_text"));
+                                rowJSON.put("filename", row.getValue("filename"));
                                 rowJSON.put("full_text_entity_code", row.getValue("full_text_entity_code"));
                                 dataSets.add(rowJSON.toString());
                             });

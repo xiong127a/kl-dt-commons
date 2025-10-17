@@ -44,6 +44,9 @@ public class DigitalTwinEntityAlignment {
     @TableField("ability_code")
     private String abilityCode;
 
+    /**
+     * 状态标识 0-未开始 1-未合并 2-已合并
+     */
     @TableField("status_flag")
     private Integer statusFlag;
 
