@@ -1012,6 +1012,7 @@ public class KnowledgeBase extends OrganizationModel {
                 for (int i = 0; i < hits.length(); i++) {
                     JSONObject hit = hits.getJSONObject(i);
                     JSONObject result = new JSONObject();
+                    //JSONObject _knn_dist = hit.getJSONObject("_knn_dist");
                     JSONObject source = hit.getJSONObject("source");
                     String sectionItemSectionEntityCode = source.getString("section_entity_code");
                     if (StrUtil.isBlank(sectionItemSectionEntityCode)) {
