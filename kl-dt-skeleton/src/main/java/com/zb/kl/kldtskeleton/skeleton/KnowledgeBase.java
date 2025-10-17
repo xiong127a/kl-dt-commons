@@ -487,7 +487,10 @@ public class KnowledgeBase extends OrganizationModel {
     private DigitalTwin creatEntity(String entityName, String entityCode, String twinCode, String organizationId, String abilityCode) throws Exception {
 
         DigitalTwin twin = DigitalTwinManager.getInstance().getEntity(twinCode);
-        assert null != twin : "指定的本体【" + twinCode + "】不存在！";
+        if (null == twin) {
+            log.error("指定的本体【{}】不存在！", twinCode);
+            return null;
+        }
 
         entityService.addOrganizationEntity(entityName, entityCode, twinCode , twin.getName(), organizationId, null, abilityCode, 2, null, null,  null, null);
 
@@ -506,14 +509,15 @@ public class KnowledgeBase extends OrganizationModel {
         String entityCode = String.format("full_item_%s", StrUtil.uuid().replaceAll("-", ""));
         String entityName = String.format("全文条目_%s", fileName);
 
-        DigitalTwin fullTextItem = creatEntity(entityName, entityCode, "KnowledgeFullTextItem", knowledgeBaseId, abilityCode);
-        if (null == fullTextItem) {
-            log.error("无法获取高质量嵌入模型的数字孪生实体。模型编码: KnowledgeFullTextItem");
-            throw new Exception("模型服务未正确配置或未启动");
-        }
+
 
         localStoreInfo.setTwinCode("KnowledgeFullTextItem").setEntityCode(entityCode).setEntityDataId(entityCode);
         try (DigitalEntityReserver ignored = new DigitalEntityReserver(localStoreInfo)) {
+            DigitalTwin fullTextItem = creatEntity(entityName, entityCode, "KnowledgeFullTextItem", knowledgeBaseId, abilityCode);
+            if (null == fullTextItem) {
+                log.error("无法获取高质量嵌入模型的数字孪生实体。模型编码: KnowledgeFullTextItem");
+                throw new Exception("模型服务未正确配置或未启动");
+            }
 
             KVCollection serviceArgs = new KVCollection();
             serviceArgs.put("propertyName", new BasicString("PROP_KnowledgeItem"));
@@ -554,15 +558,15 @@ public class KnowledgeBase extends OrganizationModel {
         String abilityCode = localStoreInfo.getAbilityCode();
         DigitalTwinEntity entity = entityMapper.queryEntityByCode(localStoreInfo.getEntityCode());
         String knowledgeBaseId =entity.getId();
-        DigitalTwin sectionItem = creatEntity(sectionItemName, sectionItemCode, "KnowledgeSectionItem", knowledgeBaseId, abilityCode);
-        if (null == sectionItem) {
-            log.error("无法获取高质量嵌入模型的数字孪生实体。模型编码: KnowledgeSectionItem");
-            throw new Exception("模型服务未正确配置或未启动");
-        }
 
         //KnowledgeSectionItem knowledgeSectionItem = (KnowledgeSectionItem) KnowledgeSectionItemTwin;
         localStoreInfo.setTwinCode("KnowledgeSectionItem").setEntityCode(sectionItemCode).setEntityDataId(sectionItemCode);
         try (DigitalEntityReserver ignored = new DigitalEntityReserver(localStoreInfo)) {
+            DigitalTwin sectionItem = creatEntity(sectionItemName, sectionItemCode, "KnowledgeSectionItem", knowledgeBaseId, abilityCode);
+            if (null == sectionItem) {
+                log.error("无法获取高质量嵌入模型的数字孪生实体。模型编码: KnowledgeSectionItem");
+                throw new Exception("模型服务未正确配置或未启动");
+            }
 
             KVCollection serviceArgs = new KVCollection();
             serviceArgs.put("propertyName", new BasicString("PROP_KnowledgeItem"));
@@ -658,15 +662,14 @@ public class KnowledgeBase extends OrganizationModel {
     public void saveChunkItemEntity(JSONObject chunkItemObj, String chunkItemName, String chunkItemCode, String sectionItemCode, String fullTextEntityCode, String knowledgeBaseID, String abilityCode) throws Exception {
         LocalStoreInfo newStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
 
-        DigitalTwin chunkItem = creatEntity(chunkItemName, chunkItemCode, "KnowledgeChunkItem", knowledgeBaseID, abilityCode);
-        if (null == chunkItem) {
-            log.error("无法获取高质量嵌入模型的数字孪生实体。模型编码: KnowledgeChunkItem");
-            throw new Exception("模型服务未正确配置或未启动");
-        }
-
         //KnowledgeChunkItem knowledgeChunkItem = (KnowledgeChunkItem) KnowledgeChunkItemTwin;
         newStoreInfo.setTwinCode("KnowledgeChunkItem").setEntityCode(chunkItemCode).setEntityDataId(chunkItemCode);
         try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)) {
+            DigitalTwin chunkItem = creatEntity(chunkItemName, chunkItemCode, "KnowledgeChunkItem", knowledgeBaseID, abilityCode);
+            if (null == chunkItem) {
+                log.error("无法获取高质量嵌入模型的数字孪生实体。模型编码: KnowledgeChunkItem");
+                throw new Exception("模型服务未正确配置或未启动");
+            }
 
             KVCollection serviceArgs = new KVCollection();
             serviceArgs.put("propertyName", new BasicString("PROP_KnowledgeItem"));
@@ -995,10 +998,10 @@ public class KnowledgeBase extends OrganizationModel {
 //                filterCollection.put("ability_code", abilityCode);
 //                filterCollection.put("entityCode", entityCode);
                 filterCollection.put("file_code",resDoclist);
-                obj = embeddingSearchService.compoundQuery(10000, query, "vector", VECTOR_TABLE_NAME_PREFIX + entityCode.toLowerCase(), filterCollection);
+                obj = embeddingSearchService.compoundQuery(topK, query, "vector", VECTOR_TABLE_NAME_PREFIX + entityCode.toLowerCase(), filterCollection);
 
             } else if (searchMethod.equals("full_text_search")) {
-                obj = embeddingSearchService.fullSearch(10000,query,"chunk_text", VECTOR_TABLE_NAME_PREFIX + entityCode.toLowerCase(), resDoclist);
+                obj = embeddingSearchService.fullSearch(topK,query,"chunk_text", VECTOR_TABLE_NAME_PREFIX + entityCode.toLowerCase(), resDoclist);
             }else if(searchMethod.equals("hybrid_search")){
 
             }
