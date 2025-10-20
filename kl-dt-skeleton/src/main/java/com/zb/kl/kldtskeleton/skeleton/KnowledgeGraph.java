@@ -6,11 +6,13 @@ import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.pinyin.PinyinUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlignment;
+import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
 import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.*;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
@@ -30,6 +32,7 @@ import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
 import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityAlignmentMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
+import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
 import com.zb.kl.kldtskeleton.skeleton.service.KnowledgeGraphService;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
@@ -69,6 +72,7 @@ public class KnowledgeGraph extends OrganizationModel {
 
     private static final KnowledgeGraphService knowledgeGraphService = SpringContextUtil.getBean(KnowledgeGraphService.class);
     private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
+    private static final DigitalTwinEntityRelationMapper relationMapper = SpringContextUtil.getBean(DigitalTwinEntityRelationMapper.class);
     private static final GraphDBOperations graphDBOperations = SpringContextUtil.getBean(GraphDBOperations.class);
 
     private static final String STATUS = "status";
@@ -505,6 +509,8 @@ public class KnowledgeGraph extends OrganizationModel {
 
             Date now = new DateTime();
             idList.add(entity.getId());
+
+            LambdaUpdateWrapper<DigitalTwinEntityRelation> updateQW = new LambdaUpdateWrapper<>();
             // 如果召回的实体只有一个，那么这个就是主实体，不用再重排序
             if(idList.size() == 1 && entity.getId().equals(idList.iterator().next())){
                 alignmentQW.eq(DigitalTwinEntityAlignment::getTargetEntityId, idList.iterator().next());
@@ -525,6 +531,9 @@ public class KnowledgeGraph extends OrganizationModel {
 
                     entity.setAudit(2);
                     digitalTwinEntityMapper.updateById(entity);
+
+                    updateQW.set(DigitalTwinEntityRelation::getAudit, 2).eq(DigitalTwinEntityRelation::getEntityId, entity.getId());
+                    relationMapper.update(updateQW);
                 }
                 alignmentQW.clear();
                 continue;
@@ -647,6 +656,15 @@ public class KnowledgeGraph extends OrganizationModel {
                 alignment.setStatusFlag(1);
                 alignment.setCreateTime( now).setUpdateTime( now);
                 alignmentMapper.insert(alignment);
+
+                updateQW.clear();
+                List<String> idArray = updateList.stream().map(DigitalTwinEntity::getId).toList();
+                updateQW.set(DigitalTwinEntityRelation::getAudit, 3).in(DigitalTwinEntityRelation::getEntityId, idArray);
+                relationMapper.update(updateQW);
+
+                updateQW.clear();
+                updateQW.set(DigitalTwinEntityRelation::getAudit, 2).eq(DigitalTwinEntityRelation::getEntityId, pId);
+                relationMapper.update(updateQW);
 
                 // 修改实体状态
                 pEntity.setAudit(2);

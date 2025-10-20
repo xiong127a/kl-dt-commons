@@ -14,6 +14,6 @@ import java.util.List;
  */
 @DS("igniteBuilder")
 public interface DigitalTwinEntityAlignmentMapper extends BaseMapper<DigitalTwinEntityAlignment> {
-    List<DigitalTwinEntityAlignment> similarityPage(@Param("entityName")String entityName, @Param("pageNo") Long pageNo, @Param("pageSize") Long pageSize);
-    Long similarityCount(@Param("entityName")String entityName);
+    List<DigitalTwinEntityAlignment> similarityPage(@Param("twinCode")String twinCode, @Param("entityName")String entityName, @Param("pageNo") Long pageNo, @Param("pageSize") Long pageSize);
+    Long similarityCount(@Param("twinCode")String twinCode, @Param("entityName")String entityName);
 }

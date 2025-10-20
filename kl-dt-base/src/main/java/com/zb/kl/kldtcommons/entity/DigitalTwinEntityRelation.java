@@ -129,6 +129,12 @@ public class DigitalTwinEntityRelation {
     @TableField(exist = false)
     private String imageUrl;
 
+    /**
+     * 审核状态  1-未审核; 2-已审核; 3-相似;
+     */
+    @TableField("audit")
+    private Integer audit;
+
     public String toString() {
         return "DigitalTwinEntityRelation{" +
                 "id = " + id +

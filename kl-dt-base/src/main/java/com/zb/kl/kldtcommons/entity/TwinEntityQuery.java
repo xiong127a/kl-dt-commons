@@ -65,7 +65,7 @@ public class TwinEntityQuery implements Serializable {
     private String propertyCode;
 
     /**
-     * 审核状态  1-未审核; 2-已审核; 3-已废弃;
+     * 审核状态  1-未审核; 2-已审核; 3-相似;
      */
-    private String audit;
+    private Integer audit;
 }
