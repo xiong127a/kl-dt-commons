@@ -22,6 +22,8 @@ public class EntityServiceExecuteDto {
     @Schema(description = "实体编码")
     private String entityCode;
 
+    private String entityName;
+
     private Integer type;
 
     private String params;
