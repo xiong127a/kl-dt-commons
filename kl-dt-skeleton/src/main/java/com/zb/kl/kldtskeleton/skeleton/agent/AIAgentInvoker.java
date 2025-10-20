@@ -119,11 +119,12 @@ public class AIAgentInvoker implements AgentInvoker {
                             return objectMapper.<SendStreamingMessageResponse>readValue(text, new TypeReference<>() {
                             });
                         } catch (Exception e) {
-                            log.info("非子智能体数据[{}]，处理成A2A协议格式返回", text);
+                            // 规划智能体、通过平台构建的子智能体输出数据，需要处理成A2A协议格式
+                            log.info("非外部智能体输出数据[{}]，处理成A2A协议格式返回", text);
                         }
 
                         Artifact artifact;
-                        // 处理大模型返回数据
+                        // 处理规划智能体请求大模型返回数据（协同规划智能体）
                         String flag = "AIAgent 的思考:<think>\\n";
                         if (text.contains("<think>\n") && text.contains("\n</think>\n\n")) {
                             // 处理外部子智能体非流式思考结果
@@ -136,7 +137,7 @@ public class AIAgentInvoker implements AgentInvoker {
                                     .parts(dataPart)
                                     .build();
                         } else if (text.contains(flag) && text.contains("\\n</think>\\n\\n")) {
-                            // 处理内部子智能体结果
+                            // 处理内部子智能体请求大模型结果（通过平台构建的子智能体）
                             Part<?> dataPart = new DataPart(Map.of("llm",
                                     Map.of("role", "assistant", "reasoning_content",
                                             text.substring(text.indexOf(flag) + flag.length(), text.indexOf("\\n</think>\\n\\n")),
@@ -152,21 +153,7 @@ public class AIAgentInvoker implements AgentInvoker {
                                         .metadata(Map.of("paragraph", "title"))
                                         .build();
                             } else {
-                                try {
-                                    // 兼容文生图、思维导图的产物格式
-                                    Map<String, String> map = objectMapper.readValue(text, new TypeReference<>() {
-                                    });
-                                    artifact = new Artifact.Builder().artifactId(UUID.randomUUID().toString())
-                                            .parts(new FilePart(new FileWithUri(MediaType.IMAGE_PNG_VALUE, map.get("name"), map.get("url"))))
-                                            .build();
-                                } catch (JsonProcessingException e) {
-                                    log.warn("非文生图、思维导图数据[{}]，处理成A2A协议中filePart格式返回", text);
-
-                                    // 非文生图、思维导图的产物格式
-                                    artifact = new Artifact.Builder().artifactId(UUID.randomUUID().toString())
-                                            .parts(new TextPart(text))
-                                            .build();
-                                }
+                                artifact = getArtifact(text);
                             }
                         }
 
@@ -187,6 +174,37 @@ public class AIAgentInvoker implements AgentInvoker {
         } finally {
             ThreadLocalUtil.clear();
         }
+    }
+
+    private static Artifact getArtifact(String text) {
+        Artifact artifact;
+        try {
+            // 兼容文生图、思维导图的产物格式
+            Map<String, String> map = objectMapper.readValue(text, new TypeReference<>() {
+            });
+
+            String name = map.get("name");
+            FileWithUri file;
+            FilePart filePart;
+            if (name.endsWith(".png")) {
+                file = new FileWithUri(MediaType.IMAGE_PNG_VALUE, name, map.get("url"));
+                filePart = new FilePart(file);
+            } else {
+                file = new FileWithUri(MediaType.TEXT_MARKDOWN_VALUE, name, map.get("url"));
+                filePart = new FilePart(file, Map.of("displaytype", "mindmap"));
+            }
+            artifact = new Artifact.Builder().artifactId(UUID.randomUUID().toString())
+                    .parts(filePart)
+                    .build();
+        } catch (JsonProcessingException e) {
+            log.warn("非文生图、思维导图数据[{}]，处理成A2A协议中filePart格式返回", text);
+
+            // 非文生图、思维导图的产物格式
+            artifact = new Artifact.Builder().artifactId(UUID.randomUUID().toString())
+                    .parts(new TextPart(text))
+                    .build();
+        }
+        return artifact;
     }
 
     private boolean ignore(String text) {

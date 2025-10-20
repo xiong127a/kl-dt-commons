@@ -26,15 +26,16 @@ import org.json.JSONObject;
 import org.slf4j.MDC;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.web.reactive.function.client.WebClient;
+import reactor.core.Disposable;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
+import reactor.core.scheduler.Schedulers;
 
+import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.*;
 
 /**
  * @date 2025/9/3 10:15
@@ -257,7 +258,7 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
         log.info("执行任务:task={} userId={} sessionId={} withPlan={}", task, userId, sessionId, withPlan);
 
         // 创建一个 Sink，用于发布实时数据流
-        Sinks.Many<String> eventSink = Sinks.many().multicast().onBackpressureBuffer();
+        Sinks.Many<String> eventSink = Sinks.many().multicast().onBackpressureBuffer(1024, false);
         try {
             String agentCardStr = agentCard();
             if (null == agentCardStr) {
@@ -271,6 +272,7 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
             try {
                 RunningOnlyTimeoutThreadPool.submit(() -> {
                     try {
+                        setSessionThreadMap(sessionId);
                         execute(task, userId, satoken, agentEntityCode, localStoreInfo, agentCardStr, eventSink);
                     } catch (Exception e) {
                         log.error("任务执行失败[{}]", task, e);
@@ -289,18 +291,31 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
         }
     }
 
+    /**
+     * 绑定会话与线程关系
+     *
+     * @param sessionId
+     */
+    public void setSessionThreadMap(String sessionId) {
+        sessionThreadMap.put(sessionId, String.valueOf(Thread.currentThread().getId()));
+    }
+
+    public boolean getCurrentThreadCancelState() {
+        return threadCancelMap.getOrDefault(String.valueOf(Thread.currentThread().getId()), false);
+    }
+
     private void execute(String task, String userId, String satoken, String agentEntityCode, LocalStoreInfo localStoreInfo, String agentCardStr, Sinks.Many<String> eventSink) {
         try {
             ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
             String a2aUrl = objectMapper.readValue(agentCardStr, AgentCard.class).url();
-
-            log.info("发起外部A2A请求：[url={} requestBody={}]", a2aUrl, task);
+            log.info("外部子智能体：发起外部A2A请求：[url={} requestBody={}]", a2aUrl, task);
 
             SendStreamingMessageRequest sendStreamingMessageRequest = DigitalTwin.objectMapper.readValue(task, SendStreamingMessageRequest.class);
             final String taskId = sendStreamingMessageRequest.getParams().message().getTaskId();
             sinkMap.put(taskId, eventSink);
+            CountDownLatch latch = new CountDownLatch(1);   // 等待全部处理完
 
-            WebClient.create()
+            Disposable disposable = WebClient.create()
                     .post()
                     .uri(a2aUrl)
                     .headers(headers -> {
@@ -324,59 +339,107 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                                     new RuntimeException("Client error: " + body))
                     )
                     .bodyToFlux(String.class)
-                    .<String>handle((s, sink) -> {
-                        log.info("外部A2A [{}]返回结果：{}", localStoreInfo.getEntityCode(), s);
-
-                        try {
-                            SendStreamingMessageResponse sendStreamingMessageResponse = DigitalTwin.objectMapper.readValue(s, SendStreamingMessageResponse.class);
-                            StreamingEventKind streamingEventKind = sendStreamingMessageResponse.getResult();
-                            if (streamingEventKind instanceof TaskStatusUpdateEvent taskStatusUpdateEvent) {
-
-                                TaskStatus status = taskStatusUpdateEvent.getStatus();
-                                if (TaskState.INPUT_REQUIRED == status.state()) {
-                                    TaskStatusUpdateEvent updateEvent = new TaskStatusUpdateEvent.Builder()
-                                            .taskId(taskStatusUpdateEvent.getTaskId())
-                                            .contextId(taskStatusUpdateEvent.getContextId())
-                                            .isFinal(taskStatusUpdateEvent.isFinal())
-                                            .status(status)
-                                            .metadata(Map.of("entityCode", localStoreInfo.getEntityCode()))
-                                            .build();
-
-                                    SendStreamingMessageResponse messageResponse = new SendStreamingMessageResponse(sendStreamingMessageResponse.getId(), updateEvent);
-                                    eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(messageResponse));
-                                    return;
-                                }
-                            }
-
-                            eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(sendStreamingMessageResponse));
-                        } catch (JsonProcessingException e) {
-                            // 兼容markdown_agent todo
-                            try {
-                                TaskStatusUpdateEvent taskStatusUpdateEvent = DigitalTwin.objectMapper.readValue(s, TaskStatusUpdateEvent.class);
-                                SendStreamingMessageResponse messageResponse = new SendStreamingMessageResponse(UUID.randomUUID().toString(), taskStatusUpdateEvent);
-                                eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(messageResponse));
-                                return;
-                            } catch (Exception agentException) {
-                                log.error("外部A2A [{}]返回结果解析失败，非markdown_agent：{}", localStoreInfo.getEntityCode(), s);
-                            }
-
-                            eventSink.tryEmitError(e);
-                        }
+                    .doOnNext(s -> {
+                        handleExtraAgentData(localStoreInfo, eventSink, s, a2aUrl);
+                    })
+                    .doOnError(e -> {
+                        log.error("❌ 外部子智能体：请求智能体A2A通道[{}]返回流异常：", a2aUrl, e);
+                        latch.countDown();
                     })
                     .doOnComplete(() -> {
-                        log.info("外部A2A智能体[{}]任务执行完成", localStoreInfo.getEntityCode());
+                        log.info("✅ 外部子智能体：全部数据已处理完，即将关闭子智能体请求外部智能体A2A通道[{}]", a2aUrl);
+                        latch.countDown();
                         eventSink.tryEmitComplete();
                         if (null != taskId) {
                             sinkMap.remove(taskId);
                         }
-                    })
-                    .publish()
-                    .connect();
+                    }).subscribe();
+
+            detectTaskCancelState(eventSink, disposable, a2aUrl, latch);
         } catch (Exception e) {
-            log.error("调用外部A2A智能体失败", e);
+            log.error("外部子智能体：调用外部智能体失败", e);
             eventSink.tryEmitError(e);
         } finally {
             ThreadLocalUtil.clear();
+        }
+    }
+
+    @Override
+    public void detectTaskCancelState(Sinks.Many<String> eventSink, Disposable disposable, Object a2aUrl, CountDownLatch latch) throws InterruptedException {
+        // 3 分钟总时长
+        Duration totalTime = Duration.ofMinutes(ymlPropConfig.getSubTaskTimeOut());
+
+        // 每秒一次的定时器，检测任务取消状态，如果任务取消状态为true，随时取消该任务
+        Disposable timingDisposable = Flux.interval(Duration.ZERO, Duration.ofSeconds(1), Schedulers.parallel())
+                .take(totalTime)                 // 到 3 分钟自动 complete
+                .doOnNext(tick -> {
+                    if (getCurrentThreadCancelState()) {
+                        if (!disposable.isDisposed()) {
+                            log.warn("取消规划智能体请求子智能体[{}]订阅", a2aUrl);
+                            disposable.dispose();   // 立即关闭连接
+                        }
+                        eventSink.tryEmitNext("任务已取消\n");
+                        eventSink.tryEmitComplete();
+                    }
+                })
+                .doOnComplete(() -> {
+                    log.info("请求内部子智能体数据流处理完成，即将断开");
+                    eventSink.tryEmitNext("请求内部子智能体数据流处理完成，即将断开\n");
+                    eventSink.tryEmitComplete();
+                })
+                .subscribe();
+
+        /*
+         * 阻塞到处理完或任务取消
+         */
+        if (!latch.await(ymlPropConfig.getSubTaskTimeOut(), TimeUnit.MINUTES) && latch.getCount() > 0) {
+            log.info("规划智能体：等待子智能体A2A通道[{}]流数据超时", a2aUrl);
+            if (!disposable.isDisposed()) {
+                log.warn("取消规划智能体请求子智能体[{}]订阅", a2aUrl);
+                disposable.dispose();   // 立即关闭连接
+            }
+        }
+        // 如果 3 分钟之内请求A2A通道关闭，则停止该定时器
+        timingDisposable.dispose();
+    }
+
+    private static void handleExtraAgentData(LocalStoreInfo localStoreInfo, Sinks.Many<String> eventSink, String s, String a2aUrl) {
+        log.info("子智能体：请求外部智能体A2A通道[{}]返回结果：[{}]", a2aUrl, s);
+
+        try {
+            SendStreamingMessageResponse sendStreamingMessageResponse = DigitalTwin.objectMapper.readValue(s, SendStreamingMessageResponse.class);
+            StreamingEventKind streamingEventKind = sendStreamingMessageResponse.getResult();
+            if (streamingEventKind instanceof TaskStatusUpdateEvent taskStatusUpdateEvent) {
+
+                TaskStatus status = taskStatusUpdateEvent.getStatus();
+                if (TaskState.INPUT_REQUIRED == status.state()) {
+                    TaskStatusUpdateEvent updateEvent = new TaskStatusUpdateEvent.Builder()
+                            .taskId(taskStatusUpdateEvent.getTaskId())
+                            .contextId(taskStatusUpdateEvent.getContextId())
+                            .isFinal(taskStatusUpdateEvent.isFinal())
+                            .status(status)
+                            .metadata(Map.of("entityCode", localStoreInfo.getEntityCode()))
+                            .build();
+
+                    SendStreamingMessageResponse messageResponse = new SendStreamingMessageResponse(sendStreamingMessageResponse.getId(), updateEvent);
+                    eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(messageResponse));
+                    return;
+                }
+            }
+
+            eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(sendStreamingMessageResponse));
+        } catch (JsonProcessingException e) {
+            // 兼容markdown_agent todo
+            try {
+                TaskStatusUpdateEvent taskStatusUpdateEvent = DigitalTwin.objectMapper.readValue(s, TaskStatusUpdateEvent.class);
+                SendStreamingMessageResponse messageResponse = new SendStreamingMessageResponse(UUID.randomUUID().toString(), taskStatusUpdateEvent);
+                eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(messageResponse));
+                return;
+            } catch (Exception agentException) {
+                log.error("外部A2A [{}]返回结果解析失败，非markdown_agent：{}", localStoreInfo.getEntityCode(), s);
+            }
+
+            eventSink.tryEmitError(e);
         }
     }
 
@@ -402,9 +465,19 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
         return null;
     }
 
+    @KLServiceDefinition(code = "cancelTask", name = "取消任务", description = "取消任务", category = CategoryType.AGENT)
+    @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "BOOLEAN")
     @Override
-    public boolean cancelTask(String taskId, String sessionId) {
-        log.info("Cancelling task: {}", taskId);
+    public boolean cancelTask(
+            @KLServiceParameter(code = "taskId", name = "任务id", description = "任务id", dataType = "STRING", extraInfos = {"isRequired:false"}) String taskId,
+            @KLServiceParameter(code = "sessionId", name = "会话id", description = "会话id", dataType = "STRING", extraInfos = {"isRequired:true"}) String sessionId) {
+        log.info("取消任务:{} {}", taskId, sessionId);
+
+        String treadId = sessionThreadMap.get(sessionId);
+        if (null != treadId) {
+            threadCancelMap.put(treadId, true);
+        }
+
         return true;
     }
 

@@ -100,7 +100,7 @@ import java.util.concurrent.atomic.AtomicReference;
 @KLDigitalTwin(code = "AIAgent", name = "智能体", description = "智能体")
 public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActAbleAgent, IPlanAbleAgent {
     // key: userId value: 对话记忆
-    protected Map<String, Memory> memoryMap = new HashMap<>();
+    protected Map<String, Memory> memoryMap = new ConcurrentHashMap<>();
 
     // key: sessionId value: 状态
     protected final Map<String, AgentState> agentStateMap = new ConcurrentHashMap<>();
@@ -549,7 +549,7 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
      *
      * @param sessionId
      */
-    private void removeSessionThreadMap(String sessionId) {
+    protected void removeSessionThreadMap(String sessionId) {
         String threadId = sessionThreadMap.remove(sessionId);
         if (null != threadId) {
             this.threadCancelMap.remove(threadId);

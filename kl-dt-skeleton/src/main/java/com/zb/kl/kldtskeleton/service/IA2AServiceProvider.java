@@ -3,8 +3,12 @@ package com.zb.kl.kldtskeleton.service;
 
 import io.a2a.spec.PushNotificationConfig;
 import io.a2a.spec.Task;
+import reactor.core.Disposable;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import reactor.core.publisher.Sinks;
+
+import java.util.concurrent.CountDownLatch;
 
 /**
  * A2A服务定义
@@ -28,7 +32,7 @@ public interface IA2AServiceProvider {
      * @param agentEntityCode
      * @return
      */
-    Mono<String> executeTaskBlock(String task, String userId, String sessionId, String satoken, Boolean withPlan, Integer historicalQuantity,String agentEntityCode);
+    Mono<String> executeTaskBlock(String task, String userId, String sessionId, String satoken, Boolean withPlan, Integer historicalQuantity, String agentEntityCode);
 
     /**
      * 流式执行任务
@@ -41,7 +45,7 @@ public interface IA2AServiceProvider {
      * @param agentEntityCode
      * @return
      */
-    Flux<String> executeTask(String task, String userId, String sessionId, String satoken, Boolean withPlan, Integer historicalQuantity,String agentEntityCode);
+    Flux<String> executeTask(String task, String userId, String sessionId, String satoken, Boolean withPlan, Integer historicalQuantity, String agentEntityCode);
 
     /**
      * 重新订阅任务
@@ -86,5 +90,9 @@ public interface IA2AServiceProvider {
      * @param sessionId
      */
     void receivePushNotification(String taskId, String task, String userId, String sessionId);
+
+    default void detectTaskCancelState(Sinks.Many<String> eventSink, Disposable disposable, Object a2aUrl, CountDownLatch latch) throws InterruptedException{
+
+    }
 
 }

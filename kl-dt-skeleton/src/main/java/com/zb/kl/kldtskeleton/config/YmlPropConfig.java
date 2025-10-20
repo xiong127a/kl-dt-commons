@@ -35,6 +35,13 @@ public class YmlPropConfig {
     @Value("${super.ai.datasourceId:146}")
     private String datasourceId;
 
-    @Value("${super.ai.timeOut:10}")
-    private Integer timeOut;
+    @Value("${super.ai.totalTaskTimeOut:10}")
+    private Integer totalTaskTimeOut;
+
+    @Value("${super.ai.subTaskTimeOut:3}")
+    private Integer subTaskTimeOut;
+
+    @Value("${super.ai.abilityCode:18961714392032}")
+    private String abilityCode;
+
 }
