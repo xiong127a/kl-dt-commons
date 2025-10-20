@@ -322,6 +322,24 @@ public class KnowledgeGraph extends OrganizationModel {
         return knowledgeGraphService.getKnowledgeGraphEdgeSchema(graphCode);
     }
 
+    /**
+     * 从向量库查询相似实体并重排
+     *
+     * @param queryContent
+     * @return
+     * @throws Exception
+     */
+    @KLServiceDefinition(code = "getEntityFromVectorDBAndRerank", name = "从向量库查询相似实体并重排", description = "从向量库查询相似实体并重排", category = CategoryType.KNOWLEDGEGRAPH)
+    @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
+    public APIResponse<Object> getEntityFromVectorDBAndRerank(
+            @KLServiceParameter(code = "limit", name = "查询数量", description = "查询数量", dataType = "INT", extraInfos = {"isRequired: true"}) Integer limit,
+            @KLServiceParameter(code = "queryContent", name = "实体名称或属性值", description = "实体名称或属性值", dataType = "STRING", extraInfos = {"isRequired: true"}) String queryContent,
+            @KLServiceParameter(code = "filterCollection", name = "过滤条件", description = "过滤条件", dataType = "JSON", extraInfos = {"isRequired:false"}) JSONObject filterCollection
+    ) throws Exception {
+        log.info("searchAndRerank 入参实体code={}", queryContent);
+        return knowledgeGraphService.getEntityFromVectorDBAndRerank(limit, queryContent, filterCollection);
+    }
+
     /************************************************通用查询接口-START*****************************************************/
     @KLServiceDefinition(code = "getEntityDetailByEntityCode", name = "通过实体code查实体详情", description = "通过实体code查实体详情", category = CategoryType.KNOWLEDGEGRAPH)
     @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
