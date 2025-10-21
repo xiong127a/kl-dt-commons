@@ -150,4 +150,11 @@ public interface DigitalTwinEntityMapper extends BaseMapper<DigitalTwinEntity> {
     List<DigitalTwinEntity> orgNameCheck(@Param("abilityCode") String abilityCode, @Param("entityName") String entityName, @Param("entityType") Integer entityType);
 
     List<DigitalTwinEntity> dimEntityName(@Param("entityName") String entityName, @Param("pageNo") Long pageNo, @Param("pageSize") Long pageSize);
+
+    /**
+     * 将所有实体保存到manticore
+     * @param abilityCode
+     */
+    List<DigitalTwinEntity> getAllElementEntity(@Param("abilityCode") String abilityCode);
+
 }

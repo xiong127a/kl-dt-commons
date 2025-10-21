@@ -126,4 +126,11 @@ public interface KnowledgeGraphService{
     APIResponse<Object> getEntityNumByGraphCodeAndRelaProperties(String graphCode, List<JSONObject> relations);
 
     APIResponse<Object> getEntityFromVectorDBAndRerank(Integer limit, String kGEntityCode, Double minScore, JSONObject filterCollection);
+
+    /**
+     * 将所有实体保存到manticore
+     * @return
+     */
+    APIResponse<Object> saveAllEntityToManticore(String abilityCode);
+
 }
