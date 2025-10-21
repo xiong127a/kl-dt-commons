@@ -125,5 +125,5 @@ public interface KnowledgeGraphService{
      */
     APIResponse<Object> getEntityNumByGraphCodeAndRelaProperties(String graphCode, List<JSONObject> relations);
 
-    APIResponse<Object> getEntityFromVectorDBAndRerank(Integer limit, String kGEntityCode, JSONObject filterCollection);
+    APIResponse<Object> getEntityFromVectorDBAndRerank(Integer limit, String kGEntityCode, Double minScore, JSONObject filterCollection);
 }

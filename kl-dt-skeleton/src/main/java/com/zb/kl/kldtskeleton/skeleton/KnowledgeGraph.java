@@ -334,10 +334,11 @@ public class KnowledgeGraph extends OrganizationModel {
     public APIResponse<Object> getEntityFromVectorDBAndRerank(
             @KLServiceParameter(code = "limit", name = "查询数量", description = "查询数量", dataType = "INT", extraInfos = {"isRequired: true"}) Integer limit,
             @KLServiceParameter(code = "queryContent", name = "实体名称或属性值", description = "实体名称或属性值", dataType = "STRING", extraInfos = {"isRequired: true"}) String queryContent,
+            @KLServiceParameter(code = "minScore", name = "最低评分", description = "最低评分,过滤score>=该值的数据", dataType = "Double", extraInfos = {"isRequired: false"}) Double minScore,
             @KLServiceParameter(code = "filterCollection", name = "过滤条件", description = "过滤条件", dataType = "JSON", extraInfos = {"isRequired:false"}) JSONObject filterCollection
     ) throws Exception {
-        log.info("searchAndRerank 入参实体code={}", queryContent);
-        return knowledgeGraphService.getEntityFromVectorDBAndRerank(limit, queryContent, filterCollection);
+        log.info("getEntityFromVectorDBAndRerank入参limit={}, queryContent={}, minScore={}, filterCollection={}", limit, queryContent, minScore, filterCollection);
+        return knowledgeGraphService.getEntityFromVectorDBAndRerank(limit, queryContent, minScore, filterCollection);
     }
 
     /************************************************通用查询接口-START*****************************************************/
