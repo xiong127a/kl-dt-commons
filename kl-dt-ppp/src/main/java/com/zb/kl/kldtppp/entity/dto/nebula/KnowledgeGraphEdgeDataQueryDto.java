@@ -18,8 +18,11 @@ public class KnowledgeGraphEdgeDataQueryDto implements Serializable {
     @Schema(description = "能力中心code")
     private String abilityCode;
 
-    @Schema(description = "组织实体code")
+    @Schema(description = "图谱实体code")
     private String graphEntityCode;
+
+    @Schema(description = "查询内容")
+    private String queryContent;
 
     @Schema(description = "页码:从1开始", example = "1")
     private Integer pageNum = 1;

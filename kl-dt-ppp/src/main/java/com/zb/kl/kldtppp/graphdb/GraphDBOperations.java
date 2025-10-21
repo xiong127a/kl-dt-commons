@@ -105,7 +105,7 @@ public abstract class GraphDBOperations {
      * @param request
      * @return
      */
-    public abstract int getEdgeCount(String graphCode);
+    public abstract int getEdgeCount(String edgeName, String whereCondition);
 
     /**
      * 【知识图谱】-查询EDGE表的字段,包含定义
