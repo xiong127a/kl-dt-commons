@@ -564,6 +564,10 @@ public class AIAgent extends DigitalTwin implements IA2AServiceProvider, IReActA
         return threadCancelMap.getOrDefault(String.valueOf(Thread.currentThread().getId()), false);
     }
 
+    public boolean getCurrentThreadCancelState(long threadId) {
+        return threadCancelMap.getOrDefault(threadId + "", false);
+    }
+
     public void reAct(ReActEntity reActEntity) {
         int currentStep = 0;
         int steps = 1;

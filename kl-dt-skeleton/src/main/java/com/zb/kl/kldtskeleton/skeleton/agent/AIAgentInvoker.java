@@ -197,7 +197,7 @@ public class AIAgentInvoker implements AgentInvoker {
                     .parts(filePart)
                     .build();
         } catch (JsonProcessingException e) {
-            log.warn("非文生图、思维导图数据[{}]，处理成A2A协议中filePart格式返回", text);
+            log.warn("非文生图、思维导图数据[{}]，处理成A2A协议中textPart格式返回", text);
 
             // 非文生图、思维导图的产物格式
             artifact = new Artifact.Builder().artifactId(UUID.randomUUID().toString())

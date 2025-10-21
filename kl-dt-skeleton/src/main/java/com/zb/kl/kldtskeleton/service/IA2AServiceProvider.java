@@ -91,7 +91,7 @@ public interface IA2AServiceProvider {
      */
     void receivePushNotification(String taskId, String task, String userId, String sessionId);
 
-    default void detectTaskCancelState(Sinks.Many<String> eventSink, Disposable disposable, Object a2aUrl, CountDownLatch latch) throws InterruptedException{
+    default void detectTaskCancelState(Sinks.Many<String> eventSink, Disposable disposable, Object a2aUrl, CountDownLatch latch, long threadId) throws InterruptedException {
 
     }
 

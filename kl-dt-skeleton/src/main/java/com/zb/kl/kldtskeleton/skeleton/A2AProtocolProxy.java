@@ -273,7 +273,7 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                 RunningOnlyTimeoutThreadPool.submit(() -> {
                     try {
                         setSessionThreadMap(sessionId);
-                        execute(task, userId, satoken, agentEntityCode, localStoreInfo, agentCardStr, eventSink);
+                        execute(task, userId, satoken, agentEntityCode, localStoreInfo, agentCardStr, eventSink, sessionId);
                     } catch (Exception e) {
                         log.error("任务执行失败[{}]", task, e);
                     }
@@ -304,7 +304,11 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
         return threadCancelMap.getOrDefault(String.valueOf(Thread.currentThread().getId()), false);
     }
 
-    private void execute(String task, String userId, String satoken, String agentEntityCode, LocalStoreInfo localStoreInfo, String agentCardStr, Sinks.Many<String> eventSink) {
+    public boolean getCurrentThreadCancelState(long threadId) {
+        return threadCancelMap.getOrDefault(threadId + "", false);
+    }
+
+    private void execute(String task, String userId, String satoken, String agentEntityCode, LocalStoreInfo localStoreInfo, String agentCardStr, Sinks.Many<String> eventSink, String sessionId) {
         try {
             ThreadLocalUtil.setLocalStoreInfo(localStoreInfo);
             String a2aUrl = objectMapper.readValue(agentCardStr, AgentCard.class).url();
@@ -355,17 +359,18 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
                         }
                     }).subscribe();
 
-            detectTaskCancelState(eventSink, disposable, a2aUrl, latch);
+            detectTaskCancelState(eventSink, disposable, a2aUrl, latch, Thread.currentThread().getId());
         } catch (Exception e) {
             log.error("外部子智能体：调用外部智能体失败", e);
             eventSink.tryEmitError(e);
         } finally {
             ThreadLocalUtil.clear();
+            removeSessionThreadMap(sessionId);
         }
     }
 
     @Override
-    public void detectTaskCancelState(Sinks.Many<String> eventSink, Disposable disposable, Object a2aUrl, CountDownLatch latch) throws InterruptedException {
+    public void detectTaskCancelState(Sinks.Many<String> eventSink, Disposable disposable, Object a2aUrl, CountDownLatch latch, long threadId) throws InterruptedException {
         // 3 分钟总时长
         Duration totalTime = Duration.ofMinutes(ymlPropConfig.getSubTaskTimeOut());
 
@@ -373,29 +378,25 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
         Disposable timingDisposable = Flux.interval(Duration.ZERO, Duration.ofSeconds(1), Schedulers.parallel())
                 .take(totalTime)                 // 到 3 分钟自动 complete
                 .doOnNext(tick -> {
-                    if (getCurrentThreadCancelState()) {
+                    if (getCurrentThreadCancelState(threadId)) {
+                        log.info("外部子智能体任务已取消[{}]", a2aUrl); // 由规划智能体判断输出
+                        eventSink.tryEmitComplete();
                         if (!disposable.isDisposed()) {
-                            log.warn("取消规划智能体请求子智能体[{}]订阅", a2aUrl);
+                            log.info("取消平台构建的外部智能体请求外部智能体[{}]订阅", a2aUrl);
                             disposable.dispose();   // 立即关闭连接
                         }
-                        eventSink.tryEmitNext("任务已取消\n");
-                        eventSink.tryEmitComplete();
+                        latch.countDown(); // 往下执行，取消定时检测
                     }
-                })
-                .doOnComplete(() -> {
-                    log.info("请求内部子智能体数据流处理完成，即将断开");
-                    eventSink.tryEmitNext("请求内部子智能体数据流处理完成，即将断开\n");
-                    eventSink.tryEmitComplete();
                 })
                 .subscribe();
 
-        /*
-         * 阻塞到处理完或任务取消
-         */
-        if (!latch.await(ymlPropConfig.getSubTaskTimeOut(), TimeUnit.MINUTES) && latch.getCount() > 0) {
-            log.info("规划智能体：等待子智能体A2A通道[{}]流数据超时", a2aUrl);
+        // 阻塞到处理完或任务取消
+        if (!latch.await(ymlPropConfig.getSubTaskTimeOut(), TimeUnit.MINUTES)) {
+            log.info("外部子智能体：等待外部智能体A2A通道[{}]流数据超时", a2aUrl);
+            eventSink.tryEmitNext(String.format("超时[%s]取消外部智能体请求外部智能体A2A通道", ymlPropConfig.getSubTaskTimeOut()));
+            eventSink.tryEmitComplete();
             if (!disposable.isDisposed()) {
-                log.warn("取消规划智能体请求子智能体[{}]订阅", a2aUrl);
+                log.info("取消平台构建的外部智能体请求外部智能体[{}]订阅", a2aUrl);
                 disposable.dispose();   // 立即关闭连接
             }
         }
@@ -429,16 +430,7 @@ public class A2AProtocolProxy<T extends DigitalSystemConnParam, E> extends Digit
 
             eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(sendStreamingMessageResponse));
         } catch (JsonProcessingException e) {
-            // 兼容markdown_agent todo
-            try {
-                TaskStatusUpdateEvent taskStatusUpdateEvent = DigitalTwin.objectMapper.readValue(s, TaskStatusUpdateEvent.class);
-                SendStreamingMessageResponse messageResponse = new SendStreamingMessageResponse(UUID.randomUUID().toString(), taskStatusUpdateEvent);
-                eventSink.tryEmitNext(DigitalTwin.objectMapper.writeValueAsString(messageResponse));
-                return;
-            } catch (Exception agentException) {
-                log.error("外部A2A [{}]返回结果解析失败，非markdown_agent：{}", localStoreInfo.getEntityCode(), s);
-            }
-
+            log.error("外部A2A [{}]返回结果解析失败 [{}]", localStoreInfo.getEntityCode(), s, e);
             eventSink.tryEmitError(e);
         }
     }
