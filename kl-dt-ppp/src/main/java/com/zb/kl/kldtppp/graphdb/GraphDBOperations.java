@@ -115,6 +115,13 @@ public abstract class GraphDBOperations {
     public abstract Response getKnowledgeGraphEdgeColumns(KnowledgeGraphEdgeCreateDto request);
 
     /**
+     * 查询关系属性字段
+     * @param request
+     * @return
+     */
+    public abstract Response getRelationProperties(KnowledgeGraphEdgeCreateDto request);
+
+    /**
      * 【知识图谱】-查询EDGE表的字段编码code
      * @param request
      * @return
@@ -186,5 +193,6 @@ public abstract class GraphDBOperations {
     public abstract void copyTagDefinition(String nebulaAbilityCenterCode, String sourceTagName, String targetTagName);
 
     public abstract void copyTagDataByVid(String spaceName, String sourceTagName, String targetTagName, String vid);
+
 }
 
