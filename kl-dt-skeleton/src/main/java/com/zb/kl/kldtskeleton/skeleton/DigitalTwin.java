@@ -3181,18 +3181,16 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             // 实体创建事件
             twinEntityLifeCycleEvent(getCode(), entityCode, "CREATE");
             afterCreateEntity(digitalTwinEntity);
-            /**
-             * 实体入图数据库
-             */
             if(entityType != 5){
+                /**
+                 * 实体入图数据库
+                 */
                 saveEntityToGraphDB(abilityCode, entityCode, entityType);
+                /**
+                 * 实体入向量库
+                 */
+                digitalTwinSkeletonService.saveEntityToVectorDB(digitalTwinEntity);
             }
-
-            /**
-             * 实体入向量库
-             */
-            digitalTwinSkeletonService.saveEntityToVectorDB(digitalTwinEntity);
-
             log.info("Add twin entity completed [DigitalTwinEntity = {}].", objectMapper.writeValueAsString(digitalTwinEntity));
         }
 

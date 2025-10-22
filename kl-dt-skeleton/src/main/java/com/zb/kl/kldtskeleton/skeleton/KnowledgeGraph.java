@@ -519,6 +519,13 @@ public class KnowledgeGraph extends OrganizationModel {
                 JSONArray hits = object.getJSONArray("hits");
                 for (int i = 0; i < hits.length(); i++) {
                     JSONObject hit = hits.getJSONObject(i);
+                    if(hit.has("knnDist")){
+                        // 过滤掉 距离 > 0.5 的数据
+                        double knnDist = hit.getDouble("knnDist");
+                        if(knnDist > 0.5){
+                            continue;
+                        }
+                    }
                     JSONObject source = hit.getJSONObject("source");
                     attributes.add(source.getString("attributes"));
                     idList.add(source.getString("entity_id"));
