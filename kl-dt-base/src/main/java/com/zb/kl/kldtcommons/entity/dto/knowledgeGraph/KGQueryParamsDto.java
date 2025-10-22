@@ -21,4 +21,8 @@ public class KGQueryParamsDto implements Serializable {
     @Schema(description = "度数控制")
     private List<KGDegreeControlDto> degreeControls;
 
+    //3-相似性查询时返回数据的评分,返回>=minScore
+    @Schema(description = "向量检索最小评分")
+    private Double minScore = 0.3;
+
 }
