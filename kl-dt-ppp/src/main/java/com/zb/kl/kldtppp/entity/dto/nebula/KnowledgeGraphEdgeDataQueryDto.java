@@ -25,9 +25,9 @@ public class KnowledgeGraphEdgeDataQueryDto implements Serializable {
     private String queryContent;
 
     @Schema(description = "页码:从1开始", example = "1")
-    private Integer pageNum = 1;
+    private Integer pageNum;
 
     @Schema(description = "分页条数", example = "10")
-    private Integer pageSize = 10;
+    private Integer pageSize;
 
 }
