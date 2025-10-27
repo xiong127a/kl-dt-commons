@@ -8,7 +8,7 @@ import java.io.Serializable;
 
 /**
  * 功能树节点参数
- * 表：SOFTWARE_PROP_FUNCTIONPARAM_DTB_PROP_FUNCTIONPARAM_SOFTWARE
+ * 表：PUBLIC.DTB_PROP_FUNCTIONTREE_SOFTWARE
  **/
 @Builder
 @Data

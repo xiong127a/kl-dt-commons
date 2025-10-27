@@ -5,11 +5,10 @@ import lombok.Data;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.util.Date;
 
 /**
  * 功能树
- * 表：SOFTWARE_PROP_FUNCTIONTREE_DTB_PROP_FUNCTIONTREE_SOFTWARE
+ * 表：PUBLIC.DTB_PROP_FUNCTIONTREE_SOFTWARE
  **/
 @Builder
 @Data

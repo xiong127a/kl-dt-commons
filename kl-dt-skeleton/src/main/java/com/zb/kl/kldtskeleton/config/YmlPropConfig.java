@@ -41,7 +41,16 @@ public class YmlPropConfig {
     @Value("${super.ai.subTaskTimeOut:3}")
     private Integer subTaskTimeOut;
 
-    @Value("${super.ai.abilityCode:18961714392032}")
-    private String abilityCode;
+    @Value("${super.ai.superAIAbilityCode:18961714392032}")
+    private String superAIAbilityCode;
+
+    @Value("${super.ai.commonAIAbilityCode:17060192942944}")
+    private String commonAIAbilityCode;
+
+    @Value("${super.ai.commonAIManagerCode:ENTITY_agemtmanage}")
+    private String commonAIManagerCode;
+
+    @Value("${super.ai.cloneMachineAbilityCode:ENTITY_agemtmanage}")
+    private String cloneMachineAbilityCode;
 
 }

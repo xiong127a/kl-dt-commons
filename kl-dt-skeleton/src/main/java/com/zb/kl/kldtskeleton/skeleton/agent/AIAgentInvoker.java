@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.zb.kl.kldtcommons.common.AIConstant;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtmetadata.a2a.core.AgentInvoker;
 import com.zb.kl.kldtmetadata.a2a.core.StreamData;
@@ -147,9 +148,9 @@ public class AIAgentInvoker implements AgentInvoker {
                                     .parts(dataPart)
                                     .build();
                         } else {
-                            if (text.startsWith("#PARAGRAPH#")) {
+                            if (text.startsWith(AIConstant.PARAGRAPH)) {
                                 artifact = new Artifact.Builder().artifactId(UUID.randomUUID().toString())
-                                        .parts(new TextPart(text.substring("#PARAGRAPH#".length())))
+                                        .parts(new TextPart(text.substring(AIConstant.PARAGRAPH.length())))
                                         .metadata(Map.of("paragraph", "title"))
                                         .build();
                             } else {

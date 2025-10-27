@@ -1,7 +1,9 @@
 package com.zb.kl.kldtskeleton.skeleton.agent;
 
 import com.alibaba.fastjson.JSON;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.zb.kl.kldtcommons.common.AIConstant;
 import com.zb.kl.kldtcommons.common.Constant;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCode;
 import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
@@ -76,22 +78,6 @@ public class CollaborativePlanningAgent extends ToolAgent {
     // {sessionId,{innerExternal,externalSubAgentCode}}
     private final Map<String, Map<Integer, String>> subAgentCodeMap = new ConcurrentHashMap<>();
 
-    final String PLAN_PROMPT = """
-            #角色定义
-              你是协同规划智能体，你的工作包括：
-              1、接收来自用户的指令。
-              2、根据<skill></skill>标签中不同子智能体具有的能力（description字段描述），将任务拆分成各个子任务，并交由子智能体执行。任务规划应分步骤、明确每个步骤的任务内容、负责执行具体任务的子智能体、输入参数。
-              3、向各智能体下达任务指令，并收集他们的反馈。
-              4、汇总所有结果，形成最终报告给用户。
-              注意：若规划子任务中有涉及PPT子智能体的任务，需要先规划选择PPT主题，再规划选择PPT大纲。生成result标签中的agentEntityCode要从skill标签中获取。
-              
-
-              输出格式请按照<result><\\/result>标签中输出格式来输出。
-                        
-              <skill>%s</skill>
-              <result>[{"step":"数据收集与研究","agentEntityCode":"ENTITY_Space_Based","param":"数据收集与研究"},{"step":"数据整理与分析","agentEntityCode":"ENTITY_Vacuous_Basis","param":"数据整理与分析"},{"step":"网页开发与设计","agentEntityCode":"ENTITY_Sea_Based","param":"网页开发与设计"},{"step":"网页部署与测试","agentEntityCode":"ENTITY_Planning","param":"网页部署与测试"},{"step":"微信公众号发布准备","agentEntityCode":"ENTITY_Publish","param":"微信公众号发布准备"}]<\\/result>
-                  """;
-
     @KLServiceDefinition(code = "cancelTask", name = "取消任务", description = "取消任务", category = CategoryType.AGENT)
     @KLServiceResult(code = "result", name = "任务执行结果", description = "任务执行结果", dataType = "BOOLEAN")
     @Override
@@ -120,7 +106,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
 
         // 停止外部子智能体的执行
         LocalStoreInfo localStoreInfo = LocalStoreInfo.builder()
-                .abilityCode(ymlPropConfig.getAbilityCode())
+                .abilityCode(ymlPropConfig.getSuperAIAbilityCode())
                 .twinCode(twinCode)
                 .entityCode(subAgentCode)
                 .serviceCode("cancelTask").build();
@@ -226,6 +212,21 @@ public class CollaborativePlanningAgent extends ToolAgent {
             }
 
             List<Message> requestLlmMessages = new ArrayList<>();
+            String PLAN_PROMPT = """
+                    #角色定义
+                      你是协同规划智能体，你的工作包括：
+                      1、接收来自用户的指令。
+                      2、根据<skill></skill>标签中不同子智能体具有的能力（description字段描述），将任务拆分成各个子任务，并交由子智能体执行。任务规划应分步骤、明确每个步骤的任务内容、负责执行具体任务的子智能体、输入参数。
+                      3、向各智能体下达任务指令，并收集他们的反馈。
+                      4、汇总所有结果，形成最终报告给用户。
+                      注意：若规划子任务中有涉及PPT子智能体的任务，需要先规划选择PPT主题，再规划选择PPT大纲。生成result标签中的agentEntityCode要从skill标签中获取。
+                      
+
+                      输出格式请按照<result><\\/result>标签中输出格式来输出。
+                                
+                      <skill>%s</skill>
+                      <result>[{"step":"数据收集与研究","agentEntityCode":"ENTITY_Space_Based","param":"数据收集与研究"},{"step":"数据整理与分析","agentEntityCode":"ENTITY_Vacuous_Basis","param":"数据整理与分析"},{"step":"网页开发与设计","agentEntityCode":"ENTITY_Sea_Based","param":"网页开发与设计"},{"step":"网页部署与测试","agentEntityCode":"ENTITY_Planning","param":"网页部署与测试"},{"step":"微信公众号发布准备","agentEntityCode":"ENTITY_Publish","param":"微信公众号发布准备"}]<\\/result>
+                          """;
             requestLlmMessages.add(new Message().setRole("system").setContent(String.format(PLAN_PROMPT, JSON.toJSONString(list))));
             requestLlmMessages.add(new Message().setRole("user").setContent(taskDetails));
 
@@ -247,6 +248,9 @@ public class CollaborativePlanningAgent extends ToolAgent {
 
             eventSink.tryEmitNext(stepBuilder.toString());
 
+            List<String> magicAgentEntities = digitalTwinEntityMapper.selectList(Wrappers.lambdaQuery(DigitalTwinEntity.class).in(DigitalTwinEntity::getTwinCode, "MagicAgent", "PlanExecuteAgent"))
+                    .stream().map(DigitalTwinEntity::getEntityCode).toList();
+
             List<Part<?>> parts = new ArrayList<>();
             parts.add(new TextPart("完整任务：【" + taskDetails + "】"));
             for (Map<String, Object> resultMap : resultList) {
@@ -261,9 +265,18 @@ public class CollaborativePlanningAgent extends ToolAgent {
 
                 parts.add(new TextPart("子任务：【" + step + "】"));
                 // 前端展示标题
-                eventSink.tryEmitNext("#PARAGRAPH#" + step + "\\n");
+                eventSink.tryEmitNext(AIConstant.PARAGRAPH + step + "\\n");
 
-                Object subAgentEntityCode = resultMap.get("agentEntityCode");
+                String subAgentEntityCode = (String) resultMap.get("agentEntityCode");
+
+                // 如果是Magic Agent智能体，增加标识，让前端调用（服务器端调不到客户机端）
+                if (magicAgentEntities.contains(subAgentEntityCode)) {
+                    // 前端调用Magic Agent服务
+                    Map<String,Object> magicAgentInvokeMap = new HashMap<>();
+
+                    magicAgentInvokeMap.put("url", "magicAgentEntityCode");
+                    eventSink.tryEmitNext(AIConstant.MAGIC_AGENT + DigitalTwin.objectMapper.writeValueAsString(magicAgentInvokeMap));
+                }
 
                 String contextId = sendStreamingMessageRequest.getParams().message().getContextId();
                 Map<Integer, String> innerExternalMap;
@@ -274,13 +287,13 @@ public class CollaborativePlanningAgent extends ToolAgent {
                             .params(new MessageSendParams.Builder()
                                     .message(new io.a2a.spec.Message.Builder()
                                             .role(io.a2a.spec.Message.Role.USER)
-                                            .taskId("#SUB_TASK#" + taskId)
+                                            .taskId(AIConstant.SUB_TASK + taskId)
                                             .parts(Collections.unmodifiableList(parts))
                                             .contextId(contextId)
                                             .build()).build()).build();
 
                     innerExternalMap = new HashMap<>();
-                    innerExternalMap.put(0, subAgentEntityCode.toString());
+                    innerExternalMap.put(0, subAgentEntityCode);
                     subAgentCodeMap.put(sessionId, innerExternalMap);
 
                     internalAgentExecute(request, userId, satoken, subAgentEntityCode, internalAgentMap, localStoreInfo, eventSink);
@@ -303,7 +316,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
                     kvCollection.put("agentEntityCode", new BasicString(agentEntityCode));
 
                     innerExternalMap = new HashMap<>();
-                    innerExternalMap.put(1, subAgentEntityCode.toString());
+                    innerExternalMap.put(1, subAgentEntityCode);
                     subAgentCodeMap.put(sessionId, innerExternalMap);
 
                     a2aProtocolProxyAgentExecute(kvCollection, subAgentEntityCode, parts, a2AProtocolProxy, eventSink, step);
@@ -440,11 +453,11 @@ public class CollaborativePlanningAgent extends ToolAgent {
         return false;
     }
 
-    private void a2aProtocolProxyAgentExecute(KVCollection kvCollection, Object agentEntityCode, List<Part<?>> parts, DigitalTwin a2AProtocolProxy,
+    private void a2aProtocolProxyAgentExecute(KVCollection kvCollection, String agentEntityCode, List<Part<?>> parts, DigitalTwin a2AProtocolProxy,
                                               Sinks.Many<String> eventSink, String step) throws Exception {
         try (DigitalEntityReserver ignore = new DigitalEntityReserver(LocalStoreInfo.builder()
                 .twinCode("A2AProtocolProxy")
-                .entityCode(agentEntityCode.toString())
+                .entityCode(agentEntityCode)
                 .serviceCode("executeTask")
                 .build())) {
 
@@ -497,10 +510,10 @@ public class CollaborativePlanningAgent extends ToolAgent {
         eventSink.tryEmitNext(s);
     }
 
-    private void internalAgentExecute(SendStreamingMessageRequest request, String userId, String satoken, Object agentEntityCode, Map<String, String> internalAgentMap,
+    private void internalAgentExecute(SendStreamingMessageRequest request, String userId, String satoken, String agentEntityCode, Map<String, String> internalAgentMap,
                                       LocalStoreInfo localStoreInfo, Sinks.Many<String> eventSink) {
         try {
-            String a2aUrl = internalAgentMap.get(agentEntityCode.toString());
+            String a2aUrl = internalAgentMap.get(agentEntityCode);
             log.info("规划智能体：发起内部子智能体A2A请求：[{}]", a2aUrl);
             CountDownLatch latch = new CountDownLatch(1);   // 等待全部处理完
 
@@ -577,7 +590,7 @@ public class CollaborativePlanningAgent extends ToolAgent {
         timingDisposable.dispose();
     }
 
-    private static void handleInnerSubAgentData(Object agentEntityCode, LocalStoreInfo localStoreInfo, Sinks.Many<String> eventSink, String s) {
+    private static void handleInnerSubAgentData(String agentEntityCode, LocalStoreInfo localStoreInfo, Sinks.Many<String> eventSink, String s) {
         log.info("规划智能体：请求内部子智能体A2A通道[{}]返回结果：[{}]", agentEntityCode, s);
 
         try {
@@ -609,18 +622,19 @@ public class CollaborativePlanningAgent extends ToolAgent {
         }
     }
 
-    private static void addInternalAgent(String userId, String satoken, String agentCard, List<Map<String, Object>> list, Map<String, String> agentEntityCodeMap) {
+    private void addInternalAgent(String userId, String satoken, String agentCard, List<Map<String, Object>> list, Map<String, String> agentEntityCodeMap) {
         TwinEntityQuery twinEntityQuery = new TwinEntityQuery();
-        twinEntityQuery.setAbilityCode("17060192942944");
+        twinEntityQuery.setAbilityCode(ymlPropConfig.getCommonAIAbilityCode());
         twinEntityQuery.setEntityType(2);
         List<DigitalTwinEntity> a2aEntities = digitalTwinEntityMapper.getDigitalTwinEntityList(twinEntityQuery);
         Map<String, Object> map;
         String magicUrl;
+        String ipAddress;
         if (null != a2aEntities && !a2aEntities.isEmpty()) {
             Map<String, Object> detailMap;
-            for (DigitalTwinEntity a2aProtocolProxyEntity : a2aEntities) {
+            for (DigitalTwinEntity commonAIEntityCode : a2aEntities) {
 
-                String entityCode = a2aProtocolProxyEntity.getEntityCode();
+                String entityCode = commonAIEntityCode.getEntityCode();
                 Object description = igniteCacheAble.getHashValue(Constant.ENTITY_BASE_INFO_PRE + entityCode, "description");
                 if (null == description) {
                     log.warn("获取[{}]实体描述信息失败", entityCode);
@@ -628,8 +642,20 @@ public class CollaborativePlanningAgent extends ToolAgent {
                 }
 
                 detailMap = new HashMap<>();
+
+                // magic智能体管理 规划AI员工管理 组织下的ip要替换成用户对应的客户机的ip
+                if (ymlPropConfig.getCommonAIManagerCode().equals(commonAIEntityCode.getOrganizationCode())) {
+                    ipAddress = LOCAL_HOST_IPV4;
+                } else {
+                    ipAddress = obtainCloneMachineIp(userId, entityCode);
+                    if (ipAddress == null) {
+                        log.warn("获取[{}]实体ip地址失败", entityCode);
+                        continue;
+                    }
+                }
+
                 magicUrl = String.format("http://%s:7667/kunlun/a2a/api/%s/entity/%s/userid/%s/satoken/%s",
-                        LOCAL_HOST_IPV4, a2aProtocolProxyEntity.getAbilityCode(), a2aProtocolProxyEntity.getEntityCode(), userId, satoken);
+                        ipAddress, commonAIEntityCode.getAbilityCode(), commonAIEntityCode.getEntityCode(), userId, satoken);
                 detailMap.put("url", magicUrl);
                 detailMap.put("description", description);
 
@@ -643,6 +669,41 @@ public class CollaborativePlanningAgent extends ToolAgent {
             }
         }
     }
+
+    private String obtainCloneMachineIp(String userId, String entityCode) {
+        LocalStoreInfo localStoreInfo = LocalStoreInfo.builder()
+                .twinCode("DT_MagicComputerManage")
+                .serviceCode("dataDetailsByKeyValue")
+                .entityCode(entityCode)
+                .abilityCode(ymlPropConfig.getCloneMachineAbilityCode())
+                .build();
+
+        try (DigitalEntityReserver ignore = new DigitalEntityReserver(localStoreInfo)) {
+            DigitalTwin digitalTwin = DigitalTwinManager.getInstance().getEntity("DT_MagicComputerManage");
+            if (digitalTwin == null) {
+                log.error("获取DT_MagicComputerManage实例失败");
+                return null;
+            }
+
+            KVCollection kvCollection = new KVCollection();
+            kvCollection.put("propCode", new BasicString("PROP_MagicComputerManage"));
+            kvCollection.put("field", new BasicString("Attr_UserID"));
+            kvCollection.put("value", new BasicString(userId));
+            DataSet dataSet = (DataSet) digitalTwin.executeService("dataDetailsByKeyValue", kvCollection);
+            if (dataSet.getFirstRow().isEmpty()) {
+                log.error("未查询到用户[{}]克隆机ip信息", entityCode);
+                return null;
+            }
+
+            JSONObject jsonObject = (JSONObject) dataSet.getFirstRow().getValue("result");
+            return jsonObject.getString("ATTR_VMADDRESS");
+        } catch (Exception e) {
+            log.error("获取克隆机ip异常", e);
+        }
+
+        return null;
+    }
+
 
     String extractUserQuery(MessageSendParams ps) {
         List<Part<?>> parts = ps.message().getParts();

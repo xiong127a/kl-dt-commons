@@ -5,6 +5,7 @@ import com.fasterxml.jackson.core.JacksonException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.zb.kl.kldtcommons.common.AIConstant;
 import com.zb.kl.kldtmetadata.a2a.domain.Method;
 import com.zb.kl.kldtmetadata.a2a.server.A2AServer;
 import com.zb.kl.kldtmetadata.a2a.util.Util;
@@ -38,7 +39,6 @@ public class WebMvcSseServerAdapter implements ServerAdapter {
     private final RouterFunction<ServerResponse> routerFunction;
     private TaskManager taskManager;
     private Validator validator;
-    private final String subAgent = "#SUB_TASK#";
 
     private volatile boolean isClosing = true;
     private final A2AServer server;
@@ -163,18 +163,18 @@ public class WebMvcSseServerAdapter implements ServerAdapter {
                 StreamingEventKind result = streamingMessageResponse.getResult();
 
                 // 接收到内部子智能体的消息后，将子智能体的任务id前缀切除，通过协同智能体的sseBuilder对象返回到SSE通道中
-                if (taskId.startsWith(subAgent)) {
+                if (taskId.startsWith(AIConstant.SUB_TASK)) {
 
                     // 子智能体处理完后往规划智能体发送消息
                     boolean isSubAgentSendReq = false;
                     StreamingEventKind streamingEventKind = null;
                     if (result instanceof TaskArtifactUpdateEvent taskArtifactUpdateEvent) {
                         // 子智能体处理将数据返回给规划智能体前，任务id前缀没有切除
-                        if (taskArtifactUpdateEvent.getTaskId().startsWith(subAgent)) {
+                        if (taskArtifactUpdateEvent.getTaskId().startsWith(AIConstant.SUB_TASK)) {
                             isSubAgentSendReq = true;
                         }
                         streamingEventKind = new TaskArtifactUpdateEvent.Builder()
-                                .taskId(taskId.replace(subAgent, ""))
+                                .taskId(taskId.replace(AIConstant.SUB_TASK, ""))
                                 .artifact(taskArtifactUpdateEvent.getArtifact())
                                 .contextId(taskArtifactUpdateEvent.getContextId())
                                 .append(taskArtifactUpdateEvent.isAppend())
@@ -183,11 +183,11 @@ public class WebMvcSseServerAdapter implements ServerAdapter {
                                 .build();
 
                     } else if (result instanceof TaskStatusUpdateEvent taskStatusUpdateEvent) {
-                        if (taskStatusUpdateEvent.getTaskId().startsWith(subAgent)) {
+                        if (taskStatusUpdateEvent.getTaskId().startsWith(AIConstant.SUB_TASK)) {
                             isSubAgentSendReq = true;
                         }
                         streamingEventKind = new TaskStatusUpdateEvent.Builder()
-                                .taskId(taskId.replace(subAgent, ""))
+                                .taskId(taskId.replace(AIConstant.SUB_TASK, ""))
                                 .isFinal(taskStatusUpdateEvent.isFinal())
                                 .status(taskStatusUpdateEvent.getStatus())
                                 .metadata(taskStatusUpdateEvent.getMetadata())
@@ -210,7 +210,7 @@ public class WebMvcSseServerAdapter implements ServerAdapter {
                 }
                 // 接收到内部子智能体的消息后，通过规划智能体的通道推送给前端
                 log.info("通过A2A协议往外推送SSE事件消息[taskId={}] [dateTime={}] [message={}]", taskId, DateUtil.now(), om.writeValueAsString(message));
-                sseBuilder.id(taskId.replace(subAgent, "")).event(EVENT_MESSAGE).data(message);
+                sseBuilder.id(taskId.replace(AIConstant.SUB_TASK, "")).event(EVENT_MESSAGE).data(message);
             }
         } catch (Exception e) {
             log.error("Failed to send message to session {}: {}", taskId, e.getMessage());
