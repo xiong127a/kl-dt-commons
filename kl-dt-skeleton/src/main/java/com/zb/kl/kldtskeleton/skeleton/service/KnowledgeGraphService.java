@@ -44,6 +44,8 @@ public interface KnowledgeGraphService{
 
     /**
      * 创建知识图谱子图-复制实体
+     *
+     * @param sourceGraphCode
      * @param subGraphCode
      * @param subGraphName
      * @param subGraphDesc
@@ -51,7 +53,7 @@ public interface KnowledgeGraphService{
      * @param queryParams
      * @return
      */
-    APIResponse<Object> createSubKnowledgeGraphByCopyEntities(String subGraphCode, String subGraphName, String subGraphDesc,
+    APIResponse<Object> createSubKnowledgeGraphByCopyEntities(String sourceGraphCode, String subGraphCode, String subGraphName, String subGraphDesc,
                                                               String notifyURL, JSONObject queryParams);
 
     /**

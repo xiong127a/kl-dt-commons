@@ -166,7 +166,7 @@ public class TextReRank {
         }
     }
 
-    public DataSet createDataset(){
+    public static DataSet createDataset(){
         DataSet chunks = new DataSet();
         List<FieldDefinition> fields = new ArrayList<>();
 //        fields.add(new FieldDefinition("json", DataType.JSON.name()));
@@ -179,6 +179,9 @@ public class TextReRank {
         fields.add(new FieldDefinition("end_offset",DataType.INT.name()));
 //        fields.add(new FieldDefinition("isparent",DataType.INT.name()));
         fields.add(new FieldDefinition("full_text_entity_code",DataType.STRING.name()));
+        fields.add(new FieldDefinition("section_entity_code",DataType.STRING.name()));
+        fields.add(new FieldDefinition("filename",DataType.STRING.name()));
+        fields.add(new FieldDefinition("configuration",DataType.JSON.name()));
 //        fields.add(new FieldDefinition("knnDist",DataType.FLOAT.name()));
 //        fields.add(new FieldDefinition("doc",DataType.STRING.name()));
 //        fields.add(new FieldDefinition("score",DataType.FLOAT.name()));
@@ -204,17 +207,22 @@ public class TextReRank {
         DataSet dataSet = createDataset();
         for (int i = 0; i < documents.length(); i++) {
             JSONObject hit = documents.getJSONObject(i);
-            JSONObject source = new JSONObject();
+//            JSONObject source = new JSONObject();
             float score = inference(query, hit.getString("chunk_text"));
-            if(score>0) {
-                source.put("index", i);
-                source.put("code", hit.getString("code"));
-                source.put("chunk_text", hit.getString("chunk_text"));
-                source.put("start_offset", hit.getInt("start_offset"));
-                source.put("end_offset", hit.getInt("end_offset"));
-                source.put("full_text_entity_code", hit.getString("full_text_entity_code"));
-                source.put("score", score);
-                dataSet.addRow(source);
+            if(score > 0) {
+//                source.put("index", i);
+//                source.put("code", hit.getString("code"));
+//                source.put("chunk_text", hit.getString("chunk_text"));
+//                source.put("start_offset", hit.getInt("start_offset"));
+//                source.put("end_offset", hit.getInt("end_offset"));
+//                source.put("full_text_entity_code", hit.getString("full_text_entity_code"));
+//                source.put("section_entity_code", hit.getString("section_entity_code"));
+//                source.put("filename", hit.getString("filename"));
+//                source.put("score", score);
+//                dataSet.addRow(source);
+                hit.put("score", score);
+                hit.put("index", i);
+                dataSet.addRow(hit);
             }
         }
         // 按分数降序排序
