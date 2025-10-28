@@ -441,6 +441,9 @@ public class KnowledgeBase extends OrganizationModel {
         String indexRuleStr = configObj.getJSONArray(Config._INDEX_RULE).getJSONObject(0).toString();
         Config.IndexRule indexRule = JSON.parseObject(indexRuleStr, Config.IndexRule.class);
         config.setIndexRule(indexRule);
+        String retrievalModelStr = configObj.getJSONArray(Config._RETRIEVAL_MODEL).getJSONObject(0).toString();
+        Config.RetrievalModel retrievalModel = JSON.parseObject(retrievalModelStr, Config.RetrievalModel.class);
+        config.setRetrievalModel(retrievalModel);
         log.info("当前知识库实体配置（转换后、对象）：" + JSON.toJSONString(config));
         return config;
     }
@@ -473,6 +476,10 @@ public class KnowledgeBase extends OrganizationModel {
 
         if (!settingInfo.has(Config._INDEX_RULE) || settingInfo.getJSONArray(Config._INDEX_RULE).isEmpty()) {
             throw StatusCodeException.error(StatusCode.E_NOT_FOUND, "请先配置索引设置参数");
+        }
+
+        if (!settingInfo.has(Config._RETRIEVAL_MODEL) || settingInfo.getJSONArray(Config._RETRIEVAL_MODEL).isEmpty()) {
+            throw StatusCodeException.error(StatusCode.E_NOT_FOUND, "请先配置检索设置参数");
         }
 
         if (log.isDebugEnabled()) {
@@ -968,10 +975,14 @@ public class KnowledgeBase extends OrganizationModel {
 //        JSONObject settingInfo = getConfiguration();
 //        JSONObject indexSet = settingInfo.getJSONArray("retrievalModel").getJSONObject(0);
         Config knowledgeBaseConfig = getKnowledgeBaseConfig();
+        Config.ProcessRule processRule = knowledgeBaseConfig.getProcessRule();
+        // 分段类型   custom:通用; hierarchical:父子分段
+        String mode = processRule.getMode();
         Config.RetrievalModel retrievalModel = knowledgeBaseConfig.getRetrievalModel();
         //String HighQualityEmbedding = indexSet.getString("embeddingModel");
         String searchMethod = retrievalModel.getSearchMethod(); //indexSet.getString("searchMethod");
         int topK = retrievalModel.getTopK(); //indexSet.getInt("topK");
+        boolean rerankingEnable = retrievalModel.getRerankingEnable();
         String rerankingModel = retrievalModel.getRerankingModel(); //indexSet.getString("rerankingModel");
         //scoreThresholdEnabled  scoreThreshold
         Boolean scoreThresholdEnabled = retrievalModel.getScoreThresholdEnabled(); //indexSet.getBoolean("scoreThresholdEnabled");
@@ -1008,18 +1019,19 @@ public class KnowledgeBase extends OrganizationModel {
             }else if(searchMethod.equals("hybrid_search")){
 
             }
-            int j = 0;
+            log.info("向量化数据查询：{}", JSON.toJSONString(obj));
             JSONObject object = new JSONObject( obj);
             if(object.has("hits")){
                 object = object.getJSONObject("hits");
                 JSONArray hits = object.getJSONArray("hits");
-                JSONArray result_hits = new JSONArray();
+                JSONArray hitsResultArr = new JSONArray();
                 Set<String> sectionentitycodeSet = new HashSet<>();
                 for (int i = 0; i < hits.length(); i++) {
                     JSONObject hit = hits.getJSONObject(i);
                     JSONObject result = new JSONObject();
                     //JSONObject _knn_dist = hit.getJSONObject("_knn_dist");
                     JSONObject source = hit.getJSONObject("source");
+                    float score = hit.getFloat("knnDist");
                     String sectionItemSectionEntityCode = source.getString("section_entity_code");
                     if (StrUtil.isBlank(sectionItemSectionEntityCode)) {
                         result.put("chunk_text", source.getString("chunk_text"));
@@ -1027,54 +1039,96 @@ public class KnowledgeBase extends OrganizationModel {
                         result.put("end_offset", source.getInt("end_offset"));
                         result.put("code", source.getString("code"));
                         result.put("full_text_entity_code", source.getString("full_text_entity_code"));
-                        result_hits.put(i, result);
+                        result.put("section_entity_code", source.getString("section_entity_code"));
+                        result.put("filename", source.getString("filepath"));
+                        result.put("score", score);
+                        result.put("configuration", new JSONObject(retrievalModel));
+                        hitsResultArr.put(result);
                     }
                     else{
                         sectionentitycodeSet.add(sectionItemSectionEntityCode);
                     }
-                    j = i;
                 }
 
-                if(!sectionentitycodeSet.isEmpty()){
-                    DigitalTwin knowledgeSectionItem = DigitalTwinManager.getInstance().getEntity("KnowledgeSectionItem");
-                    //KnowledgeSectionItem knowledgeSectionItem = (KnowledgeSectionItem) KnowledgeSectionItemTwin;
-                    for(String sectionentitycode : sectionentitycodeSet){
-                        JSONObject result = new JSONObject();
+                if (rerankingEnable) {
+                    if (Config.ProcessRule.__MODE_HIERARCHICAL.equals(mode) && !sectionentitycodeSet.isEmpty()) {
+                        // 父子分段时，只需要段（父块）数据，不需要块数据
+                        hitsResultArr.clear();
+                        DigitalTwin knowledgeSectionItem = DigitalTwinManager.getInstance().getEntity("KnowledgeSectionItem");
+                        //KnowledgeSectionItem knowledgeSectionItem = (KnowledgeSectionItem) KnowledgeSectionItemTwin;
+                        for (String sectionEntityCode : sectionentitycodeSet) {
+                            if (StrUtil.isBlank(sectionEntityCode)) {
+                                continue;
+                            }
+                            JSONObject result = new JSONObject();
 //                        DigitalTwinEntity sectionItemSectionentity = entityMapper.queryEntityByCode(sectionentitycode);
-                        LocalStoreInfo localStoreInfo1 = LocalStoreInfo.builder()
-                                .twinCode("KnowledgeSectionItem")
-                                .entityCode(sectionentitycode)
-                                .serviceCode("getAspectValues")
-                                .abilityCode(abilityCode).build();
-                        try (DigitalEntityReserver ignored1 = new DigitalEntityReserver(localStoreInfo1)) {
+                            LocalStoreInfo localStoreInfo1 = LocalStoreInfo.builder()
+                                    .twinCode("KnowledgeSectionItem")
+                                    .entityCode(sectionEntityCode)
+                                    .serviceCode("getAspectValues")
+                                    .abilityCode(abilityCode).build();
+                            try (DigitalEntityReserver ignored1 = new DigitalEntityReserver(localStoreInfo1)) {
 
-                            KVCollection kvCollection = new KVCollection();//"PROP_KnowledgeSectionItem"
-                            kvCollection.put("propertyName",new BasicString("PROP_KnowledgeSectionItem"));
-                            kvCollection.put("aspectPropertyNames", new BasicString("fullTextCode"));
-                            DataSet getAspectValues = (DataSet)knowledgeSectionItem.executeService("getAspectValues", kvCollection);
-                            KVCollection kvCollection1 = new KVCollection();//"PROP_KnowledgeSectionItem"
-                            kvCollection1.put("propertyName",new BasicString("PROP_KnowledgeItem"));
-                            kvCollection1.put("aspectPropertyNames", new BasicString("content,startOffset,endOffset"));
-                            DataSet getAspectValues1 = (DataSet)knowledgeSectionItem.executeService("getAspectValues", kvCollection1);
-                            for (KVCollection ochunk : getAspectValues.getData()) {
-                                JSONObject chunk = (JSONObject) ochunk.getValue("data");
-                                result.put("full_text_entity_code", chunk.getString("fullTextCode"));
+                                // 获取段条目数据（面）
+                                KVCollection kvCollection = new KVCollection();//"PROP_KnowledgeSectionItem"
+                                kvCollection.put("propertyName", new BasicString("PROP_KnowledgeSectionItem"));
+                                kvCollection.put("aspectPropertyNames", new BasicString("fullTextCode"));
+                                DataSet getAspectValues = (DataSet) knowledgeSectionItem.executeService("getAspectValues", kvCollection);
+
+                                String fullTextEntityCode = null;
+                                for (KVCollection ochunk : getAspectValues.getData()) {
+                                    JSONObject chunk = (JSONObject) ochunk.getValue("data");
+                                    result.put("full_text_entity_code", chunk.getString("fullTextCode"));
+                                }
+
+                                // 获取全文条目数据（面）
+                                if (StrUtil.isNotEmpty(fullTextEntityCode)) {
+                                    LocalStoreInfo localStoreInfo2 = LocalStoreInfo.builder()
+                                            .twinCode("KnowledgeFullTextItem")
+                                            .entityCode(fullTextEntityCode)
+                                            .serviceCode("getAspectValues")
+                                            .abilityCode(abilityCode).build();
+                                    try (DigitalEntityReserver ignored2 = new DigitalEntityReserver(localStoreInfo2)) {
+                                        // 获取全文条目面数据
+                                        DigitalTwin knowledgeFullTextItem = DigitalTwinManager.getInstance().getEntity("KnowledgeFullTextItem");
+                                        KVCollection fullTextParams = new KVCollection();
+                                        fullTextParams.put("propertyName", new BasicString("PROP_KnowledgeFullTextItem"));
+                                        DataSet fullTextItemAspectValues = (DataSet) knowledgeSectionItem.executeService("getAspectValues", fullTextParams);
+                                        for (KVCollection element : fullTextItemAspectValues.getData()) {
+                                            JSONObject tempObj = (JSONObject) element.getValue("data");
+                                            result.put("filename", tempObj.getString("sourcePath"));
+                                        }
+                                    }
+                                }
+
+                                // 获取块条目数据（面）
+                                KVCollection kvCollection1 = new KVCollection();//"PROP_KnowledgeSectionItem"
+                                kvCollection1.put("propertyName", new BasicString("PROP_KnowledgeItem"));
+                                kvCollection1.put("aspectPropertyNames", new BasicString("content,startOffset,endOffset"));
+                                DataSet getAspectValues1 = (DataSet) knowledgeSectionItem.executeService("getAspectValues", kvCollection1);
+                                for (KVCollection ochunk : getAspectValues1.getData()) {
+                                    JSONObject chunk1 = (JSONObject) ochunk.getValue("data");
+                                    result.put("chunk_text", chunk1.getString("content"));
+                                    result.put("start_offset", chunk1.getInt("startOffset"));
+                                    result.put("end_offset", chunk1.getInt("endOffset"));
+                                }
+                                result.put("configuration", new JSONObject(retrievalModel));
+                                hitsResultArr.put(result);
                             }
-                            for (KVCollection ochunk : getAspectValues1.getData()) {
-                                JSONObject chunk1 = (JSONObject) ochunk.getValue("data");
-                                result.put("chunk_text", chunk1.getString("content"));
-                                result.put("start_offset", chunk1.getInt("startOffset"));
-                                result.put("end_offset", chunk1.getInt("endOffset"));
-                            }
-                            result_hits.put(j, result);
-                            j = j+1;
+
                         }
-
                     }
-                }
 //                embeddingSearchService.getReranker(query, dataSets);
-                DataSet rankResult= reRankerModel(query,rerankingModel,topK,result_hits);
-                return rankResult;
+                    return reRankerModel(query, rerankingModel, topK, hitsResultArr);
+                } else {
+                    DataSet dataSet = TextReRank.createDataset();
+                    for (int i = 0; i < hitsResultArr.length(); i++) {
+                        JSONObject hit = hitsResultArr.getJSONObject(i);
+                        hit.put("index", i);
+                        dataSet.addRow(hit);
+                    }
+                    return dataSet;
+                }
             }
 
         }
@@ -1175,7 +1229,7 @@ public class KnowledgeBase extends OrganizationModel {
         public static final String _PROCESS_RULE = "processRule";
         public static final String _PRE_PROCESSING_RULES = "preProcessingRules";
         public static final String _INDEX_RULE = "indexRule";
-        public static final String _RETRIEVAL_MODEL = "RetrievalModel";
+        public static final String _RETRIEVAL_MODEL = "retrievalModel";
 
 
         private ProcessRule processRule;
@@ -1264,7 +1318,7 @@ public class KnowledgeBase extends OrganizationModel {
             public static final String __SEARCH_METHOD_HYBRID_SEARCH = "hybrid_search";
 
             private String searchMethod;
-            private String rerankingEnable;
+            private Boolean rerankingEnable;
             private Integer topK;
             private Boolean scoreThresholdEnabled;
             private Float scoreThreshold;
