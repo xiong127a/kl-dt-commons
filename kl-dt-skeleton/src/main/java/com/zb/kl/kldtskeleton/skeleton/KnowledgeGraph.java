@@ -292,14 +292,15 @@ public class KnowledgeGraph extends OrganizationModel {
     @KLServiceDefinition(code = "createSubKnowledgeGraphByCopyEntities", name = "创建知识图谱子图-复制实体(物化子图)", description = "创建知识图谱子图-复制实体", category = CategoryType.KNOWLEDGEGRAPH)
     @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
     public APIResponse<Object> createSubKnowledgeGraphByCopyEntities(
+            @KLServiceParameter(code = "sourceGraphCode", name = "来源图谱编码", description = "来源图谱编码,即从哪个图谱生成子图", dataType = "STRING", extraInfos = {"isRequired:true"}) String sourceGraphCode,
             @KLServiceParameter(code = "subGraphCode", name = "子图编码", description = "子图编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String subGraphCode,
             @KLServiceParameter(code = "subGraphName", name = "子图名称", description = "子图名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String subGraphName,
             @KLServiceParameter(code = "subGraphDesc", name = "子图描述", description = "子图描述", dataType = "STRING", extraInfos = {"isRequired:false"}) String subGraphDesc,
             @KLServiceParameter(code = "notifyURL", name = "抽取结果回调通知接口地址", description = "抽取结果是异步的,抽取完后通知到这个接口", dataType = "STRING", extraInfos = {"isRequired:false"}) String notifyURL,
-            @KLServiceParameter(code = "queryParams", name = "查询条件", description = "查询条件,必填", dataType = "JSON", extraInfos = {"isRequired:true"}) JSONObject queryParams
+            @KLServiceParameter(code = "queryParams", name = "从来源图谱的查询条件", description = "从来源图谱的查询条件,必填", dataType = "JSON", extraInfos = {"isRequired:true"}) JSONObject queryParams
     ) throws Exception {
-        log.info("createSubKnowledgeGraph 入参 subGraphCode={}, subGraphName={}, subGraphDesc={}, notifyURL={} queryParams={}", subGraphCode, subGraphName, subGraphDesc, notifyURL, queryParams);
-        return knowledgeGraphService.createSubKnowledgeGraphByCopyEntities(subGraphCode, subGraphName, subGraphDesc, notifyURL, queryParams);
+        log.info("createSubKnowledgeGraph 入参 sourceGraphCode={}, subGraphCode={}, subGraphName={}, subGraphDesc={}, notifyURL={} queryParams={}", sourceGraphCode, subGraphCode, subGraphName, subGraphDesc, notifyURL, queryParams);
+        return knowledgeGraphService.createSubKnowledgeGraphByCopyEntities(sourceGraphCode, subGraphCode, subGraphName, subGraphDesc, notifyURL, queryParams);
     }
 
     @KLServiceDefinition(code = "querySubKnowledgeGraph", name = "查询子图数据", description = "查询子图数据", category = CategoryType.KNOWLEDGEGRAPH)
