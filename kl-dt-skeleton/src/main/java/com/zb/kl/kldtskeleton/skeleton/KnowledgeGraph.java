@@ -257,7 +257,6 @@ public class KnowledgeGraph extends OrganizationModel {
             //@KLServiceParameter(code = "degreeControl", name = "度数查询控制", description = "度数查询控制", dataType = "JSON_ARRAY", extraInfos = {"isRequired: false"}) List<JSONObject> degreeControl,
             @KLServiceParameter(code = "twinCodeAndProperties", name = "本体属性过滤条件", description = "本体属性过滤条件", dataType = "JSON_ARRAY", extraInfos = {"isRequired:false"}) List<JSONObject> twinCodeAndProperties
     ) throws Exception {
-        //return knowledgeGraphService.queryKnowledgeGraph(startTime, endTime, queryType, queryContent, degreeControl, twinCodeAndProperties);
         return knowledgeGraphService.queryKnowledgeGraph(startTime, endTime, queryType, queryContent,null, twinCodeAndProperties);
     }
 
