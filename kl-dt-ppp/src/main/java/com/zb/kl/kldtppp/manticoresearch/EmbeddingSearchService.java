@@ -105,13 +105,17 @@ public interface EmbeddingSearchService {
     RerankerParam getRerankerParam();
 
     default String getReranker(String query, List<String> list){
-        RerankerParam p = getRerankerParam();
-        String url = p.getApiUrl()+p.getApiPath();
-        Map<String,  Object> param = Map.of("model", p.getModel(), "query", query, "documents", list);
-        HttpRequest request = HttpRequest.post(url)
-                .header("Content-Type", "application/json").header("Authorization", p.getApiKey())
-                .body(JSONUtil.toJsonStr( param));
-        return request.execute().body();
+        try {
+            RerankerParam p = getRerankerParam();
+            String url = p.getApiUrl()+p.getApiPath();
+            Map<String,  Object> param = Map.of("model", p.getModel(), "query", query, "documents", list);
+            HttpRequest request = HttpRequest.post(url)
+                    .header("Content-Type", "application/json").header("Authorization", p.getApiKey())
+                    .body(JSONUtil.toJsonStr( param));
+            return request.execute().body();
+        } catch (Exception e) {
+            return "调用重排模型失败失败,请检查模型是否正常运行：" + e.toString();
+        }
     }
 
     /**
