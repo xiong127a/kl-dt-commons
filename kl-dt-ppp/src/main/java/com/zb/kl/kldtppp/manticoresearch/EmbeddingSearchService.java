@@ -68,6 +68,12 @@ public interface EmbeddingSearchService {
     Object delete(String tableName, Map<String, Object> queryConditions);
 
     /**
+     * 删除表
+     * @param tableName 表名
+     */
+    Object deleteTable(String tableName);
+
+    /**
      * 搜索数据
      * @param limit 查询数量
      * @param queryParam 查询参数

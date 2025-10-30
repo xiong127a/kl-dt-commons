@@ -143,7 +143,7 @@ public class KnowledgeBase extends OrganizationModel {
     private static EmbeddingSearchService embeddingSearchService = null;
     private static final DigitalTwinEntityMapper entityMapper;
     private static final ObjectMapper objectMapper;
-    private static final String VECTOR_TABLE_NAME_PREFIX = "knowledge_base_chunk_vector_";
+    public static final String VECTOR_TABLE_NAME_PREFIX = "knowledge_base_chunk_vector_";
 
     private final static ExecutorService executor = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors() / 2);
     private static final  TextChuncks textChuncks;

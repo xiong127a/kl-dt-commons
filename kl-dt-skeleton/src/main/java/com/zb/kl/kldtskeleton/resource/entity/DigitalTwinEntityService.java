@@ -154,12 +154,28 @@ public class DigitalTwinEntityService extends ResourceModel {
 
             // 设置实体与组织双向关系
             setEntityRelation(parentOrgEntityList, digitalTwin, abilityCode, twinCode, entityCode);
+            // 设置知识库默认配置
+            setDefaultConfigForKnowledgeBase(digitalTwin, entityCode, twinCode, abilityCode);
         } catch (Exception e) {
             log.error("addOrganizationEntity 添加组织本体程序异常", e);
             throw new RuntimeException("addOrganizationEntity 添加组织本体程序异常", e);
         }
         dataSet.addRow(buildResult(true, id));
         return dataSet;
+    }
+
+    private void setDefaultConfigForKnowledgeBase(DigitalTwin digitalTwin, String entityCode, String twinCode, String abilityCode) {
+        DigitalTwin knowledgeBaseDdigitalTwin = DigitalTwinManager.getInstance().getEntity("KnowledgeBase");
+        if (null == knowledgeBaseDdigitalTwin) {
+            log.error("内置知识库缺失！ [{}]", "KnowledgeBase");
+            throw new RuntimeException("内置知识库缺失！ [KnowledgeBase]");
+        }
+        if (!digitalTwin.getTwinningDefinition().getLineages().startsWith(knowledgeBaseDdigitalTwin.getTwinningDefinition().getLineages())) {
+            log.info("当前实体不是知识库实体！ entityCode: {}, twinCode: {}, abilityCode: {}", entityCode, twinCode, abilityCode);
+            return;
+        }
+        String defaultConfig = "{\"processRule\":[{\"mode\":\"custom\",\"segmentationMaxTokens\":500,\"segmentationSeparator\":\"\\\\n\\\\s*\\\\n\",\"segmentationChunkOverlap\":50,\"parentMode\":\"paragraph\",\"subchunkSegmentationSeparator\":\"。\",\"subchunkSegmentationMaxTokens\":200}],\"preProcessingRules\":[{\"removeExtraSpaces\":true,\"removeUrlsEmails\":false}],\"indexRule\":[{\"indexingTechnique\":\"high_quality\",\"embeddingModel\":\"bce-embedding-base_v1\"}],\"retrievalModel\":[{\"searchMethod\":\"semantic_search\",\"rerankingEnable\":true,\"topK\":3,\"scoreThresholdEnabled\":false,\"scoreThreshold\":0.5,\"vectorWeight\":0.7,\"keywordWeight\":0.3,\"rerankingModel\":\"bge-reranker-base\"}]}";
+        digitalTwin.setConfigurationData(defaultConfig);
     }
 
     /**
