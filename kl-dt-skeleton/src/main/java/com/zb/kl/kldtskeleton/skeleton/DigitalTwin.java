@@ -2699,8 +2699,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
                 }
                 /**
                  * 添加【知识图谱】的元素实体时,向知识图谱关系表中插入实体关系数据,表名：knowledge_【组织实体code】
+                 * 在平台上添加元素实体关系时不往图数据库添加关系，图谱的关系和平台是隔离的，往图谱添加关系时用下面接口
+                 * http://IP:8000/kl-dt-gateway/instanceTwin/insertKnowledgeGraphEdgeData
                  */
-                insertKnowledgeGraphEdge(getAbilityCode(), relationCode, relationEntityCode, relationshipDefinition, linkType);
+                //insertKnowledgeGraphEdge(getAbilityCode(), relationCode, relationEntityCode, relationshipDefinition, linkType);
 
 
                     /*try {
@@ -2767,57 +2769,86 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             if (entityType == 1){
                 organizationCode = sourceEntity.getEntityCode();
                 log.info("KnowledgeGraph-添加组织实体的关系-上级组织实体={}", JSON.toJSON(sourceEntity));
-            }else{
+                //如果是在【知识图谱】本体下给实体添加关系,需要特殊处理,将实体加到tag表:knowledge_【组织实体code】
+                if(StringUtils.equalsIgnoreCase(sourceEntity.getTwinCode(), "KnowledgeGraph")){
+                    saveEntityRelationToNebula(organizationCode, relationEntityCode, relationCode, relationshipDefinition, linkType);
+                }
+            }
+            /**
+             * 下面代码先注掉，在平台上添加元素实体关系时不往图数据库添加关系，图谱的关系和平台是隔离的，往图谱添加关系时用下面接口
+             * http://IP:8000/kl-dt-gateway/instanceTwin/insertKnowledgeGraphEdgeData
+             */
+            /*else if(entityType == 2){
                 //添加元素实体,sourceEntityCode是当前添加的实体
                 organizationCode = sourceEntity.getOrganizationCode();
-                //组织实体
-                organizationEntity = digitalTwinEntityMapper.getEntityByAbilityCodeAndEntityCode(abilityCode, organizationCode);
-                log.info("KnowledgeGraph-添加元素实体的关系-上级组织实体={}", JSON.toJSON(organizationEntity));
-            }
-
-            //如果是在【知识图谱】本体下给实体添加关系,需要特殊处理,将实体加到tag表:knowledge_【组织实体code】
-            if((entityType == 1 &&  StringUtils.equals(sourceEntity.getTwinCode(), "KnowledgeGraph"))
-                || (entityType == 2 && organizationEntity != null && StringUtils.equals(organizationEntity.getTwinCode(), "KnowledgeGraph"))){
-                //一对一时先删除实体关系
-                if (LinkType.O2O == linkType) {
-                    KnowledgeGraphEdgeDataDeleteDto knowledgeGraphEdgeDataDeleteDto = KnowledgeGraphEdgeDataDeleteDto.builder()
-                            .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
-                            .graphEntityCode(organizationCode)
-                            .entityCode(ThreadLocalUtil.getEntityCode())
-                            .relaEntityCode(relationEntityCode)
-                            .build();
-                    log.info("KnowledgeGraph-deleteKnowledgeGraphEdgeData,入参={}", JSON.toJSON(knowledgeGraphEdgeDataDeleteDto));
-                    graphDBOperations.deleteKnowledgeGraphEdgeData(knowledgeGraphEdgeDataDeleteDto);
+                //organizationCode多个时是,分隔
+                if (StrUtil.isEmpty(organizationCode)){
+                    log.info("当前元素实体的上级组织实体code为空,当前实体code={},组织code={}", sourceEntity.getEntityCode(), organizationCode);
+                    return;
                 }
-
-                //关联属性
-                List<TwinEntityRelaPropDto> relaPropList = Lists.newArrayList(
-                        TwinEntityRelaPropDto.builder()
-                                .entityRelaPropCode("relationCode")
-                                .entityRelaPropValue(relationCode).build(),
-                        TwinEntityRelaPropDto.builder()
-                                .entityRelaPropCode("relationName")
-                                .entityRelaPropValue(relationshipDefinition.getName()).build(),
-                        TwinEntityRelaPropDto.builder()
-                                .entityRelaPropCode("linkType")
-                                .entityRelaPropValue(linkType.name()).build());
-
-                //TODO 其它关联属性从【知识图谱】本体配置中取,加到relaPropList中
-
-                KnowledgeGraphEdgeDataInsertDto knowledgeGraphEdgeDataInsertDto = KnowledgeGraphEdgeDataInsertDto.builder()
-                        .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
-                        .graphEntityCode(organizationCode)
-                        .entityCode(ThreadLocalUtil.getEntityCode())
-                        .relaEntityCode(relationEntityCode)
-                        .relaPropList(relaPropList)
-                        .build();
-                log.info("KnowledgeGraph-insertKnowledgeGraphEdgeData,入参={}", JSON.toJSON(knowledgeGraphEdgeDataInsertDto));
-                graphDBOperations.insertKnowledgeGraphEdgeData(knowledgeGraphEdgeDataInsertDto);
-            }
+                //多个组织code是用逗号分隔
+                String[] organizationCodeArray = organizationCode.split(",");
+                for (String orgCode : organizationCodeArray) {
+                    //当前实体的组织实体详情
+                    organizationEntity = digitalTwinEntityMapper.getEntityByAbilityCodeAndEntityCode(abilityCode, orgCode);
+                    //如果是在【知识图谱】本体下给实体添加关系,需要特殊处理,将实体加到tag表:knowledge_【组织实体code】
+                    if(organizationEntity != null && StringUtils.equalsIgnoreCase(organizationEntity.getTwinCode(), "KnowledgeGraph")){
+                        log.info("KnowledgeGraph-添加元素实体的关系-上级组织实体={}", JSON.toJSON(organizationEntity));
+                        saveEntityRelationToNebula(organizationCode, relationEntityCode, relationCode, relationshipDefinition, linkType);
+                    }
+                }
+            }*/
         } catch (Exception e) {
             log.error("insertKnowledgeGraphEdge异常,e={}", e);
         }
 
+    }
+
+    /**
+     * 向知识图谱关系表中插入实体关系数据,表名：knowledge_【实体code】
+     *
+     * @param organizationCode 组织实体code
+     * @param relationEntityCode 要关联的实体code
+     * @param relationCode 关系编码
+     * @param relationshipDefinition 关系定义
+     * @param linkType 链接类型：一对一(O2O)/一对多(O2M)
+     */
+    private void saveEntityRelationToNebula(String organizationCode, String relationEntityCode, String relationCode, RelationshipDefinition relationshipDefinition, LinkType linkType) {
+        //一对一时先删除实体关系
+        if (LinkType.O2O == linkType) {
+            KnowledgeGraphEdgeDataDeleteDto knowledgeGraphEdgeDataDeleteDto = KnowledgeGraphEdgeDataDeleteDto.builder()
+                    .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
+                    .graphEntityCode(organizationCode)
+                    .entityCode(ThreadLocalUtil.getEntityCode())
+                    .relaEntityCode(relationEntityCode)
+                    .build();
+            log.info("KnowledgeGraph-deleteKnowledgeGraphEdgeData,入参={}", JSON.toJSON(knowledgeGraphEdgeDataDeleteDto));
+            graphDBOperations.deleteKnowledgeGraphEdgeData(knowledgeGraphEdgeDataDeleteDto);
+        }
+
+        //关联属性
+        List<TwinEntityRelaPropDto> relaPropList = Lists.newArrayList(
+                TwinEntityRelaPropDto.builder()
+                        .entityRelaPropCode("relationCode")
+                        .entityRelaPropValue(relationCode).build(),
+                TwinEntityRelaPropDto.builder()
+                        .entityRelaPropCode("relationName")
+                        .entityRelaPropValue(relationshipDefinition.getName()).build(),
+                TwinEntityRelaPropDto.builder()
+                        .entityRelaPropCode("linkType")
+                        .entityRelaPropValue(linkType.name()).build());
+
+        //TODO 其它关联属性从【知识图谱】本体配置中取,加到relaPropList中
+
+        KnowledgeGraphEdgeDataInsertDto knowledgeGraphEdgeDataInsertDto = KnowledgeGraphEdgeDataInsertDto.builder()
+                .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
+                .graphEntityCode(organizationCode)
+                .entityCode(ThreadLocalUtil.getEntityCode())
+                .relaEntityCode(relationEntityCode)
+                .relaPropList(relaPropList)
+                .build();
+        log.info("KnowledgeGraph-insertKnowledgeGraphEdgeData,入参={}", JSON.toJSON(knowledgeGraphEdgeDataInsertDto));
+        graphDBOperations.insertKnowledgeGraphEdgeData(knowledgeGraphEdgeDataInsertDto);
     }
 
     /**
@@ -3222,6 +3253,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
              *
              * 知识图谱的EDGE表智平台的关系表不一样，单独维护了一套,故此处加了判断
              */
+            //添加的是组织实体 且 所属本体是知识图谱时，同时在图数据库中创建edge表
             if(StringUtils.equals(getCode(), "KnowledgeGraph") && entityType == 1){
                 //添加知识图谱组织实体
                 this.addKnowledgeGraphOrgEntity(abilityCode, entityCode);
@@ -3246,11 +3278,6 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
     private void addKnowledgeGraphOrgEntity(String abilityCode, String entityCode) throws JsonProcessingException {
         try {
             List<TwinEntityRelaPropDto> relaPropList = new ArrayList<>();
-            //TODO 从【知识图谱】本体配置中动态取其它关联属性,放到relaPropList中
-                    /*relaPropList.add(TwinEntityRelaPropDto.builder()
-                            .entityRelaPropCode()
-                            .entityRelaPropName()
-                            .build());*/
             /*********************************从配置中取EDGE字段-START**************************************/
             //通过知识图谱组织实体code取配置
             DigitalTwinEntityConfig configuration = configMapper.getByEntityCode("ENTITY_KnowledgeGraph");
