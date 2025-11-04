@@ -31,6 +31,7 @@ public interface KnowledgeGraphService{
      * 创建子图
      *
      * @param organizationId
+     * @param sourceGraphCode
      * @param subGraphCode
      * @param subGraphName
      * @param subGraphDesc
@@ -38,7 +39,7 @@ public interface KnowledgeGraphService{
      * @param queryParams
      * @return
      */
-    public APIResponse<Object> createSubKnowledgeGraph(String abilityCode, String organizationId, String subGraphCode,
+    public APIResponse<Object> createSubKnowledgeGraph(String abilityCode, String organizationId, String sourceGraphCode, String subGraphCode,
                                                        String subGraphName, String subGraphDesc, String notifyURL, JSONObject queryParams
     );
 

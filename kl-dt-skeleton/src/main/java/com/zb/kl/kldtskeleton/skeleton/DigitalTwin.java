@@ -2073,7 +2073,7 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         //AbstractServiceHandler.addAssociationEntities(getCode(), scriptable);
     }
 
-    private void setPropertyValues(String propertyName, JSONObject values) throws Exception {
+    protected void setPropertyValues(String propertyName, JSONObject values) throws Exception {
         rawSetPropertyByJSON(propertyName, values, (jsonObject, aspectPropName, dataType, currentTime) -> {
             Object jsonValue = jsonObject.get(aspectPropName);
             if (jsonValue == null) {

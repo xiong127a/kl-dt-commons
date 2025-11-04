@@ -16,9 +16,7 @@ import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
 import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.*;
 import com.zb.kl.kldtcommons.utils.response.Response;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
-import com.zb.kl.kldtmetadata.types.CategoryType;
-import com.zb.kl.kldtmetadata.types.ConfType;
-import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtmetadata.types.*;
 import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicBoolean;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
@@ -35,7 +33,9 @@ import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
 import com.zb.kl.kldtskeleton.skeleton.service.KnowledgeGraphService;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
+import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
 import com.zb.kl.kldtskeleton.utils.SpringContextUtil;
+import com.zb.kl.kldtskeleton.utils.ThreadLocalUtil;
 import lombok.AccessLevel;
 import lombok.experimental.Accessors;
 import lombok.experimental.FieldDefaults;
@@ -74,6 +74,7 @@ public class KnowledgeGraph extends OrganizationModel {
     private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
     private static final DigitalTwinEntityRelationMapper relationMapper = SpringContextUtil.getBean(DigitalTwinEntityRelationMapper.class);
     private static final GraphDBOperations graphDBOperations = SpringContextUtil.getBean(GraphDBOperations.class);
+    protected static final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
 
     private static final String STATUS = "status";
     private static final String MESSAGE = "message";
@@ -278,6 +279,7 @@ public class KnowledgeGraph extends OrganizationModel {
             @KLServiceParameter(code = "abilityCode", name = "能力中心code", description = "能力中心code", dataType = "STRING", extraInfos = {"isRequired:true"}) String abilityCode,
             //TODO 通过实体code查一下organizationId
             @KLServiceParameter(code = "organizationId", name = "全量图谱id", description = "全量图谱id", dataType = "STRING", extraInfos = {"isRequired:true"}) String organizationId,
+            @KLServiceParameter(code = "sourceGraphCode", name = "来源图谱编码", description = "来源图谱编码,即从哪个图谱生成子图,不传时默认为Entity_KnowledgeGraph", dataType = "STRING", extraInfos = {"isRequired:false"}) String sourceGraphCode,
             @KLServiceParameter(code = "subGraphCode", name = "子图编码", description = "子图编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String subGraphCode,
             @KLServiceParameter(code = "subGraphName", name = "子图名称", description = "子图名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String subGraphName,
             @KLServiceParameter(code = "subGraphDesc", name = "子图描述", description = "子图描述", dataType = "STRING", extraInfos = {"isRequired:false"}) String subGraphDesc,
@@ -285,7 +287,7 @@ public class KnowledgeGraph extends OrganizationModel {
             @KLServiceParameter(code = "queryParams", name = "查询条件", description = "查询条件,必填", dataType = "JSON", extraInfos = {"isRequired:true"}) JSONObject queryParams
     ) throws Exception {
         log.info("createSubKnowledgeGraph 入参abilityCode={},organizationId={}, subGraphCode={}, subGraphName={}, subGraphDesc={}, notifyURL={} queryParams={}", abilityCode, organizationId, subGraphCode, subGraphName, subGraphDesc, notifyURL, queryParams);
-        return knowledgeGraphService.createSubKnowledgeGraph(abilityCode, organizationId, subGraphCode, subGraphName, subGraphDesc, notifyURL, queryParams);
+        return knowledgeGraphService.createSubKnowledgeGraph(abilityCode, organizationId, sourceGraphCode, subGraphCode, subGraphName, subGraphDesc, notifyURL, queryParams);
     }
 
     @KLServiceDefinition(code = "createSubKnowledgeGraphByCopyEntities", name = "创建知识图谱子图-复制实体(物化子图)", description = "创建知识图谱子图-复制实体", category = CategoryType.KNOWLEDGEGRAPH)
@@ -715,4 +717,33 @@ public class KnowledgeGraph extends OrganizationModel {
             }
         }
     }
+
+    @KLServiceDefinition(code = "setPropertyValues", name = "给本体某个属性的多个数字模型字段赋值", description = "给本体某个属性的多个数字模型字段赋值", category = CategoryType.ASPECT)
+    public void setPropertyValues(
+            @KLServiceParameter(code = "propertyName", name = "本体属性", description = "本体属性", dataType = "STRING", extraInfos = {"isRequired:true"}) String propertyName,
+            @KLServiceParameter(code = "aspectPropValues", name = "数字模型字段", description = "SET_ASPECT_PROP_VALUES_DESC", dataType = "JSON", extraInfos = {"isRequired:true"}) JSONObject values,
+            @KLServiceParameter(code = "entityCode", name = "本体实体编码", description = "本体实体编码", dataType = "STRING", extraInfos = {"isRequired:false"}) String entityCode
+    ) throws Exception {
+        //URL中的实体code
+        String urlEntityCode = ThreadLocalUtil.getLocalStoreInfo().getEntityCode();
+        //当前实体不为空且和线程上下文中的实体code不一致时,是切换实体赋值
+        boolean chgToOtherEntity = StringUtils.isNotBlank(entityCode) && !entityCode.equals(urlEntityCode);
+        if (chgToOtherEntity && !hasTwinEntity(entityCode)) {
+            log.warn("EntityCode [{}] doesn't exist!", entityCode);
+            throw StatusCodeException.error(StatusCode.E_BAD_REQUEST, "EntityCode doesn't exist!");
+        }
+        //entityDataId是区分一个实体不同存储区域的标志,物化图谱中的数据会保存到不同的缓存区域
+        //TODO 通过entityCode查找其组织实体code,即为图谱code
+        String entityDataId = igniteCacheAble.getString(Constant.ENTITY_MAPPING_PRE + entityCode + "_"  );
+        assert StringUtils.isNotBlank(entityDataId) : "Entity data id is lost.";
+
+        LocalStoreInfo newStoreInfo = ThreadLocalUtil.getLocalStoreInfo().clone();
+        newStoreInfo.setEntityCode(entityCode);
+        newStoreInfo.setEntityDataId(entityDataId);
+
+        try (DigitalEntityReserver reserver = new DigitalEntityReserver(newStoreInfo)) {
+            setPropertyValues(propertyName, values);
+        }
+    }
+
 }

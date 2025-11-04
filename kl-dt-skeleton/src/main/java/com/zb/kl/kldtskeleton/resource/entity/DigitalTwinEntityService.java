@@ -1014,7 +1014,8 @@ public class DigitalTwinEntityService extends ResourceModel {
 
                 graphDBOperations.deleteTwinEntityData(TwinEntityDataInsertUpdateDto.builder()
                         .abilityCode(entity.getAbilityCode())
-                        .twinCode(entityCode)
+                        .twinCode(entity.getTwinCode())
+                        .entityCode(entityCode)
                         .build());
 
                 // 删除实体事件
