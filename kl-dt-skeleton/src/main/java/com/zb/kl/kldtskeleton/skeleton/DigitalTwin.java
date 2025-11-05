@@ -3001,18 +3001,30 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
 
         try {
             //如果删的是【知识图谱】本体的实体的关系,则删除知识图谱实体关系
-            DigitalTwinEntity parentOrganizationEntity = digitalTwinEntityMapper.getParentOrganizationEntity(getAbilityCode(), ThreadLocalUtil.getEntityCode());
-            log.info("KnowledgeGraph-实体:{}的父组织实体dbParentOrganizationEntity={}", ThreadLocalUtil.getEntityCode(), JSON.toJSON(parentOrganizationEntity));
-            if(StringUtils.equals(parentOrganizationEntity.getTwinCode(), "KnowledgeGraph")){
-                KnowledgeGraphEdgeDataDeleteDto knowledgeGraphEdgeDataDeleteDto = KnowledgeGraphEdgeDataDeleteDto.builder()
-                        .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
-                        .graphEntityCode(parentOrganizationEntity.getEntityCode())
-                        .entityCode(ThreadLocalUtil.getEntityCode())
-                        .relaEntityCode(relationEntityCode)
-                        .rank("0")
-                        .build();
-                log.info("KnowledgeGraph-deleteKnowledgeGraphEdgeData,入参={}", JSON.toJSON(knowledgeGraphEdgeDataDeleteDto));
-                graphDBOperations.deleteKnowledgeGraphEdgeData(knowledgeGraphEdgeDataDeleteDto);
+            //查询当前实体信息
+            DigitalTwinEntity currentEntityInfo = digitalTwinEntityMapper.getEntityByAbilityCodeAndEntityCode(getAbilityCode(), ThreadLocalUtil.getEntityCode());
+            //一个实体属于多个组织时是,分隔
+            String organizationId = currentEntityInfo.getOrganizationId();
+            if(StrUtil.isEmpty(organizationId)){
+                log.info("KnowledgeGraph-实体:{}的父组织实体不存在", ThreadLocalUtil.getEntityCode());
+                return;
+            }
+            String[] orgIds = organizationId.split(",");
+            for (String orgId : orgIds) {
+                //当前实体所属的组织实体信息
+                DigitalTwinEntity parentOrganizationEntity = digitalTwinEntityMapper.getById(orgId);
+                log.info("KnowledgeGraph-实体:{}的父组织实体dbParentOrganizationEntity={}", ThreadLocalUtil.getEntityCode(), JSON.toJSON(parentOrganizationEntity));
+                if(StringUtils.equals(parentOrganizationEntity.getTwinCode(), "KnowledgeGraph")){
+                    KnowledgeGraphEdgeDataDeleteDto knowledgeGraphEdgeDataDeleteDto = KnowledgeGraphEdgeDataDeleteDto.builder()
+                            .abilityCode(ymlPropConfig.getNebulaAbilityCenterCode())
+                            .graphEntityCode(parentOrganizationEntity.getEntityCode())
+                            .entityCode(ThreadLocalUtil.getEntityCode())
+                            .relaEntityCode(relationEntityCode)
+                            .rank("0")
+                            .build();
+                    log.info("KnowledgeGraph-deleteKnowledgeGraphEdgeData,入参={}", JSON.toJSON(knowledgeGraphEdgeDataDeleteDto));
+                    graphDBOperations.deleteKnowledgeGraphEdgeData(knowledgeGraphEdgeDataDeleteDto);
+                }
             }
         } catch (Exception e) {
             log.error("KnowledgeGraph-deleteKnowledgeGraphEdgeData,异常={}", e);
