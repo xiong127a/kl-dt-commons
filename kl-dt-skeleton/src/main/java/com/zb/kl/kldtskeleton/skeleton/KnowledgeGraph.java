@@ -293,6 +293,8 @@ public class KnowledgeGraph extends OrganizationModel {
     @KLServiceDefinition(code = "createSubKnowledgeGraphByCopyEntities", name = "创建知识图谱子图-复制实体(物化子图)", description = "创建知识图谱子图-复制实体", category = CategoryType.KNOWLEDGEGRAPH)
     @KLServiceResult(code = "result", name = "执行结果", description = "执行结果", dataType = "APIResponse")
     public APIResponse<Object> createSubKnowledgeGraphByCopyEntities(
+            //@KLServiceParameter(code = "abilityCode", name = "能力中心code", description = "能力中心code", dataType = "STRING", extraInfos = {"isRequired:true"}) String abilityCode,
+            //@KLServiceParameter(code = "organizationId", name = "全量图谱id", description = "全量图谱id", dataType = "STRING", extraInfos = {"isRequired:true"}) String organizationId,
             @KLServiceParameter(code = "sourceGraphCode", name = "来源图谱编码", description = "来源图谱编码,即从哪个图谱生成子图", dataType = "STRING", extraInfos = {"isRequired:true"}) String sourceGraphCode,
             @KLServiceParameter(code = "subGraphCode", name = "子图编码", description = "子图编码", dataType = "STRING", extraInfos = {"isRequired:true"}) String subGraphCode,
             @KLServiceParameter(code = "subGraphName", name = "子图名称", description = "子图名称", dataType = "STRING", extraInfos = {"isRequired:true"}) String subGraphName,
