@@ -5,6 +5,7 @@ import cn.hutool.core.date.DateTime;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.pinyin.PinyinUtil;
+import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.zb.kl.kldtcommons.common.Constant;
@@ -13,17 +14,26 @@ import com.zb.kl.kldtcommons.common.exceptions.StatusCodeException;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntity;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityAlignment;
 import com.zb.kl.kldtcommons.entity.DigitalTwinEntityRelation;
+import com.zb.kl.kldtcommons.entity.KnowledgeGraphEntityRelation;
 import com.zb.kl.kldtcommons.entity.dto.knowledgeGraph.*;
 import com.zb.kl.kldtcommons.utils.response.Response;
+import com.zb.kl.kldtmetadata.metadata.FieldDefinition;
 import com.zb.kl.kldtmetadata.metadata.annotations.*;
+import com.zb.kl.kldtmetadata.types.CategoryType;
+import com.zb.kl.kldtmetadata.types.ConfType;
+import com.zb.kl.kldtmetadata.types.DataSet;
+import com.zb.kl.kldtmetadata.types.DataType;
 import com.zb.kl.kldtmetadata.types.*;
 import com.zb.kl.kldtmetadata.types.basictypes.APIResponse;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicBoolean;
 import com.zb.kl.kldtmetadata.types.basictypes.BasicString;
+import com.zb.kl.kldtmetadata.types.basictypes.IBasicType;
 import com.zb.kl.kldtmetadata.types.collections.KVCollection;
 import com.zb.kl.kldtmetadata.utils.DataSchemaDefinitionFactory;
 import com.zb.kl.kldtmetadata.utils.DataSetInstanceFactory;
 import com.zb.kl.kldtppp.entity.dto.NGQLQueryDto;
+import com.zb.kl.kldtppp.entity.dto.nebula.KnowledgeGraphEdgeDataInsertDto;
+import com.zb.kl.kldtppp.entity.dto.nebula.TwinEntityPropertyDto;
 import com.zb.kl.kldtppp.graphdb.GraphDBOperations;
 import com.zb.kl.kldtppp.manticoresearch.EmbeddingSearchService;
 import com.zb.kl.kldtskeleton.entity.LocalStoreInfo;
@@ -31,6 +41,7 @@ import com.zb.kl.kldtskeleton.managers.DigitalTwinManager;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityAlignmentMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityMapper;
 import com.zb.kl.kldtskeleton.mapper.DigitalTwinEntityRelationMapper;
+import com.zb.kl.kldtskeleton.mapper.KnowledgeGraphEntityRelationMapper;
 import com.zb.kl.kldtskeleton.skeleton.service.KnowledgeGraphService;
 import com.zb.kl.kldtskeleton.utils.DigitalEntityReserver;
 import com.zb.kl.kldtskeleton.utils.IgniteCacheAble;
@@ -66,7 +77,7 @@ import java.util.stream.Collectors;
 @KLDigitalTwin(code = "KnowledgeGraph", name = "知识图谱", description = "知识图谱")
 public class KnowledgeGraph extends OrganizationModel {
 
-    private static final String vectorTableName = "digital_twin_entity";
+    private static final String vectorTableName = "digital_twin_entity_align";
     private static final EmbeddingSearchService searchService = SpringContextUtil.getBean(EmbeddingSearchService.class);
     private static final DigitalTwinEntityAlignmentMapper alignmentMapper = SpringContextUtil.getBean(DigitalTwinEntityAlignmentMapper.class);
 
@@ -74,10 +85,12 @@ public class KnowledgeGraph extends OrganizationModel {
     private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
     private static final DigitalTwinEntityRelationMapper relationMapper = SpringContextUtil.getBean(DigitalTwinEntityRelationMapper.class);
     private static final GraphDBOperations graphDBOperations = SpringContextUtil.getBean(GraphDBOperations.class);
+    private static final KnowledgeGraphEntityRelationMapper graphEntityRelationMapper = SpringContextUtil.getBean(KnowledgeGraphEntityRelationMapper.class);
     protected static final IgniteCacheAble igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
 
     private static final String STATUS = "status";
     private static final String MESSAGE = "message";
+    private static final String PROPERTY_CODE = "PROP_generalPropertyCode";
 
     //{"entities":[{"entityName":"歼20","twinName":"歼击机"}],"entityRelas":[{"headEntityName":"歼20","relationName":"属于","tailEntityName":"歼击机",relationProperties:[{"relaPropCode":"code1","relaProValue":"关联1"},{"relaPropCode":"code2","relaProValue":"关联2"}]}]}
     @KLServiceDefinition(code = "createOrUpdateEntityAndRela", name = "批量创建实体和关系", description = "批量创建实体和关系", category = CategoryType.KNOWLEDGEGRAPH)
@@ -506,14 +519,12 @@ public class KnowledgeGraph extends OrganizationModel {
                 continue;
             }
 
-            Map<String, String> attrEntity = new HashMap<>();
             Set<String> idList = new HashSet<>();
             List<String> attributes = new ArrayList<>();
             String matchStr = entity.getEntityName();
             Map<String, Object> filterCollection = new HashMap<>();
             filterCollection.put("ability_code", entity.getAbilityCode());
             filterCollection.put("twin_code", entity.getTwinCode());
-//            filterCollection.put("organizationCode", entity.getOrganizationCode());
             Object obj = searchService.compoundQuery(20, matchStr, "entity_attributes_vector", vectorTableName, filterCollection);
             System.out.println("向量结果 = "+ obj);
 
@@ -531,9 +542,14 @@ public class KnowledgeGraph extends OrganizationModel {
                         }
                     }
                     JSONObject source = hit.getJSONObject("source");
-                    attributes.add(source.getString("attributes"));
-                    idList.add(source.getString("entity_id"));
-                    attrEntity.put(source.getString("attributes"), source.getString("entity_id"));
+                    // 相似的实体id
+                    String entityId = source.getString("entity_id");
+                    // 获取实体属性 并把实体id 添加到属性中
+                    String entityAttribute = source.getString("attributes");
+                    com.alibaba.fastjson.JSONObject entityAttributeJson = JSON.parseObject(entityAttribute);
+                    entityAttributeJson.put("entityId", entityId);
+                    attributes.add(entityAttributeJson.toJSONString());
+                    idList.add(entityId);
                 }
             }
 
@@ -555,24 +571,28 @@ public class KnowledgeGraph extends OrganizationModel {
                     alignment.setTwinCode(entity.getTwinCode());
                     alignment.setTwinName(entity.getTwinName());
                     alignment.setAbilityCode(entity.getAbilityCode());
-                    alignment.setStatusFlag(1);
+                    // 更新问题表状态
+                    alignment.setStatusFlag(2);
                     alignment.setCreateTime( now).setUpdateTime( now);
                     alignmentMapper.insert(alignment);
-
+                    // 更新实体状态
                     entity.setAudit(2);
                     digitalTwinEntityMapper.updateById(entity);
-
+                    // 更新关系表状态
+                    updateQW.clear();
                     updateQW.set(DigitalTwinEntityRelation::getAudit, 2).eq(DigitalTwinEntityRelation::getEntityId, entity.getId());
                     relationMapper.update(updateQW);
+                    // 添加数据到图数据库
+                    dataToGraphDB(entity, digitalTwin);
                 }
                 alignmentQW.clear();
                 continue;
             }
 
             // 查询被召回的实体 有没有主实体
+            alignmentQW.clear();
             alignmentQW.in(DigitalTwinEntityAlignment::getTargetEntityId, idList);
             List<DigitalTwinEntityAlignment> alignmentList = alignmentMapper.selectList(alignmentQW);
-            alignmentQW.clear();
             String result = searchService.getReranker(matchStr, attributes);
 //            System.out.println("重排序结果："+ result);
             JSONObject resJson = new JSONObject( result);
@@ -600,9 +620,8 @@ public class KnowledgeGraph extends OrganizationModel {
                     for(JSONObject d : resultsList){
                         String  text = d.getJSONObject("document").getString("text");
                         JSONObject txtJson = new JSONObject(text);
-                        // 怎么通过 txtJson 属性获取实体ID
-
-                        String id = attrEntity.get(txtJson.toString());
+                        // 获取实体ID
+                        String id = txtJson.getString("entityId");
                         if(map.containsKey(id)){
                             alignment = map.get(id);
                             entityIdSet.add(id);
@@ -626,7 +645,7 @@ public class KnowledgeGraph extends OrganizationModel {
                         for(JSONObject d : resultsList){
                             String  text = d.getJSONObject("document").getString("text");
                             JSONObject txtJson = new JSONObject(text);
-                            String id = attrEntity.get(txtJson.toString());
+                            String id = txtJson.getString("entityId");
                             // 过滤掉主实体 以及 已存在的待融合实体
                             if(alignment.getTargetEntityId().equals(id) || map.containsKey(id) || idSet.contains(id)){
                                 continue;
@@ -648,24 +667,25 @@ public class KnowledgeGraph extends OrganizationModel {
                 }
                 JSONObject firstResult = resultsList.get(0);
                 String  text = firstResult.getJSONObject("document").getString("text");
-                String pId = attrEntity.get(text);
+                org.json.JSONObject txtJ = new org.json.JSONObject(text);
+                String pId = txtJ.getString("entityId");
                 DigitalTwinEntity pEntity = entityMap.get(pId);
                 entityIdSet.add(pId);
                 DigitalTwinEntityAlignment alignment = new DigitalTwinEntityAlignment();
                 alignment.setTargetEntityId(pId);
                 alignment.setTargetEntityCode(pEntity.getEntityCode());
                 alignment.setTargetEntityName(pEntity.getEntityName());
-                alignment.setTwinId(entity.getTwinId());
-                alignment.setTwinCode(entity.getTwinCode());
-                alignment.setTwinName(entity.getTwinName());
-                alignment.setAbilityCode(entity.getAbilityCode());
+                alignment.setTwinId(pEntity.getTwinId());
+                alignment.setTwinCode(pEntity.getTwinCode());
+                alignment.setTwinName(pEntity.getTwinName());
+                alignment.setAbilityCode(pEntity.getAbilityCode());
 
                 JSONArray fArray = new JSONArray();
                 List<DigitalTwinEntity> updateList = new ArrayList<>();
                 for(JSONObject json : resultsList){
                     String  t = json.getJSONObject("document").getString("text");
                     JSONObject txtJson = new JSONObject(t);
-                    String id = attrEntity.get(txtJson.toString());
+                    String id = txtJson.getString("entityId");
                     if(pId.equals(id)){
                         continue;
                     }
@@ -682,28 +702,37 @@ public class KnowledgeGraph extends OrganizationModel {
                     fArray.put(fObj);
                     entityIdSet.add(id);
                 }
-                alignment.setEntityBlend(fArray.toString());
-                alignment.setStatusFlag(1);
+                if(!fArray.isEmpty()){
+                    alignment.setEntityBlend(fArray.toString());
+                }
+                // 重排 结果只有一条数据 表示合并完成
+                if(resultsList.size() == 1){
+                    alignment.setStatusFlag(2);
+                }else{
+                    alignment.setStatusFlag(1);
+                }
                 alignment.setCreateTime( now).setUpdateTime( now);
                 alignmentMapper.insert(alignment);
-
-                updateQW.clear();
-                List<String> idArray = updateList.stream().map(DigitalTwinEntity::getId).toList();
-                updateQW.set(DigitalTwinEntityRelation::getAudit, 3).in(DigitalTwinEntityRelation::getEntityId, idArray);
-                relationMapper.update(updateQW);
-
+                // 修改相似实体关系 状态
+                if(!updateList.isEmpty()){
+                    updateQW.clear();
+                    List<String> idArray = updateList.stream().map(DigitalTwinEntity::getId).toList();
+                    updateQW.set(DigitalTwinEntityRelation::getAudit, 3).in(DigitalTwinEntityRelation::getEntityId, idArray);
+                    relationMapper.update(updateQW);
+                }
+                // 修改主实体关系 状态
                 updateQW.clear();
                 updateQW.set(DigitalTwinEntityRelation::getAudit, 2).eq(DigitalTwinEntityRelation::getEntityId, pId);
                 relationMapper.update(updateQW);
 
-                // 修改实体状态
+                // 批量修改实体状态
                 pEntity.setAudit(2);
                 updateList.add(pEntity);
                 if(CollUtil.isNotEmpty(updateList)){
                     digitalTwinEntityMapper.updateById(updateList);
                 }
-
-                try {
+                // 重排结果只有一条数据的话 表示合并完成 并且是主实体
+                if(resultsList.size() == 1){
                     if(!pEntity.getTwinCode().equals(entity.getTwinCode())){
                         digitalTwin = DigitalTwinManager.getInstance().getEntity(pEntity.getTwinCode());
                     }
@@ -711,12 +740,66 @@ public class KnowledgeGraph extends OrganizationModel {
                         log.error("实体相似性检测3 没有当前孪生体 {}", pEntity.getTwinCode());
                         continue;
                     }
-                    // 找出主实体后，添加图数据库
-                    digitalTwin.saveEntityToGraphDB(entity.getAbilityCode(), pEntity.getEntityCode(), 2);
-                }catch (Exception e){
-                    log.error("添加图数据库 实体={}", pEntity);
+
+                    // 添加数据到图数据库
+                    dataToGraphDB(pEntity, digitalTwin);
                 }
             }
+        }
+    }
+
+    /**
+     * 对齐后的数据添加到图数据库
+     * @param entity
+     * @param digitalTwin
+     */
+    public void dataToGraphDB(DigitalTwinEntity entity, DigitalTwin digitalTwin){
+        LocalStoreInfo newStoreInfo = LocalStoreInfo.builder()
+                .abilityCode(entity.getAbilityCode())
+                .twinCode(entity.getTwinCode())
+                .entityCode(entity.getEntityCode())
+                .entityDataId(entity.getEntityCode())
+                .build();
+        try (DigitalEntityReserver ignored = new DigitalEntityReserver(newStoreInfo)){
+            // 将实体添加到图数据库
+            digitalTwin.saveEntityToGraphDB(entity.getAbilityCode(), entity.getEntityCode(), 2);
+            // 实体关系导入图数据库
+            LambdaQueryWrapper<KnowledgeGraphEntityRelation> relationQW = new LambdaQueryWrapper<>();
+            relationQW.eq(KnowledgeGraphEntityRelation::getEntityCode, entity.getEntityCode());
+            KnowledgeGraphEntityRelation relation = graphEntityRelationMapper.selectOne(relationQW);
+            if(relation != null && StrUtil.isNotEmpty(relation.getEntityRelation())){
+                KnowledgeGraphEdgeDataInsertDto dto = objectMapper.readValue(relation.getEntityRelation(), KnowledgeGraphEdgeDataInsertDto.class);
+                graphDBOperations.insertKnowledgeGraphEdgeData(dto);
+            }
+
+            // 找出主实体后，实体属性添加图数据库
+            DigitalTwinProperty property = digitalTwin.getProperties().get(PROPERTY_CODE);
+            if(property != null){
+                DataSet dataSet = digitalTwin.getAspectValues(PROPERTY_CODE, null);
+                if(dataSet == null || dataSet.isEmpty()){
+                    log.info("当前孪生体 = {},没有此属性 = {}", entity.getTwinCode(), PROPERTY_CODE);
+                    return ;
+                }
+                List<TwinEntityPropertyDto> propertyList = new ArrayList<>();
+                KVCollection kv = dataSet.getFirstRow();
+                List<FieldDefinition> list = dataSet.getSchema().getFields();
+                for (FieldDefinition fieldDefinition : list) {
+                    Object value = kv.getValue(fieldDefinition.getCode());
+                    if(value != null){
+                        String dataType = fieldDefinition.getDataType();
+                        IBasicType localValue = DataType.convertToPrimitive(value, dataType);
+                        TwinEntityPropertyDto propertyDto = TwinEntityPropertyDto.builder()
+                                .propertyCode(PROPERTY_CODE + "·" + fieldDefinition.getCode())
+                                .propertyDataType(DataType.toNebulaDataType(dataType))
+                                .propertyValue(localValue.getStringValue())
+                                .build();
+                        propertyList.add(propertyDto);
+                    }
+                }
+                digitalTwin.updateTwinEntityIntoGraph(entity.getTwinCode(), propertyList);
+            }
+        }catch (Exception e){
+            log.error("添加图数据库 实体={}", entity.getEntityCode());
         }
     }
 

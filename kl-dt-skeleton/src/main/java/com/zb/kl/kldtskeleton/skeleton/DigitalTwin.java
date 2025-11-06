@@ -9,6 +9,7 @@ import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSON;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -1307,14 +1308,19 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
          */
         if (!DataType.JSON.name().equals(dataType)) {
             if (ymlPropConfig.getNebulaEnabled()) {
-                List<TwinEntityPropertyDto> propertyList = Lists.newArrayList(
-                        TwinEntityPropertyDto.builder()
-                                .propertyCode(propertyName + "·" + aspectPropName)
-                                .propertyDataType(DataType.toNebulaDataType(dataType))
-                                .propertyValue(propertyValue.getStringValue())
-                                .build()
-                );
-                updateTwinEntityIntoGraph(ThreadLocalUtil.getEntityCode(), propertyList);
+                LambdaQueryWrapper<DigitalTwinEntity> qw = new LambdaQueryWrapper<>();
+                DigitalTwinEntity entity = digitalTwinEntityMapper.selectOne(qw);
+                // 对齐逻辑 ：只有已审核实体才更新图库
+                if(entity.getAudit() == null || entity.getAudit() == 2){
+                    List<TwinEntityPropertyDto> propertyList = Lists.newArrayList(
+                            TwinEntityPropertyDto.builder()
+                                    .propertyCode(propertyName + "·" + aspectPropName)
+                                    .propertyDataType(DataType.toNebulaDataType(dataType))
+                                    .propertyValue(propertyValue.getStringValue())
+                                    .build()
+                    );
+                    updateTwinEntityIntoGraph(ThreadLocalUtil.getEntityCode(), propertyList);
+                }
             }
         }
 
@@ -1750,7 +1756,9 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
             igniteCacheAble.addHashValue(Constant.ENTITY_BASE_INFO_PRE + entityCode, "organizationTree", organizationTree);
             return new BasicArray(organizationTree, DataType.ARRAY);
         } else if ("parentName".equals(propertyName)) {
-            return new BasicString(this.parentName);
+            return new BasicString(this.getName());
+        } else if("parentCode".equals(propertyName)){
+            return new BasicString(this.getCode());
         } else if ("alias".equals(propertyName)) {
             List<DigitalTwinEntityAlias> aliases = aliasMapper.listByCode(entityCode);
             if (null != aliases) {
@@ -2481,10 +2489,10 @@ public class DigitalTwin extends BaseSkeleton implements IServiceProvider, IProp
         R apply(T1 t1, T2 t2, T3 t3, T4 t4) throws Exception;
     }
 
-    @KLServiceDefinition(code = "getParent", name = "获取父节点", category = CategoryType.META, description = "获取父节点")
-    @KLServiceResult(code = "result", name = "父节点", description = "父节点", dataType = "STRING")
+    @KLServiceDefinition(code = "getParent", name = "获取本地编码", category = CategoryType.META, description = "获取父节点")
+    @KLServiceResult(code = "result", name = "获取本地编码", description = "获取本地编码", dataType = "STRING")
     public String getParent() throws Exception {
-        return getTemplateName();
+        return getCode();
     }
 
     /**

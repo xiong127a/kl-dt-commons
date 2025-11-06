@@ -64,14 +64,9 @@ public class OrganizationModel extends DigitalTwin {
 
     private static final DigitalTwinEntityMapper digitalTwinEntityMapper = SpringContextUtil.getBean(DigitalTwinEntityMapper.class);
 
-    private static final ObjectMapper objectMapper;
-
     private static final IgniteCacheAble igniteCacheAble;
 
     static {
-        objectMapper = new ObjectMapper();
-        objectMapper.registerModule(new JavaTimeModule());
-
         igniteCacheAble = SpringContextUtil.getBean(IgniteCacheAble.class);
     }
 

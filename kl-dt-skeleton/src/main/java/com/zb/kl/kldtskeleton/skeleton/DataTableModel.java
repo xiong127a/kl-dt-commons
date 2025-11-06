@@ -766,14 +766,16 @@ public class DataTableModel extends BaseAspectModel {
         if(storeInfo == null){
             throw new StatusCodeException(StatusCode.E_BAD_REQUEST, "pDataQuery LocalStoreInfo is null");
         }
-        if(pageNumber == null){
-            pageNumber = 0;
-        }else if(pageNumber > 0){
-            pageNumber = pageNumber - 1;
-        }
         if(pageSize == null){
             pageSize = 20;
         }
+
+        if(pageNumber == null){
+            pageNumber = 0;
+        }else if(pageNumber > 0){
+            pageNumber = (pageNumber - 1) * pageSize;
+        }
+
         // 表名
         String tableName = getTableName();
         // 查询列名
